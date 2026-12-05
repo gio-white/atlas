@@ -137,6 +137,7 @@ class QuestNode:
     status: TaskStatus | None = None
     priority: TaskPriority = TaskPriority.NORMAL
     due_on: date | None = None
+    estimate_minutes: int | None = None
     blocks: tuple[BlockView, ...] = field(default=())
 
     @property
@@ -344,6 +345,40 @@ def planned_minutes(node: QuestNode) -> float:
         for block in task.blocks
         if block.status not in TAKES_NO_TIME
     )
+
+
+def logged_minutes(node: QuestNode) -> float:
+    """Σ (end − start) over the done sessions of the non-archived tasks under `node`.
+
+    A session counts once it is marked done; planned, didn't-happen, and cancelled ones do not.
+    """
+    return sum(
+        block_minutes(block)
+        for task in walk_tasks(node)
+        for block in task.blocks
+        if block.status is TimeBlockStatus.COMPLETED
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class EstimateLeft:
+    minutes: int
+    """Σ estimate over the open non-archived tasks under the item that have one."""
+    unestimated: int
+    """Open tasks with no estimate, which `minutes` leaves out."""
+
+
+def estimate_left(node: QuestNode) -> EstimateLeft:
+    """The estimate still ahead. Completed tasks need no more time, so only open ones count."""
+    minutes = unestimated = 0
+    for task in walk_tasks(node):
+        if task.completed:
+            continue
+        if task.estimate_minutes is None:
+            unestimated += 1
+        else:
+            minutes += task.estimate_minutes
+    return EstimateLeft(minutes=minutes, unestimated=unestimated)
 
 
 def is_unconfirmed(block: BlockView, now: datetime) -> bool:

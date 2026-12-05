@@ -1028,6 +1028,15 @@ export type SideQuestTree = { side_quest: SideQuest; chapters: ChapterTree[]; ta
 export type SideQuests = { side_quests: SideQuest[]; standalone_tasks: QuestTask[] }
 export type Inbox = { count: number; tasks: QuestTask[] }
 export type ScheduledBlock = { block: TimeBlock; task: QuestTask }
+
+/** Time on a goal or side quest: minutes in done sessions, the estimate of its open tasks (and how
+ * many open tasks have none), and every session of its tasks, newest first. */
+export type QuestTime = {
+  logged_minutes: number
+  estimate_left_minutes: number
+  unestimated_tasks: number
+  sessions: ScheduledBlock[]
+}
 export type TodayQuests = {
   date: string
   blocks: ScheduledBlock[]
@@ -1305,6 +1314,12 @@ export function getAmbitionView(id: number, includeArchived?: boolean): Promise<
 }
 export function getGoalTree(id: number, includeArchived?: boolean): Promise<GoalTree> {
   return request(`/views/goals/${id}${archivedQuery(includeArchived)}`)
+}
+export function getGoalTime(id: number): Promise<QuestTime> {
+  return request(`/views/goals/${id}/time`)
+}
+export function getSideQuestTime(id: number): Promise<QuestTime> {
+  return request(`/views/side-quests/${id}/time`)
 }
 export function getSideQuestsView(includeArchived?: boolean): Promise<SideQuests> {
   return request(`/views/side-quests${archivedQuery(includeArchived)}`)

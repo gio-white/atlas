@@ -193,6 +193,13 @@ class ScheduledBlockOut(_Read):
     task: TaskOut
 
 
+class QuestTimeOut(_Read):
+    logged_minutes: float
+    estimate_left_minutes: int
+    unestimated_tasks: int
+    sessions: list[ScheduledBlockOut]
+
+
 class TodayOut(_Read):
     date: date
     blocks: list[ScheduledBlockOut]

@@ -70,7 +70,7 @@ function CardShell({
   return (
     <article
       className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]',
+        'flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-accent/50',
         completed && 'bg-surface/70',
       )}
       aria-label={item.title}

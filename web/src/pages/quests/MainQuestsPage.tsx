@@ -127,11 +127,11 @@ function AmbitionBlock({
   const done = doneTasksLabel(ambition.done_tasks, ambition.total_tasks)
   return (
     <section aria-labelledby={`ambition-${ambition.id}`} className="flex flex-col gap-3">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2
             id={`ambition-${ambition.id}`}
-            className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+            className="flex min-w-0 items-center gap-2 text-xl font-semibold tracking-tight text-ink"
           >
             <LevelIcon kind="ambition" className="size-5" label />
             <Link to={href} className="min-w-0 hover:underline">
@@ -155,13 +155,13 @@ function AmbitionBlock({
           <p className="text-sm text-muted">{ambition.description}</p>
         )}
         {ambition.progress !== null && (
-          <div className="flex max-w-md items-center gap-2">
+          <div className="flex items-center gap-3">
             <QuestBar
               value={ambition.progress}
               completed={ambition.status === 'completed'}
               className="flex-1"
             />
-            <span className="text-xs tabular-nums text-muted">
+            <span className="font-display text-sm font-semibold tabular-nums text-ink">
               {progressLabel(ambition.progress)}
             </span>
           </div>

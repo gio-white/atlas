@@ -197,9 +197,54 @@ def test_time_blocks_and_execution_views(client):
     assert client.post(f"/time-blocks/{later['id']}/complete").status_code == 404
 
 
+def test_goal_and_side_quest_time(client):
+    goal = ok(client.post("/goals", json={"title": "Ship"}), 201)
+    task = ok(
+        client.post(
+            "/tasks",
+            json={
+                "title": "Build",
+                "parent_kind": "goal",
+                "parent_id": goal["id"],
+                "estimate_minutes": 90,
+            },
+        ),
+        201,
+    )
+    start = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=3)
+    block = ok(
+        client.post(
+            "/time-blocks",
+            json={
+                "task_id": task["id"],
+                "start_at": start.isoformat(),
+                "end_at": (start + timedelta(minutes=45)).isoformat(),
+            },
+        ),
+        201,
+    )
+    ok(client.post(f"/time-blocks/{block['id']}/complete"))
+    time = ok(client.get(f"/views/goals/{goal['id']}/time"))
+    assert time["logged_minutes"] == 45
+    assert time["estimate_left_minutes"] == 90
+    assert time["unestimated_tasks"] == 0
+    assert [item["block"]["id"] for item in time["sessions"]] == [block["id"]]
+    assert time["sessions"][0]["task"]["title"] == "Build"
+    side = ok(client.post("/side-quests", json={"title": "Garden"}), 201)
+    empty = ok(client.get(f"/views/side-quests/{side['id']}/time"))
+    assert empty == {
+        "logged_minutes": 0,
+        "estimate_left_minutes": 0,
+        "unestimated_tasks": 0,
+        "sessions": [],
+    }
+
+
 def test_error_mapping(client):
     assert client.get("/goals/999").status_code == 404
     assert client.get("/views/goals/999").status_code == 404
+    assert client.get("/views/goals/999/time").status_code == 404
+    assert client.get("/views/side-quests/999/time").status_code == 404
     assert client.post("/tasks/999/organize", json={"standalone": True}).status_code == 404
     assert client.post("/milestones", json={"goal_id": 999, "title": "x"}).status_code == 400
     archived = ok(client.post("/side-quests", json={"title": "Old"}), 201)

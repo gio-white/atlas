@@ -4,7 +4,9 @@ import { useParams } from 'react-router-dom'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
+import { SplitLayout } from '@/components/quests/Panel'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
+import { QuestTimePanel } from '@/components/quests/QuestTimePanel'
 import { QuestTree } from '@/components/quests/QuestTree'
 import {
   LevelIcon,
@@ -17,7 +19,7 @@ import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { MoveButtons, moveSibling, TaskList } from '@/components/quests/TaskList'
 import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
-import { getGoalTree, type MilestoneTree, updateMilestone } from '@/lib/api'
+import { getGoalTime, getGoalTree, type MilestoneTree, updateMilestone } from '@/lib/api'
 import { countLabel, doneTasksLabel, progressLabel, questDateLabel, shareLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +31,12 @@ export function GoalPage() {
   const [addingMilestone, setAddingMilestone] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
   const [moveError, setMoveError] = useState<string | null>(null)
-  const refresh = useCallback(() => void reload(), [reload])
+  const [version, setVersion] = useState(0)
+  const loadTime = useCallback(() => getGoalTime(id), [id])
+  const refresh = useCallback(() => {
+    void reload()
+    setVersion((value) => value + 1)
+  }, [reload])
 
   useEffect(() => {
     void reload()
@@ -85,8 +92,8 @@ export function GoalPage() {
           path={goal.path}
           current={goal.title}
         />
-        <header className="flex flex-wrap items-start gap-4">
-          <QuestRing value={goal.progress} completed={goal.status === 'completed'} size={64} />
+        <header className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:gap-4 sm:p-5">
+          <QuestRing value={goal.progress} completed={goal.status === 'completed'} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-xs font-medium text-accent">
               <LevelIcon kind="goal" className="size-3.5" />
@@ -105,91 +112,115 @@ export function GoalPage() {
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="size-3.5" aria-hidden />
-            Edit
+            <span className="sr-only sm:not-sr-only">Edit</span>
           </Button>
         </header>
 
-        {goal.success_description !== null && (
-          <section
-            aria-label="What success looks like"
-            className="rounded-2xl border border-accent/25 bg-accent/6 px-4 py-3"
-          >
-            <p className="text-xs font-medium text-accent">What success looks like</p>
-            <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
-          </section>
-        )}
-
-        <CompletionControl kind="goal" item={goal} onChanged={refresh} />
-
-        <section aria-labelledby="quest-map" className="flex flex-col gap-3">
-          <div>
-            <h2 id="quest-map" className="text-lg font-semibold tracking-tight text-ink">
-              Quest map
-            </h2>
-            <p className="text-xs text-muted">
-              Finishing a task fills its chapter, chapters and tasks fill their milestone, and
-              milestones and tasks fill this goal. The percentage beside an item is how much it
-              counts toward the level above it.
-            </p>
-          </div>
-          <ol className="relative flex flex-col gap-4 pl-9 sm:pl-10" aria-label="Milestones">
-            <span
-              aria-hidden
-              className="absolute top-3 bottom-3 left-[15px] w-px border-l-2 border-dashed border-line"
-            />
-            {milestones.map((tree, index) => (
-              <MilestoneNode
-                key={tree.milestone.id}
-                tree={tree}
-                goalTitle={goal.title}
-                expanded={!collapsed.has(tree.milestone.id)}
-                onToggle={() => toggle(tree.milestone.id)}
-                onChanged={refresh}
-                onMove={milestones.length > 1 ? (dir) => void moveMilestone(index, dir) : undefined}
-                canMoveUp={index > 0}
-                canMoveDown={index < milestones.length - 1}
-              />
-            ))}
-            <li className="relative">
-              <span
-                aria-hidden
-                className="absolute top-1 -left-9 inline-flex size-8 sm:-left-10 items-center justify-center rounded-full border-2 border-dashed border-line bg-canvas text-muted"
-              >
-                <Plus className="size-3.5" />
-              </span>
-              <button
-                type="button"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
-                onClick={() => setAddingMilestone(true)}
-              >
-                <Diamond className="size-3.5 text-accent" aria-hidden />
-                {milestones.length === 0 ? 'Add the first milestone' : 'Add a milestone'}
-              </button>
-            </li>
-          </ol>
-          {moveError !== null && (
-            <p role="alert" className="text-sm text-bad">
-              {moveError}
-            </p>
+        <div className="grid items-start gap-4 md:grid-cols-3">
+          {goal.success_description !== null && (
+            <section
+              aria-label="What success looks like"
+              className="rounded-2xl border border-accent/25 bg-accent/6 px-4 py-3 md:col-span-2"
+            >
+              <p className="text-xs font-medium text-accent">What success looks like</p>
+              <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
+            </section>
           )}
-        </section>
 
-        <section aria-labelledby="goal-tasks" className="flex flex-col gap-2">
-          <h2
-            id="goal-tasks"
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
-          >
-            <LevelIcon kind="task" />
-            Tasks directly on this goal
-          </h2>
-          <p className="text-xs text-muted">
-            Work that moves the goal without a milestone. Each counts toward the goal beside the
-            milestones.
-          </p>
-          <div className="rounded-2xl border border-line bg-surface p-2">
-            <TaskList tasks={tasks} home={{ kind: 'goal', id: goal.id }} onChanged={refresh} />
+          <div className={goal.success_description === null ? 'md:col-span-3' : undefined}>
+            <CompletionControl kind="goal" item={goal} onChanged={refresh} />
           </div>
-        </section>
+        </div>
+
+        <SplitLayout
+          aside={
+            <QuestTimePanel
+              load={loadTime}
+              version={version}
+              nextAction={goal.next_action}
+              onChanged={refresh}
+            />
+          }
+          main={
+            <>
+              <section aria-labelledby="quest-map" className="flex flex-col gap-3">
+                <div>
+                  <h2 id="quest-map" className="text-lg font-semibold tracking-tight text-ink">
+                    Quest map
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Finishing a task fills its chapter, chapters and tasks fill their milestone, and
+                    milestones and tasks fill this goal. The percentage beside an item is how much
+                    it counts toward the level above it.
+                  </p>
+                </div>
+                <ol className="relative flex flex-col gap-4 pl-9 sm:pl-10" aria-label="Milestones">
+                  <span
+                    aria-hidden
+                    className="absolute top-3 bottom-3 left-[15px] w-px border-l-2 border-dashed border-line"
+                  />
+                  {milestones.map((tree, index) => (
+                    <MilestoneNode
+                      key={tree.milestone.id}
+                      tree={tree}
+                      goalTitle={goal.title}
+                      expanded={!collapsed.has(tree.milestone.id)}
+                      onToggle={() => toggle(tree.milestone.id)}
+                      onChanged={refresh}
+                      onMove={
+                        milestones.length > 1 ? (dir) => void moveMilestone(index, dir) : undefined
+                      }
+                      canMoveUp={index > 0}
+                      canMoveDown={index < milestones.length - 1}
+                    />
+                  ))}
+                  <li className="relative">
+                    <span
+                      aria-hidden
+                      className="absolute top-1 -left-9 inline-flex size-8 sm:-left-10 items-center justify-center rounded-full border-2 border-dashed border-line bg-canvas text-muted"
+                    >
+                      <Plus className="size-3.5" />
+                    </span>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
+                      onClick={() => setAddingMilestone(true)}
+                    >
+                      <Diamond className="size-3.5 text-accent" aria-hidden />
+                      {milestones.length === 0 ? 'Add the first milestone' : 'Add a milestone'}
+                    </button>
+                  </li>
+                </ol>
+                {moveError !== null && (
+                  <p role="alert" className="text-sm text-bad">
+                    {moveError}
+                  </p>
+                )}
+              </section>
+
+              <section aria-labelledby="goal-tasks" className="flex flex-col gap-2">
+                <h2
+                  id="goal-tasks"
+                  className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+                >
+                  <LevelIcon kind="task" />
+                  Tasks directly on this goal
+                </h2>
+                <p className="text-xs text-muted">
+                  Work that moves the goal without a milestone. Each counts toward the goal beside
+                  the milestones.
+                </p>
+                <div className="rounded-2xl border border-line bg-surface p-2">
+                  <TaskList
+                    tasks={tasks}
+                    home={{ kind: 'goal', id: goal.id }}
+                    onChanged={refresh}
+                  />
+                </div>
+              </section>
+            </>
+          }
+        />
       </div>
       <QuestFormDialog
         open={editing}

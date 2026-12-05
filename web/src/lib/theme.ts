@@ -1,22 +1,22 @@
-export type Theme = 'light' | 'dark'
+/** Light, Dark, or HUD: a dark theme with a cyan accent, its own fonts, glow, and a grid
+ * behind the page. HUD also carries the `dark` class, so everything dark applies to it too. */
+export type Theme = 'light' | 'dark' | 'hud'
 
 export const THEME_STORAGE_KEY = 'atlas-theme'
 
 export function isTheme(value: string | null): value is Theme {
-  return value === 'light' || value === 'dark'
+  return value === 'light' || value === 'dark' || value === 'hud'
 }
 
 export function resolveTheme(stored: string | null, prefersDark: boolean): Theme {
   return isTheme(stored) ? stored : prefersDark ? 'dark' : 'light'
 }
 
-export function toggleTheme(current: Theme): Theme {
-  return current === 'dark' ? 'light' : 'dark'
-}
-
 export function applyTheme(theme: Theme): void {
   if (typeof document === 'undefined') return
-  document.documentElement.classList.toggle('dark', theme === 'dark')
+  const root = document.documentElement
+  root.classList.toggle('dark', theme !== 'light')
+  root.classList.toggle('hud', theme === 'hud')
 }
 
 export function persistTheme(theme: Theme): void {

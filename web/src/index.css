@@ -34,6 +34,13 @@
   --stage-rem: var(--series-1);
   --stage-awake: var(--series-4);
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.06);
+  /* Type: headings use the display font, which is the body font except in HUD. */
+  --body-font: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-font: var(--body-font);
+  --mono-font: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+  /* Glow on headings and the accent button: HUD only. */
+  --glow-text: none;
+  --glow-accent: none;
   color-scheme: light;
 }
 
@@ -65,10 +72,37 @@
   color-scheme: dark;
 }
 
+/* HUD: a dark theme (the root also has `.dark`) with a cyan accent on blue lines, Space Grotesk
+   headings, Ubuntu text, Space Mono figures, glowing cards and headings, and a grid behind the
+   page. Meaning colours keep their roles: good, needs attention, over. */
+.hud {
+  --canvas: #10131a;
+  --surface: #0b0e14;
+  --raised: #191c22;
+  --sidebar: #0b0e14;
+  --ink: #e1e2eb;
+  --muted: #aeb5c5;
+  --line: #233a5c;
+  --accent: #00e3fd;
+  --on-accent: #00363d;
+  --good: #86efac;
+  --warn: #ffb68f;
+  --bad: #ffb4ab;
+  --shadow-card: 0 0 24px -6px rgb(0 227 253 / 0.16), inset 0 1px 0 0 rgb(0 227 253 / 0.18);
+  --body-font: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
+  --display-font: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --mono-font: "Space Mono", ui-monospace, monospace;
+  --glow-text: 0 0 14px rgb(0 227 253 / 0.45);
+  --glow-accent: 0 0 16px rgb(0 227 253 / 0.35);
+}
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--body-font);
+  --font-display: var(--display-font);
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+  --font-mono: var(--mono-font);
+  --shadow-glow: var(--glow-accent);
+  --text-shadow-glow: var(--glow-text);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -115,6 +149,25 @@ body {
 
 #root {
   min-height: 100svh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+.hud body {
+  background-image:
+    linear-gradient(to right, rgb(52 145 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(52 145 255 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+
+.hud h1,
+.hud h2 {
+  text-shadow: var(--glow-text);
 }
 
 a,

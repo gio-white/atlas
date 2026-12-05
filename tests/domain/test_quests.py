@@ -19,7 +19,9 @@ from atlas.domain.quests import (
     complete_block,
     completed_with_open_items,
     completion_check,
+    estimate_left,
     is_unconfirmed,
+    logged_minutes,
     next_action,
     node_chapter_state,
     normalized_weights,
@@ -45,6 +47,7 @@ def task(
     due_on: date | None = None,
     blocks: tuple[BlockView, ...] = (),
     title: str = "",
+    estimate: int | None = None,
 ) -> QuestNode:
     return QuestNode(
         kind=QuestKind.TASK,
@@ -57,6 +60,7 @@ def task(
         status=status,
         priority=priority,
         due_on=due_on,
+        estimate_minutes=estimate,
         blocks=blocks,
     )
 
@@ -393,6 +397,41 @@ def test_planned_minutes_sums_non_cancelled_blocks_up_the_tree():
         task(archived=True, blocks=(block(NOW, 600),)),
     )
     assert planned_minutes(goal) == 135
+
+
+def test_logged_minutes_counts_only_done_sessions_of_live_tasks():
+    goal = node(
+        QuestKind.GOAL,
+        node(
+            QuestKind.MILESTONE,
+            task(
+                blocks=(
+                    block(NOW, 90, TimeBlockStatus.COMPLETED),
+                    block(NOW, 30, TimeBlockStatus.SCHEDULED),
+                    block(NOW, 20, TimeBlockStatus.MISSED),
+                    block(NOW, 10, TimeBlockStatus.CANCELLED),
+                )
+            ),
+        ),
+        task(DONE, blocks=(block(NOW, 45, TimeBlockStatus.COMPLETED),)),
+        task(archived=True, blocks=(block(NOW, 600, TimeBlockStatus.COMPLETED),)),
+    )
+    assert logged_minutes(goal) == 135
+    assert logged_minutes(node(QuestKind.GOAL)) == 0
+
+
+def test_estimate_left_sums_open_tasks_and_counts_those_without_one():
+    goal = node(
+        QuestKind.GOAL,
+        node(QuestKind.MILESTONE, task(estimate=120), task(DOING, estimate=30), task()),
+        task(DONE, estimate=300),
+        task(archived=True, estimate=600),
+        task(),
+    )
+    left = estimate_left(goal)
+    assert (left.minutes, left.unestimated) == (150, 2)
+    empty = estimate_left(node(QuestKind.GOAL))
+    assert (empty.minutes, empty.unestimated) == (0, 0)
 
 
 def test_unconfirmed_blocks():

@@ -10,6 +10,8 @@ import type {
   ParentKind,
   PromoteKind,
   QuestKind,
+  QuestTask,
+  SideQuests,
   SideQuestTree,
   TaskPriority,
   TaskStatus,
@@ -70,6 +72,16 @@ export function questDateLabel(isoDate: string): string {
     month: 'short',
     year: 'numeric',
   })
+}
+
+/** "Added 21 Nov 2026" for an Inbox item, from its UTC `created_at` read as a local date. */
+export function addedLabel(createdAt: string): string {
+  const added = new Date(createdAt).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+  return `Added ${added}`
 }
 
 export function estimateLabel(minutes: number | null): string | null {
@@ -138,6 +150,71 @@ export function reorder(items: Positioned[], index: number, direction: -1 | 1): 
     .map((item, position) => ({ id: item.id, position, changed: item.position !== position }))
     .filter((item) => item.changed)
     .map(({ id, position }) => ({ id, position }))
+}
+
+// --- Side quests status ---------------------------------------------------------------------
+
+export type Deadline = { title: string; dueOn: string; href: string | null; taskId: number | null }
+
+/** The Side quests tab's status panel. Counts are sums of what the API sent for each item. */
+export type SideQuestStatus = {
+  active: number
+  doneTasks: number
+  totalTasks: number
+  /** The open high-priority task with the earliest due date (undated last), among standalone
+   * tasks and each active side quest's next action. */
+  urgent: QuestTask | null
+  standaloneDone: number
+  standaloneTotal: number
+  /** The earliest due date among active side quests, open standalone tasks, and next actions. */
+  nextDeadline: Deadline | null
+}
+
+export function sideQuestStatus(view: SideQuests): SideQuestStatus {
+  const active = view.side_quests.filter((quest) => quest.status === 'active')
+  const openStandalone = view.standalone_tasks.filter((item) => item.status !== 'completed')
+  const actions = active.flatMap((quest) => (quest.next_action === null ? [] : [quest.next_action]))
+  const openTasks = [...openStandalone, ...actions]
+  const urgent =
+    openTasks
+      .filter((item) => item.priority === 'high')
+      .sort((a, b) => byDue(a.due_on, b.due_on))[0] ?? null
+  const deadlines: Deadline[] = [
+    ...active.flatMap((quest) =>
+      quest.due_on === null
+        ? []
+        : [
+            {
+              title: quest.title,
+              dueOn: quest.due_on,
+              href: `/quests/side-quests/${quest.id}`,
+              taskId: null,
+            },
+          ],
+    ),
+    ...openTasks.flatMap((item) =>
+      item.due_on === null
+        ? []
+        : [{ title: item.title, dueOn: item.due_on, href: null, taskId: item.id }],
+    ),
+  ]
+  deadlines.sort((a, b) => byDue(a.dueOn, b.dueOn))
+  return {
+    active: active.length,
+    doneTasks: active.reduce((sum, quest) => sum + quest.done_tasks, 0),
+    totalTasks: active.reduce((sum, quest) => sum + quest.total_tasks, 0),
+    urgent,
+    standaloneDone: view.standalone_tasks.length - openStandalone.length,
+    standaloneTotal: view.standalone_tasks.length,
+    nextDeadline: deadlines[0] ?? null,
+  }
+}
+
+function byDue(a: string | null, b: string | null): number {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return a < b ? -1 : 1
 }
 
 // --- Organize / promote targets -------------------------------------------------------------

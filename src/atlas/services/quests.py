@@ -245,6 +245,7 @@ class QuestIndex:
                 status=status,
                 priority=TaskPriority(row.priority),
                 due_on=row.due_on,
+                estimate_minutes=row.estimate_minutes,
                 blocks=tuple(block_view(block) for block in self.blocks.get(row.id, [])),
             )
         status = getattr(row, "status", None)

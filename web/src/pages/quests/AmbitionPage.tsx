@@ -56,7 +56,7 @@ export function AmbitionPage() {
           path={[]}
           current={ambition.title}
         />
-        <header className="flex flex-wrap items-start gap-4">
+        <header className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:gap-4 sm:p-5">
           <QuestRing value={ambition.progress} completed={ambition.status === 'completed'} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-xs font-medium text-accent">
@@ -78,7 +78,7 @@ export function AmbitionPage() {
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="size-3.5" aria-hidden />
-            Edit
+            <span className="sr-only sm:not-sr-only">Edit</span>
           </Button>
         </header>
 

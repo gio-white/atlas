@@ -9,16 +9,19 @@ from atlas.api.quest_schemas import (
     InboxOut,
     MainQuestsOut,
     PlanOut,
+    QuestTimeOut,
     SideQuestsOut,
     SideQuestTreeOut,
     TodayOut,
 )
 from atlas.services.quest_views import (
     ambition_view,
+    goal_time_view,
     goal_view,
     inbox_view,
     main_quests_view,
     plan_view,
+    side_quest_time_view,
     side_quest_view,
     side_quests_view,
     today_view,
@@ -50,6 +53,11 @@ def get_goal_view(session: SessionDep, goal_id: int, include_archived: bool = Fa
     )
 
 
+@router.get("/goals/{goal_id}/time", response_model=QuestTimeOut)
+def get_goal_time(session: SessionDep, goal_id: int) -> QuestTimeOut:
+    return QuestTimeOut.model_validate(goal_time_view(session, goal_id))
+
+
 @router.get("/side-quests", response_model=SideQuestsOut)
 def get_side_quests(session: SessionDep, include_archived: bool = False) -> SideQuestsOut:
     return SideQuestsOut.model_validate(
@@ -64,6 +72,11 @@ def get_side_quest_view(
     return SideQuestTreeOut.model_validate(
         side_quest_view(session, side_quest_id, include_archived=include_archived)
     )
+
+
+@router.get("/side-quests/{side_quest_id}/time", response_model=QuestTimeOut)
+def get_side_quest_time(session: SessionDep, side_quest_id: int) -> QuestTimeOut:
+    return QuestTimeOut.model_validate(side_quest_time_view(session, side_quest_id))
 
 
 @router.get("/inbox", response_model=InboxOut)

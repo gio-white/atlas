@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Plan, QuestTask } from '@/lib/api'
+import type { Plan, QuestTask, ScheduledBlock, TimeBlock } from '@/lib/api'
 
 const api = vi.hoisted(() => ({ getPlan: vi.fn(), listQuestTasks: vi.fn(async () => []) }))
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -91,5 +91,61 @@ describe('Plan: Not scheduled yet', () => {
 
     const list = await screen.findByRole('region', { name: 'Not scheduled yet' })
     expect(within(list).getByText('Everything next has a session.')).toBeInTheDocument()
+  })
+})
+
+function session(id: number, start: string, overrides: Partial<TimeBlock> = {}): ScheduledBlock {
+  const end = new Date(new Date(start).getTime() + 60 * 60_000).toISOString()
+  return {
+    block: {
+      id,
+      task_id: 7,
+      start_at: start,
+      end_at: end,
+      status: 'scheduled',
+      provider: 'internal',
+      external_event_id: null,
+      created_at: '2026-11-01T09:00:00Z',
+      updated_at: '2026-11-01T09:00:00Z',
+      minutes: 60,
+      unconfirmed: false,
+      overlaps: false,
+      ...overrides,
+    },
+    task: task({ title: `Session ${id}` }),
+  }
+}
+
+describe('Plan: the As of day', () => {
+  it('lists that day’s sessions beside the week and opens one', async () => {
+    api.getPlan.mockResolvedValue({
+      ...plan([]),
+      blocks: [
+        session(1, '2026-11-12T12:00:00Z', { status: 'completed' }),
+        session(2, '2026-11-12T13:30:00Z', { status: 'cancelled' }),
+        session(3, '2026-11-13T12:00:00Z'),
+      ],
+    })
+    renderPage()
+
+    const day = await screen.findByRole('region', { name: '12 Nov 2026' })
+    const items = within(day).getAllByRole('button')
+    expect(items).toHaveLength(1)
+    expect(items[0]).toHaveAccessibleName(expect.stringContaining('Session 1'))
+    expect(within(day).getByText('Session done')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Show cancelled/ }))
+    expect(within(day).getAllByRole('button')).toHaveLength(2)
+
+    fireEvent.click(items[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Edit session')).toBeInTheDocument()
+  })
+
+  it('says so when nothing is planned that day', async () => {
+    api.getPlan.mockResolvedValue(plan([]))
+    renderPage()
+    const day = await screen.findByRole('region', { name: '12 Nov 2026' })
+    expect(within(day).getByText('No sessions planned on this day.')).toBeInTheDocument()
   })
 })

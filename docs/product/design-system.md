@@ -9,8 +9,10 @@ chart colours in `web/src/lib/chartColors.ts`.
 A night dashboard shell: near-black navy canvas, raised cards, Inter body. Light mode keeps a
 cream canvas so Settings and review pages stay readable. The quest screens are the reference for
 surfaces, spacing, and type. There is no game-style decoration: no gradients, gloss, or
-per-section colour. Theme is stored as `atlas-theme` and applied in `index.html` before paint;
-first visit follows `prefers-color-scheme`; it is changed in Settings → Appearance. Display name
+per-section colour. There are three themes, Dark, Light, and HUD
+([decision 0011](../decisions/0011-hud-is-a-third-theme.md)). The theme is stored as
+`atlas-theme` (`dark`, `light`, or `hud`) and applied in `index.html` before paint; first visit
+follows `prefers-color-scheme`; it is changed in Settings → Appearance. Display name
 is local-only (`atlas-display-name`, default Alex) and edited in the same place.
 
 ## Colour
@@ -65,6 +67,41 @@ The palette is the validated categorical set: it passes the lightness, chroma, c
 separation, and normal-vision checks on both surfaces (`#fffdf8` light, `#121826` dark). In light
 mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
 labelled legend.
+
+## HUD theme
+
+A dark theme in the style of a heads-up display. `<html>` carries both `dark` and `hud`
+(`applyTheme` in `web/src/lib/theme.ts`), so every `dark:` style applies and only the tokens in
+the `.hud` block of `web/src/index.css` change.
+
+| Token | HUD value | Note |
+| ----- | --------- | ---- |
+| `canvas` / `surface` / `raised` / `sidebar` | `#10131a` / `#0b0e14` / `#191c22` / `#0b0e14` | cards sit darker than the page |
+| `ink` / `muted` | `#e1e2eb` / `#aeb5c5` | |
+| `line` | `#233a5c` | blue lines |
+| `accent` / `on-accent` | `#00e3fd` / `#00363d` | the one accent, cyan |
+| `good` / `warn` / `bad` | `#86efac` / `#ffb68f` / `#ffb4ab` | same meanings as in Dark |
+| `--shadow-card` | a faint cyan glow and a cyan top edge | |
+
+Chart colours keep their Dark values.
+
+**Type.** Three font tokens, set in every theme: `--font-sans` (body), `--font-display`
+(`h1`–`h3` and panel figures, class `font-display`), and `--font-mono` (times, dates on Inbox
+items, the Plan week label). Outside HUD the display font is the body font, Inter. HUD uses
+Ubuntu for text, Space Grotesk for headings, and Space Mono for figures; all three load from
+Google Fonts in `web/index.html`.
+
+**Glow and grid.** `--glow-text` (on `h1` and `h2`, and the `text-shadow-glow` utility) and
+`--glow-accent` (`shadow-glow`) are `none` outside HUD. In HUD the page body shows a 24px grid
+of faint blue lines, fixed behind the content.
+
+## Quest panels
+
+The Quests pages share an 8/4 split (`SplitLayout` in `web/src/components/quests/Panel.tsx`): the
+main column on the left and titled cards (`Panel`, with `PanelStat` figures) on the right,
+sticky on wide screens and stacked under the main column below 1024px. Plan uses the same split
+from 1280px, so the week grid keeps its width. Detail pages (ambition, goal, side quest) open with
+a header card: ring, level, title, status, dates and counts, and Edit (an icon on phones).
 
 ## Shell
 

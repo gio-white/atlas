@@ -5,7 +5,12 @@ import pytest
 from atlas.domain import ParentKind, TaskStatus, TimeBlockStatus
 from atlas.domain.quests import QuestKind
 from atlas.services import NotFoundError, ValidationError
-from atlas.services.quest_views import plan_view, today_view
+from atlas.services.quest_views import (
+    goal_time_view,
+    plan_view,
+    side_quest_time_view,
+    today_view,
+)
 from atlas.services.quests import (
     complete_container,
     create_container,
@@ -222,3 +227,60 @@ def test_a_session_that_did_not_happen_is_kept_apart_from_a_cancelled_one(sessio
     day = today_view(session, as_of=NOW.date(), now=NOW)
     assert [item.block.id for item in day.unconfirmed] == []
     assert [item.block.id for item in day.blocks] == [past.id, later.id]
+
+
+def test_goal_time_view_sums_done_sessions_and_the_open_estimate(session):
+    goal = create_container(session, QuestKind.GOAL, {"title": "Ship the app"}, now=NOW)
+    milestone = create_container(
+        session, QuestKind.MILESTONE, {"title": "Beta", "goal_id": goal.id}, now=NOW
+    )
+    first = create_task(
+        session,
+        title="Write tests",
+        parent_kind=ParentKind.MILESTONE,
+        parent_id=milestone.id,
+        estimate_minutes=120,
+        now=NOW,
+    )
+    second = create_task(
+        session,
+        title="Fix login",
+        parent_kind=ParentKind.GOAL,
+        parent_id=goal.id,
+        estimate_minutes=60,
+        now=NOW,
+    )
+    create_task(session, title="Polish", parent_kind=ParentKind.GOAL, parent_id=goal.id, now=NOW)
+    done = _block(session, first.id, NOW - 3 * HOUR, 1.5)
+    complete_time_block(session, done.id, now=NOW)
+    missed = _block(session, second.id, NOW - 5 * HOUR)
+    miss_time_block(session, missed.id, now=NOW)
+    upcoming = _block(session, second.id, NOW + 2 * HOUR)
+    update_task(session, second.id, {"status": TaskStatus.COMPLETED}, now=NOW)
+    elsewhere = _task(session)
+    _block(session, elsewhere.id, NOW - HOUR)
+
+    view = goal_time_view(session, goal.id, now=NOW)
+    assert view.logged_minutes == 90
+    assert (view.estimate_left_minutes, view.unestimated_tasks) == (120, 1)
+    assert [item.block.id for item in view.sessions] == [upcoming.id, done.id, missed.id]
+    assert view.sessions[0].task.title == "Fix login"
+    with pytest.raises(NotFoundError):
+        goal_time_view(session, 999, now=NOW)
+
+
+def test_side_quest_time_view(session):
+    side = create_container(session, QuestKind.SIDE_QUEST, {"title": "Garden"}, now=NOW)
+    task = create_task(
+        session,
+        title="Plant bulbs",
+        parent_kind=ParentKind.SIDE_QUEST,
+        parent_id=side.id,
+        estimate_minutes=45,
+        now=NOW,
+    )
+    block = _block(session, task.id, NOW - 2 * HOUR)
+    complete_time_block(session, block.id, now=NOW)
+    view = side_quest_time_view(session, side.id, now=NOW)
+    assert (view.logged_minutes, view.estimate_left_minutes) == (60, 45)
+    assert [item.block.id for item in view.sessions] == [block.id]

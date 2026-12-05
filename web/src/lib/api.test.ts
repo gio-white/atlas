@@ -5,9 +5,11 @@ import {
   type ApiError,
   completeQuestGoal,
   createQuestTask,
+  getGoalTime,
   getLibraryDashboard,
   getPlan,
   getScreenDashboard,
+  getSideQuestTime,
   listHabits,
   listQuestTasks,
   logEntry,
@@ -211,6 +213,15 @@ describe('quest client', () => {
     expect(call(fetchMock).path).toBe(
       '/views/plan?start=2026-11-09T00%3A00%3A00Z&end=2026-11-16T00%3A00%3A00Z',
     )
+    vi.unstubAllGlobals()
+  })
+  it('asks for a goal’s and a side quest’s time', async () => {
+    const fetchMock = stubFetch()
+    await getGoalTime(4)
+    expect(call(fetchMock).path).toBe('/views/goals/4/time')
+    fetchMock.mockClear()
+    await getSideQuestTime(2)
+    expect(call(fetchMock).path).toBe('/views/side-quests/2/time')
     vi.unstubAllGlobals()
   })
 })

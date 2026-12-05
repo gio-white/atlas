@@ -4,13 +4,15 @@ import { useParams } from 'react-router-dom'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
+import { SplitLayout } from '@/components/quests/Panel'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
+import { QuestTimePanel } from '@/components/quests/QuestTimePanel'
 import { QuestTree } from '@/components/quests/QuestTree'
 import { LevelIcon, QuestBreadcrumb, QuestRing, StatusChip } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { useQuestView } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
-import { getSideQuestTree } from '@/lib/api'
+import { getSideQuestTime, getSideQuestTree } from '@/lib/api'
 import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 
 export function SideQuestPage() {
@@ -18,7 +20,12 @@ export function SideQuestPage() {
   const load = useCallback(() => getSideQuestTree(id), [id])
   const { data, error, reload } = useQuestView(load, "Couldn't load this side quest.")
   const [editing, setEditing] = useState(false)
-  const refresh = useCallback(() => void reload(), [reload])
+  const [version, setVersion] = useState(0)
+  const loadTime = useCallback(() => getSideQuestTime(id), [id])
+  const refresh = useCallback(() => {
+    void reload()
+    setVersion((value) => value + 1)
+  }, [reload])
 
   useEffect(() => {
     void reload()
@@ -40,7 +47,7 @@ export function SideQuestPage() {
           path={[]}
           current={quest.title}
         />
-        <header className="flex flex-wrap items-start gap-4">
+        <header className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:gap-4 sm:p-5">
           <QuestRing value={quest.progress} completed={quest.status === 'completed'} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-xs font-medium text-accent">
@@ -60,23 +67,35 @@ export function SideQuestPage() {
           </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="size-3.5" aria-hidden />
-            Edit
+            <span className="sr-only sm:not-sr-only">Edit</span>
           </Button>
         </header>
 
         <CompletionControl kind="side_quest" item={quest} onChanged={refresh} />
 
-        <section
-          aria-label="Chapters and tasks"
-          className="rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)]"
-        >
-          <QuestTree
-            parent={{ kind: 'side_quest', id: quest.id, title: quest.title }}
-            chapters={chapters}
-            tasks={tasks}
-            onChanged={refresh}
-          />
-        </section>
+        <SplitLayout
+          aside={
+            <QuestTimePanel
+              load={loadTime}
+              version={version}
+              nextAction={quest.next_action}
+              onChanged={refresh}
+            />
+          }
+          main={
+            <section
+              aria-label="Chapters and tasks"
+              className="rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)]"
+            >
+              <QuestTree
+                parent={{ kind: 'side_quest', id: quest.id, title: quest.title }}
+                chapters={chapters}
+                tasks={tasks}
+                onChanged={refresh}
+              />
+            </section>
+          }
+        />
       </div>
       <QuestFormDialog
         open={editing}

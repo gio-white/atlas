@@ -3,13 +3,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { PageError, PageHeader } from '@/components/PageState'
+import { Panel } from '@/components/quests/Panel'
 import { PlanGrid } from '@/components/quests/time/PlanGrid'
+import { SessionLine } from '@/components/quests/time/SessionLine'
 import { TaskLine } from '@/components/quests/time/TaskLine'
 import { TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
 import { Button } from '@/components/ui/button'
 import { ApiError, getPlan, type QuestTask, type ScheduledBlock } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
-import { addDays, weekLabel, weekRangeUtc, weekStart } from '@/lib/timeBlocks'
+import { questDateLabel } from '@/lib/quests'
+import { addDays, utcToLocal, weekLabel, weekRangeUtc, weekStart } from '@/lib/timeBlocks'
 import { todayIso } from '@/lib/utils'
 
 type DialogState =
@@ -55,6 +58,11 @@ export function PlanPage() {
   }
 
   const cancelledCount = (blocks ?? []).filter((item) => item.block.status === 'cancelled').length
+  const daySessions = (blocks ?? []).filter(
+    (item) =>
+      utcToLocal(item.block.start_at).date === asOf &&
+      (showCancelled || item.block.status !== 'cancelled'),
+  )
 
   return (
     <div className="flex flex-col gap-5">
@@ -115,8 +123,8 @@ export function PlanPage() {
       </div>
 
       {error !== null && <PageError message={error} />}
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-        <div className="min-w-0 flex-1">
+      <div className="grid items-start gap-5 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8 2xl:col-span-9">
           {blocks === null && error === null ? (
             <div className="h-[60svh] animate-pulse rounded-2xl bg-raised" role="status">
               <span className="sr-only">Loading</span>
@@ -133,12 +141,31 @@ export function PlanPage() {
             />
           )}
         </div>
-        {notScheduled !== null && (
-          <NotScheduled
-            tasks={notScheduled}
-            onSchedule={(task) => setDialog({ kind: 'task', task })}
-          />
-        )}
+        <aside className="flex min-w-0 flex-col gap-4 xl:col-span-4 2xl:col-span-3">
+          {notScheduled !== null && (
+            <NotScheduled
+              tasks={notScheduled}
+              onSchedule={(task) => setDialog({ kind: 'task', task })}
+            />
+          )}
+          {blocks !== null && (
+            <Panel id="day-sessions-title" title={asOf === today ? 'Today' : questDateLabel(asOf)}>
+              {daySessions.length === 0 ? (
+                <p className="text-sm text-muted">No sessions planned on this day.</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {daySessions.map((item) => (
+                    <SessionLine
+                      key={item.block.id}
+                      item={item}
+                      onOpen={(chosen) => setDialog({ kind: 'edit', item: chosen })}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+        </aside>
       </div>
 
       <TimeBlockDialog
@@ -167,13 +194,7 @@ function NotScheduled({
   onSchedule: (task: QuestTask) => void
 }) {
   return (
-    <section
-      aria-labelledby="not-scheduled-title"
-      className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 xl:w-80 xl:shrink-0"
-    >
-      <h3 id="not-scheduled-title" className="text-sm font-semibold text-ink">
-        Not scheduled yet
-      </h3>
+    <Panel id="not-scheduled-title" title="Not scheduled yet">
       {tasks.length === 0 ? (
         <p className="py-2 text-sm text-muted">Everything next has a session.</p>
       ) : (
@@ -183,7 +204,7 @@ function NotScheduled({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   )
 }
 

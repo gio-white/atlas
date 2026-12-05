@@ -10,7 +10,7 @@ import {
   type TaskOrganize,
   updateQuestTask,
 } from '@/lib/api'
-import { notifyInboxChanged, questDateLabel } from '@/lib/quests'
+import { addedLabel, notifyInboxChanged } from '@/lib/quests'
 
 import { OrganizePicker } from './OrganizePicker'
 import { PromoteDialog } from './PromoteDialog'
@@ -126,7 +126,7 @@ export function InboxItem({
             {task.description !== null && (
               <p className="mt-0.5 text-sm text-muted">{task.description}</p>
             )}
-            <p className="mt-0.5 text-xs text-muted">Added {questDateLabel(task.created_at)}</p>
+            <p className="mt-1 font-mono text-xs text-muted">{addedLabel(task.created_at)}</p>
           </div>
           <button
             type="button"

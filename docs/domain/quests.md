@@ -300,11 +300,16 @@ sessions section of the task drawer are in [time blocks](time-blocks.md#screens)
 **The browser computes nothing.** Progress, `weight_share`, chapter state, eligibility, open
 children, and next action are shown exactly as the API returns them. `web/src/lib/quests.ts`
 only labels (status, priority, chapter state, level names), formats dates ("7 Nov 2026") and
-percentages, links items to their page, orders siblings for up/down moves, and searches the
-organize picker. Every screen reloads its view after a change.
+percentages, links items to their page, orders siblings for up/down moves, searches the
+organize picker, and adds up the side quests status panel from counts the API sent. Every screen
+reloads its view after a change.
 
 **Visual language** (`web/src/components/quests/QuestVisuals.tsx`). The app's one accent, the
-theme's `accent`, on neutral surfaces; light and dark come from the theme tokens. Levels are told
+theme's `accent`, on neutral surfaces; Light, Dark, and HUD come from the theme tokens
+([design system](../product/design-system.md#hud-theme)). The layouts follow the owner's quest
+mock-ups in every theme ([decision 0011](../decisions/0011-hud-is-a-third-theme.md)): detail pages
+open with a header card, and Side quests, Plan, and the goal and side quest pages put panels in a
+right-hand column ([quest panels](../product/design-system.md#quest-panels)). Levels are told
 apart by icon and shape, never by colour alone: Ambition = compass, Goal = flag, Milestone =
 diamond node, Chapter = bookmark, Task = round checkbox, Side quest = scroll (lucide-react).
 Cards carry a progress ring (a dashed empty ring and "Not broken down yet" when `progress` is
@@ -312,11 +317,11 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
 
 | Screen | Route | What it shows and does |
 | ------ | ----- | ---------------------- |
-| Main quests | `/quests` | One section per ambition: title, goal count, done-task count, target date, a thin bar, then its **goal cards** and an "Add a goal" tile, then a strip of the ambition's direct tasks. An ambition with no goals stays visible with "No goals yet" and **Add a goal**. Then **Independent goals**. Header buttons: **New ambition**, **New goal**. No trees here |
+| Main quests | `/quests` | One section per ambition: a header card with title, goal count, done-task count, target date, and a bar with the percentage, then its **goal cards** and an "Add a goal" tile, then a strip of the ambition's direct tasks. An ambition with no goals stays visible with "No goals yet" and **Add a goal**. Then **Independent goals**. Header buttons: **New ambition**, **New goal**. No trees here |
 | Ambition | `/quests/ambitions/:id` | Breadcrumb, ring, status, counts, target date, **Edit** (title, description, target date, archive). Completion control. Goal cards with up/down; **Add a goal** (pre-set to this ambition). Its direct tasks with add and reorder |
-| Goal (quest map) | `/quests/goals/:id` | Breadcrumb **Main quests › Ambition › Goal**; ring, status, due date, counts, **Edit** (including moving to another ambition or none, weight, archive); **What success looks like**; completion control. **Quest map**: a vertical dashed path of diamond milestone nodes. Each node shows its title, done count, due date, chapter count, its share of the goal, a thin bar, edit, and up/down, and expands into its chapters and its direct tasks plus a compact completion control. Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal**. A line under the heading says how tasks fill chapters, milestones, and the goal, and that the percentage beside an item is how much it counts toward the level above |
-| Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, chapter count, done count, next action); **Standalone tasks** with add (created with `standalone: true`) |
-| Side quest | `/quests/side-quests/:id` | Breadcrumb, ring, status, counts, **Edit**, completion control, and the same tree component as a milestone |
+| Goal (quest map) | `/quests/goals/:id` | Breadcrumb **Main quests › Ambition › Goal**; ring, status, due date, counts, **Edit** (including moving to another ambition or none, weight, archive); **What success looks like**; completion control, beside the success description on wide screens. On the right, **Time and sessions** (below). **Quest map**: a vertical dashed path of diamond milestone nodes. Each node shows its title, done count, due date, chapter count, its share of the goal, a thin bar, edit, and up/down, and expands into its chapters and its direct tasks plus a compact completion control. Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal**. A line under the heading says how tasks fill chapters, milestones, and the goal, and that the percentage beside an item is how much it counts toward the level above |
+| Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, chapter count, done count, next action); **Standalone tasks** with add (created with `standalone: true`). On the right, the **Status** panel (below) |
+| Side quest | `/quests/side-quests/:id` | Breadcrumb, ring, status, counts, **Edit**, completion control, and the same tree component as a milestone; on the right, **Time and sessions** |
 | Inbox | `/quests/inbox` | See below |
 | Task drawer | from any task row | See below |
 
@@ -349,6 +354,22 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
   icon, says they keep their status and that the item will show "Completed with open items",
   and sends `override: true` only on **Complete anyway**. Completed: the status, the open-items
   note when it applies, and **Reopen**. Nothing ever completes automatically.
+- **Status panel** (`SideQuestStatus.tsx`, Side quests tab; `sideQuestStatus` in
+  `lib/quests.ts`): **Active side quests** (how many are active, and "2 of 8 tasks done", the sum
+  of their done and total task counts); **Standalone tasks** ("1 of 2 done"); **Most urgent**, the
+  open high-priority task with the earliest due date (undated last) among the standalone tasks
+  and each active side quest's next action, which opens the task drawer ("No high-priority tasks
+  open." otherwise); **Next deadline**, the earliest due date among active side quests, open
+  standalone tasks, and those next actions, linking to the side quest or opening the task
+  ("Nothing has a due date." otherwise).
+- **Time and sessions** (`QuestTimePanel.tsx`, goal and side quest pages): **Time logged**, the
+  minutes in sessions marked done ("None yet" at zero), and **Estimate left**, the estimate of the
+  open tasks, with "2 open tasks have no estimate" when some have none ("Nothing left" when
+  nothing is open), both from `GET /views/goals/{id}/time` or `GET /views/side-quests/{id}/time`
+  ([time blocks](time-blocks.md#rules-and-calculations)). Then the item's sessions, newest
+  first, six until **Show all**; each shows day, time, task, status, and length and opens the
+  session dialog. **Plan a session** opens the dialog for the next action, or with the task
+  picker when there is none. The panel reloads whenever the page does.
 - **Organize picker** (`OrganizePicker.tsx`): a search field over every ambition, goal,
   milestone, chapter, and side quest, read from `GET /views/main-quests`,
   `GET /views/side-quests`, and each goal and side quest tree. Every typed word must match the
@@ -359,7 +380,7 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
 
 - The capture field is focused on arrival and again after each capture or sort. Enter adds the
   title alone (`POST /tasks` with only `title`); the newest item is first.
-- Each item: title, description, date added, **Edit** (title and description inline), a
+- Each item: title, description, "Added 21 Nov 2026" (the local day of `created_at`, `addedLabel`), **Edit** (title and description inline), a
   details button (task drawer), **Organize…** (picker → `POST /tasks/{id}/organize` with the
   same task id, so its identity, status, and sessions are kept), **Make standalone**
   (`{standalone: true}`), **Turn into…**, and **Archive**.
@@ -404,7 +425,8 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
 - `tests/services/test_port.py` — quest export/import, v10 exports
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
-- `web/src/lib/quests.test.ts` — labels, links, sibling reorder, organize targets and search
+- `web/src/lib/quests.test.ts` — labels, links, sibling reorder, organize targets and search, the side quests status (sums, most urgent, next deadline), the added date
+- `web/src/components/quests/panels.test.tsx` — Time and sessions (figures, newest first, six until Show all, the empty wording, Plan a session for the next action) and the side quests status panel
 - `web/src/components/quests/QuestTree.test.tsx` — tree with mixed children and an empty chapter; completing only through the checkbox
 - `web/src/components/quests/InboxItem.test.tsx` — Inbox capture with only a title, organize keeps the task id, make standalone, Inbox count event
 - `web/src/components/quests/PromoteDialog.test.tsx` — promote refused when the task has sessions (before sending and on a 400), promote with and without a parent
@@ -412,4 +434,4 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
 
 ## Status
 
-Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)).
+Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). The quest mock-ups (2026-12-05) added the header cards, the right-hand panels (side quests status, Time and sessions), and the HUD theme ([decision 0011](../decisions/0011-hud-is-a-third-theme.md)).

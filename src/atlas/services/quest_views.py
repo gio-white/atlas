@@ -7,7 +7,15 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlmodel import Session
 
 from atlas.domain import QuestStatus, TaskStatus, TimeBlockStatus
-from atlas.domain.quests import QuestKind, as_utc, is_unconfirmed, overlapping_ids
+from atlas.domain.quests import (
+    QuestKind,
+    as_utc,
+    estimate_left,
+    is_unconfirmed,
+    logged_minutes,
+    overlapping_ids,
+    walk_tasks,
+)
 from atlas.services.clock import resolve_today
 from atlas.services.quests import (
     BlockItem,
@@ -94,6 +102,16 @@ class PlanView:
     end: datetime
     blocks: list[ScheduledBlock]
     not_scheduled: list[TaskView]
+
+
+@dataclass(frozen=True, slots=True)
+class QuestTimeView:
+    """Time on a goal or side quest: done sessions, the estimate still ahead, and every session."""
+
+    logged_minutes: float
+    estimate_left_minutes: int
+    unestimated_tasks: int
+    sessions: list[ScheduledBlock]
 
 
 def main_quests_view(
@@ -264,6 +282,31 @@ def plan_view(
     )
 
 
+def goal_time_view(session: Session, goal_id: int, *, now: datetime | None = None) -> QuestTimeView:
+    return _time_view(QuestIndex(session), QuestKind.GOAL, goal_id, _now(now))
+
+
+def side_quest_time_view(
+    session: Session, side_quest_id: int, *, now: datetime | None = None
+) -> QuestTimeView:
+    return _time_view(QuestIndex(session), QuestKind.SIDE_QUEST, side_quest_id, _now(now))
+
+
+def _time_view(index: QuestIndex, kind: QuestKind, item_id: int, now: datetime) -> QuestTimeView:
+    """Time logged (done sessions), estimate left (open tasks), and the sessions of the
+    non-archived tasks under the item, newest first, cancelled ones included."""
+    node = index.node(kind, item_id)
+    left = estimate_left(node)
+    rows = [row for task in walk_tasks(node) for row in index.blocks.get(task.id, [])]
+    rows.sort(key=lambda row: (as_utc(row.start_at), row.id), reverse=True)
+    return QuestTimeView(
+        logged_minutes=logged_minutes(node),
+        estimate_left_minutes=left.minutes,
+        unestimated_tasks=left.unestimated,
+        sessions=[_scheduled(index, row, now) for row in rows],
+    )
+
+
 def _next_actions(index: QuestIndex, now: datetime) -> list[TaskView]:
     """The Next action of each active goal, then each active side quest, once per task."""
     actions: list[TaskView] = []
@@ -371,6 +414,7 @@ def _now(now: datetime | None) -> datetime:
 __all__ = [
     "AmbitionSection",
     "PlanView",
+    "QuestTimeView",
     "ChapterTree",
     "GoalTree",
     "InboxView",
@@ -383,9 +427,11 @@ __all__ = [
     "TodayView",
     "ambition_view",
     "plan_view",
+    "goal_time_view",
     "goal_view",
     "inbox_view",
     "main_quests_view",
+    "side_quest_time_view",
     "side_quest_view",
     "side_quests_view",
     "today_view",

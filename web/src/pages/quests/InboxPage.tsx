@@ -87,12 +87,12 @@ export function InboxPage() {
               autoFocus
               aria-label="Capture a task"
               placeholder="What's on your mind?"
-              className="h-12 rounded-xl pr-24 text-base"
+              className="h-14 rounded-2xl border-accent/40 bg-surface pr-32 pl-4 text-base shadow-[var(--shadow-card)]"
               value={title}
               readOnly={busy}
               onChange={(event) => setTitle(event.target.value)}
             />
-            <span className="pointer-events-none absolute top-1/2 right-3 inline-flex -translate-y-1/2 items-center gap-1 text-xs text-muted">
+            <span className="pointer-events-none absolute top-1/2 right-3 inline-flex -translate-y-1/2 items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 font-mono text-xs text-muted">
               <CornerDownLeft className="size-3" aria-hidden />
               Enter to add
             </span>
@@ -131,7 +131,7 @@ export function InboxPage() {
           </div>
         ) : (
           <section aria-labelledby="inbox-items" className="flex flex-col gap-2">
-            <h2 id="inbox-items" className="text-xs font-medium text-muted">
+            <h2 id="inbox-items" className="text-sm font-semibold tracking-tight text-ink">
               {data.count === 1 ? '1 item to sort' : `${data.count} items to sort`}
             </h2>
             <ul className="flex flex-col gap-2">

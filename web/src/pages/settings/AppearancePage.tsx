@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 const THEMES: { id: Theme; label: string }[] = [
   { id: 'dark', label: 'Dark' },
   { id: 'light', label: 'Light' },
+  { id: 'hud', label: 'HUD' },
 ]
 
 /** Settings → Appearance: the theme and the name Atlas greets you with. Both stay on this device. */

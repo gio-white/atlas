@@ -4,6 +4,7 @@ import { chapter, milestone, sideQuest, task } from '@/components/quests/testFix
 
 import type { Ambition, GoalTree, MainQuests, QuestGoal } from './api'
 import {
+  addedLabel,
   collectTargets,
   countLabel,
   doneTasksLabel,
@@ -13,6 +14,7 @@ import {
   reorder,
   searchTargets,
   shareLabel,
+  sideQuestStatus,
   taskContextHref,
 } from './quests'
 
@@ -132,5 +134,50 @@ describe('organize targets', () => {
     expect(searchTargets(targets, 'CHAPTER tax').map((t) => t.id)).toEqual([4])
     expect(searchTargets(targets, '')).toHaveLength(targets.length)
     expect(searchTargets(targets, '', ['goal']).map((t) => t.id)).toEqual([5, 6])
+  })
+})
+
+describe('side quests status', () => {
+  it('sums active side quests, finds the most urgent high-priority task and the next deadline', () => {
+    const status = sideQuestStatus({
+      side_quests: [
+        sideQuest(1, 'Taxes', {
+          done_tasks: 2,
+          total_tasks: 5,
+          due_on: '2026-12-20',
+          next_action: task(10, 'Find receipts', { priority: 'high', due_on: '2026-12-09' }),
+        }),
+        sideQuest(2, 'Garden', { done_tasks: 1, total_tasks: 3 }),
+        sideQuest(3, 'Old move', {
+          status: 'completed',
+          done_tasks: 4,
+          total_tasks: 4,
+          due_on: '2026-11-01',
+        }),
+      ],
+      standalone_tasks: [
+        task(20, 'Call the bank', { priority: 'high' }),
+        task(21, 'Renew passport', { due_on: '2026-12-07' }),
+        task(22, 'Done thing', { status: 'completed', priority: 'high', due_on: '2026-12-01' }),
+      ],
+    })
+    expect(status).toMatchObject({
+      active: 2,
+      doneTasks: 3,
+      totalTasks: 8,
+      standaloneDone: 1,
+      standaloneTotal: 3,
+      nextDeadline: { title: 'Renew passport', dueOn: '2026-12-07', taskId: 21 },
+    })
+    expect(status.urgent?.title).toBe('Find receipts')
+  })
+
+  it('has nothing to point at when there is nothing open', () => {
+    const status = sideQuestStatus({ side_quests: [], standalone_tasks: [] })
+    expect(status).toMatchObject({ active: 0, urgent: null, nextDeadline: null })
+  })
+
+  it('dates an Inbox item by the local day it was added', () => {
+    expect(addedLabel('2026-11-21T09:30:00Z')).toBe('Added 21 Nov 2026')
   })
 })

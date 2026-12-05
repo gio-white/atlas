@@ -49,6 +49,13 @@ read as UTC (`as_utc`).
   blocks that hold time (not `cancelled` or `missed`, `TAKES_NO_TIME`) of the non-archived tasks
   under an item, summed up the tree. Shown beside
   the estimate and never called actual effort (brief P6.4).
+- **Time logged** (`logged_minutes`): Σ (`end_at` − `start_at`) in minutes over the `completed`
+  blocks of the non-archived tasks under an item. Planned, missed, and cancelled blocks add
+  nothing. It is time in sessions marked done, so it is the nearest thing to actual effort Atlas
+  has, and it is labelled "Time logged", never "effort".
+- **Estimate left** (`estimate_left`): Σ `estimate_minutes` over the open (not `completed`)
+  non-archived tasks under an item that have an estimate, plus how many open tasks have none
+  (`unestimated`), so the screen can say the sum leaves them out.
 - **Session done** (`complete_block`): the block becomes `completed`; a `todo` task moves to
   `in_progress` (stamping `started_at`). An `in_progress` or `completed` task is unchanged.
   Nothing else changes (plan D11).
@@ -80,6 +87,8 @@ block → 404; unknown, completed, or archived task, or `end_at ≤ start_at` �
 | `POST` | `/time-blocks/{id}/complete` / `/cancel` | Session done (a `todo` task → `in_progress`; never completes the task) / session cancelled | implemented |
 | `POST` | `/time-blocks/{id}/miss` | Didn't happen: only for a scheduled block that has started (otherwise 400); the task is unchanged | implemented |
 | `GET` | `/views/today` | Today's blocks with task and parent path, unconfirmed blocks, tasks due, and "Up next" (`as_of`) | implemented |
+| `GET` | `/views/goals/{id}/time` | Time on a goal: `logged_minutes`, `estimate_left_minutes`, `unestimated_tasks`, and `sessions` (every block of its non-archived tasks, cancelled ones included, newest first, each with its task) | implemented |
+| `GET` | `/views/side-quests/{id}/time` | The same for a side quest | implemented |
 | `GET` | `/views/plan` | Blocks overlapping [`start`, `end`) with task and parent path, overlaps marked; `not_scheduled`, the next actions with no upcoming session | implemented |
 
 A block reads `{id, task_id, start_at, end_at, status, provider, external_event_id, created_at,
@@ -173,6 +182,13 @@ session blocks are `web/src/components/home/QuestBlocks.tsx`.
 - **Not scheduled yet** (`not_scheduled`): beside the week from 1280px, below it on smaller
   screens. Each task shows its title and parent path, with a **Schedule** button that opens the
   time-block dialog with that task already chosen. Empty: "Everything next has a session."
+- **The As of day** (a panel titled "Today", or the date such as "12 Nov 2026" while another day is
+  chosen) sits under Not scheduled yet: the sessions of the week that start on that local day, in
+  time order, cancelled ones only while **Show cancelled** is ticked. Each line (`SessionLine.tsx`)
+  shows the time range, task, status (Planned, Unconfirmed, Session done, Didn't happen,
+  Cancelled), and length, and opens the dialog to edit it. Empty: "No sessions planned on this day."
+- From 1280px the week takes eight of twelve columns (nine from 1536px) and the panels the rest
+  ([quest panels](../product/design-system.md#quest-panels)).
 
 **Time-block dialog** (`components/quests/time/TimeBlockDialog.tsx`), shared by Home, Plan, and
 the task's sessions:
@@ -203,9 +219,9 @@ the task's sessions:
 
 ## Tests
 
-- `tests/domain/test_quests.py` — planned effort, unconfirmed, session done (criterion 14), overlap, missed blocks hold no time, only a started planned session can be missed, sessions kept
-- `tests/services/test_time_blocks.py` — CRUD, UTC conversion, session done, cancel, and didn't happen (kept apart from cancel), overlaps, Today (local day, unconfirmed, due, up next), Plan, Not scheduled yet (a past, cancelled, or missing session leaves a task on it; a session in progress takes it off)
-- `tests/api/test_quests.py` — time block endpoints (including `/miss`), Today, Plan
+- `tests/domain/test_quests.py` — planned effort, unconfirmed, session done (criterion 14), overlap, missed blocks hold no time, only a started planned session can be missed, sessions kept, time logged (done sessions only), estimate left (open tasks, unestimated counted)
+- `tests/services/test_time_blocks.py` — CRUD, UTC conversion, session done, cancel, and didn't happen (kept apart from cancel), overlaps, Today (local day, unconfirmed, due, up next), Plan, Not scheduled yet (a past, cancelled, or missing session leaves a task on it; a session in progress takes it off), goal and side quest time (logged, estimate left, sessions newest first)
+- `tests/api/test_quests.py` — time block endpoints (including `/miss`), Today, Plan, goal and side quest time (and 404s)
 - `tests/db/test_quest_schema.py` — `end_at > start_at`, unique external event per provider
 - `web/src/lib/timeBlocks.test.ts` — local ↔ UTC (pinned to Europe/Copenhagen, both offsets), window validation, Monday weeks and their UTC range, day placement and midnight clipping, lanes, defaults, path label, the Outcome achieved memory
 - `web/src/components/quests/time/execution.test.tsx` (jsdom):
@@ -213,10 +229,10 @@ the task's sessions:
   - Plan grid: a block in the right day column at the right hour; cancelled hidden by the toggle; overlaps marked; an empty slot opens with its date and hour.
   - Dialog: validation; create and edit in UTC; the picker leaves out Inbox and completed tasks.
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.
-- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — Not scheduled yet lists the tasks and opens the dialog with the chosen task; its empty state
+- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — Not scheduled yet lists the tasks and opens the dialog with the chosen task; its empty state; the As of day lists that day's sessions (cancelled only when shown) and opens one; its empty state
 
 ## Status
 
 Implemented: backend, typed client, and seed (Q1); the time-block dialog, Plan, and the task
 sessions section (Q3). Today moved into Home and "Didn't happen" became its own status with the
-redesign brief's phase 3; phase 5 renamed Calendar to Plan in the API and code and added Not scheduled yet. `TaskTimeBlocks` is the task drawer's sessions section.
+redesign brief's phase 3; phase 5 renamed Calendar to Plan in the API and code and added Not scheduled yet. The quest mock-ups (2026-12-05) added the As of day panel on Plan and `GET /views/goals/{id}/time` / `GET /views/side-quests/{id}/time` for the goal and side quest pages' Time and sessions ([quests](quests.md#screens)). `TaskTimeBlocks` is the task drawer's sessions section.
