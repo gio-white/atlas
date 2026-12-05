@@ -1,6 +1,6 @@
 # 0001 — Local-first, single user
 
-Status: accepted (2026-08).
+Status: accepted (2026-08). Amended by [0011](0011-remote-access-through-tailscale.md): other devices may reach it through Tailscale.
 
 ## Context
 

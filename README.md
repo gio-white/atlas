@@ -74,6 +74,8 @@ cd web && pnpm install && pnpm dev
 
 Open <http://127.0.0.1:5173>. After `cd web && pnpm build`, `atlas serve` also serves `web/dist` on `:8000`.
 
+To use Atlas from your phone or another device, see [Use Atlas from your phone (Tailscale)](docs/development/tailscale.md).
+
 ## Develop
 
 ```bash

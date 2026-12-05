@@ -11,4 +11,4 @@ Code: `src/atlas/settings.py`.
 
 Resolving the path is deliberately side-effect free: the database file and its parent directory are created by the engine module, not by reading configuration.
 
-The API is served with `uv run atlas serve` or `uv run uvicorn atlas.api.app:app --reload`, bound to `127.0.0.1`. Single user, no auth, no remote exposure. CORS is limited to the Vite origins above.
+The API is served with `uv run atlas serve` or `uv run uvicorn atlas.api.app:app --reload`, bound to `127.0.0.1`. Single user, no auth, no public exposure. CORS is limited to the Vite origins above. Other devices reach it through Tailscale, which forwards to `127.0.0.1:8000` ([Use Atlas from your phone](../development/tailscale.md), [decision 0011](../decisions/0011-remote-access-through-tailscale.md)).
