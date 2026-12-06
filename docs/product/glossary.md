@@ -53,6 +53,7 @@ changes, change it here, in the UI, and in the API together.
 | Total time planned in sessions | Planned time | `planned_minutes` (never "actual effort") | [time blocks](../domain/time-blocks.md) |
 | A free-text daily note | Note for today; the past ones are Earlier notes | `journal` metric (origin `journal`), `/journal` | [journal](../domain/journal.md) |
 | One night of sleep | Night | `SleepSession`, `/sleep/sessions` | [sleep](../domain/sleep.md) |
+| A full-screen space with one calm tool (Clock now; Timer, Music, Image later) | Focus; each tool is a mode | `FocusPage`, `FocusModeId`, `/focus` | [focus](../domain/focus.md) |
 | Deep / Light / REM / Awake | same | `SleepSessionStage.stage` | [sleep](../domain/sleep.md) |
 | Time spent in an app | Session | `ScreenSession`, `/screen/sessions` | [screen time](../domain/screen-time.md) |
 | A group of apps | Category | `ScreenCategory` | [screen time](../domain/screen-time.md) |

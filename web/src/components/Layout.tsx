@@ -7,6 +7,7 @@ import { PageLoading } from '@/components/PageState'
 import { AddMenu } from '@/components/shell/AddMenu'
 import { AsOfControl } from '@/components/shell/AsOfControl'
 import { BottomBar, Rail } from '@/components/shell/DestinationNav'
+import { FocusButton } from '@/components/shell/FocusButton'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
@@ -48,7 +49,7 @@ function useInboxCount(): number {
 
 /**
  * The app shell: a rail of destinations on wide screens, a bottom tab bar on narrow ones, and
- * a header with the date ("As of") and Add.
+ * a header with the date ("As of"), Focus, and Add.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -79,6 +80,7 @@ export function Layout() {
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-md md:px-6">
           <AsOfControl asOf={asOf} onChange={onDateChange} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <FocusButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
             <Link
               to={{ pathname: SETTINGS.to, search }}

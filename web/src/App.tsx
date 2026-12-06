@@ -4,6 +4,7 @@ import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { Layout } from '@/components/Layout'
 import { Redirect } from '@/components/shell/Redirect'
 import { SectionLayout } from '@/components/shell/SectionLayout'
+import { FocusPage } from '@/pages/FocusPage'
 import { HealthPage } from '@/pages/HealthPage'
 import { HomePage } from '@/pages/HomePage'
 import { HabitPage } from '@/pages/habits/HabitPage'
@@ -74,6 +75,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Focus covers the whole screen, so it sits outside the shell (no rail, tab bar, or header). */}
+        <Route path="/focus" element={<FocusPage />} />
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="/journal" element={<JournalPage />} />

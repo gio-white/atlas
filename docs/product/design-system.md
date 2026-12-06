@@ -73,7 +73,9 @@ tab bar on narrower ones (`web/src/components/shell/DestinationNav.tsx`). A rail
 icon with its label underneath; the active one takes the accent on icon and label and a raised
 surface. Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
-control, amber while another date is chosen) and the accent **Add** button. Behaviour and
+control, amber while another date is chosen), a quiet **Focus** button (`FocusButton.tsx`), and
+the accent **Add** button. Focus (`/focus`) sits outside the shell and uses only theme tokens
+([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items

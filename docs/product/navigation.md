@@ -54,10 +54,13 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
   A section can put one action beside its title (`action`): Habits shows **New habit** there.
-- **Header**: the date, which is also the **As of** control, and **Add**.
+- **Header**: the date, which is also the **As of** control, **Focus**, and **Add**.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.
+  - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
+    full screen in the same tap. It is an icon on phones and icon plus label on wider screens,
+    and remembers the page you came from for Exit.
   - **Add** opens a menu with **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
@@ -72,6 +75,7 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 | ---- | ---- | ------ |
 | `/` | Home: left, To confirm, Today (sessions with a Now line), Due today, Up next, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), Note for today; right, This week so far, Main quests, Last night, Screen time today, In progress ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first, reached from Home's Note for today ([journal](../domain/journal.md#screens)) | implemented |
+| `/focus` | Focus: a full-screen space outside the shell (no rail, tab bar, or header) with one tool at a time, Clock for now (Timer, Music, Image show as Coming soon); keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
 | `/quests/side-quests` | Quests → Side quests: side quest cards with progress and standalone tasks; new side quest | implemented |
 | `/quests/inbox` | Quests → Inbox: always-focused capture (Enter adds a title); each item can be edited, organized into any ambition, goal, milestone, chapter, or side quest (search picker), made standalone, turned into a new item, or archived ([quests](../domain/quests.md#screens)) | implemented |
