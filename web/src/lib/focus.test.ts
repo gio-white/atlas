@@ -12,10 +12,8 @@ describe('focus modes', () => {
     expect(resolveFocusMode(null, 'clock')).toBe('clock')
   })
 
-  it('never opens a mode that is not built yet, or an unknown one', () => {
-    const notReady = FOCUS_MODES.filter((mode) => !mode.ready).map((mode) => mode.id)
-    expect(notReady).toEqual(['timer', 'music', 'image'])
-    for (const id of notReady) expect(resolveFocusMode(id, id)).toBe('clock')
+  it('opens any tool by name, and Clock for an unknown one', () => {
+    for (const mode of FOCUS_MODES) expect(resolveFocusMode(mode.id, null)).toBe(mode.id)
     expect(resolveFocusMode('disco', 'nope')).toBe('clock')
   })
 })

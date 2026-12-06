@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { clockFace, msUntilNextMinute } from '@/lib/focus'
+import { clockFace, type FocusModeProps, msUntilNextMinute } from '@/lib/focus'
 
 /** The time now, turning over on each minute and caught up whenever the tab comes back. */
-function useMinute(): Date {
+export function useMinute(): Date {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
@@ -28,7 +28,7 @@ function useMinute(): Date {
 }
 
 /** Focus → Clock: the time, large, with the date underneath. Nothing else. */
-export function ClockMode() {
+export function ClockMode(_: FocusModeProps) {
   const face = clockFace(useMinute())
   return (
     <div className="flex flex-col items-center gap-4 text-center md:gap-6">

@@ -10,18 +10,25 @@ is a tool, not a tracker: nothing about a focus session is saved.
 
 - **Focus space**: the shared full-screen shell. It hides the rail, the tab bar, the header, and
   every badge, keeps the screen on, and has one way out.
-- **Mode** (shown as a "tool"): what fills the space. Clock is built; Timer (with Pomodoro),
-  Music, and Image come in later cycles and show as **Coming soon** until then.
+- **Mode** (shown as a "tool"): what fills the space: **Clock**, **Timer** (Pomodoro or a plain
+  countdown), **Music** (ambient sounds), or **Image** (a calm picture). A tool stays mounted once
+  opened, so a timer keeps counting and music keeps playing while another tool is on screen.
+- **Block**: one stretch of a timer: a countdown, or a Pomodoro focus block, short break, or long
+  break.
 - **Controls**: Exit, the mode switcher, and Full screen, in one row at the top.
 
 ## Data model
 
-None on the server. The last mode you used is kept on this device (`localStorage` key
-`atlas-focus-mode`); a mode that is not built yet is never kept or opened.
+None on the server, and focus sessions are not saved (the owner's decision, December 2026).
+Preferences stay on this device in `localStorage`: `atlas-focus-mode` (last tool),
+`atlas-focus-timer` (timer settings, JSON), `atlas-focus-sound` and `atlas-focus-volume`,
+`atlas-focus-image` (which picture) and `atlas-focus-image-time` (`on` / `off`). Your own image is
+kept in IndexedDB (database `atlas-focus`, store `images`, key `own`), shrunk to at most 2560px on
+its longest side as a JPEG.
 
 ## Rules and calculations
 
-- **Which mode opens**: the `?mode=` in the address if it names a built mode, else the last mode
+- **Which mode opens**: the `?mode=` in the address if it names a mode, else the last mode
   used on this device, else Clock (`resolveFocusMode` in `web/src/lib/focus.ts`).
 - **Full screen**: the header's Focus button asks the browser for full screen in the same tap
   (browsers only allow it from a tap or key press). The Full screen control toggles it later.
@@ -42,6 +49,28 @@ None on the server. The last mode you used is kept on this device (`localStorage
   PM set smaller beside the time), and the date underneath ("Sunday 6 December"). It turns over
   on the minute and catches up as soon as the tab is visible again (`clockFace`,
   `msUntilNextMinute`).
+- **Timer, Pomodoro** (`web/src/lib/focusTimer.ts`): focus 25 min, short break 5, long break 15,
+  a long break after every 4th focus block, each adjustable (focus 5–120, short 1–30, long 5–60,
+  every 2–8 rounds; steps of 1 up to 10 and 5 above). The first block is focus. When a block ends
+  a soft three-note chime plays and the next block is readied, waiting for Start. **Skip** ends the
+  block early and readies the next one (a skipped focus block counts toward the long break).
+  The label reads "Focus · round 2 of 4", "Short break", or "Long break".
+- **Timer, Countdown**: presets 5, 10, 15, 25, 45, 60 minutes, or 1–180 with the stepper. At zero
+  it chimes, reads "Time’s up", and stops; Reset readies it again.
+- **Time left** is always the block's end time minus now, so it stays right when the tab sleeps;
+  it shows as m:ss (h:mm:ss from an hour) rounded up, and in the tab title while running. Settings
+  and the timer kind can only be changed while the timer is fresh (not started since Reset);
+  changing them resets it. Space starts and pauses while Timer is on screen. Pause, Reset, and
+  Skip fade with the controls while running; Start / Pause never does.
+- **Music** (`web/src/lib/focusAudio.ts`): four sounds made in the browser with the Web Audio API,
+  no files or streaming: Rain (pink noise, band-limited 400 Hz–7 kHz), Waves (brown noise under
+  900 Hz swelling about every 11 seconds), Deep noise (brown noise under 1.2 kHz), White noise
+  (softened above 9 kHz). Each is an 8-second stereo noise loop with a crossfaded seam. One plays
+  at a time; picking a sound plays it; volume 5–100% (default 50%) fades smoothly. It stops when
+  you leave Focus.
+- **Image**: three built-in SVG scenes (Dusk, Sea, Night; artwork keeps its own colours) or your
+  own photo ("Use your own", then "Replace" or remove). **Show the time** puts a large clock on
+  top. The picker fades with the controls.
 
 ## API
 
@@ -51,10 +80,18 @@ None. Focus reads and writes nothing on the server.
 
 - `/focus` (`web/src/pages/FocusPage.tsx`): the focus space, outside the app shell. The controls
   row: Exit focus (✕) on the left, the tool switcher (Clock · Timer · Music · Image, the active
-  one in the accent; tools not built yet are dimmed and turned off, "Coming soon") in the middle,
+  one in the accent; `?mode=` keeps it in the address) in the middle,
   Full screen / Leave full screen on the right. The mode fills the rest of the screen.
 - Clock (`web/src/components/focus/ClockMode.tsx`): the time in very large light numerals
   (scales with the screen width), the date beneath it in `muted`.
+- Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large,
+  a thin progress bar (accent for focus, `good` for breaks), then Reset, Start / Pause, Skip;
+  while fresh, the settings steppers (or countdown presets) underneath.
+- Music (`MusicMode.tsx`): Playing / Paused, the sound's name, a large Play / Pause, four sound
+  tiles, and the volume slider.
+- Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, controls on top, and a
+  picker row at the bottom: Dusk · Sea · Night · Yours, Use your own / Replace, remove, Show the
+  time.
 - Entry: the **Focus** button in the header on every page ([navigation](../product/navigation.md#shell)).
   It is an icon on phones and icon plus label on wider screens.
 - Colours come from the theme tokens only (`canvas`, `ink`, `muted`, `surface`, `line`, `accent`),
@@ -62,13 +99,18 @@ None. Focus reads and writes nothing on the server.
 
 ## Tests
 
-- `web/src/lib/focus.test.ts`: which mode opens, unbuilt modes never open, the clock face in a
+- `web/src/lib/focus.test.ts`: which mode opens, the clock face in a
   24-hour and a 12-hour locale, time to the next minute.
-- `web/src/pages/FocusPage.test.tsx`: Clock is on and the other tools are turned off, Exit and
-  Esc go back to the page Focus was opened from, the controls fade and come back on a tap.
+- `web/src/lib/focusTimer.test.ts`: start, pause, resume from the clock; a block ending readies
+  the break; the long break after every fourth block; countdown stops at zero; skip; stored
+  settings clamped; time left format and round label.
+- `web/src/lib/focusAudio.test.ts`: noise levels, brown smoother than white, the loop seam.
+- `web/src/lib/focusImageStore.test.ts`: shrinking a photo keeps its shape and never enlarges.
+- `web/src/pages/FocusPage.test.tsx`: opens on Clock, switching tools and remembering the last
+  one, a Pomodoro block running into a short break, Exit and Esc go back to the page Focus was opened from, the controls fade and come back on a tap.
 
 ## Status
 
-Phase 1 of the focus space (December 2026): the shell and Clock are built. Next: Timer and
-Pomodoro, Focus music, Focus image, and a way to set up spaces (waiting on a reference design).
-Whether focus sessions are saved, for example against a quest or a habit, is an open question.
+Built (December 2026): the shell, Clock, Timer and Pomodoro, Music, and Image. Next: a way to set
+up and manage spaces (waiting on a reference design from the owner). Focus sessions are not
+saved, by decision; streaming music is out of scope for now.

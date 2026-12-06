@@ -34,14 +34,29 @@ describe('FocusPage', () => {
     vi.useRealTimers()
   })
 
-  it('shows the clock, with the tools that are not built yet turned off', () => {
+  it('opens on Clock and switches tools, remembering the last one', () => {
     renderFocus()
     expect(screen.getByRole('button', { name: 'Clock' })).toHaveAttribute('aria-pressed', 'true')
-    for (const name of ['Timer', 'Music', 'Image']) {
-      expect(screen.getByRole('button', { name: `${name}, coming soon` })).toBeDisabled()
-    }
     expect(document.querySelector('time')?.textContent).toMatch(/\d{1,2}[:.]\d{2}/)
-    expect(localStorage.getItem(FOCUS_MODE_STORAGE_KEY)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Timer' }))
+    expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('25:00')
+    expect(localStorage.getItem(FOCUS_MODE_STORAGE_KEY)).toBe('timer')
+  })
+
+  it('runs a Pomodoro block and readies the break when it ends', () => {
+    renderFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Timer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('24:00')
+    act(() => {
+      vi.advanceTimersByTime(24 * 60_000)
+    })
+    expect(screen.getByText('Short break')).toBeInTheDocument()
+    expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('5:00')
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
   })
 
   it('goes back to the page it was opened from on Exit and on Esc', () => {
