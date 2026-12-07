@@ -3,19 +3,25 @@
 ## Purpose
 
 The single daily entry point, at `/`: what to do today, and where you stand. It merged the old
-Home dashboard and the quest Today page ([redesign brief](../plans/redesign-brief.md) §5, phase 3).
-The left column is today's work; every block in the right column is a doorway into its section.
+Home dashboard and the quest Today page ([redesign brief](../plans/redesign-brief.md) §5, phase 3),
+and since December 2026 follows Giorgio's Cadence sketch: a hero with the time and the focus
+tools, then a bento grid of cards, each a doorway into its section.
 
 ## Concepts
 
 - **Block** — one self-contained part of Home. Each reads its own source and fails on its own:
   a block whose request fails says "Couldn't load this right now." and the rest still show.
+- **Hero** — the top of Home: the time, the date, a line for the day, the focus tools, over a
+  background you choose. Its settings stay on this device.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
   computed when Home loads and never stored.
 
 ## Data model
 
-Home stores nothing. It reads sessions, tasks, habits, the journal, sleep, screen time, and the
+Home stores nothing on the server. On this device it keeps the hero background choice
+(`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
+photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
+`home`; `web/src/lib/focusImageStore.ts`). It reads sessions, tasks, habits, the journal, sleep, screen time, and the
 library through their own endpoints, plus `GET /views/week-so-far`.
 
 ## Rules and calculations
@@ -45,68 +51,89 @@ end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
 | ------ | ---- | ------- | ------ |
 | `GET` | `/views/week-so-far` | This week so far: `sessions_kept` / `sessions_total`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes` / `sleep_nights`, `screen_score`, and `week_start` (`as_of`) | implemented |
 
-Home also calls `GET /views/today`, `GET /views/habits/day`, `GET /freezes`, `GET /habits`, `GET /journal`, `GET /views/main-quests`,
-`GET /sleep/view`, `GET /screen/dashboard?period=day`, and
-`GET /library/titles?status=in_progress`, and the write endpoints of the controls it
-reuses (session, journal, and a habit's day and freezes).
+Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /views/habits/day`,
+`GET /freezes`, `GET /habits`, `GET /journal`, `GET /views/main-quests`, `GET /sleep/view`
+(`days=8`), `GET /screen/dashboard?period=day`, and `GET /screen/dashboard?period=week` twice
+(this week and last week, for the last seven days' bars), and the write endpoints of the
+controls it reuses (session, journal, and a habit's day and freezes).
 
 ## Screens
 
-`web/src/pages/HomePage.tsx`; blocks in `web/src/components/home/`. A greeting ("Good
-afternoon, Alex") heads the page; the date and *As of* are in the header.
+`web/src/pages/HomePage.tsx`; cards in `web/src/components/home/`, the hero in `HomeHero.tsx`
+with its settings in `web/src/lib/homeHero.ts`. The header (date / *As of*, Focus, Add) floats
+over the hero.
 
-**Wide screens (1024px and up): two columns.**
+**Hero** (`HomeHero.tsx`), full width under the header:
 
-Left, in order:
+- In the middle: "Good evening, Alex" (the page's `h1`), the time in large Space Grotesk (the
+  device's 12- or 24-hour style, turning over each minute), the date ("Monday, December 7"), a
+  short rule, and the line of the day: one of a fixed list of short lines, the same all day and
+  the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
+  *As of* day.
+- On the right (a centred row on narrow screens), **Focus tools**: one pill per focus tool,
+  **Clock**, **Timer**, **Music**, **Image**, each opening `/focus?mode=…` in that tool and asking
+  for full screen in the same tap, like the header's Focus button ([focus](focus.md)). The tool
+  used last is outlined in the accent.
+- Behind it, the background, under a gradient into the canvas so text stays readable. The
+  **Background** button (bottom right) opens **Home background**: the three focus scenes (Dusk,
+  Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
+  **Use your own photo** (or **Replace your photo**) and **Remove your photo**. A photo that
+  cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
+  is shown goes back to Dusk.
 
-1. **To confirm** — only when there are unconfirmed sessions: "1 session to confirm" / "n
-   sessions to confirm", each with **Session done** and **Didn't happen** (`QuestBlocks.tsx`).
-2. **Today** — today's sessions as a timeline with the **Now** line, each with **Session done**,
-   **Cancel** (or **Didn't happen** once it has started), **Edit**, and, apart from them,
-   **Outcome achieved** ([time blocks](time-blocks.md#screens)). **Plan a session** opens the
-   session dialog. Empty: "No sessions today." On another *As of* day the heading is that date.
-3. **Due today** — open tasks due today or earlier; overdue ones read "Overdue · 5 Nov". Each has
-   **Schedule**. Empty: "Nothing due today."
-4. **Up next** — the next action of each active goal and side quest, with **Schedule**. Empty:
-   "No next steps yet. Add tasks to your quests."
-5. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`) — the heading opens Habits → Day, with
-   "3 of 6 done" beside it. Then the As of day's scheduled habits in the Day tab's groups and
-   order, each with its status icon, name, reason line, period figure, and streak
-   (`HabitDayList`, [habits](habits.md#screens)), from `GET /views/habits/day`. They act as on
+**Cards**, in a bento grid (`md`: two columns; `lg`: three, at most 1160px wide). Every card has
+an icon and a title, which links into its section where there is one, and a small chip on the
+right. In reading order (the order on a phone):
+
+1. **To confirm** — only when there are unconfirmed sessions, full width: "1 session to
+   confirm" / "n sessions to confirm", each with **Session done** and **Didn't happen**
+   (`QuestBlocks.tsx`).
+2. **Sleep** (blue; chip "Last night"; `StatusBlocks.tsx`) — time asleep last night, the change
+   from the night before ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven
+   days ending on the *As of* day, that day in the lighter blue; a day without data has an empty
+   track. Each bar is labelled "Tue: 7h 13m" / "Tue: no data" for screen readers. Empty: "No
+   sleep data for last night." Links to Stats → Sleep. Display-only, like Sleep.
+3. **Screen time** (cyan; chip "Today") — today's total, then "of 3h / daily cap" while an
+   active daily cap on all screen time exists (the total red once over it), else the change from
+   yesterday ("↓ 42m / vs. yesterday"). Then the last seven days as bars split into Good, Neutral,
+   and Bad (`data-good` / `data-neutral` / `data-bad`) with a legend. Empty: "No screen time data
+   yet today." Links to Stats → Screen time.
+4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` a tall column beside Sleep,
+   Screen time, and This week) — the chip reads "3 of 6 done"; a ring with the share done and
+   "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits in the Day
+   tab's groups and order as compact rows (`HabitDayList` with `compact`): status icon, name, the
+   period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as on
    the Day tab: the icon ticks a habit you tick (and unticks it), the name opens the row menu
    (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
-   change Home reloads, so This week so far's Habits kept follows; a failed write shows its
-   message in the block. Empty: "No habits yet" with **New habit**; with habits but none
-   scheduled: "No habits scheduled today." ("…on this day." for another As of day). Swipe
-   gestures come later.
-6. **Note for today** — one line that grows to four while focused or once it holds more. **Save
+   change Home reloads; a failed write shows its message in the card. Empty: "No habits yet"
+   with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
+   day." for another *As of* day).
+5. **This week** (`WeekCard.tsx`) — the chip reads "5 of 7 kept" (Sessions kept, from This week
+   so far) on the current week. Monday to Sunday as day tiles with a dot on each day that has
+   sessions; the *As of* day is chosen to start with, and choosing another tile shows that day's
+   sessions. The arrows (**Previous week**, **Next week**) move a week at a time; another week's
+   heading is its range ("16–22 Nov 2026"), and coming back lands on the *As of* day. Each
+   session shows its task, "09:00–10:30 · path", and its state once answered; **Session done**
+   (calendar check) while planned, and a **More** menu with **Outcome achieved**, **Cancel
+   session** (or **Didn't happen** once it has started), and **Edit session**
+   ([time blocks](time-blocks.md#screens)). The *As of* day's sessions come from
+   `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
+   sessions on this day." **Plan a session** opens the session dialog.
+6. **Quests** (chip "3 active") — active goals in the order of Main quests (each ambition's
+   goals, then independent ones), at most four, each a link to its quest map with the goal
+   icon, title, "Next: …" (or its milestone count), progress as a percentage and a bar. Empty:
+   "No goals yet." with **Add a goal**. Links to `/quests`.
+7. **Due today** — open tasks due today or earlier; overdue ones read "Overdue · 5 Nov". Each has
+   **Schedule**. Empty: "Nothing due today."
+8. **Up next** — the next action of each active goal and side quest, with **Schedule**. Empty:
+   "No next steps yet. Add tasks to your quests."
+9. **Note for today** — one line that grows to four while focused or once it holds more. **Save
    note** (or Ctrl/⌘+Enter) writes today's journal note (`POST /journal` the first time, then
    `PATCH /entries/{id}`) and shows "Saved". **Earlier notes** opens `/journal`
    ([journal](journal.md#screens)) (`NoteBlock.tsx`).
 
-Right, in order (`StatusBlocks.tsx`):
-
-1. **This week so far** — "Sessions kept 5 of 7", "Habits kept 82%", "Sleep, average 6h 50m",
-   "Screen score 61"; "—" where a number cannot be computed yet. **This week** goes to Stats →
-   This week ([this week](this-week.md)).
-2. **Main quests** — active goals in the order of Main quests (each ambition's goals, then
-   independent ones), at most five, each with its progress ring, title (to its quest map), and
-   "Next: …". **All quests** goes to `/quests`. Empty: "No goals yet." with **Add a goal**.
-3. **Last night** — time asleep and bed → wake ("7h 59m · 00:05 → 08:22"). The heading links to
-   Stats → Sleep. Empty: "No sleep data for last night." Display-only, like Sleep.
-4. **Screen time today** — today's total, followed by "of 3h cap" only when an active daily cap
-   on all screen time exists; the total turns red when it is over that cap. The heading links to
-   Stats → Screen time. Empty: "No screen time data yet today."
-5. **In progress** — library titles in progress: a count and up to three names. The heading
-   links to the library. Empty: "Nothing in progress."
-
-**Narrow screens: one column**, in this order: To confirm, Today, Due today, Habits, Up next,
-Note for today, This week so far, Main quests, Last night, Screen time today, In progress. Each
-column is `display: contents` below 1024px, so its blocks join one list and `order-*` sets the
-sequence; from 1024px the columns are flex columns and the order classes are reset.
-
-Every change made from Home (a session answered, a note saved) reloads Home,
-so the weekly numbers follow. Old addresses: `/today` redirects to `/`.
+Every change made from Home (a session answered, a habit ticked, a note saved) reloads Home, so
+the cards follow. Old addresses: `/today` redirects to `/`.
 
 Route inventory with status: [navigation](../product/navigation.md).
 
@@ -117,18 +144,25 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/domain/test_quests.py` — `sessions_kept`
 - `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Week tab
 - `tests/api/test_views.py` — `GET /views/week-so-far`
-- `web/src/components/home/home.test.tsx` — the four weekly numbers and their "—", a block that
-  fails alone, Main quests order and limit, the screen cap shown only for an active daily cap on
-  all screen time, In progress, Note for today (first write, then amend; grows when focused)
-- `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits block: what it loads, the
+- `web/src/components/home/home.test.tsx` — the change labels and the seven-day span; Sleep (last
+  night, change, a bar per day, empty, failing alone); Screen time (cap only for an active daily
+  cap on all screen time, red over it, change from yesterday, the Good / Neutral / Bad split,
+  empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
+  write, then amend; grows when focused)
+- `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool pills and their
+  links with the last tool outlined, picking and remembering the background
+- `web/src/components/home/WeekCard.test.tsx` — the day tiles and dots, another day's sessions
+  from the plan, moving a week at a time
+- `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day
+- `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits card: what it loads, the
   count beside a heading that opens the Day tab, the Day tab's groups, reasons, progress, and
   streaks; ticking and unticking, then Home reloading; the row menu and Open habit keeping the As
   of date; a failed tick; New habit when there are none, and the not-scheduled wording
-- `web/src/components/quests/time/execution.test.tsx` — Home's sessions: time range and path,
-  Session done never completes the task, Outcome achieved, To confirm answered as done or as
-  didn't happen
+- `web/src/components/quests/time/execution.test.tsx` — Home's sessions on This week: time range
+  and path, Session done never completes the task, Outcome achieved from the More menu, To
+  confirm answered as done or as didn't happen
 - `web/src/lib/greeting.test.ts`
 
 ## Status
 
-Implemented (redesign brief phase 3).
+Implemented (redesign brief phase 3; Cadence layout December 2026).

@@ -8,12 +8,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   JournalDay,
-  LibraryTitle,
   MainQuests,
   QuestGoal,
   ScreenBudgetStatus,
   ScreenDashboard,
-  WeekSoFar,
+  SleepNight,
+  SleepView,
 } from '@/lib/api'
 
 const api = vi.hoisted(() => ({ logJournal: vi.fn(), amendEntry: vi.fn() }))
@@ -26,10 +26,11 @@ import { NoteBlock } from './NoteBlock'
 import {
   activeGoals,
   dailyTotalCap,
-  InProgressBlock,
-  MainQuestsBlock,
-  ScreenTodayBlock,
-  WeekSoFarBlock,
+  deltaLabel,
+  lastSevenDays,
+  QuestsCard,
+  ScreenCard,
+  SleepCard,
 } from './StatusBlocks'
 
 function renderBlock(node: ReactNode) {
@@ -41,108 +42,76 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const WEEK: WeekSoFar = {
-  as_of: '2026-11-12',
-  week_start: '2026-11-09',
-  sessions_kept: 5,
-  sessions_total: 7,
-  habits_kept: 9,
-  habits_judged: 11,
-  habits_kept_share: 0.82,
-  sleep_average_minutes: 410,
-  sleep_nights: 3,
-  screen_score: 61,
-}
+// Thursday 12 Nov 2026; its week runs Monday 9 to Sunday 15.
+const AS_OF = '2026-11-12'
 
-describe('This week so far', () => {
-  it('shows the four numbers with the brief’s labels', () => {
-    renderBlock(<WeekSoFarBlock week={WEEK} search="" />)
-
-    const block = screen.getByRole('region', { name: 'This week so far' })
-    const text = block.textContent ?? ''
-    expect(text).toContain('Sessions kept5 of 7')
-    expect(text).toContain('Habits kept82%')
-    expect(text).toContain('Sleep, average6h 50m')
-    expect(text).toContain('Screen score61')
+describe('deltaLabel and lastSevenDays', () => {
+  it('writes a change in minutes without judging it', () => {
+    expect(deltaLabel(32)).toBe('↑ 32m')
+    expect(deltaLabel(-42)).toBe('↓ 42m')
+    expect(deltaLabel(-90)).toBe('↓ 1h 30m')
+    expect(deltaLabel(0.2)).toBe('Same')
+    expect(deltaLabel(null)).toBeNull()
   })
 
-  it('shows a dash for numbers it cannot compute yet', () => {
-    renderBlock(
-      <WeekSoFarBlock
-        week={{
-          ...WEEK,
-          sessions_total: 0,
-          sessions_kept: 0,
-          habits_kept_share: null,
-          sleep_average_minutes: null,
-          screen_score: null,
-        }}
-        search=""
-      />,
-    )
-    expect(screen.getAllByText('—')).toHaveLength(4)
-  })
-
-  it('says so when it could not load, without hiding the rest of Home', () => {
-    renderBlock(<WeekSoFarBlock week={null} search="" />)
-    expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load this right now.')
+  it('spans the seven days ending on the As of day', () => {
+    expect(lastSevenDays(AS_OF)).toEqual([
+      '2026-11-06',
+      '2026-11-07',
+      '2026-11-08',
+      '2026-11-09',
+      '2026-11-10',
+      '2026-11-11',
+      '2026-11-12',
+    ])
   })
 })
 
-function goal(id: number, extra: Partial<QuestGoal> = {}): QuestGoal {
-  return {
-    id,
-    title: `Goal ${id}`,
-    status: 'active',
-    archived_at: null,
-    progress: 0.4,
-    next_action: null,
-    ...extra,
-  } as QuestGoal
+function night(date: string, asleep: number): SleepNight {
+  return { date, asleep_minutes: asleep } as SleepNight
 }
 
-describe('Main quests', () => {
-  it('lists active goals in Main quests order, at most five', () => {
-    const quests: MainQuests = {
-      ambitions: [
-        {
-          ambition: {} as MainQuests['ambitions'][number]['ambition'],
-          goals: [goal(1), goal(2, { status: 'completed' }), goal(3)],
-          tasks: [],
-        },
+describe('Sleep', () => {
+  it('shows last night, the change from the night before, and a bar for each day so far', () => {
+    const sleep = {
+      night: night(AS_OF, 465),
+      days: [
+        { date: '2026-11-09', night: night('2026-11-09', 420) },
+        { date: '2026-11-10', night: null },
+        { date: '2026-11-11', night: night('2026-11-11', 433) },
+        { date: AS_OF, night: night(AS_OF, 465) },
       ],
-      independent_goals: [goal(4), goal(5), goal(6), goal(7)],
-    }
-    expect(activeGoals(quests).map((item) => item.id)).toEqual([1, 3, 4, 5, 6])
-  })
+    } as SleepView
+    renderBlock(<SleepCard sleep={sleep} asOf={AS_OF} search="on=2026-11-12" />)
 
-  it('shows each goal’s next action and links to its quest map', () => {
-    const quests: MainQuests = {
-      ambitions: [],
-      independent_goals: [
-        goal(4, {
-          title: 'Move to Copenhagen',
-          next_action: { title: 'Book a viewing trip' } as QuestGoal['next_action'],
-        }),
-      ],
-    }
-    renderBlock(<MainQuestsBlock quests={quests} search="on=2026-11-12" />)
-
-    expect(screen.getByRole('link', { name: 'Move to Copenhagen' })).toHaveAttribute(
+    const block = screen.getByRole('region', { name: 'Sleep' })
+    expect(within(block).getByText('7h 45m')).toBeInTheDocument()
+    expect(within(block).getByText('↑ 32m')).toBeInTheDocument()
+    expect(within(block).getByText('Thu: 7h 45m')).toBeInTheDocument()
+    expect(within(block).getByText('Tue: no data')).toBeInTheDocument()
+    expect(within(block).getByText('Sun: no data')).toBeInTheDocument()
+    expect(within(block).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(block).getByRole('link', { name: 'Sleep' })).toHaveAttribute(
       'href',
-      '/quests/goals/4?on=2026-11-12',
-    )
-    expect(screen.getByText('Next: Book a viewing trip')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'All quests' })).toHaveAttribute(
-      'href',
-      '/quests?on=2026-11-12',
+      '/stats/sleep?on=2026-11-12',
     )
   })
 
-  it('offers to add a goal when there are none', () => {
-    renderBlock(<MainQuestsBlock quests={{ ambitions: [], independent_goals: [] }} search="" />)
-    expect(screen.getByText('No goals yet.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add a goal' })).toHaveAttribute('href', '/quests')
+  it('has its own empty state, and says so when it could not load', () => {
+    const { rerender } = renderBlock(
+      <SleepCard
+        sleep={{ night: null, days: [] } as unknown as SleepView}
+        asOf={AS_OF}
+        search=""
+      />,
+    )
+    expect(screen.getByText('No sleep data for last night.')).toBeInTheDocument()
+    rerender(
+      <MemoryRouter>
+        <SleepCard sleep={null} asOf={AS_OF} search="" />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load this right now.')
   })
 })
 
@@ -166,7 +135,12 @@ function cap(extra: Partial<ScreenBudgetStatus>): ScreenBudgetStatus {
   }
 }
 
-describe('Screen time today', () => {
+describe('Screen time', () => {
+  const week: ScreenDashboard['daily'] = [
+    { date: '2026-11-09', useful: 30, neutral: 60, waste: 40, total: 130 },
+    { date: AS_OF, useful: 20, neutral: 70, waste: 35, total: 125 },
+  ]
+
   it('names the cap only when a daily cap on all screen time is active', () => {
     const base = { total: 125, budgets: [] } as unknown as ScreenDashboard
     expect(dailyTotalCap({ ...base, budgets: [cap({})] })).toBe(180)
@@ -175,51 +149,115 @@ describe('Screen time today', () => {
     expect(dailyTotalCap({ ...base, budgets: [cap({ scheduled: false })] })).toBeNull()
   })
 
-  it('reads "2h 5m of 3h cap", and just the total without a cap', () => {
-    const screenToday = { total: 125, budgets: [cap({})] } as unknown as ScreenDashboard
-    const { rerender } = renderBlock(<ScreenTodayBlock screen={screenToday} search="" />)
-    expect(screen.getByRole('region', { name: 'Screen time today' })).toHaveTextContent(
-      '2h 5m of 3h cap',
+  it('reads "2h 5m of 3h daily cap", and the change from yesterday without a cap', () => {
+    const today = {
+      total: 125,
+      delta_minutes: -42,
+      budgets: [cap({})],
+    } as unknown as ScreenDashboard
+    const { rerender } = renderBlock(
+      <ScreenCard today={today} days={week} asOf={AS_OF} search="" />,
     )
+    const block = screen.getByRole('region', { name: 'Screen time' })
+    expect(block).toHaveTextContent('2h 5mof 3hdaily cap')
 
     rerender(
       <MemoryRouter>
-        <ScreenTodayBlock screen={{ ...screenToday, budgets: [] }} search="" />
+        <ScreenCard today={{ ...today, budgets: [] }} days={week} asOf={AS_OF} search="" />
       </MemoryRouter>,
     )
     expect(screen.queryByText(/cap/)).not.toBeInTheDocument()
+    expect(screen.getByText('↓ 42m')).toBeInTheDocument()
+    expect(screen.getByText('vs. yesterday')).toBeInTheDocument()
+  })
+
+  it('turns the total red over the cap, and splits the week into Good, Neutral, and Bad', () => {
+    const today = { total: 200, delta_minutes: 0, budgets: [cap({})] } as unknown as ScreenDashboard
+    renderBlock(<ScreenCard today={today} days={week} asOf={AS_OF} search="" />)
+    expect(screen.getByText('3h 20m')).toHaveClass('text-bad')
+    expect(screen.getByText('Mon: 2h 10m')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('GoodNeutralBad')
   })
 
   it('has its own empty state and a way into Stats', () => {
     renderBlock(
-      <ScreenTodayBlock
-        screen={{ total: null, budgets: [] } as unknown as ScreenDashboard}
+      <ScreenCard
+        today={{ total: null, budgets: [] } as unknown as ScreenDashboard}
+        days={null}
+        asOf={AS_OF}
         search=""
       />,
     )
     expect(screen.getByText('No screen time data yet today.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Screen time today' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Screen time' })).toHaveAttribute(
       'href',
       '/stats/screen-time',
     )
   })
 })
 
-describe('In progress', () => {
-  it('counts titles in progress and names up to three', () => {
-    const titles = ['Dune', 'Severance', 'Atomic Habits', 'Lex Fridman'].map(
-      (name) => ({ slug: name.toLowerCase(), name }) as LibraryTitle,
-    )
-    renderBlock(<InProgressBlock titles={titles} search="" />)
+function goal(id: number, extra: Partial<QuestGoal> = {}): QuestGoal {
+  return {
+    id,
+    title: `Goal ${id}`,
+    status: 'active',
+    archived_at: null,
+    progress: 0.4,
+    next_action: null,
+    milestone_count: 3,
+    ...extra,
+  } as QuestGoal
+}
 
-    const block = screen.getByRole('region', { name: 'In progress' })
-    expect(within(block).getByText('4 titles')).toBeInTheDocument()
-    expect(within(block).getAllByRole('listitem')).toHaveLength(3)
+describe('Quests', () => {
+  it('lists active goals in Main quests order, at most four, and counts them all', () => {
+    const quests: MainQuests = {
+      ambitions: [
+        {
+          ambition: {} as MainQuests['ambitions'][number]['ambition'],
+          goals: [goal(1), goal(2, { status: 'completed' }), goal(3)],
+          tasks: [],
+        },
+      ],
+      independent_goals: [goal(4), goal(5), goal(6), goal(7)],
+    }
+    expect(activeGoals(quests).map((item) => item.id)).toEqual([1, 3, 4, 5])
+    renderBlock(<QuestsCard quests={quests} search="" />)
+    expect(screen.getByText('6 active')).toBeInTheDocument()
+    expect(screen.getAllByRole('progressbar')).toHaveLength(4)
   })
 
-  it('says when nothing is in progress', () => {
-    renderBlock(<InProgressBlock titles={[]} search="" />)
-    expect(screen.getByText('Nothing in progress.')).toBeInTheDocument()
+  it('shows each goal’s progress and next action, and links to its quest map', () => {
+    const quests: MainQuests = {
+      ambitions: [],
+      independent_goals: [
+        goal(4, {
+          title: 'Move to Copenhagen',
+          progress: 0.65,
+          next_action: { title: 'Book a viewing trip' } as QuestGoal['next_action'],
+        }),
+        goal(5, { title: 'Learn Danish', progress: null }),
+      ],
+    }
+    renderBlock(<QuestsCard quests={quests} search="on=2026-11-12" />)
+
+    expect(screen.getByRole('link', { name: /Move to Copenhagen/ })).toHaveAttribute(
+      'href',
+      '/quests/goals/4?on=2026-11-12',
+    )
+    expect(screen.getByText('Next: Book a viewing trip')).toBeInTheDocument()
+    expect(screen.getByText('65%')).toBeInTheDocument()
+    expect(screen.getByText('3 milestones')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Quests' })).toHaveAttribute(
+      'href',
+      '/quests?on=2026-11-12',
+    )
+  })
+
+  it('offers to add a goal when there are none', () => {
+    renderBlock(<QuestsCard quests={{ ambitions: [], independent_goals: [] }} search="" />)
+    expect(screen.getByText('No goals yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add a goal' })).toHaveAttribute('href', '/quests')
   })
 })
 

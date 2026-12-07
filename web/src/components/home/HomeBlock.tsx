@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -7,11 +7,21 @@ import { cn } from '@/lib/utils'
 /** Where a block leads, keeping the "As of" date. */
 export type BlockLink = { label: string; to: string }
 
+/** A block's section tone, for its heading icon: orange (accent), blue (sleep), cyan (screen). */
+export type BlockTone = 'accent' | 'blue' | 'cyan' | 'ink'
+
+const TONE_TEXT: Record<BlockTone, string> = {
+  accent: 'text-accent',
+  blue: 'text-blue',
+  cyan: 'text-cyan',
+  ink: 'text-ink',
+}
+
 /**
  * One block on Home. It loads and fails on its own: with `unavailable` it shows a one-line
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
- * ("3 of 6 done").
+ * ("3 of 6 done") as a small chip. `icon` sits before the title in the block's `tone`.
  */
 export function HomeBlock({
   id,
@@ -19,6 +29,8 @@ export function HomeBlock({
   to,
   action,
   aside,
+  icon: Icon,
+  tone = 'ink',
   search,
   unavailable = false,
   className,
@@ -29,6 +41,8 @@ export function HomeBlock({
   to?: string
   action?: BlockLink
   aside?: ReactNode
+  icon?: LucideIcon
+  tone?: BlockTone
   search: string
   unavailable?: boolean
   className?: string
@@ -39,12 +53,18 @@ export function HomeBlock({
     <section
       aria-labelledby={headingId}
       className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]',
+        'flex flex-col gap-4 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] md:p-6',
         className,
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="text-base font-semibold text-ink">
+        <h2
+          id={headingId}
+          className="flex min-w-0 items-center gap-2 text-base font-semibold text-ink"
+        >
+          {Icon !== undefined && (
+            <Icon className={cn('size-5 shrink-0', TONE_TEXT[tone])} aria-hidden />
+          )}
           {to === undefined ? (
             title
           ) : (
@@ -58,7 +78,9 @@ export function HomeBlock({
           )}
         </h2>
         {aside !== undefined && (
-          <span className="shrink-0 text-sm text-muted tabular-nums">{aside}</span>
+          <span className="shrink-0 rounded-full border border-line bg-raised px-2.5 py-0.5 font-mono text-xs text-muted tabular-nums">
+            {aside}
+          </span>
         )}
         {action !== undefined && (
           <Link

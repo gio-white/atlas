@@ -119,6 +119,12 @@ export function streakLabel(streak: HabitStreak): string | null {
   return `${streak.count} ${streak.count === 1 ? one : many}`
 }
 
+/** A streak in a few characters, for Home's Habits card: "12d", "4w", "2mo". */
+export function shortStreak(streak: HabitStreak): string {
+  const unit = streak.period === 'day' ? 'd' : streak.period === 'week' ? 'w' : 'mo'
+  return `${streak.count}${unit}`
+}
+
 /** "2 of 4 this week", "1 of 2 this month"; null for a daily habit. */
 export function progressLabel(progress: HabitProgress | null): string | null {
   if (progress === null || progress.period === 'day') return null

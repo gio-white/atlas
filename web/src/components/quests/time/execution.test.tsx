@@ -31,7 +31,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
     getMainQuests: vi.fn(async () => Promise.reject(new Error('not in this test'))),
     getSleepView: vi.fn(async () => Promise.reject(new Error('not in this test'))),
     getScreenDashboard: vi.fn(async () => Promise.reject(new Error('not in this test'))),
-    listLibraryTitles: vi.fn(async () => Promise.reject(new Error('not in this test'))),
+    getPlan: vi.fn(async () => Promise.reject(new Error('not in this test'))),
     createTimeBlock: vi.fn(async () => ({})),
     updateTimeBlock: vi.fn(async () => ({})),
     deleteTimeBlock: vi.fn(async () => undefined),
@@ -117,6 +117,16 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+/** Opens a session's menu on Home's This week card and picks an item. */
+async function chooseFromMenu(item: string) {
+  const more = await screen.findByRole('button', {
+    name: 'More for Write a CLI that parses CSV files',
+  })
+  fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+  const menu = await screen.findByRole('menu')
+  fireEvent.click(within(menu).getByRole('menuitem', { name: item }))
+}
+
 describe('Home: today’s sessions', () => {
   beforeEach(() => {
     vi.mocked(api.getTodayQuests).mockResolvedValue(today([{ block: block(), task: task() }]))
@@ -126,9 +136,7 @@ describe('Home: today’s sessions', () => {
     renderInShell(<HomePage />)
     const row = await screen.findByTestId('session-11')
     expect(within(row).getByText('Write a CLI that parses CSV files')).toBeInTheDocument()
-    expect(
-      within(row).getByText('Become a capable engineer › Backend skills › Rust fundamentals'),
-    ).toBeInTheDocument()
+    expect(row).toHaveTextContent('Become a capable engineer › Backend skills › Rust fundamentals')
     expect(within(row).getByText('09:00')).toBeInTheDocument()
     expect(within(row).getByText('10:30')).toBeInTheDocument()
   })
@@ -147,11 +155,7 @@ describe('Home: today’s sessions', () => {
 
   it('Outcome achieved asks the first time, then completes the task only', async () => {
     renderInShell(<HomePage />)
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Outcome achieved: Write a CLI that parses CSV files',
-      }),
-    )
+    await chooseFromMenu('Outcome achieved')
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Complete the task?')).toBeInTheDocument()
     expect(api.updateQuestTask).not.toHaveBeenCalled()
@@ -166,11 +170,7 @@ describe('Home: today’s sessions', () => {
   it('Outcome achieved skips the confirmation once learned', async () => {
     window.localStorage.setItem(OUTCOME_LEARNED_KEY, '1')
     renderInShell(<HomePage />)
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Outcome achieved: Write a CLI that parses CSV files',
-      }),
-    )
+    await chooseFromMenu('Outcome achieved')
     await waitFor(() =>
       expect(api.updateQuestTask).toHaveBeenCalledWith(7, { status: 'completed' }),
     )

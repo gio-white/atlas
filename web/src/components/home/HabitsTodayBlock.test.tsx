@@ -111,7 +111,7 @@ describe('HabitsTodayBlock', () => {
     expect(api.getHabitsDay).toHaveBeenCalledWith('2026-11-14')
   })
 
-  it('shows the count beside a heading that opens the Day tab, and the Day tab’s groups', () => {
+  it('shows the count beside a heading that opens the Day tab, the ring, and the Day tab’s groups', () => {
     renderBlock(LOADED)
     const block = screen.getByRole('region', { name: 'Habits' })
     expect(within(block).getByRole('link', { name: 'Habits' })).toHaveAttribute(
@@ -119,6 +119,8 @@ describe('HabitsTodayBlock', () => {
       '/habits?on=2026-11-14',
     )
     expect(within(block).getByText('2 of 3 done')).toBeVisible()
+    expect(within(block).getByText('67%')).toBeVisible()
+    expect(within(block).getByText('1 still to go.')).toBeVisible()
     expect(
       within(block)
         .getAllByRole('region')
@@ -126,11 +128,15 @@ describe('HabitsTodayBlock', () => {
     ).toEqual(['Morning', 'Any time'])
     const morning = within(block).getByRole('region', { name: 'Morning' })
     expect(within(morning).getByText('Wake up early')).toBeVisible()
-    expect(within(morning).getByText('06:48 · from sleep')).toBeVisible()
-    expect(within(morning).getByText('12 days')).toBeVisible()
+    // Compact rows keep the reason in the row's name, and the streak short ("12d") but read out.
+    expect(
+      within(morning).getByRole('button', { name: /Wake up early, .*06:48 · from sleep/ }),
+    ).toBeVisible()
+    expect(within(morning).getByText('12d')).toBeVisible()
+    expect(within(morning).getByText('12 days')).toHaveClass('sr-only')
     const anyTime = within(block).getByRole('region', { name: 'Any time' })
-    expect(within(anyTime).getByText('2 of 4 this week')).toBeVisible()
-    expect(within(anyTime).getByText('3 weeks')).toBeVisible()
+    expect(within(anyTime).getByText('2/4')).toBeVisible()
+    expect(within(anyTime).getByText('3w')).toBeVisible()
   })
 
   it('ticks and unticks a habit you tick, then reloads Home', async () => {

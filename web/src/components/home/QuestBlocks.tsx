@@ -1,12 +1,10 @@
-import { CalendarPlus } from 'lucide-react'
+import { CalendarClock, CircleAlert, ListTodo } from 'lucide-react'
+
 import type { SessionActions } from '@/components/quests/time/SessionRow'
 import { SessionRow } from '@/components/quests/time/SessionRow'
 import { TaskLine } from '@/components/quests/time/TaskLine'
-import { Button } from '@/components/ui/button'
 import type { QuestTask, TodayQuests } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
-import { formatTime } from '@/lib/timeBlocks'
-import { todayIso } from '@/lib/utils'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
@@ -29,6 +27,8 @@ export function ToConfirmBlock({
     <HomeBlock
       id="to-confirm"
       title="To confirm"
+      icon={CircleAlert}
+      tone="accent"
       search={search}
       className={`border-warn/40 ${className ?? ''}`}
     >
@@ -44,51 +44,6 @@ export function ToConfirmBlock({
   )
 }
 
-/** Today's sessions as a timeline, with a "Now" line on the current day. */
-export function TodayBlock({
-  today,
-  search,
-  actions,
-  onPlan,
-  className,
-}: QuestBlockProps & { actions: SessionActions; onPlan: () => void }) {
-  const isToday = today !== null && today.date === todayIso()
-  const title = today === null || isToday ? 'Today' : shortDateLabel(today.date)
-  return (
-    <HomeBlock
-      id="today"
-      title={title}
-      search={search}
-      unavailable={today === null}
-      className={className}
-    >
-      {today !== null && (
-        <>
-          {today.blocks.length === 0 ? (
-            <BlockEmpty>No sessions today.</BlockEmpty>
-          ) : (
-            <ol className="flex flex-col gap-3">
-              {timelineWithNow(today, isToday).map((entry) =>
-                entry === 'now' ? (
-                  <NowMarker key="now" />
-                ) : (
-                  <SessionRow key={entry.block.id} item={entry} actions={actions} />
-                ),
-              )}
-            </ol>
-          )}
-          <div>
-            <Button type="button" size="sm" variant="outline" onClick={onPlan}>
-              <CalendarPlus className="size-4 text-accent" aria-hidden />
-              Plan a session
-            </Button>
-          </div>
-        </>
-      )}
-    </HomeBlock>
-  )
-}
-
 export function DueTodayBlock({
   today,
   search,
@@ -99,6 +54,7 @@ export function DueTodayBlock({
     <HomeBlock
       id="due-today"
       title="Due today"
+      icon={CalendarClock}
       search={search}
       unavailable={today === null}
       className={className}
@@ -132,6 +88,7 @@ export function UpNextBlock({
     <HomeBlock
       id="up-next"
       title="Up next"
+      icon={ListTodo}
       search={search}
       unavailable={today === null}
       className={className}
@@ -155,24 +112,4 @@ function DueLabel({ due, today }: { due: string | null; today: string }) {
   if (due < today)
     return <span className="font-medium text-bad">Overdue · {shortDateLabel(due)}</span>
   return <span className="font-medium text-warn">Due today</span>
-}
-
-function NowMarker() {
-  return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
-      <span className="whitespace-nowrap text-right text-xs font-semibold tabular-nums text-accent">
-        Now · {formatTime(new Date().toISOString())}
-      </span>
-      <span className="h-0.5 rounded-full bg-accent" aria-hidden />
-    </li>
-  )
-}
-
-/** Today's sessions with a "Now" line before the first one that hasn't started yet. */
-export function timelineWithNow(data: TodayQuests, isToday: boolean, now: number = Date.now()) {
-  const entries: (TodayQuests['blocks'][number] | 'now')[] = [...data.blocks]
-  if (!isToday) return entries
-  const index = data.blocks.findIndex((item) => new Date(item.block.start_at).getTime() > now)
-  entries.splice(index === -1 ? entries.length : index, 0, 'now')
-  return entries
 }

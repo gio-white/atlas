@@ -6,12 +6,17 @@ chart colours in `web/src/lib/chartColors.ts`.
 
 ## Visual system
 
-A night dashboard shell: near-black navy canvas, raised cards, Inter body. Light mode keeps a
-cream canvas so Settings and review pages stay readable. The quest screens are the reference for
-surfaces, spacing, and type. There is no game-style decoration: no gradients, gloss, or
-per-section colour. Theme is stored as `atlas-theme` and applied in `index.html` before paint;
-first visit follows `prefers-color-scheme`; it is changed in Settings → Appearance. Display name
-is local-only (`atlas-display-name`, default Alex) and edited in the same place.
+The Cadence look (Giorgio's Home sketch, December 2026): a dark, Material-style night dashboard.
+Near-black canvas (`#10131a`) with cards one step darker (`#0b0e14`) and a thin outline, 20px
+card corners, one orange accent, and two section tones (blue for sleep, cyan for screen time).
+Type is three self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and
+big figures (`font-display`; `h1`–`h3` use it by default), **Ubuntu** for body text
+(`font-sans`), and **Space Mono** for small figures and chips (`font-mono`). Lora stays for the
+goal page's success description only. Light mode uses the same palette's light values. Home's hero is the one
+place with a picture and a gradient. Theme is stored as `atlas-theme` and applied in
+`index.html` before paint; first visit follows `prefers-color-scheme`; it is changed in
+Settings → Appearance. Display name is local-only (`atlas-display-name`, default Alex) and
+edited in the same place.
 
 ## Colour
 
@@ -20,14 +25,20 @@ Every colour is a token in `web/src/index.css`, set once for light (`:root`) and
 the token classes (`bg-accent`, `text-good`, `fill-series-1`), never a Tailwind palette colour
 or a hex value.
 
-**Surfaces and text** — `canvas`, `surface`, `raised`, `sidebar`, `ink`, `muted`, `line`. The
-card shadow (`--shadow-card`) is neutral in both modes.
+**Surfaces and text** — `canvas`, `surface` (cards), `raised` (tiles and tracks inside a card),
+`sidebar`, `ink`, `muted`, `line`. The card shadow (`--shadow-card`) is neutral in both modes.
 
-**One accent** — `accent` (purple: `#7c3aed` light, `#a78bfa` dark) with `on-accent` for text
-on it. It marks what you can act on or where you are: primary buttons, links, the active rail
-item and tab, selection, focus rings (`:focus-visible` and `ring-accent`), progress, the now
-line, rating stars, badges with a count. It is the only accent outside charts. Sections are
-told apart by icon and layout, not colour.
+**One accent** — `accent` (orange: `#994200` light, `#ffb68f` dark) with `on-accent` for text
+on it, and `accent-strong` (`#c05500` / `#ea6c10`) for fills: progress bars and rings, the
+selected day, the active rail tile's tint and outline, badges with a count. It marks what you
+can act on or where you are: primary buttons, links, the active rail item and tab, selection,
+focus rings (`:focus-visible` and `ring-accent`), progress, the now line, rating stars. It is the
+only accent outside charts.
+
+**Section tones** — `blue` / `blue-strong` (`#005baf` / `#0074db` light, `#a8c8ff` / `#3491ff`
+dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4ff` / `#00c8e0`
+dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
+always beside the section's name, never for meaning.
 
 **Meaning colours** — used only for what they mean, and never alone: each sits next to an icon
 or a label that says the same thing.
@@ -61,19 +72,23 @@ Rules for charts:
   a series colour.
 - A night with no stages, and a missing value, is drawn in `data-neutral`, not in a stage colour.
 
-The palette is the validated categorical set: it passes the lightness, chroma, colour-blind
-separation, and normal-vision checks on both surfaces (`#fffdf8` light, `#121826` dark). In light
+The palette is the validated categorical set: it passed the lightness, chroma, colour-blind
+separation, and normal-vision checks on the earlier surfaces (`#fffdf8` light, `#121826` dark),
+which are close to today's (`#ffffff`, `#0b0e14`). In light
 mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
 labelled legend.
 
 ## Shell
 
-The shell is a rail of five destinations plus Settings on screens 768px and wider, and a bottom
-tab bar on narrower ones (`web/src/components/shell/DestinationNav.tsx`). A rail item is an
-icon with its label underneath; the active one takes the accent on icon and label and a raised
-surface. Destinations with sub-pages show a row of text tabs under the destination title, the
+The shell is a slim icon rail (64px) of five destinations plus Settings on screens 768px and
+wider, with the Atlas mark on top, and a bottom tab bar on narrower ones
+(`web/src/components/shell/DestinationNav.tsx`). A rail item is an icon whose label is its
+tooltip and accessible name; the active one sits on an `accent-strong` tinted tile with an
+outline, its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
-control, amber while another date is chosen) and the accent **Add** button. Behaviour and
+control, amber while another date is chosen), a quiet **Focus** button (`FocusButton.tsx`), and
+the accent **Add** button. Focus (`/focus`) sits outside the shell and uses only theme tokens
+([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items

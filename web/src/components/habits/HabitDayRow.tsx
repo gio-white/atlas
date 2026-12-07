@@ -9,6 +9,7 @@ import {
   type RowAction,
   reasonLine,
   rowActions,
+  shortStreak,
   streakLabel,
 } from '@/lib/habits'
 import { cn } from '@/lib/utils'
@@ -28,8 +29,11 @@ export function HabitDayRow({
   busy,
   onAction,
   onToggle,
+  compact = false,
 }: {
   row: Row
+  /** Home's Habits card: shorter rows. */
+  compact?: boolean
   canUnfreeze: boolean
   busy: boolean
   onAction: (action: RowAction) => void
@@ -49,7 +53,10 @@ export function HabitDayRow({
       <button
         type="button"
         disabled={busy}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className={cn(
+          'flex shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+          compact ? 'size-9' : 'size-11',
+        )}
         {...(ticks
           ? { 'aria-pressed': result.status === 'done', 'aria-label': `Done: ${habit.name}` }
           : { 'aria-haspopup': 'menu' as const, 'aria-label': `${status}: ${habit.name}` })}
@@ -67,25 +74,47 @@ export function HabitDayRow({
         <button
           type="button"
           aria-label={`${habit.name}, ${status}${reason === null ? '' : `, ${reason}`}`}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl py-2 pr-2 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-3 rounded-xl pr-2 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+            compact ? 'min-h-10 py-1 text-sm' : 'min-h-14 py-2',
+          )}
         >
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-medium text-ink">{habit.name}</span>
-            {reason !== null && <span className="truncate text-xs text-muted">{reason}</span>}
-          </span>
-          {(progressText !== null || streakText !== null) && (
-            // Stacked on a phone, so the name keeps its room; side by side from `sm`.
-            <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted tabular-nums sm:flex-row sm:items-center sm:gap-1.5">
-              {progressText !== null && <span>{progressText}</span>}
-              {progressText !== null && streakText !== null && (
-                <span aria-hidden className="hidden sm:inline">
-                  ·
+          {compact ? (
+            <>
+              <span className="min-w-0 flex-1 truncate text-ink">{habit.name}</span>
+              {progress !== null && progress.period !== 'day' && (
+                <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+                  {progress.done}/{progress.target}
                 </span>
               )}
-              {streakText !== null && <Streak label={streakText} />}
-            </span>
+              {streakText !== null && (
+                <span className="shrink-0 font-mono text-xs text-accent tabular-nums">
+                  <span aria-hidden>{shortStreak(streak)}</span>
+                  <span className="sr-only">{streakText}</span>
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium text-ink">{habit.name}</span>
+                {reason !== null && <span className="truncate text-xs text-muted">{reason}</span>}
+              </span>
+              {(progressText !== null || streakText !== null) && (
+                // Stacked on a phone, so the name keeps its room; side by side from `sm`.
+                <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted tabular-nums sm:flex-row sm:items-center sm:gap-1.5">
+                  {progressText !== null && <span>{progressText}</span>}
+                  {progressText !== null && streakText !== null && (
+                    <span aria-hidden className="hidden sm:inline">
+                      ·
+                    </span>
+                  )}
+                  {streakText !== null && <Streak label={streakText} />}
+                </span>
+              )}
+            </>
           )}
-          <MoreHorizontal className="size-4 shrink-0 text-muted" aria-hidden />
+          {!compact && <MoreHorizontal className="size-4 shrink-0 text-muted" aria-hidden />}
         </button>
       </DayMenu>
     </li>

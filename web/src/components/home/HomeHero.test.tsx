@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/focusImageStore', () => ({
+  loadOwnImage: vi.fn(async () => null),
+  saveOwnImage: vi.fn(async () => undefined),
+  clearOwnImage: vi.fn(async () => undefined),
+  prepareImage: vi.fn(async (file: Blob) => file),
+}))
+
+import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
+import { HERO_BACKGROUND_STORAGE_KEY } from '@/lib/homeHero'
+
+import { HomeHero } from './HomeHero'
+
+function renderHero() {
+  return render(
+    <MemoryRouter initialEntries={['/?on=2026-12-01']}>
+      <HomeHero displayName="Giorgio" greeting="evening" />
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => window.localStorage.clear())
+afterEach(cleanup)
+
+describe('HomeHero', () => {
+  it('greets you over the time, the date, and the line of the day', () => {
+    renderHero()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good evening, Giorgio')
+    expect(document.querySelector('time')).not.toBeNull()
+  })
+
+  it('opens each focus tool, outlining the one used last', () => {
+    window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, 'music')
+    renderHero()
+    const tools = screen.getByRole('navigation', { name: 'Focus tools' })
+    const links = within(tools).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Clock', 'Timer', 'Music', 'Image'])
+    expect(within(tools).getByRole('link', { name: 'Timer' })).toHaveAttribute(
+      'href',
+      '/focus?mode=timer',
+    )
+    expect(within(tools).getByRole('link', { name: 'Music' })).toHaveClass('border-accent-strong')
+    expect(within(tools).getByRole('link', { name: 'Clock' })).not.toHaveClass(
+      'border-accent-strong',
+    )
+  })
+
+  it('lets you pick the background, and remembers it', () => {
+    renderHero()
+    fireEvent.click(screen.getByRole('button', { name: 'Background' }))
+    const dialog = screen.getByRole('dialog', { name: 'Home background' })
+    expect(within(dialog).getByRole('button', { name: 'Dusk' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(dialog).queryByRole('button', { name: 'Yours' })).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Plain' }))
+    expect(within(dialog).getByRole('button', { name: 'Plain' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(window.localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)).toBe('plain')
+    expect(within(dialog).getByText('Use your own photo')).toBeInTheDocument()
+  })
+})

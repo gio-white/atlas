@@ -7,6 +7,7 @@ import { PageLoading } from '@/components/PageState'
 import { AddMenu } from '@/components/shell/AddMenu'
 import { AsOfControl } from '@/components/shell/AsOfControl'
 import { BottomBar, Rail } from '@/components/shell/DestinationNav'
+import { FocusButton } from '@/components/shell/FocusButton'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
@@ -48,7 +49,7 @@ function useInboxCount(): number {
 
 /**
  * The app shell: a rail of destinations on wide screens, a bottom tab bar on narrow ones, and
- * a header with the date ("As of") and Add.
+ * a header with the date ("As of"), Focus, and Add.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -62,6 +63,8 @@ export function Layout() {
   const [taskOpen, setTaskOpen] = useState(false)
   const inboxCount = useInboxCount()
   const active = activeDestination(pathname)
+  // Home's hero runs under the header, so there the header floats over it with no bar behind.
+  const overHero = pathname === '/'
 
   function onDateChange(value: string) {
     const next = new URLSearchParams(searchParams)
@@ -73,12 +76,20 @@ export function Layout() {
   const nav = { active, search, inboxCount }
 
   return (
-    <div className="min-h-svh bg-canvas">
+    <div className="relative min-h-svh bg-canvas">
       <Rail {...nav} />
-      <div className="md:pl-[76px]">
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-md md:px-6">
+      <div className="md:pl-16">
+        <header
+          className={cn(
+            'z-20 flex items-center gap-2 px-4 py-3 md:px-6',
+            overHero
+              ? 'absolute inset-x-0 top-0 md:left-16'
+              : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
+          )}
+        >
           <AsOfControl asOf={asOf} onChange={onDateChange} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <FocusButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
             <Link
               to={{ pathname: SETTINGS.to, search }}
@@ -93,7 +104,7 @@ export function Layout() {
             </Link>
           </div>
         </header>
-        <main className="px-4 pt-5 pb-24 md:px-6 md:pb-8">
+        <main className={cn('pb-24 md:pb-8', !overHero && 'px-4 pt-5 md:px-6')}>
           <Suspense fallback={<PageLoading />}>
             <Outlet
               context={
