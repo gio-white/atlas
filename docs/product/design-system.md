@@ -96,7 +96,9 @@ Image, and the Timer’s countdown. It is sized by `font-size` and has two style
   `data-*` attributes, and screen readers get the plain time.
 - **Plain**: the digits as text in Space Grotesk 500.
 
-There is no control for the style yet; how it is chosen is still open (December 2026).
+The style is chosen once for every clock in **Settings → Appearance → Clock style** (the owner’s
+decision, December 2026): one tile per style, each a live preview of the time now, the chosen one
+outlined in `accent-strong`. A change redraws every clock on screen at once, also in other tabs.
 
 ## Shell
 
