@@ -89,8 +89,9 @@ Image, and the Timer’s countdown. It is sized by `font-size` and has two style
   1.2em, 0.1em corners) in Space Grotesk 500 with tabular figures; a hairline splits each card;
   the colon is two dots and AM / PM sits small at the top right. When a digit changes, only its
   card flips: the old top half falls (280ms, easing in) and the new bottom half lands (280ms,
-  easing out), `FLIP_MS` in all. Cards keep their place counting from the right, so "10:00" →
-  "9:59" drops the hour card without re-flipping the others. With *reduce motion* the digit
+  easing out), `FLIP_MS` in all. The leading group is always two digits ("9:41" → "09:41", `steadyTime`), so a clock
+  keeps the same cards all day, and AM / PM hangs outside the cards, so the digits stay centred:
+  the face never shifts sideways. With *reduce motion* the digit
   simply changes. Cards follow the theme (white cards in light, near-black in dark); the `image`
   tone is dark glass with white digits for use over a picture. The halves are drawn by CSS from
   `data-*` attributes, and screen readers get the plain time.

@@ -8,7 +8,7 @@ import {
   Timer,
   Trash2,
 } from 'lucide-react'
-import { type ChangeEvent, useEffect, useId, useState } from 'react'
+import { type ChangeEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { ClockDigits } from '@/components/clock/ClockDigits'
@@ -83,6 +83,51 @@ function BackgroundPicture({ shown, ownUrl }: { shown: HeroBackground; ownUrl: s
 }
 
 /**
+ * True once the element has scrolled up past the top of the screen: Home then shows the compact
+ * clock and docks the focus tools. Never true where the browser has no IntersectionObserver.
+ */
+export function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
+  const [past, setPast] = useState(false)
+  useEffect(() => {
+    const element = ref.current
+    if (element === null || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      setPast(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return past
+}
+
+/** A focus tool in the compact clock bar (phones and narrow windows): just its icon. */
+function CompactToolLink({
+  mode,
+  last,
+  from,
+}: {
+  mode: (typeof FOCUS_MODES)[number]
+  last: boolean
+  from: string
+}) {
+  const Icon = MODE_ICONS[mode.id]
+  return (
+    <Link
+      to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
+      state={{ from } satisfies FocusEntryState}
+      onClick={enterFullscreen}
+      aria-label={mode.label}
+      className={cn(
+        'inline-flex size-9 items-center justify-center rounded-full hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+        last ? 'text-accent' : 'text-muted hover:text-ink',
+      )}
+    >
+      <Icon className="size-[18px]" aria-hidden />
+    </Link>
+  )
+}
+
+/**
  * One focus tool on the hero: a liquid glass tile with just its icon. Pointing at it (or
  * tabbing to it) slides its name out beside the icon; on a touch screen, where nothing hovers,
  * the name sits under the tile instead. The tool you used last has its icon in the accent.
@@ -139,6 +184,13 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
   const own = useOwnPhoto()
   const lastMode = readStoredFocusMode()
   const shown = shownBackground(choice, own.url !== null)
+  const from = `${pathname}${search}`
+  const clockRef = useRef<HTMLDivElement>(null)
+  const compact = useScrolledPast(clockRef)
+  const docked = cn(
+    'fixed z-30 motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
+    compact ? 'opacity-100' : 'pointer-events-none opacity-0',
+  )
 
   // The header's Style button opens the picker.
   useEffect(() => {
@@ -164,7 +216,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
       />
       <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:pt-24 md:pr-6 md:pl-24 md:pb-10 lg:grid-cols-12 lg:px-24">
         <div className="hidden lg:col-span-3 lg:block" />
-        <div className="flex flex-col items-center gap-2 text-center lg:col-span-6">
+        <div ref={clockRef} className="flex flex-col items-center gap-2 text-center lg:col-span-6">
           <h1 id="home-greeting" className="text-sm font-medium text-muted">
             Good {greeting}, {displayName}
           </h1>
@@ -172,7 +224,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
             as="time"
             value={face.time}
             suffix={face.period}
-            className="my-1 text-ink text-[48px] md:text-[64px]"
+            className="my-2 text-ink text-[68px] md:text-[96px] lg:text-[112px]"
           />
           <p className="text-sm text-muted">{face.date}</p>
           <span className="my-1 h-px w-10 bg-line" aria-hidden />
@@ -189,11 +241,61 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
               key={mode.id}
               mode={mode}
               last={mode.id === (lastMode ?? 'clock')}
-              from={`${pathname}${search}`}
+              from={from}
             />
           ))}
         </nav>
       </div>
+
+      {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, and the
+          focus tools dock in a pane on the right (in the bar on narrower screens). */}
+      <div
+        aria-hidden={!compact}
+        inert={!compact}
+        className={cn(
+          docked,
+          'inset-x-0 top-3 flex justify-center px-4 md:pr-6 md:pl-24',
+          !compact && 'motion-safe:-translate-y-3',
+        )}
+      >
+        <Glass radius={999} className="flex items-center gap-2 rounded-full py-1.5 pr-2 pl-4">
+          <ClockDigits
+            value={face.time}
+            suffix={face.period}
+            className={cn('text-ink text-[28px]', face.period !== null && 'mr-4')}
+          />
+          <nav aria-label="Quick focus tools" className="flex items-center gap-0.5 lg:hidden">
+            <span className="mx-1 h-6 w-px bg-line" aria-hidden />
+            {FOCUS_MODES.map((mode) => (
+              <CompactToolLink
+                key={mode.id}
+                mode={mode}
+                last={mode.id === (lastMode ?? 'clock')}
+                from={from}
+              />
+            ))}
+          </nav>
+        </Glass>
+      </div>
+      <nav
+        aria-label="Docked focus tools"
+        aria-hidden={!compact}
+        inert={!compact}
+        className={cn(
+          docked,
+          'top-1/2 right-6 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex',
+          !compact && 'motion-safe:translate-x-3',
+        )}
+      >
+        {FOCUS_MODES.map((mode) => (
+          <FocusToolButton
+            key={mode.id}
+            mode={mode}
+            last={mode.id === (lastMode ?? 'clock')}
+            from={from}
+          />
+        ))}
+      </nav>
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}

@@ -4,6 +4,7 @@ import {
   DEFAULT_TIMER_SETTINGS,
   finishBlock,
   formatTimeLeft,
+  formatTimerFace,
   nextPhase,
   parseTimerSettings,
   pauseTimer,
@@ -77,6 +78,10 @@ describe('labels', () => {
     expect(formatTimeLeft(245_001)).toBe('4:06')
     expect(formatTimeLeft(61 * MIN)).toBe('1:01:00')
     expect(formatTimeLeft(-5)).toBe('0:00')
+    expect(formatTimerFace(245_001, 25 * MIN)).toBe('04:06')
+    expect(formatTimerFace(25 * MIN, 25 * MIN)).toBe('25:00')
+    expect(formatTimerFace(59 * MIN, 90 * MIN)).toBe('0:59:00')
+    expect(formatTimerFace(90 * MIN, 90 * MIN)).toBe('1:30:00')
   })
 
   it('names the round within the set', () => {

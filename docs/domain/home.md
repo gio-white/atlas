@@ -66,12 +66,17 @@ Focus, Add) floats over the hero with no bar behind it.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- In the middle: "Good evening, Alex" (the page's `h1`), the time on the shared clock face (flip cards by
-  default, [design system](../product/design-system.md#clock-face); the device’s 12- or 24-hour style,
+- In the middle: "Good evening, Alex" (the page's `h1`), the time, large (68px on phones, 96px from md,
+  112px from lg), on the shared clock face (flip cards by default, [design system](../product/design-system.md#clock-face); the device’s 12- or 24-hour style,
   turning over each minute), the date ("Monday, December 7"), a
   short rule, and the line of the day: one of a fixed list of short lines, the same all day and
   the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
   *As of* day.
+- **Scrolled down**: once the time has scrolled off the top of the screen, a compact glass bar
+  stays at the top centre with the time (28px), and the focus tools dock in a pane at the right
+  edge, vertically centred, with the same tiles as the hero (from lg). Below lg the tools sit as
+  icons in the compact bar instead, beside the time. Both fade (and slide) in and out
+  (`useScrolledPast`, an IntersectionObserver on the hero's time); hidden, they are inert.
 - On the right (a centred row on narrow screens), **Focus tools**: one liquid glass tile per
   focus tool, **Clock**, **Timer**, **Music**, **Image**, rectangular with soft corners and showing
   only the icon. Pointing at a tile, or tabbing to it, slides the tool's name out beside the

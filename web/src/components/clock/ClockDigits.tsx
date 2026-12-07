@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 
-import { type ClockStyle, clockCells, FLIP_MS, useClockStyle } from '@/lib/clockStyle'
+import { type ClockStyle, clockCells, FLIP_MS, steadyTime, useClockStyle } from '@/lib/clockStyle'
 import { cn } from '@/lib/utils'
 
 function prefersReducedMotion(): boolean {
@@ -77,20 +77,21 @@ export function ClockDigits({
 }: ClockDigitsProps) {
   const deviceStyle = useClockStyle()
   const clockStyle = styleOverride ?? deviceStyle
+  const steady = steadyTime(value)
 
   if (clockStyle === 'plain') {
     return (
       <Tag
         className={cn(
-          'inline-flex items-start font-display leading-none font-medium tracking-tight tabular-nums',
+          'relative inline-flex items-start font-display leading-none font-medium tracking-tight tabular-nums',
           className,
         )}
         style={style}
         data-clock-style="plain"
       >
-        {value}
+        {steady}
         {suffix !== null && (
-          <span className="mt-[0.2em] ml-[0.15em] text-[0.25em] font-normal tracking-normal opacity-70">
+          <span className="absolute top-[0.2em] left-full ml-[0.15em] text-[0.25em] font-normal tracking-normal opacity-70">
             {suffix}
           </span>
         )}
@@ -110,7 +111,7 @@ export function ClockDigits({
         {suffix !== null && ` ${suffix}`}
       </span>
       <span className="flip-row" aria-hidden>
-        {clockCells(value).map((cell) =>
+        {clockCells(steady).map((cell) =>
           cell.kind === 'colon' ? (
             <span key={cell.key} className="flip-colon" />
           ) : (

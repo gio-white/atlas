@@ -223,6 +223,7 @@ input[type="date"] {
 }
 
 .flip-row {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.06em;
@@ -347,7 +348,11 @@ input[type="date"] {
 }
 
 .flip-suffix {
-  align-self: flex-start;
+  /* Hangs to the right of the cards, so the digits stay centred with or without it. */
+  position: absolute;
+  top: 0;
+  left: 100%;
+  white-space: nowrap;
   margin-left: 0.12em;
   font-size: 0.22em;
   font-weight: 600;

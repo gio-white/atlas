@@ -153,6 +153,20 @@ export function formatTimeLeft(ms: number): string {
   return `${minutes}:${seconds}`
 }
 
+/**
+ * The timer’s big face: always "mm:ss" ("04:59"), or "h:mm:ss" for a block of an hour or more,
+ * so the number of cards stays the same for the whole block and the face never shifts.
+ */
+export function formatTimerFace(ms: number, durationMs: number): string {
+  const total = Math.ceil(Math.max(0, ms) / 1000)
+  const seconds = String(total % 60).padStart(2, '0')
+  if (durationMs >= 3_600_000) {
+    const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
+    return `${Math.floor(total / 3600)}:${minutes}:${seconds}`
+  }
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${seconds}`
+}
+
 export function phaseLabel(state: TimerState, settings: TimerSettings): string {
   switch (state.phase) {
     case 'countdown':
