@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/focusImageStore', () => ({
 }))
 
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
-import { HERO_BACKGROUND_STORAGE_KEY } from '@/lib/homeHero'
+import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
 
 import { HomeHero } from './HomeHero'
 
@@ -53,9 +53,9 @@ describe('HomeHero', () => {
     )
   })
 
-  it('lets you pick the background, and remembers it', () => {
+  it('lets you pick the background from the header Style button, and remembers it', () => {
     renderHero()
-    fireEvent.click(screen.getByRole('button', { name: 'Background' }))
+    act(() => openHomeStyle())
     const dialog = screen.getByRole('dialog', { name: 'Home background' })
     expect(within(dialog).getByRole('button', { name: 'Dusk' })).toHaveAttribute(
       'aria-pressed',

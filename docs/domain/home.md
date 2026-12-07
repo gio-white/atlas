@@ -79,7 +79,7 @@ Focus, Add) floats over the hero with no bar behind it.
   same tap, like the header's Focus button ([focus](focus.md)). The tool used last has its icon
   in the accent.
 - Behind everything, the background, under a light veil of the canvas colour so text stays
-  readable. The glass **Background** button (bottom right) opens **Home background**: the three focus scenes (Dusk,
+  readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
   **Use your own photo** (or **Replace your photo**) and **Remove your photo**. A photo that
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it

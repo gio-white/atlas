@@ -34,6 +34,7 @@ import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/f
 import {
   type HeroBackground,
   lineOfTheDay,
+  OPEN_HOME_STYLE_EVENT,
   persistHeroBackground,
   readHeroBackground,
   shownBackground,
@@ -138,6 +139,13 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
   const lastMode = readStoredFocusMode()
   const shown = shownBackground(choice, own.url !== null)
 
+  // The header's Style button opens the picker.
+  useEffect(() => {
+    const open = () => setPicking(true)
+    window.addEventListener(OPEN_HOME_STYLE_EVENT, open)
+    return () => window.removeEventListener(OPEN_HOME_STYLE_EVENT, open)
+  }, [])
+
   function choose(next: HeroBackground) {
     setChoice(next)
     persistHeroBackground(next)
@@ -185,16 +193,6 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
           ))}
         </nav>
       </div>
-      <Glass
-        as="button"
-        radius={999}
-        type="button"
-        onClick={() => setPicking(true)}
-        className="absolute right-3 bottom-0 inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:right-6"
-      >
-        <ImageIcon className="size-3.5" aria-hidden />
-        Background
-      </Glass>
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}

@@ -58,11 +58,13 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
   A section can put one action beside its title (`action`): Habits shows **New habit** there.
-- **Header**: the date, which is also the **As of** control, **Focus**, and **Add**. It sticks
+- **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.
+  - **Style** (Home only) is a palette icon, named "Style" on hover and to a screen reader; it
+    opens Home's background picker ([home](../domain/home.md#screens)).
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
     full screen in the same tap. It is an icon on phones and icon plus label on wider screens,
     and remembers the page you came from for Exit.

@@ -8,6 +8,7 @@ import { AsOfControl } from '@/components/shell/AsOfControl'
 import { BottomBar, Rail } from '@/components/shell/DestinationNav'
 import { FocusButton } from '@/components/shell/FocusButton'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
+import { StyleButton } from '@/components/shell/StyleButton'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
 import { activeDestination } from '@/lib/nav'
@@ -49,7 +50,7 @@ function useInboxCount(): number {
 /**
  * The app shell: floating liquid glass navigation (a pill of destinations centred on the left
  * on wide screens, a tab bar at the bottom on narrow ones, Settings bottom left), and
- * a header with the date ("As of"), Focus, and Add.
+ * a header with the date ("As of"), Style (Home only), Focus, and Add.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -89,6 +90,7 @@ export function Layout() {
         >
           <AsOfControl asOf={asOf} onChange={onDateChange} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            {overHero && <StyleButton />}
             <FocusButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
           </div>

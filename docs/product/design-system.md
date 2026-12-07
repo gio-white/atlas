@@ -86,7 +86,8 @@ as its own round glass button bottom left (`web/src/components/shell/Destination
 rail item is an icon whose label is its tooltip and accessible name; the active one sits on a
 brighter lens (`glass-item`), its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
-control, amber while another date is chosen), a quiet **Focus** button (`FocusButton.tsx`), and
+control, amber while another date is chosen), on Home a quiet icon-only **Style** button
+(`StyleButton.tsx`), a quiet **Focus** button (`FocusButton.tsx`), and
 the accent **Add** button. Focus (`/focus`) sits outside the shell and uses only theme tokens
 ([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
@@ -98,7 +99,7 @@ open a dialog is not modal, so the page stays clickable after the dialog closes.
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
 (`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
-tool tiles and Background button, and Home's cards (`variant="panel"`); other pages' cards stay
+tool tiles, and Home's cards (`variant="panel"`); other pages' cards stay
 solid until they are restyled. Back to front:
 
 - **Backdrop**: blurred (16px for controls, 28px for panels), saturated, and slightly brightened
