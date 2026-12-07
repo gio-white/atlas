@@ -46,7 +46,7 @@ or a label that says the same thing.
 | Token | Means | Example |
 | ----- | ----- | ------- |
 | `good` (green) | done or kept | Session done ✓, habit "Done", Outcome achieved |
-| `warn` (amber) | needs attention | Unconfirmed sessions, "Due today", the As of date while another day is chosen, skipped |
+| `warn` (amber) | needs attention | Unconfirmed sessions, the As of date while another day is chosen, skipped |
 | `bad` (red) | overdue, over a cap, or an error | "Overdue · 12 Nov", screen total over its cap, `role="alert"` messages |
 
 **Chart colours** — used only inside charts and their legends, defined once in
@@ -80,11 +80,11 @@ labelled legend.
 
 ## Shell
 
-The shell is a slim icon rail (64px) of five destinations plus Settings on screens 768px and
-wider, with the Atlas mark on top, and a bottom tab bar on narrower ones
-(`web/src/components/shell/DestinationNav.tsx`). A rail item is an icon whose label is its
-tooltip and accessible name; the active one sits on an `accent-strong` tinted tile with an
-outline, its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
+The shell's navigation floats in liquid glass: on screens 768px and wider a pill of the five
+destinations centred on the left edge, on narrower ones a tab bar near the bottom, and Settings
+as its own round glass button bottom left (`web/src/components/shell/DestinationNav.tsx`). A
+rail item is an icon whose label is its tooltip and accessible name; the active one sits on a
+brighter lens (`glass-item`), its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
 control, amber while another date is chosen), a quiet **Focus** button (`FocusButton.tsx`), and
 the accent **Add** button. Focus (`/focus`) sits outside the shell and uses only theme tokens
@@ -93,6 +93,32 @@ wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
 open a dialog is not modal, so the page stays clickable after the dialog closes.
+
+## Liquid glass
+
+One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
+(`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
+tool tiles and Background button, and Home's cards (`variant="panel"`); other pages' cards stay
+solid until they are restyled. Back to front:
+
+- **Backdrop**: blurred (16px for controls, 28px for panels), saturated, and slightly brightened
+  (dimmed in dark mode), so colour from the background glows through.
+- **Refraction** (controls only, Chromium only): `useGlassRefraction` draws a displacement map
+  for the element's own size and shape (`web/src/lib/glassMap.ts`) and runs it as an SVG filter
+  on the backdrop, so the rim bends what is behind it like the edge of a lens. Other browsers
+  get the blur alone. Panels skip it so text behind them never warps.
+- **Tint**: a top-to-bottom gradient of white (light) or white at a few percent (dark); panels
+  use a denser tint (white in light, the canvas colour in dark) so their text keeps contrast.
+- **Specular rim**: a 1px gradient border (`::before`) bright at the top-left and bottom-right
+  corners, almost clear on the sides; plus a 1px inner highlight along the top.
+- **Sheen**: a soft radial highlight across the upper part (`::after`).
+- **Depth**: an inner shadow at the bottom edge, a hairline outer edge, and a soft drop shadow.
+- **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
+  near-solid surface.
+
+Inside a panel, solid surfaces of shared parts (`bg-surface`, `bg-raised`) turn translucent.
+The `touch` variant (`@media (hover: none)`) shows what hover would reveal, such as the focus
+tool names.
 
 ## Library tiles
 

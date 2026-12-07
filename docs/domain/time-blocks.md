@@ -146,8 +146,8 @@ session blocks are `web/src/components/home/QuestBlocks.tsx`.
   Once the session is done, its row shows "Session done" as text; once marked, "Didn't happen". Once the task is done, it
   shows "Outcome achieved". On the current day a **Now** line sits before the first block that
   has not started.
-- **Due today** (`due_today`, overdue marked "Overdue · 5 Nov") and **Up next** (`up_next`):
-  each task has a **Schedule** button that opens the time-block dialog for it.
+- `due_today` and `up_next` are still returned, but Home no longer shows them (Due today and
+  Up next were dropped from Home in December 2026 as repeating Quests).
 - **Plan a session** opens the dialog with the task picker.
 
 **Plan** (`/quests/plan`: `PlanPage.tsx` + `components/quests/time/PlanGrid.tsx`) reads

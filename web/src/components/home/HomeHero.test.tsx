@@ -35,7 +35,7 @@ describe('HomeHero', () => {
     expect(document.querySelector('time')).not.toBeNull()
   })
 
-  it('opens each focus tool, outlining the one used last', () => {
+  it('opens each focus tool from an icon-only glass tile, marking the one used last', () => {
     window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, 'music')
     renderHero()
     const tools = screen.getByRole('navigation', { name: 'Focus tools' })
@@ -45,9 +45,11 @@ describe('HomeHero', () => {
       'href',
       '/focus?mode=timer',
     )
-    expect(within(tools).getByRole('link', { name: 'Music' })).toHaveClass('border-accent-strong')
-    expect(within(tools).getByRole('link', { name: 'Clock' })).not.toHaveClass(
-      'border-accent-strong',
+    const music = within(tools).getByRole('link', { name: 'Music' })
+    expect(music).toHaveClass('glass')
+    expect(music.querySelector('svg')).toHaveClass('text-accent')
+    expect(within(tools).getByRole('link', { name: 'Clock' }).querySelector('svg')).not.toHaveClass(
+      'text-accent',
     )
   })
 
