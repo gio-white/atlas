@@ -53,9 +53,10 @@ end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
 
 Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /views/habits/day`,
 `GET /freezes`, `GET /habits`, `GET /journal`, `GET /views/main-quests`, `GET /sleep/view`
-(`days=8`), `GET /screen/dashboard?period=day`, and `GET /screen/dashboard?period=week` twice
-(this week and last week, for the last seven days' bars), and the write endpoints of the
-controls it reuses (session, journal, and a habit's day and freezes).
+(`days` from the Monday four weeks before the *As of* week through the *As of* day, 29–35),
+`GET /screen/dashboard?period=day`, and `GET /screen/dashboard?period=week` five times (the
+*As of* week and the four before it, for the Screen time bars in both views), and the
+write endpoints of the controls it reuses (session, journal, and a habit's day and freezes).
 
 ## Screens
 
@@ -95,16 +96,41 @@ right. In reading order (the order on a phone):
 1. **To confirm** — only when there are unconfirmed sessions, full width: "1 session to
    confirm" / "n sessions to confirm", each with **Session done** and **Didn't happen**
    (`QuestBlocks.tsx`).
-2. **Sleep** (blue; chip "Last night"; `StatusBlocks.tsx`) — time asleep last night, the change
-   from the night before ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven
-   days ending on the *As of* day, that day in the lighter blue; a day without data has an empty
-   track. Each bar is labelled "Tue: 7h 13m" / "Tue: no data" for screen readers. Empty: "No
-   sleep data for last night." Links to Stats → Sleep. Display-only, like Sleep.
-3. **Screen time** (cyan; chip "Today") — today's total, then "of 3h / daily cap" while an
-   active daily cap on all screen time exists (the total red once over it), else the change from
-   yesterday ("↓ 42m / vs. yesterday"). Then the last seven days as bars split into Good, Neutral,
-   and Bad (`data-good` / `data-neutral` / `data-bad`) with a legend. Empty: "No screen time data
-   yet today." Links to Stats → Screen time.
+2. **Sleep** (blue; `StatusBlocks.tsx`) — a **Day / Week** switch in the heading (one device
+   setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
+   - *Day*: time asleep last night (caption "Last night"), the change from the night before
+     ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven days ending on the
+     *As of* day, that day in the lighter blue; a day without data has an empty track. Each bar
+     is labelled "Tue: 7h 13m" / "Tue: no data" for screen readers. Empty: "No sleep data for
+     last night."
+   - *Week*: this week's average night (caption "Average of 3 nights this week"), the change from
+     last week's average ("vs. last week"), and a bar per week for the five calendar weeks
+     (Monday to Sunday) ending with the *As of* week, that week in the lighter blue. Each bar is
+     named by its span on two lines ("23–29" over "Nov", "30–6" over "Nov–Dec") and labelled
+     "23–29 Nov: 7h 2m average" / "no data" for screen readers. Empty: "No sleep data this week
+     yet."
+   - **Week average**: the mean of `asleep_minutes` over the nights in that week, up to the *As
+     of* day, that have data. A night without data is left out, never counted as zero (the
+     same rule as **Sleep, average** above). A week with no nights has no average and an empty
+     track.
+
+   Links to Stats → Sleep. Display-only, like Sleep.
+3. **Screen time** (cyan) — the same **Day / Week** switch (`atlas.home.view.screen`).
+   - *Day*: today's total (caption "Today"), then "of 3h / daily cap" while an active daily cap
+     on all screen time exists (the total red once over it), else the change from yesterday
+     ("↓ 42m / vs. yesterday"). Then the last seven days as bars split into Good, Neutral, and
+     Bad (`data-good` / `data-neutral` / `data-bad`) with a legend. Empty: "No screen time data
+     yet today."
+   - *Week*: this week's average day (caption "Average of 4 days this week"), the change from
+     last week's average ("vs. last week"; the daily cap is not shown), and the five weeks as
+     bars named like Sleep's, each split into the average Good, Neutral, and Bad minutes.
+     Empty: "No screen time data this week yet."
+   - **Week average**: the mean of each day's total (and of its Good, Neutral, and Bad minutes)
+     over the days in that week, up to the *As of* day, with any screen time. Days with none
+     are left out. This differs from the Stats dashboard's `daily_average`, which divides by
+     every elapsed day.
+
+   Links to Stats → Screen time.
 4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` a tall column beside Sleep,
    Screen time, and This week) — the chip reads "3 of 6 done"; a ring with the share done and
    "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits in the Day
@@ -148,8 +174,10 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Week tab
 - `tests/api/test_views.py` — `GET /views/week-so-far`
 - `web/src/components/home/home.test.tsx` — the change labels and the seven-day span; Sleep (last
-  night, change, a bar per day, empty, failing alone); Screen time (cap only for an active daily
-  cap on all screen time, red over it, change from yesterday, the Good / Neutral / Bad split,
+  night, change, a bar per day, Week view average over logged nights vs. last week with five week
+  bars, empty, failing alone); Screen time (cap only for an active daily
+  cap on all screen time, red over it, change from yesterday, the Good / Neutral / Bad split, the
+  remembered Week view averaging days with screen time,
   empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
   write, then amend; grows when focused)
 - `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool glass tiles and
@@ -157,6 +185,8 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/components/home/WeekCard.test.tsx` — the day tiles and dots, another day's sessions
   from the plan, moving a week at a time
 - `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day
+- `web/src/lib/homeWeeks.test.ts` — the five Mondays, days to load, week averages over days with
+  data only, the span labels, and the remembered Day / Week choice
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits card: what it loads, the
   count beside a heading that opens the Day tab, the Day tab's groups, reasons, progress, and
   streaks; ticking and unticking, then Home reloading; the row menu and Open habit keeping the As
