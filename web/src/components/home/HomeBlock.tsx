@@ -22,7 +22,8 @@ const TONE_TEXT: Record<BlockTone, string> = {
 &It is a liquid glass card over Home's background. It loads and fails on its own: with `unavailable` it shows a one-line
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
- * ("3 of 6 done") as a small chip. `icon` sits before the title in the block's `tone`.
+ * ("3 of 6 done") as a small chip, and `control` a small control there (the Day / Week switch).
+ * `icon` sits before the title in the block's `tone`.
  */
 export function HomeBlock({
   id,
@@ -30,6 +31,7 @@ export function HomeBlock({
   to,
   action,
   aside,
+  control,
   icon: Icon,
   tone = 'ink',
   search,
@@ -42,6 +44,7 @@ export function HomeBlock({
   to?: string
   action?: BlockLink
   aside?: ReactNode
+  control?: ReactNode
   icon?: LucideIcon
   tone?: BlockTone
   search: string
@@ -83,6 +86,7 @@ export function HomeBlock({
             {aside}
           </span>
         )}
+        {control}
         {action !== undefined && (
           <Link
             to={{ pathname: action.to, search }}
