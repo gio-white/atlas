@@ -26,7 +26,6 @@ import {
   splitFreezes,
   streakFigure,
   streakLabel,
-  stripSteps,
   weekdaysLabel,
   weekOfLabel,
 } from './habits'
@@ -248,18 +247,6 @@ describe('Day tab row menu and strip', () => {
     expect(ownDayFreeze(freezes, 'read', '2026-11-14')?.id).toBe(3)
     expect(ownDayFreeze(freezes, 'run', '2026-11-14')).toBeUndefined()
     expect(ownDayFreeze(freezes, 'meditate', '2026-11-14')).toBeUndefined()
-  })
-
-  it('steps a week back, and forward no further than today', () => {
-    expect(stripSteps('2026-11-14', '2026-11-09', '2026-11-14')).toEqual({
-      previous: '2026-11-07',
-      next: undefined,
-    })
-    expect(stripSteps('2026-11-05', '2026-11-02', '2026-11-14')).toEqual({
-      previous: '2026-10-29',
-      next: '2026-11-12',
-    })
-    expect(stripSteps('2026-11-07', '2026-11-02', '2026-11-12').next).toBe('2026-11-12')
   })
 
   it('groups by time of day, without headings when no habit has one', () => {

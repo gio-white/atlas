@@ -13,7 +13,7 @@ import {
 import { ownDayFreeze, type RowAction } from '@/lib/habits'
 
 /**
- * The writes behind a habit's day, shared by the Day tab, the Week tab, and the habit page:
+ * The writes behind a habit's day, shared by the Habits page's calendar, Home's Habits card, and the habit page:
  * ticking, the row menu's actions, then `reload`. `busy` is the `slug:day` being saved; a failed
  * write leaves its message in `error`.
  */

@@ -17,7 +17,9 @@ from atlas.api.schemas import (
     HabitsDayOut,
     HabitStreakOut,
     HabitsWeekOut,
+    HabitWeekKeptOut,
     HabitWeekRowOut,
+    HabitWeekTargetOut,
     LibraryTitleOut,
     LibraryTopicOut,
     LibraryTopicRefOut,
@@ -317,11 +319,22 @@ def habits_week_out(week: Any) -> HabitsWeekOut:
                 days=[HabitDayResultOut.model_validate(day) for day in row.days],
                 streak=HabitStreakOut.model_validate(row.streak),
                 progress=_progress(row.progress),
+                target=None
+                if row.target is None
+                else HabitWeekTargetOut.model_validate(row.target),
+                best_streak=row.best_streak,
+                kept=HabitKeptOut.model_validate(row.kept),
+                kept_last_week=HabitKeptOut.model_validate(row.kept_last_week),
+                kept_last_4_weeks=HabitKeptOut.model_validate(row.kept_last_4_weeks),
+                trend=[HabitWeekKeptOut.model_validate(week) for week in row.trend],
             )
             for row in week.rows
         ],
         kept=HabitKeptOut.model_validate(week.kept),
         kept_last_week=HabitKeptOut.model_validate(week.kept_last_week),
+        kept_last_4_weeks=HabitKeptOut.model_validate(week.kept_last_4_weeks),
+        days=[HabitDayCountOut.model_validate(count) for count in week.days],
+        trend=[HabitWeekKeptOut.model_validate(item) for item in week.trend],
     )
 
 

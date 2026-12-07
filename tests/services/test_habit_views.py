@@ -6,7 +6,7 @@ import pytest
 
 from atlas.domain import HabitFrequency, HabitMarkResult, ScreenJudgment, TimeOfDay
 from atlas.domain.enums import HabitCheck, HabitSource, HabitThreshold, Period
-from atlas.domain.habits import DayReason, DayStatus, PeriodState, RuleSpec
+from atlas.domain.habits import DayReason, DayStatus, Pace, PeriodState, RuleSpec
 from atlas.services import (
     RuleInput,
     add_freeze,
@@ -302,6 +302,27 @@ def test_the_week_shows_each_day_and_habits_kept_against_last_week(session):
     assert statuses[5:] == [DayStatus.OPEN, DayStatus.UPCOMING]
     assert (week.kept.done, week.kept.target) == (4, 5)
     assert (week.kept_last_week.done, week.kept_last_week.target) == (3, 5)
+
+
+def test_the_week_has_targets_pace_day_counts_and_an_8_week_trend(session):
+    read = _manual(session, "Read", first_day=MON - timedelta(days=7))
+    _manual(session, "Run", frequency=HabitFrequency.TIMES_A_WEEK, times=3)
+    for offset in (-7, -6, 0, 1, 2, 3, 4):
+        set_habit_day(session, read.slug, MON + timedelta(days=offset), HabitMarkResult.DONE)
+    set_habit_day(session, "run", MON, HabitMarkResult.DONE)
+    week = habits_week(session, now=NOON_SAT)
+    rows = {row.view.habit.slug: row for row in week.rows}
+    assert rows["read"].target is not None and rows["run"].target is not None
+    assert (rows["read"].target.done, rows["read"].target.target) == (5, 7)
+    assert rows["read"].target.pace is Pace.ON_TRACK
+    assert (rows["run"].target.done, rows["run"].target.expected) == (1, 2)
+    assert rows["run"].target.pace is Pace.BEHIND
+    assert (rows["read"].kept_last_week.done, rows["read"].kept_last_week.target) == (2, 5)
+    assert [(count.done, count.total) for count in week.days[:2]] == [(2, 2), (1, 2)]
+    assert len(week.trend) == 8 and week.trend[-1].week_start == MON
+    assert (week.trend[-1].done, week.trend[-1].target) == (week.kept.done, week.kept.target)
+    assert week.trend[-2].done == 2 and week.trend[0].share is None
+    assert rows["read"].trend[-2].target == 7
 
 
 def test_habits_kept_agrees_on_home_this_week_and_the_week_tab(session):

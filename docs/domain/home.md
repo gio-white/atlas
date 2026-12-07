@@ -154,10 +154,10 @@ right. In reading order (the order on a phone):
    `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
    sessions on this day." **Plan a session** opens the session dialog.
 4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` the right column of the field of view) — the chip reads "3 of 6 done"; a ring with the share done and
-   "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits in the Day
-   tab's groups and order as compact rows (`HabitDayList` with `compact`): status icon, name, the
-   period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as on
-   the Day tab: the icon ticks a habit you tick (and unticks it), the name opens the row menu
+   "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits by time of
+   day (Morning first) as compact rows (`HabitDayList` with `compact`): status icon, name, the
+   period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as the
+   Habits page's day bars do: the icon ticks a habit you tick (and unticks it), the name opens the row menu
    (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
    change Home reloads; a failed write shows its message in the card. Empty: "No habits yet"
    with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
@@ -184,7 +184,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/services/test_week.py` — week so far: empty, sessions kept (done, didn't happen,
   unconfirmed, cancelled, later today, last week), a past *As of* day, sleep and screen from their own views
 - `tests/domain/test_quests.py` — `sessions_kept`
-- `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Week tab
+- `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Habits page
 - `tests/api/test_views.py` — `GET /views/week-so-far`
 - `web/src/components/home/home.test.tsx` — the change labels and the seven-day span; Sleep (last
   night, change, a bar per day, Week view average over logged nights vs. last week with five week
@@ -203,7 +203,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/lib/homeWeeks.test.ts` — the five Mondays, days to load, week averages over days with
   data only, the span labels, and the remembered Day / Week choice
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits card: what it loads, the
-  count beside a heading that opens the Day tab, the Day tab's groups, reasons, progress, and
+  count beside a heading that opens the Habits page, the groups by time of day, reasons, progress, and
   streaks; ticking and unticking, then Home reloading; the row menu and Open habit keeping the As
   of date; a failed tick; New habit when there are none, and the not-scheduled wording
 - `web/src/components/quests/time/execution.test.tsx` — Home's sessions on This week: time range

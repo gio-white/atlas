@@ -63,6 +63,16 @@ class DayReason(StrEnum):
     FROZEN = "frozen"
 
 
+class Pace(StrEnum):
+    """How a habit's week is going against its target (`week_target`)."""
+
+    KEPT = "kept"
+    ON_TRACK = "on_track"
+    BEHIND = "behind"
+    MISSED = "missed"
+    """No day is left in which the target could still be reached."""
+
+
 class PeriodState(StrEnum):
     KEPT = "kept"
     MISSED = "missed"
@@ -347,6 +357,69 @@ def kept_counts(results: Sequence[PeriodResult], start: date, end: date) -> tupl
         target += result.target
         done += min(result.done_through(end), result.target)
     return done, target
+
+
+@dataclass(frozen=True, slots=True)
+class WeekTarget:
+    """One habit's target for a Monday–Sunday week and how it is going (`week_target`)."""
+
+    period: Period
+    """Day for a habit judged per day (its days summed over the week), else week or month."""
+    done: int
+    target: int
+    expected: int
+    """Done days a steady pace would have by now: the target's share of the days gone by."""
+    left: int
+    """Done days still possible (open, in progress, waiting, upcoming), up to the target."""
+    pace: Pace
+
+
+_STILL_POSSIBLE = (DayStatus.OPEN, DayStatus.IN_PROGRESS, DayStatus.WAITING, DayStatus.UPCOMING)
+
+
+def week_target(
+    results: Sequence[PeriodResult], start: date, end: date, today: date
+) -> WeekTarget | None:
+    """One habit's whole-week target for `start`–`end` (Monday–Sunday) and its pace.
+
+    Every period that overlaps the week counts, frozen ones left out: a daily habit's scheduled
+    days (a target of 1 each), a weekly habit's week, a monthly habit's month. `done` is Done
+    days up to the target. `expected` is what a steady pace would have done by now: a past day
+    of a daily habit expects its 1; a week or month expects `floor(target × gone ÷ open)`, gone
+    being its open days before today and open its unfrozen days. A day still waiting for data
+    expects nothing yet. Pace: Kept once done reaches the target; Missed when no day is left to
+    reach it; On track when done is at least `expected`; else Behind. None when the week asks
+    nothing (not scheduled, before the first day, or frozen throughout).
+    """
+    counted = [
+        result
+        for result in results
+        if result.end >= start and result.start <= end and result.target > 0
+    ]
+    if not counted:
+        return None
+    done = target = expected = left = 0
+    for result in counted:
+        got = min(result.done, result.target)
+        target += result.target
+        done += got
+        possible = sum(1 for day in result.days if day.status in _STILL_POSSIBLE)
+        left += min(result.target - got, possible)
+        open_days = [day for day in result.days if day.status is not DayStatus.FROZEN]
+        gone = sum(
+            1 for day in open_days if day.day < today and day.status is not DayStatus.WAITING
+        )
+        if open_days:
+            expected += result.target * gone // len(open_days)
+    if done >= target:
+        pace = Pace.KEPT
+    elif left == 0:
+        pace = Pace.MISSED
+    elif done >= expected:
+        pace = Pace.ON_TRACK
+    else:
+        pace = Pace.BEHIND
+    return WeekTarget(counted[-1].period, done, target, expected, left, pace)
 
 
 def share(done: int, target: int) -> float | None:
