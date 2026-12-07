@@ -91,36 +91,32 @@ Focus, Add) floats over the hero with no bar behind it.
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
   is shown goes back to Dusk.
 
-**Cards**, in a bento grid (`md`: two columns; `lg`: three). Each card is a pane of liquid glass
+**Cards**, in a grid (`md`: two columns). From `lg`, the first cards form a **field of view** in three columns: Sleep over Screen time on the left, This week in the centre (a little wider), Habits on the right; then To confirm, then Quests and the note in a second grid. Each card is a pane of liquid glass
 over the background (`HomeBlock` with `Glass` `panel`, [design system](../product/design-system.md#liquid-glass));
 solid surfaces inside it, such as a session row, turn translucent. Every card has
 an icon and a title, which links into its section where there is one, and a small chip on the
 right. In reading order (the order on a phone):
 
-1. **To confirm** — only when there are unconfirmed sessions, full width: "1 session to
-   confirm" / "n sessions to confirm", each with **Session done** and **Didn't happen**
-   (`QuestBlocks.tsx`).
-2. **Sleep** (blue; chip "Last night"; `StatusBlocks.tsx`) — time asleep last night, the change
+- **Field of view** (`FieldOfView.tsx`, `.fov-*` in `index.css`): at the top of Home the left
+  and right columns turn inward, hinged on their inner edges (18°, with perspective), like the
+  screens of a cockpit around the centre panel, which sits 12px higher. As you scroll they turn
+  flat, easing in and out (`tiltFor`), and are fully flat once the field has risen to 120px
+  from the top of the screen (over 240–640px of scrolling). One number, `--fov` (1 tilted, 0
+  flat), is written at most once a frame on scroll, and the panels follow it with transforms
+  only, so the layout never changes. Below `lg`, and with reduce motion, the grid is flat from
+  the start and nothing listens to scroll.
+
+1. **Sleep** (blue; chip "Last night"; `StatusBlocks.tsx`) — time asleep last night, the change
    from the night before ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven
    days ending on the *As of* day, that day in the lighter blue; a day without data has an empty
    track. Each bar is labelled "Tue: 7h 13m" / "Tue: no data" for screen readers. Empty: "No
    sleep data for last night." Links to Stats → Sleep. Display-only, like Sleep.
-3. **Screen time** (cyan; chip "Today") — today's total, then "of 3h / daily cap" while an
+2. **Screen time** (cyan; chip "Today") — today's total, then "of 3h / daily cap" while an
    active daily cap on all screen time exists (the total red once over it), else the change from
    yesterday ("↓ 42m / vs. yesterday"). Then the last seven days as bars split into Good, Neutral,
    and Bad (`data-good` / `data-neutral` / `data-bad`) with a legend. Empty: "No screen time data
    yet today." Links to Stats → Screen time.
-4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` a tall column beside Sleep,
-   Screen time, and This week) — the chip reads "3 of 6 done"; a ring with the share done and
-   "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits in the Day
-   tab's groups and order as compact rows (`HabitDayList` with `compact`): status icon, name, the
-   period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as on
-   the Day tab: the icon ticks a habit you tick (and unticks it), the name opens the row menu
-   (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
-   change Home reloads; a failed write shows its message in the card. Empty: "No habits yet"
-   with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
-   day." for another *As of* day).
-5. **This week** (`WeekCard.tsx`) — the chip reads "5 of 7 kept" (Sessions kept, from This week
+3. **This week** (`WeekCard.tsx`; the centre of the field of view on `lg`, where its day tiles sit above the day's sessions; side by side once the card is 36rem wide) — the chip reads "5 of 7 kept" (Sessions kept, from This week
    so far) on the current week. Monday to Sunday as day tiles with a dot on each day that has
    sessions; the *As of* day is chosen to start with, and choosing another tile shows that day's
    sessions. The arrows (**Previous week**, **Next week**) move a week at a time; another week's
@@ -131,6 +127,18 @@ right. In reading order (the order on a phone):
    ([time blocks](time-blocks.md#screens)). The *As of* day's sessions come from
    `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
    sessions on this day." **Plan a session** opens the session dialog.
+4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` the right column of the field of view) — the chip reads "3 of 6 done"; a ring with the share done and
+   "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits in the Day
+   tab's groups and order as compact rows (`HabitDayList` with `compact`): status icon, name, the
+   period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as on
+   the Day tab: the icon ticks a habit you tick (and unticks it), the name opens the row menu
+   (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
+   change Home reloads; a failed write shows its message in the card. Empty: "No habits yet"
+   with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
+   day." for another *As of* day).
+5. **To confirm** — only when there are unconfirmed sessions, full width, right after the
+   field so the field sits straight under the hero: "1 session to confirm" / "n sessions to
+   confirm", each with **Session done** and **Didn't happen** (`QuestBlocks.tsx`).
 6. **Quests** (chip "3 active") — active goals in the order of Main quests (each ambition's
    goals, then independent ones), at most four, each a link to its quest map with the goal
    icon, title, "Next: …" (or its milestone count), progress as a percentage and a bar. Empty:
@@ -159,6 +167,8 @@ Route inventory with status: [navigation](../product/navigation.md).
   write, then amend; grows when focused)
 - `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool glass tiles and
   their links with the last tool's icon in the accent, picking and remembering the background
+- `web/src/components/home/FieldOfView.test.tsx` — the tilt from the top to flat, its easing
+  and scroll range; tilting only where wide and motion is allowed
 - `web/src/components/home/WeekCard.test.tsx` — the day tiles and dots, another day's sessions
   from the plan, moving a week at a time
 - `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day

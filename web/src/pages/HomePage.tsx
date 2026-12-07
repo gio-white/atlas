@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-
+import { FieldOfView } from '@/components/home/FieldOfView'
 import {
   type HabitsToday,
   HabitsTodayBlock,
@@ -126,20 +126,15 @@ export function HomePage() {
           </div>
           {error !== null && <PageError message={error} />}
 
-          <ToConfirmBlock today={data.today} search={search} actions={actions} />
-
-          {/* A bento grid. On a phone, one column in reading order. From md, two columns. From
-              lg, three: Sleep and Screen time side by side with Habits as a tall column beside
-              them and This week; then Quests and the note. */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-            <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
-            <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
-            <HabitsTodayBlock
-              habits={data.habits}
-              search={search}
-              onChanged={refresh}
-              className="md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1"
-            />
+          {/* On a phone, one column in reading order; from md, two. From lg, a field of view
+              in three columns: Sleep over Screen time on the left, This week in the centre,
+              Habits on the right. At the top of Home the side columns turn inward and flatten
+              as you scroll (`FieldOfView`). Then Quests and the note. */}
+          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="fov-left contents lg:flex lg:flex-col lg:gap-6 lg:[&>*]:flex-1">
+              <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
+              <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
+            </div>
             <WeekCard
               today={data.today}
               week={data.week}
@@ -147,8 +142,20 @@ export function HomePage() {
               search={search}
               actions={actions}
               onPlan={() => schedule(null)}
-              className="md:col-span-2"
+              className="fov-centre md:col-span-2 lg:col-span-1"
             />
+            <HabitsTodayBlock
+              habits={data.habits}
+              search={search}
+              onChanged={refresh}
+              className="fov-right md:col-span-2 lg:col-span-1"
+            />
+          </FieldOfView>
+
+          {/* Sessions waiting for an answer come right after the field, so the field sits
+              straight under the hero. */}
+          <ToConfirmBlock today={data.today} search={search} actions={actions} />
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
             <NoteBlock
               journal={data.journal}

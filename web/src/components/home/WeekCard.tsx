@@ -120,82 +120,86 @@ export function WeekCard({
       unavailable={today === null}
       className={className}
     >
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-start">
-        <div className="flex flex-col gap-2 md:col-span-7">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-muted">{weekLabel(monday)}</p>
-            <div className="flex gap-1">
-              <button
-                type="button"
-                aria-label="Previous week"
-                onClick={() => moveWeek(-1)}
-                className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              >
-                <ChevronLeft className="size-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label="Next week"
-                onClick={() => moveWeek(1)}
-                className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              >
-                <ChevronRight className="size-4" aria-hidden />
-              </button>
-            </div>
-          </div>
-          <fieldset className="grid grid-cols-7 gap-1 text-center">
-            <legend className="sr-only">Day</legend>
-            {weekDays(monday).map((day) => {
-              const chosen = day === selected
-              return (
+      {/* Side by side when the card is wide, stacked when it is the centre of Home's field of
+          view. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @xl:grid-cols-12 @xl:items-start">
+          <div className="flex flex-col gap-2 @xl:col-span-7">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-muted">{weekLabel(monday)}</p>
+              <div className="flex gap-1">
                 <button
-                  key={day}
                   type="button"
-                  aria-pressed={chosen}
-                  onClick={() => setSelected(day)}
-                  className={cn(
-                    'flex flex-col items-center gap-1 rounded-lg border py-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-                    chosen
-                      ? 'border-accent-strong bg-accent-strong/15'
-                      : 'border-transparent bg-raised hover:border-line',
-                  )}
+                  aria-label="Previous week"
+                  onClick={() => moveWeek(-1)}
+                  className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                 >
-                  <span className={cn('text-xs', chosen ? 'text-accent' : 'text-muted')}>
-                    {weekdayLabel(day)}
-                  </span>
-                  <span className="font-display text-[15px] font-medium text-ink tabular-nums">
-                    {parseIsoDate(day).getDate()}
-                  </span>
-                  <span
-                    className={cn(
-                      'size-1.5 rounded-full',
-                      busyDays.has(day) ? 'bg-accent-strong' : 'bg-transparent',
-                    )}
-                  />
-                  {busyDays.has(day) && <span className="sr-only">, has sessions</span>}
+                  <ChevronLeft className="size-4" aria-hidden />
                 </button>
-              )
-            })}
-          </fieldset>
-        </div>
-        <div className="flex flex-col gap-2 md:col-span-5">
-          <p className="text-xs text-muted">{dayTitle}</p>
-          {sessions.length === 0 ? (
-            <BlockEmpty>
-              {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
-            </BlockEmpty>
-          ) : (
-            <ol className="flex flex-col gap-1.5">
-              {sessions.map((item) => (
-                <SessionLine key={item.block.id} item={item} actions={actions} />
-              ))}
-            </ol>
-          )}
-          <div>
-            <Button type="button" size="sm" variant="outline" onClick={onPlan}>
-              <CalendarPlus className="size-4 text-accent" aria-hidden />
-              Plan a session
-            </Button>
+                <button
+                  type="button"
+                  aria-label="Next week"
+                  onClick={() => moveWeek(1)}
+                  className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <ChevronRight className="size-4" aria-hidden />
+                </button>
+              </div>
+            </div>
+            <fieldset className="grid grid-cols-7 gap-1 text-center">
+              <legend className="sr-only">Day</legend>
+              {weekDays(monday).map((day) => {
+                const chosen = day === selected
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => setSelected(day)}
+                    className={cn(
+                      'flex flex-col items-center gap-1 rounded-lg border py-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                      chosen
+                        ? 'border-accent-strong bg-accent-strong/15'
+                        : 'border-transparent bg-raised hover:border-line',
+                    )}
+                  >
+                    <span className={cn('text-xs', chosen ? 'text-accent' : 'text-muted')}>
+                      {weekdayLabel(day)}
+                    </span>
+                    <span className="font-display text-[15px] font-medium text-ink tabular-nums">
+                      {parseIsoDate(day).getDate()}
+                    </span>
+                    <span
+                      className={cn(
+                        'size-1.5 rounded-full',
+                        busyDays.has(day) ? 'bg-accent-strong' : 'bg-transparent',
+                      )}
+                    />
+                    {busyDays.has(day) && <span className="sr-only">, has sessions</span>}
+                  </button>
+                )
+              })}
+            </fieldset>
+          </div>
+          <div className="flex flex-col gap-2 @xl:col-span-5">
+            <p className="text-xs text-muted">{dayTitle}</p>
+            {sessions.length === 0 ? (
+              <BlockEmpty>
+                {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
+              </BlockEmpty>
+            ) : (
+              <ol className="flex flex-col gap-1.5">
+                {sessions.map((item) => (
+                  <SessionLine key={item.block.id} item={item} actions={actions} />
+                ))}
+              </ol>
+            )}
+            <div>
+              <Button type="button" size="sm" variant="outline" onClick={onPlan}>
+                <CalendarPlus className="size-4 text-accent" aria-hidden />
+                Plan a session
+              </Button>
+            </div>
           </div>
         </div>
       </div>
