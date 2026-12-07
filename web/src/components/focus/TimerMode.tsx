@@ -1,6 +1,7 @@
 import { Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { ClockDigits } from '@/components/clock/ClockDigits'
 import type { FocusModeProps } from '@/lib/focus'
 import { readFocusPref, writeFocusPref } from '@/lib/focus'
 import { audio, playChime } from '@/lib/focusAudio'
@@ -197,12 +198,8 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
         <p className="text-sm font-medium tracking-wide text-muted uppercase" aria-live="polite">
           {ended ? 'Time’s up' : phaseLabel(timer, settings)}
         </p>
-        <p
-          className="font-extralight leading-none tracking-tight text-ink tabular-nums text-[clamp(4.5rem,20vw,14rem)]"
-          role="timer"
-          aria-label="Time left"
-        >
-          {formatTimeLeft(left)}
+        <p role="timer" aria-label="Time left" className="text-ink">
+          <ClockDigits value={formatTimeLeft(left)} className="text-[clamp(3.25rem,17vw,11rem)]" />
         </p>
         <div className="h-1 w-[min(20rem,70vw)] overflow-hidden rounded-full bg-raised" aria-hidden>
           <div

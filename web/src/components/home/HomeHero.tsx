@@ -11,6 +11,7 @@ import {
 import { type ChangeEvent, useEffect, useId, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
+import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
 import { enterFullscreen } from '@/components/focus/useFocusShell'
@@ -113,12 +114,12 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
           <h1 id="home-greeting" className="text-sm font-medium text-muted">
             Good {greeting}, {displayName}
           </h1>
-          <p className="flex items-start font-display leading-none font-medium tracking-tight text-ink tabular-nums">
-            <time className="text-[56px] md:text-[72px]">{face.time}</time>
-            {face.period !== null && (
-              <span className="mt-2 ml-2 text-lg font-normal text-muted">{face.period}</span>
-            )}
-          </p>
+          <ClockDigits
+            as="time"
+            value={face.time}
+            suffix={face.period}
+            className="my-1 text-ink text-[48px] md:text-[64px]"
+          />
           <p className="text-sm text-muted">{face.date}</p>
           <span className="my-1 h-px w-10 bg-line" aria-hidden />
           <p className="max-w-md font-display text-lg font-semibold text-balance text-ink">
