@@ -66,6 +66,8 @@ export function Layout() {
   const active = activeDestination(pathname)
   // Home's hero runs under the header, so there the header floats over it with no bar behind.
   const overHero = pathname === '/'
+  // Pages over the chosen background (Habits) keep a sticky header, but a clear one.
+  const overBackdrop = pathname === '/habits'
 
   function onDateChange(value: string) {
     const next = new URLSearchParams(searchParams)
@@ -85,7 +87,9 @@ export function Layout() {
             'z-20 flex items-center gap-2 px-4 py-3 md:pr-6 md:pl-24',
             overHero
               ? 'absolute inset-x-0 top-0'
-              : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
+              : overBackdrop
+                ? 'sticky top-0 bg-canvas/30 backdrop-blur-md'
+                : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
           )}
         >
           <AsOfControl asOf={asOf} onChange={onDateChange} />

@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { HabitsWeek, HabitsWeekRow } from '@/lib/api'
+
+import { dayResult, habit, MANUAL, READ, WAKE, WEEK_DAYS } from './testFixtures'
+
+const api = vi.hoisted(() => ({
+  getHabitsWeek: vi.fn(),
+  listFreezes: vi.fn(),
+  listHabits: vi.fn(),
+  setHabitDay: vi.fn(),
+  clearHabitDay: vi.fn(),
+  createFreeze: vi.fn(),
+}))
+
+vi.mock('@/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api')>()),
+  ...api,
+}))
+vi.mock('@/lib/asOf', () => ({ useAsOf: () => '2026-11-14' }))
+vi.mock('@/lib/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/utils')>()),
+  todayIso: () => '2026-11-14',
+}))
+
+import { HabitsPage } from './HabitsPage'
+
+const RUN = habit('run', 'Physical activity', {
+  rule: { ...MANUAL, frequency: 'times_a_week', times: 4 },
+})
+const OLD = habit('old', 'Read before bed', { archived_at: '2026-11-09T20:00:00' })
+
+function row(
+  h: typeof READ,
+  statuses: HabitsWeekRow['days'][number]['status'][],
+  target: HabitsWeekRow['target'],
+): HabitsWeekRow {
+  return {
+    habit: h,
+    days: WEEK_DAYS.map((day, i) => dayResult(day, statuses[i])),
+    streak: { count: 4, period: target?.period === 'week' ? 'week' : 'day' },
+    progress: null,
+    target,
+    best_streak: 6,
+    kept: { done: 4, target: 5, share: 0.8 },
+    kept_last_week: { done: 3, target: 5, share: 0.6 },
+    kept_last_4_weeks: { done: 20, target: 28, share: 20 / 28 },
+    trend: WEEK_DAYS.slice(0, 1).map((day) => ({
+      week_start: day,
+      done: 4,
+      target: 5,
+      share: 0.8,
+    })),
+  }
+}
+
+const WEEK: HabitsWeek = {
+  as_of: '2026-11-14',
+  week_start: '2026-11-09',
+  week_end: '2026-11-15',
+  rows: [
+    row(WAKE, ['done', 'done', 'not_done', 'done', 'done', 'waiting', 'upcoming'], {
+      period: 'day',
+      done: 4,
+      target: 7,
+      expected: 5,
+      left: 2,
+      pace: 'behind',
+    }),
+    row(READ, ['done', 'done', 'done', 'done', 'done', 'open', 'upcoming'], {
+      period: 'day',
+      done: 5,
+      target: 7,
+      expected: 5,
+      left: 2,
+      pace: 'on_track',
+    }),
+    row(RUN, ['done', 'blank', 'done', 'done', 'done', 'open', 'upcoming'], {
+      period: 'week',
+      done: 4,
+      target: 4,
+      expected: 2,
+      left: 0,
+      pace: 'kept',
+    }),
+  ],
+  kept: { done: 13, target: 15, share: 13 / 15 },
+  kept_last_week: { done: 9, target: 15, share: 0.6 },
+  kept_last_4_weeks: { done: 60, target: 84, share: 60 / 84 },
+  days: WEEK_DAYS.map((day, i) => ({ day, done: i < 5 ? 2 : 0, total: i < 5 ? 3 : 0 })),
+  trend: [{ week_start: '2026-11-09', done: 13, target: 15, share: 13 / 15 }],
+}
+
+function Where() {
+  const location = useLocation()
+  return <output data-testid="where">{location.search}</output>
+}
+
+function renderPage(entry = '/habits') {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route
+          path="/habits"
+          element={
+            <>
+              <HabitsPage />
+              <Where />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('HabitsPage', () => {
+  beforeEach(() => {
+    api.getHabitsWeek.mockResolvedValue(WEEK)
+    api.listFreezes.mockResolvedValue([])
+    api.listHabits.mockResolvedValue([WAKE, READ, RUN, OLD])
+    api.setHabitDay.mockResolvedValue({ day: '2026-11-14', result: 'done' })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it('lists the tracked habits, the week as bars with each target, and stats for all', async () => {
+    renderPage()
+    const list = await screen.findByRole('complementary', { name: 'Your habits' })
+    expect(within(list).getByRole('button', { name: /Wake up early/ })).toBeVisible()
+    expect(within(list).getByRole('link', { name: 'Read before bed' })).toBeVisible()
+    const calendar = screen.getByRole('list', { name: 'Habits this week' })
+    expect(within(calendar).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getAllByText('4 of 7 this week, behind, 2 days left')[0]).toBeInTheDocument()
+    expect(screen.getAllByText('4 of 4 this week, kept')[0]).toBeInTheDocument()
+    expect(screen.getByLabelText('Wake up early, Wed 11 Nov: Not done')).toBeInTheDocument()
+    expect(screen.getByText('This week · All habits')).toBeVisible()
+    expect(screen.getByText('Kept this week').parentElement).toHaveTextContent('87%')
+    expect(screen.getByText('+27 pts vs last week')).toBeVisible()
+  })
+
+  it('narrows the calendar and stats to a picked habit, and shows all again on a second pick', async () => {
+    renderPage()
+    const list = await screen.findByRole('complementary', { name: 'Your habits' })
+    fireEvent.click(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('habit=read'))
+    const calendar = screen.getByRole('list', { name: 'Habits this week' })
+    expect(within(calendar).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('This week · Read 30 minutes')).toBeVisible()
+    expect(screen.getByText('Best 6 days')).toBeVisible()
+    fireEvent.click(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    await waitFor(() => expect(screen.getByTestId('where')).toBeEmptyDOMElement())
+    expect(
+      within(screen.getByRole('list', { name: 'Habits this week' })).getAllByRole('listitem'),
+    ).toHaveLength(3)
+  })
+
+  it('ticks a habit you tick from its bar', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
+    await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
+  })
+
+  it('says when there are no habits yet', async () => {
+    api.getHabitsWeek.mockResolvedValue({ ...WEEK, rows: [] })
+    renderPage()
+    expect(await screen.findByText('No habits yet')).toBeVisible()
+  })
+})

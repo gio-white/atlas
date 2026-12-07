@@ -68,7 +68,7 @@ function renderPage(slug = 'wake') {
     <MemoryRouter initialEntries={[`/habit/${slug}`]}>
       <Routes>
         <Route path="/habit/:slug" element={<HabitPage />} />
-        <Route path="/habits/week" element={<p>Week tab</p>} />
+        <Route path="/habits" element={<p>Habits page</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -153,7 +153,7 @@ describe('HabitPage', () => {
     expect(api.deleteHabit).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(api.deleteHabit).toHaveBeenCalledWith('wake'))
-    expect(await screen.findByText('Week tab')).toBeVisible()
+    expect(await screen.findByText('Habits page')).toBeVisible()
   })
 
   it('opens Edit with the habit filled in, and Freeze… from the As of day', async () => {

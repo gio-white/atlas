@@ -6,7 +6,7 @@ import { notifyHabitsChanged } from '@/lib/habits'
 
 import { HabitSheet } from './HabitSheet'
 
-/** "New habit": opens the habit sheet; a created habit shows on the Day and Week tabs at once. */
+/** "New habit": opens the habit sheet; a created habit shows on the Habits page and Home at once. */
 export function NewHabitButton({ size = 'default' }: { size?: 'default' | 'sm' }) {
   const [open, setOpen] = useState(false)
   return (

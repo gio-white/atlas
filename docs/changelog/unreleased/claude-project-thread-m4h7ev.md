@@ -1,0 +1,14 @@
+- **2026-12-07 —** `habits-one-page` — Habits is one page over Home's chosen background, in
+  liquid glass ([habits](../../domain/habits.md#screens), [decision 0013](../../decisions/0013-habits-one-page-week-calendar.md)).
+  A panel on the left lists the tracked habits (time-of-day icon, how often, streak), archived
+  habits, and New habit; picking one narrows the page to it (`?habit=`), picking it again shows
+  all. The main element is the week's calendar (‹ This week ›): each day a bar that fills with
+  colour (Done, In progress, To do today, Missed, Waiting, Frozen, Scheduled, Not scheduled),
+  with each habit's week target ("4/7") and pace (Kept, On track, Behind, Missed) on the right.
+  Under it, Completion stats: Kept this week against last week, check-ins, habits on track or
+  the habit's pace, the longest or current streak, Kept last 4 weeks, each day's share, and the
+  last 8 weeks. The Day and Week tabs are gone; `/habits/week` redirects to `/habits`. The week
+  view adds `target` (`week_target`), `best_streak`, per-habit kept figures and trend, `days`,
+  `kept_last_4_weeks`, and `trend`. Tests: `tests/domain/test_habits.py`,
+  `tests/services/test_habit_views.py`, `web/src/lib/habitsPage.test.ts`,
+  `web/src/pages/habits/HabitsPage.test.tsx`.

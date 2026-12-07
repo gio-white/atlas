@@ -248,22 +248,7 @@ export const DAY_STATUS_LABEL: Record<HabitDayStatus, string> = {
   blank: 'No tick',
 }
 
-/** The week strip's arrows: the same weekday a week earlier, and a week later up to today (none
- * once the next week starts after today). */
-export function stripSteps(
-  selected: string,
-  weekStart: string,
-  today: string,
-): { previous: string; next: string | undefined } {
-  const nextMonday = shiftPeriodDate(weekStart, 'week', 1)
-  const later = shiftPeriodDate(selected, 'week', 1)
-  return {
-    previous: shiftPeriodDate(selected, 'week', -1),
-    next: nextMonday > today ? undefined : later > today ? today : later,
-  }
-}
-
-/** Habits on the Day and Week tabs grouped Morning → Any time; empty groups dropped. One group
+/** Habits on Home's Habits card grouped Morning → Any time; empty groups dropped. One group
  * without a heading when no habit shown has a time of day. */
 export function dayGroups<T extends { habit: Pick<Habit, 'time_of_day'> }>(
   rows: T[],

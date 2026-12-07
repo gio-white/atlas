@@ -1,6 +1,5 @@
 import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { Layout } from '@/components/Layout'
 import { Redirect } from '@/components/shell/Redirect'
 import { SectionLayout } from '@/components/shell/SectionLayout'
@@ -8,8 +7,7 @@ import { FocusPage } from '@/pages/FocusPage'
 import { HealthPage } from '@/pages/HealthPage'
 import { HomePage } from '@/pages/HomePage'
 import { HabitPage } from '@/pages/habits/HabitPage'
-import { HabitsDayPage } from '@/pages/habits/HabitsDayPage'
-import { HabitsWeekPage } from '@/pages/habits/HabitsWeekPage'
+import { HabitsPage } from '@/pages/habits/HabitsPage'
 import { JournalPage } from '@/pages/JournalPage'
 import { AppearancePage } from '@/pages/settings/AppearancePage'
 
@@ -91,10 +89,7 @@ export default function App() {
           <Route path="/quests/goals/:id" element={<GoalPage />} />
           <Route path="/quests/side-quests/:id" element={<SideQuestPage />} />
 
-          <Route element={<SectionLayout section="habits" action={<NewHabitButton />} />}>
-            <Route path="/habits" element={<HabitsDayPage />} />
-            <Route path="/habits/week" element={<HabitsWeekPage />} />
-          </Route>
+          <Route path="/habits" element={<HabitsPage />} />
           <Route path="/habit/:slug" element={<HabitPage />} />
 
           <Route path="/stats" element={<Redirect to="/stats/week" />} />
@@ -134,7 +129,9 @@ export default function App() {
           <Route path="/area/:slug" element={<Redirect to="/settings/metrics" />} />
           {/* Old addresses from before the habits rebuild. */}
           <Route path="/habit" element={<Redirect to="/habits" />} />
-          <Route path="/week" element={<Redirect to="/habits/week" />} />
+          <Route path="/week" element={<Redirect to="/habits" />} />
+          {/* Habits had Day and Week tabs before its one-page calendar. */}
+          <Route path="/habits/week" element={<Redirect to="/habits" />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

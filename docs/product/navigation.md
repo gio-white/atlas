@@ -21,7 +21,7 @@ Five destinations plus Settings. Labels, order, and addresses live in `web/src/l
 | ----------- | ------- | ----------- | ---------------- |
 | Home | `/` | none | `/`, and `/journal` (Earlier notes, reached from Home) |
 | Quests | `/quests` | Main quests · Side quests · Inbox · Plan | everything under `/quests` |
-| Habits | `/habits` | Day (`/habits`), Week (`/habits/week`) | everything under `/habits` and `/habit` |
+| Habits | `/habits` | none (one page: habit list, week calendar, stats) | everything under `/habits` and `/habit` |
 | Stats | `/stats` | This week · Sleep · Screen time · Health | everything under `/stats` |
 | Library | `/library` | none | everything under `/library` |
 | Settings | `/settings` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
@@ -29,8 +29,9 @@ Five destinations plus Settings. Labels, order, and addresses live in `web/src/l
 `/habits` and `/habits/week` are also API addresses (the list of habits, and `GET /habits/{slug}`);
 the server sends the SPA for a browser's page load there ([frontend](../architecture/frontend.md)).
 The habits rebuild ([habits brief](../plans/habits-brief.md), [habits plan](../plans/habits-plan.md))
-is complete: the Day and Week tabs, the habit page, its sheets, and Home's Habits block replace
-the old habit screens, and the old `/habit` and `/week` addresses redirect.
+is complete. Its Day and Week tabs became one page in December 2026
+([decision 0013](../decisions/0013-habits-one-page-week-calendar.md)): `/habits/week`, `/habit`,
+and `/week` redirect to `/habits`.
 
 ## Shell
 
@@ -52,14 +53,16 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
   and is hidden at zero.
 - **Section tabs** (`SectionLayout`): a destination with sub-pages shows its title (`Quests`,
-  `Habits`, `Stats`, `Settings`) with a row of text tabs underneath; the active tab is underlined in the
+  `Stats`, `Settings`) with a row of text tabs underneath; the active tab is underlined in the
   accent colour. Each tab has its own address, so links and the back button work. On narrow
   screens the row scrolls sideways. A tab page keeps its own name as a screen-reader heading
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
-  A section can put one action beside its title (`action`): Habits shows **New habit** there.
+  A section can put one action beside its title (`action`). Habits is one page without tabs.
 - **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, and **Add**. It sticks
-  to the top on every page except Home, where it floats over the hero with no bar behind it.
+  to the top on every page except Home, where it floats over the hero with no bar behind it. On
+  Habits, which sits over Home's chosen background, it sticks with no bar or line, only a light
+  blur.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.
@@ -90,8 +93,7 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 | `/quests/ambitions/:id` | One ambition: edit, complete or reopen, its goal cards (reorder, add) and direct tasks | implemented |
 | `/quests/goals/:id` | One goal's quest map: breadcrumb, success description, completion (with override), a path of expandable milestones with chapters and tasks, direct tasks, add and reorder at every level | implemented |
 | `/quests/side-quests/:id` | One side quest: edit, completion, its chapters and direct tasks (the same tree as a milestone) | implemented |
-| `/habits` | Habits → Day: a Monday–Sunday strip (each day a ring of its share done; `?on=` picks the day, ‹ › move a week, days after today are off), the day and "3 of 6 done", then the day's scheduled habits by time of day, each with its status icon (tap to tick a habit you tick), reason line, progress, and streak, and a row menu (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). New habit (beside the title, and in the empty state) opens the habit sheet ([habits](../domain/habits.md#screens)) | implemented |
-| `/habits/week` | Habits → Week: Monday–Sunday of the `?on=` week (‹ › move a whole week) for every active habit, grouped like Day: each day's status (tap to tick a habit you tick, or open that day's row menu), "2 of 4" for a weekly or monthly habit, and the streak; Habits kept this week and last week; then Archived habits. A habit's name opens its page ([habits](../domain/habits.md#screens)) | implemented |
+| `/habits` | Habits, over Home's chosen background: a glass panel listing the tracked habits (New habit at the bottom, archived habits above it; a row of chips on a phone), picking one narrows the page to it (`?habit=`, again to show all); the Monday–Sunday calendar of the `?on=` week (‹ This week ›), each day a bar filled with colour (tap to tick a habit you tick, or open that day's row menu), each habit's week target and pace on the right; then Completion stats for all habits or the picked one ([habits](../domain/habits.md#screens)) | implemented |
 | `/habit/:slug` | One habit: its rule in one line; Current streak, Best streak, Kept, last 4 weeks; 12 weeks of history; the last 14 days (each opens the row menu); upcoming and past freezes, each removable; Edit and Freeze… (their sheets; not on an archived habit); Archive or Restore, and Delete (asks first) ([habits](../domain/habits.md#screens)) | implemented |
 | `/stats/week` | Stats → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five blocks, Quests, Habits, Sleep, Screen time, and Library, each number with its change from the same days last week ([this week](../domain/this-week.md)) | implemented |
 | `/stats/sleep` | Stats → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
@@ -115,7 +117,8 @@ query string (so the As of date and filters survive), and the hash.
 | ---- | ------- |
 | `/stats` | `/stats/week` (the first Stats tab) |
 | `/settings` | `/settings/appearance` |
-| `/week` | `/habits/week` (the old habit week grid) |
+| `/week` | `/habits` (the old habit week grid) |
+| `/habits/week` | `/habits` (the old Week tab) |
 | `/habit` | `/habits` |
 | `/side-quests` | `/quests/side-quests` |
 | `/side-quests/:id` | `/quests/side-quests/:id` |
