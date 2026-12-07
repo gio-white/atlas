@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/focusImageStore', () => ({
 }))
 
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
-import { HERO_BACKGROUND_STORAGE_KEY } from '@/lib/homeHero'
+import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
 
 import { HomeHero } from './HomeHero'
 
@@ -35,7 +35,7 @@ describe('HomeHero', () => {
     expect(document.querySelector('time')).not.toBeNull()
   })
 
-  it('opens each focus tool, outlining the one used last', () => {
+  it('opens each focus tool from an icon-only glass tile, marking the one used last', () => {
     window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, 'music')
     renderHero()
     const tools = screen.getByRole('navigation', { name: 'Focus tools' })
@@ -45,15 +45,17 @@ describe('HomeHero', () => {
       'href',
       '/focus?mode=timer',
     )
-    expect(within(tools).getByRole('link', { name: 'Music' })).toHaveClass('border-accent-strong')
-    expect(within(tools).getByRole('link', { name: 'Clock' })).not.toHaveClass(
-      'border-accent-strong',
+    const music = within(tools).getByRole('link', { name: 'Music' })
+    expect(music).toHaveClass('glass')
+    expect(music.querySelector('svg')).toHaveClass('text-accent')
+    expect(within(tools).getByRole('link', { name: 'Clock' }).querySelector('svg')).not.toHaveClass(
+      'text-accent',
     )
   })
 
-  it('lets you pick the background, and remembers it', () => {
+  it('lets you pick the background from the header Style button, and remembers it', () => {
     renderHero()
-    fireEvent.click(screen.getByRole('button', { name: 'Background' }))
+    act(() => openHomeStyle())
     const dialog = screen.getByRole('dialog', { name: 'Home background' })
     expect(within(dialog).getByRole('button', { name: 'Dusk' })).toHaveAttribute(
       'aria-pressed',

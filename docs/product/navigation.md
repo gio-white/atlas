@@ -36,15 +36,17 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
-- **Rail** (screens 768px and wider): a slim fixed left rail, 64px wide. The Atlas mark (a
-  mountain) sits at the top; under it one icon per destination, Home, Quests, Habits, Stats,
-  Library, with Settings at the bottom. The label is each icon's accessible name and its hover
-  tooltip; the Inbox count is a small badge on the Quests icon. The active item has an
-  accent-tinted tile with an accent outline and carries `aria-current="page"`. Icons are house,
+- **Rail** (screens 768px and wider): no bar. A floating liquid glass pill, centred on the left
+  edge over the page, holds one round icon per destination, Home, Quests, Habits, Stats,
+  Library. Settings is its own small glass button in the bottom-left corner. There is no logo.
+  The label is each icon's accessible name and its hover tooltip; the Inbox count is a small
+  badge on the Quests icon. The active item sits on a brighter lens inside the glass, its icon
+  in the accent, and carries `aria-current="page"`. Pages leave a 96px gutter on the left for it. Icons are house,
   map, repeat arrows, bar chart, and books; none is a quest level icon (compass, flag, diamond,
   bookmark, scroll).
-- **Bottom tab bar** (narrower screens): the same five destinations in a fixed bar at the bottom.
-  Settings is a gear in the header instead.
+- **Bottom tab bar** (narrower screens): the same five destinations, icon over label, in a
+  floating liquid glass bar near the bottom edge (above the safe area), with the round glass
+  Settings button beside it on the left. The header has no Settings button.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
   on the Quests item (rail and bottom bar) and on the Inbox tab. It refreshes on every
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
@@ -56,11 +58,13 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
   A section can put one action beside its title (`action`): Habits shows **New habit** there.
-- **Header**: the date, which is also the **As of** control, **Focus**, and **Add**. It sticks
+- **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.
+  - **Style** (Home only) is a palette icon, named "Style" on hover and to a screen reader; it
+    opens Home's background picker ([home](../domain/home.md#screens)).
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
     full screen in the same tap. It is an icon on phones and icon plus label on wider screens,
     and remembers the page you came from for Exit.
@@ -69,14 +73,14 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
-- There is no profile dialog, avatar, or "Home" link above page titles: the rail is always
+- There is no profile dialog, avatar, logo, or "Home" link above page titles: the rail is always
   there. The display name and theme are in Settings → Appearance.
 
 ## Routes
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: left, To confirm, Today (sessions with a Now line), Due today, Up next, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), Note for today; right, This week so far, Main quests, Last night, Screen time today, In progress ([home](../domain/home.md)) | implemented |
+| `/` | Home: a hero (time, line of the day, focus tools) over a full-screen background you pick, then glass cards: To confirm, Sleep, Screen time, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), This week, Quests, Note for today ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first, reached from Home's Note for today ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no rail, tab bar, or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |

@@ -1,6 +1,5 @@
-import { Settings } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 
 import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
@@ -9,9 +8,10 @@ import { AsOfControl } from '@/components/shell/AsOfControl'
 import { BottomBar, Rail } from '@/components/shell/DestinationNav'
 import { FocusButton } from '@/components/shell/FocusButton'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
+import { StyleButton } from '@/components/shell/StyleButton'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
-import { activeDestination, SETTINGS } from '@/lib/nav'
+import { activeDestination } from '@/lib/nav'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
 import { cn, todayIso } from '@/lib/utils'
@@ -48,8 +48,9 @@ function useInboxCount(): number {
 }
 
 /**
- * The app shell: a rail of destinations on wide screens, a bottom tab bar on narrow ones, and
- * a header with the date ("As of"), Focus, and Add.
+ * The app shell: floating liquid glass navigation (a pill of destinations centred on the left
+ * on wide screens, a tab bar at the bottom on narrow ones, Settings bottom left), and
+ * a header with the date ("As of"), Style (Home only), Focus, and Add.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -78,33 +79,23 @@ export function Layout() {
   return (
     <div className="relative min-h-svh bg-canvas">
       <Rail {...nav} />
-      <div className="md:pl-16">
+      <div>
         <header
           className={cn(
-            'z-20 flex items-center gap-2 px-4 py-3 md:px-6',
+            'z-20 flex items-center gap-2 px-4 py-3 md:pr-6 md:pl-24',
             overHero
-              ? 'absolute inset-x-0 top-0 md:left-16'
+              ? 'absolute inset-x-0 top-0'
               : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
           )}
         >
           <AsOfControl asOf={asOf} onChange={onDateChange} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            {overHero && <StyleButton />}
             <FocusButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
-            <Link
-              to={{ pathname: SETTINGS.to, search }}
-              aria-label={SETTINGS.label}
-              aria-current={active === 'settings' ? 'page' : undefined}
-              className={cn(
-                'inline-flex size-9 items-center justify-center rounded-lg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:hidden',
-                active === 'settings' ? 'text-accent' : 'text-muted hover:text-ink',
-              )}
-            >
-              <Settings className="size-5" aria-hidden />
-            </Link>
           </div>
         </header>
-        <main className={cn('pb-24 md:pb-8', !overHero && 'px-4 pt-5 md:px-6')}>
+        <main className={cn('pb-24 md:pb-8', !overHero && 'px-4 pt-5 md:pr-6 md:pl-24')}>
           <Suspense fallback={<PageLoading />}>
             <Outlet
               context={

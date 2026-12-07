@@ -2,6 +2,7 @@ import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Glass } from '@/components/glass/Glass'
 import { cn } from '@/lib/utils'
 
 /** Where a block leads, keeping the "As of" date. */
@@ -18,7 +19,7 @@ const TONE_TEXT: Record<BlockTone, string> = {
 }
 
 /**
- * One block on Home. It loads and fails on its own: with `unavailable` it shows a one-line
+&It is a liquid glass card over Home's background. It loads and fails on its own: with `unavailable` it shows a one-line
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
  * ("3 of 6 done") as a small chip. `icon` sits before the title in the block's `tone`.
@@ -50,12 +51,12 @@ export function HomeBlock({
 }) {
   const headingId = `home-${id}`
   return (
-    <section
+    <Glass
+      as="section"
+      variant="panel"
+      radius={20}
       aria-labelledby={headingId}
-      className={cn(
-        'flex flex-col gap-4 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] md:p-6',
-        className,
-      )}
+      className={cn('relative flex flex-col gap-4 rounded-[20px] p-5 md:p-6', className)}
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -98,7 +99,7 @@ export function HomeBlock({
       ) : (
         children
       )}
-    </section>
+    </Glass>
   )
 }
 
