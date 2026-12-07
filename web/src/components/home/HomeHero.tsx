@@ -15,6 +15,7 @@ import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
 import { enterFullscreen } from '@/components/focus/useFocusShell'
+import { Glass } from '@/components/glass/Glass'
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,7 @@ import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/f
 import {
   type HeroBackground,
   lineOfTheDay,
+  OPEN_HOME_STYLE_EVENT,
   persistHeroBackground,
   readHeroBackground,
   shownBackground,
@@ -81,9 +83,53 @@ function BackgroundPicture({ shown, ownUrl }: { shown: HeroBackground; ownUrl: s
 }
 
 /**
+ * One focus tool on the hero: a liquid glass tile with just its icon. Pointing at it (or
+ * tabbing to it) slides its name out beside the icon; on a touch screen, where nothing hovers,
+ * the name sits under the tile instead. The tool you used last has its icon in the accent.
+ */
+function FocusToolButton({
+  mode,
+  last,
+  from,
+}: {
+  mode: (typeof FOCUS_MODES)[number]
+  last: boolean
+  from: string
+}) {
+  const Icon = MODE_ICONS[mode.id]
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <Glass
+        as={Link}
+        radius={16}
+        to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
+        state={{ from } satisfies FocusEntryState}
+        onClick={enterFullscreen}
+        aria-label={mode.label}
+        className={cn(
+          'group relative inline-flex h-12 items-center rounded-2xl px-3.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+          last ? 'text-ink' : 'text-muted hover:text-ink focus-visible:text-ink',
+        )}
+      >
+        <span
+          aria-hidden
+          className="max-w-0 overflow-hidden text-sm font-semibold whitespace-nowrap opacity-0 motion-safe:transition-[max-width,opacity,margin] motion-safe:duration-300 motion-safe:ease-out group-hover:mr-2 group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:max-w-28 group-focus-visible:opacity-100"
+        >
+          {mode.label}
+        </span>
+        <Icon className={cn('size-5 shrink-0', last && 'text-accent')} aria-hidden />
+      </Glass>
+      <span aria-hidden className="hidden text-[11px] font-medium text-muted touch:block">
+        {mode.label}
+      </span>
+    </div>
+  )
+}
+
+/**
  * Home's hero: the time, large, with today's date and a short line under it, over a background
- * you choose (a built-in scene, your own photo, or Plain). On the right, one pill per focus tool
- * opens the focus space in that tool; the one you used last is outlined in the accent.
+ * you choose (a built-in scene, your own photo, or Plain) that fills the whole screen behind
+ * Home. On the right, one glass tile per focus tool opens the focus space in that tool.
  */
 export function HomeHero({ displayName, greeting }: { displayName: string; greeting: string }) {
   const face = clockFace(useMinute())
@@ -94,21 +140,29 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
   const lastMode = readStoredFocusMode()
   const shown = shownBackground(choice, own.url !== null)
 
+  // The header's Style button opens the picker.
+  useEffect(() => {
+    const open = () => setPicking(true)
+    window.addEventListener(OPEN_HOME_STYLE_EVENT, open)
+    return () => window.removeEventListener(OPEN_HOME_STYLE_EVENT, open)
+  }, [])
+
   function choose(next: HeroBackground) {
     setChoice(next)
     persistHeroBackground(next)
   }
 
   return (
-    <section aria-labelledby="home-greeting" className="relative isolate overflow-hidden">
-      <div className="absolute inset-0 -z-20 bg-raised" aria-hidden>
+    <section aria-labelledby="home-greeting" className="relative">
+      {/* The background fills the whole screen and stays put; Home's cards float over it. */}
+      <div className="fixed inset-0 -z-20 bg-raised" aria-hidden>
         <BackgroundPicture shown={shown} ownUrl={own.url} />
       </div>
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-canvas/65 via-canvas/55 to-canvas"
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      <div className="mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-14 md:px-6 md:pt-24 md:pb-12 lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:pt-24 md:pr-6 md:pl-24 md:pb-10 lg:grid-cols-12 lg:px-24">
         <div className="hidden lg:col-span-3 lg:block" />
         <div className="flex flex-col items-center gap-2 text-center lg:col-span-6">
           <h1 id="home-greeting" className="text-sm font-medium text-muted">
@@ -128,39 +182,18 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         </div>
         <nav
           aria-label="Focus tools"
-          className="flex flex-wrap justify-center gap-2 lg:col-span-3 lg:flex-col lg:items-end"
+          className="flex justify-center gap-3 lg:col-span-3 lg:flex-col lg:items-end"
         >
-          {FOCUS_MODES.map((mode) => {
-            const Icon = MODE_ICONS[mode.id]
-            const last = mode.id === (lastMode ?? 'clock')
-            return (
-              <Link
-                key={mode.id}
-                to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
-                state={{ from: `${pathname}${search}` } satisfies FocusEntryState}
-                onClick={enterFullscreen}
-                className={cn(
-                  'inline-flex min-h-10 w-[7.5rem] items-center justify-center gap-2 rounded-full border bg-surface/80 px-4 text-xs font-bold tracking-wide backdrop-blur-md motion-safe:transition-colors motion-safe:duration-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none lg:w-36',
-                  last
-                    ? 'border-accent-strong text-ink'
-                    : 'border-line text-muted hover:border-muted hover:text-ink',
-                )}
-              >
-                <Icon className={cn('size-4', last && 'text-accent')} aria-hidden />
-                {mode.label}
-              </Link>
-            )
-          })}
+          {FOCUS_MODES.map((mode) => (
+            <FocusToolButton
+              key={mode.id}
+              mode={mode}
+              last={mode.id === (lastMode ?? 'clock')}
+              from={`${pathname}${search}`}
+            />
+          ))}
         </nav>
       </div>
-      <button
-        type="button"
-        onClick={() => setPicking(true)}
-        className="absolute right-3 bottom-3 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-3 text-xs font-medium text-muted backdrop-blur-md hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:right-6"
-      >
-        <ImageIcon className="size-3.5" aria-hidden />
-        Background
-      </button>
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}

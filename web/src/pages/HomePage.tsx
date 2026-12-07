@@ -8,7 +8,7 @@ import {
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
 import { NoteBlock } from '@/components/home/NoteBlock'
-import { DueTodayBlock, ToConfirmBlock, UpNextBlock } from '@/components/home/QuestBlocks'
+import { ToConfirmBlock } from '@/components/home/QuestBlocks'
 import { QuestsCard, ScreenCard, SLEEP_DAYS, SleepCard } from '@/components/home/StatusBlocks'
 import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
@@ -73,7 +73,7 @@ export async function loadHome(asOf: string): Promise<HomeData> {
 /**
  * Home: the single daily entry point. A hero with the time, a line for the day, and the focus
  * tools over a background you choose; then where you stand today (Sleep, Screen time, Habits),
- * your quests and this week's sessions, and what is next. Each card is a doorway into its
+ * your quests and this week's sessions, and a note for the day. Each card is a doorway into its
  * section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
@@ -111,12 +111,12 @@ export function HomePage() {
   const schedule = (task: DialogTask | null) => setScheduling({ task })
 
   return (
-    <div className="flex flex-col">
+    <div className="relative isolate flex flex-col">
       <HomeHero displayName={displayName} greeting={greeting} />
       {data === null ? (
         <PageLoading />
       ) : (
-        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6">
+        <div className="mx-auto flex w-full max-w-[1352px] flex-col gap-5 px-4 py-5 md:gap-6 md:py-6 md:pr-6 md:pl-24 lg:px-24">
           <div aria-live="polite" className="empty:hidden">
             {status !== null && (
               <p className="rounded-xl border border-good/30 bg-good/10 px-4 py-2 text-sm text-good">
@@ -130,7 +130,7 @@ export function HomePage() {
 
           {/* A bento grid. On a phone, one column in reading order. From md, two columns. From
               lg, three: Sleep and Screen time side by side with Habits as a tall column beside
-              them and This week; then Quests, Due today, Up next, and the note. */}
+              them and This week; then Quests and the note. */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
             <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
@@ -150,18 +150,6 @@ export function HomePage() {
               className="md:col-span-2"
             />
             <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
-            <DueTodayBlock
-              today={data.today}
-              search={search}
-              onSchedule={schedule}
-              className="md:col-span-2 lg:col-span-1"
-            />
-            <UpNextBlock
-              today={data.today}
-              search={search}
-              onSchedule={schedule}
-              className="md:col-span-2"
-            />
             <NoteBlock
               journal={data.journal}
               asOf={asOf}

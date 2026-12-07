@@ -60,8 +60,9 @@ controls it reuses (session, journal, and a habit's day and freezes).
 ## Screens
 
 `web/src/pages/HomePage.tsx`; cards in `web/src/components/home/`, the hero in `HomeHero.tsx`
-with its settings in `web/src/lib/homeHero.ts`. The header (date / *As of*, Focus, Add) floats
-over the hero.
+with its settings in `web/src/lib/homeHero.ts`. The background you pick fills the whole screen and
+stays put while you scroll; the hero and the cards float over it, and the header (date / *As of*,
+Focus, Add) floats over the hero with no bar behind it.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
@@ -71,18 +72,23 @@ over the hero.
   short rule, and the line of the day: one of a fixed list of short lines, the same all day and
   the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
   *As of* day.
-- On the right (a centred row on narrow screens), **Focus tools**: one pill per focus tool,
-  **Clock**, **Timer**, **Music**, **Image**, each opening `/focus?mode=…` in that tool and asking
-  for full screen in the same tap, like the header's Focus button ([focus](focus.md)). The tool
-  used last is outlined in the accent.
-- Behind it, the background, under a gradient into the canvas so text stays readable. The
-  **Background** button (bottom right) opens **Home background**: the three focus scenes (Dusk,
+- On the right (a centred row on narrow screens), **Focus tools**: one liquid glass tile per
+  focus tool, **Clock**, **Timer**, **Music**, **Image**, rectangular with soft corners and showing
+  only the icon. Pointing at a tile, or tabbing to it, slides the tool's name out beside the
+  icon; on a touch screen, where nothing hovers, the name sits under the tile. The name is the
+  link's accessible name. Each opens `/focus?mode=…` in that tool and asks for full screen in the
+  same tap, like the header's Focus button ([focus](focus.md)). The tool used last has its icon
+  in the accent.
+- Behind everything, the background, under a light veil of the canvas colour so text stays
+  readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
   **Use your own photo** (or **Replace your photo**) and **Remove your photo**. A photo that
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
   is shown goes back to Dusk.
 
-**Cards**, in a bento grid (`md`: two columns; `lg`: three, at most 1160px wide). Every card has
+**Cards**, in a bento grid (`md`: two columns; `lg`: three). Each card is a pane of liquid glass
+over the background (`HomeBlock` with `Glass` `panel`, [design system](../product/design-system.md#liquid-glass));
+solid surfaces inside it, such as a session row, turn translucent. Every card has
 an icon and a title, which links into its section where there is one, and a small chip on the
 right. In reading order (the order on a phone):
 
@@ -124,11 +130,7 @@ right. In reading order (the order on a phone):
    goals, then independent ones), at most four, each a link to its quest map with the goal
    icon, title, "Next: …" (or its milestone count), progress as a percentage and a bar. Empty:
    "No goals yet." with **Add a goal**. Links to `/quests`.
-7. **Due today** — open tasks due today or earlier; overdue ones read "Overdue · 5 Nov". Each has
-   **Schedule**. Empty: "Nothing due today."
-8. **Up next** — the next action of each active goal and side quest, with **Schedule**. Empty:
-   "No next steps yet. Add tasks to your quests."
-9. **Note for today** — one line that grows to four while focused or once it holds more. **Save
+7. **Note for today** — one line that grows to four while focused or once it holds more. **Save
    note** (or Ctrl/⌘+Enter) writes today's journal note (`POST /journal` the first time, then
    `PATCH /entries/{id}`) and shows "Saved". **Earlier notes** opens `/journal`
    ([journal](journal.md#screens)) (`NoteBlock.tsx`).
@@ -150,8 +152,8 @@ Route inventory with status: [navigation](../product/navigation.md).
   cap on all screen time, red over it, change from yesterday, the Good / Neutral / Bad split,
   empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
   write, then amend; grows when focused)
-- `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool pills and their
-  links with the last tool outlined, picking and remembering the background
+- `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool glass tiles and
+  their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/WeekCard.test.tsx` — the day tiles and dots, another day's sessions
   from the plan, moving a week at a time
 - `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day

@@ -9,6 +9,8 @@
 @import "@fontsource/space-mono/700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Screens with no hover (touch): show what hover would reveal. */
+@custom-variant touch (@media (hover: none));
 
 :root {
   /* Surfaces and text (the Cadence palette, light). */
@@ -357,4 +359,138 @@ input[type="date"] {
   .flip-flap {
     display: none;
   }
+}
+
+/* Liquid glass: the floating navigation (rail, Settings, phone tab bar), Home's focus tool
+   buttons, and Home's cards (`glass-panel`, a denser tint so text stays easy to read). Layers,
+   back to front: the backdrop blurred and saturated, and in Chromium bent at the rim by an SVG
+   filter (`useGlassRefraction`); a tint; a sheen brighter at the top; a specular rim that
+   catches light on the top-left and bottom-right edges; an inner shadow that gives the slab
+   thickness; and a soft drop shadow. Where the browser cannot blur the backdrop, or you ask for
+   less transparency, it falls back to a solid surface. The element must be positioned. */
+:root {
+  --glass-tint: rgb(255 255 255 / 0.3);
+  --glass-tint-low: rgb(255 255 255 / 0.12);
+  --glass-rim: rgb(255 255 255 / 0.95);
+  --glass-rim-dim: rgb(255 255 255 / 0.3);
+  --glass-edge: rgb(25 28 34 / 0.1);
+  --glass-inner: rgb(25 28 34 / 0.07);
+  --glass-shadow: 0 10px 30px -6px rgb(25 28 34 / 0.2), 0 2px 6px rgb(25 28 34 / 0.08);
+  --glass-solid: rgb(255 255 255 / 0.95);
+  --glass-fill-active: rgb(255 255 255 / 0.75);
+  --glass-fill-hover: rgb(255 255 255 / 0.42);
+  --glass-panel-tint: rgb(255 255 255 / 0.66);
+  --glass-panel-tint-low: rgb(255 255 255 / 0.52);
+  --glass-inset: rgb(255 255 255 / 0.5);
+  --glass-saturate: 180%;
+  --glass-brightness: 1.04;
+}
+
+.dark {
+  --glass-tint: rgb(255 255 255 / 0.1);
+  --glass-tint-low: rgb(255 255 255 / 0.03);
+  --glass-rim: rgb(255 255 255 / 0.55);
+  --glass-rim-dim: rgb(255 255 255 / 0.08);
+  --glass-edge: rgb(0 0 0 / 0.45);
+  --glass-inner: rgb(0 0 0 / 0.28);
+  --glass-shadow: 0 12px 36px -6px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.35);
+  --glass-solid: rgb(24 28 36 / 0.96);
+  --glass-fill-active: rgb(255 255 255 / 0.17);
+  --glass-fill-hover: rgb(255 255 255 / 0.09);
+  --glass-panel-tint: rgb(16 19 26 / 0.6);
+  --glass-panel-tint-low: rgb(11 14 20 / 0.5);
+  --glass-inset: rgb(255 255 255 / 0.035);
+  --glass-saturate: 125%;
+  --glass-brightness: 0.96;
+}
+
+.glass {
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
+  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-saturate))
+    brightness(var(--glass-brightness));
+  backdrop-filter: blur(16px) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  box-shadow:
+    inset 0 1px 1px var(--glass-rim-dim),
+    inset 0 -10px 20px -12px var(--glass-inner),
+    0 0 0 0.5px var(--glass-edge),
+    var(--glass-shadow);
+}
+
+.glass-panel {
+  --glass-tint: var(--glass-panel-tint);
+  --glass-tint-low: var(--glass-panel-tint-low);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+}
+
+/* The specular rim: a 1px gradient border, bright where light enters (top left) and leaves
+   (bottom right), near clear on the sides. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    var(--glass-rim) 0%,
+    var(--glass-rim-dim) 26%,
+    transparent 50%,
+    var(--glass-rim-dim) 74%,
+    var(--glass-rim) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The sheen: a soft highlight across the upper part, as on a curved surface. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 60% at 30% 0%, var(--glass-rim-dim), transparent 70%);
+  pointer-events: none;
+}
+
+/* A selected or hovered item inside glass: a smaller lens on the lens. */
+.glass-item[aria-current="page"] {
+  background: var(--glass-fill-active);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-dim),
+    inset 0 0 0 0.5px var(--glass-rim-dim),
+    0 2px 8px -2px var(--glass-inner);
+}
+
+.glass-item:not([aria-current="page"]):hover {
+  background: var(--glass-fill-hover);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Inside a glass card, the solid surfaces of shared components (a session row, a chip) turn
+   translucent, so the card reads as one pane of glass rather than glass with slabs on it. */
+.glass-panel :is(.bg-surface, .bg-raised) {
+  background-color: var(--glass-inset);
 }

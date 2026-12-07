@@ -61,3 +61,11 @@ export function lineOfTheDay(isoDate: string): string {
   const days = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000)
   return DAILY_LINES[((days % DAILY_LINES.length) + DAILY_LINES.length) % DAILY_LINES.length]
 }
+
+/** Window event the header's Style button sends to open Home's background picker. */
+export const OPEN_HOME_STYLE_EVENT = 'atlas:open-home-style'
+
+/** Opens Home's background picker (Home listens while it is shown). */
+export function openHomeStyle(): void {
+  window.dispatchEvent(new Event(OPEN_HOME_STYLE_EVENT))
+}
