@@ -13,13 +13,19 @@ export function HabitDayList({
   view,
   freezes,
   actions,
+  compact = false,
 }: {
   view: HabitsDay
+  compact?: boolean
   freezes: HabitFreeze[]
   actions: ReturnType<typeof useDayActions>
 }) {
   return dayGroups(view.rows).map((group) => (
-    <section key={group.id} aria-label={group.label ?? 'Habits'} className="flex flex-col gap-1">
+    <section
+      key={group.id}
+      aria-label={group.label ?? 'Habits'}
+      className={compact ? 'flex flex-col' : 'flex flex-col gap-1'}
+    >
       {group.label !== null && (
         <h3 className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">
           {group.label}
@@ -30,6 +36,7 @@ export function HabitDayList({
           <HabitDayRow
             key={row.habit.slug}
             row={row}
+            compact={compact}
             busy={actions.isBusy(row.habit.slug, view.day)}
             canUnfreeze={ownDayFreeze(freezes, row.habit.slug, view.day) !== undefined}
             onToggle={() => actions.toggle(row.habit.slug, row.result)}

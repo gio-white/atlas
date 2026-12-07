@@ -1,3 +1,4 @@
+import { NotebookPen } from 'lucide-react'
 import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -76,6 +77,7 @@ export function NoteBlock({
     <HomeBlock
       id="note"
       title="Note for today"
+      icon={NotebookPen}
       action={{ label: 'Earlier notes', to: '/journal' }}
       search={search}
       unavailable={journal === null}

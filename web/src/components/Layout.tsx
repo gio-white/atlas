@@ -63,6 +63,8 @@ export function Layout() {
   const [taskOpen, setTaskOpen] = useState(false)
   const inboxCount = useInboxCount()
   const active = activeDestination(pathname)
+  // Home's hero runs under the header, so there the header floats over it with no bar behind.
+  const overHero = pathname === '/'
 
   function onDateChange(value: string) {
     const next = new URLSearchParams(searchParams)
@@ -74,10 +76,17 @@ export function Layout() {
   const nav = { active, search, inboxCount }
 
   return (
-    <div className="min-h-svh bg-canvas">
+    <div className="relative min-h-svh bg-canvas">
       <Rail {...nav} />
-      <div className="md:pl-[76px]">
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur-md md:px-6">
+      <div className="md:pl-16">
+        <header
+          className={cn(
+            'z-20 flex items-center gap-2 px-4 py-3 md:px-6',
+            overHero
+              ? 'absolute inset-x-0 top-0 md:left-16'
+              : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
+          )}
+        >
           <AsOfControl asOf={asOf} onChange={onDateChange} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <FocusButton />
@@ -95,7 +104,7 @@ export function Layout() {
             </Link>
           </div>
         </header>
-        <main className="px-4 pt-5 pb-24 md:px-6 md:pb-8">
+        <main className={cn('pb-24 md:pb-8', !overHero && 'px-4 pt-5 md:px-6')}>
           <Suspense fallback={<PageLoading />}>
             <Outlet
               context={

@@ -1,11 +1,13 @@
 /**
- * Your own focus image, kept in this browser only (IndexedDB, which holds a photo where
- * localStorage would run out of room). Nothing is sent to the server.
+ * Your own pictures, kept in this browser only (IndexedDB, which holds a photo where
+ * localStorage would run out of room): the focus image (`own`) and Home's background (`home`).
+ * Nothing is sent to the server.
  */
 
 const DB = 'atlas-focus'
 const STORE = 'images'
-const KEY = 'own'
+/** Which picture: Focus → Image's own photo, or Home's background. */
+export type ImageSlot = 'own' | 'home'
 /** Longest side kept: sharp on a large screen, small enough to load at once. */
 export const MAX_IMAGE_SIDE = 2560
 
@@ -38,20 +40,20 @@ async function run<T>(
   }
 }
 
-export async function loadOwnImage(): Promise<Blob | null> {
+export async function loadOwnImage(slot: ImageSlot = 'own'): Promise<Blob | null> {
   try {
-    return (await run<Blob | undefined>('readonly', (store) => store.get(KEY))) ?? null
+    return (await run<Blob | undefined>('readonly', (store) => store.get(slot))) ?? null
   } catch {
     return null
   }
 }
 
-export function saveOwnImage(image: Blob): Promise<unknown> {
-  return run('readwrite', (store) => store.put(image, KEY))
+export function saveOwnImage(image: Blob, slot: ImageSlot = 'own'): Promise<unknown> {
+  return run('readwrite', (store) => store.put(image, slot))
 }
 
-export function clearOwnImage(): Promise<unknown> {
-  return run('readwrite', (store) => store.delete(KEY))
+export function clearOwnImage(slot: ImageSlot = 'own'): Promise<unknown> {
+  return run('readwrite', (store) => store.delete(slot))
 }
 
 /** The size to draw an image at so its longest side is at most `max`, keeping its shape. */

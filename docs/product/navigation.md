@@ -36,11 +36,13 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
-- **Rail** (screens 768px and wider): a fixed left rail, 76px wide. Each item is an icon with
-  its label underneath: Home, Quests, Habits, Stats, Library from the top, Settings at the
-  bottom. The active item has the accent colour on icon and label and a raised surface,
-  and carries `aria-current="page"`. Icons are house, map, repeat arrows, bar chart, and books;
-  none is a quest level icon (compass, flag, diamond, bookmark, scroll).
+- **Rail** (screens 768px and wider): a slim fixed left rail, 64px wide. The Atlas mark (a
+  mountain) sits at the top; under it one icon per destination, Home, Quests, Habits, Stats,
+  Library, with Settings at the bottom. The label is each icon's accessible name and its hover
+  tooltip; the Inbox count is a small badge on the Quests icon. The active item has an
+  accent-tinted tile with an accent outline and carries `aria-current="page"`. Icons are house,
+  map, repeat arrows, bar chart, and books; none is a quest level icon (compass, flag, diamond,
+  bookmark, scroll).
 - **Bottom tab bar** (narrower screens): the same five destinations in a fixed bar at the bottom.
   Settings is a gear in the header instead.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
@@ -54,7 +56,8 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
   A section can put one action beside its title (`action`): Habits shows **New habit** there.
-- **Header**: the date, which is also the **As of** control, **Focus**, and **Add**.
+- **Header**: the date, which is also the **As of** control, **Focus**, and **Add**. It sticks
+  to the top on every page except Home, where it floats over the hero with no bar behind it.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.

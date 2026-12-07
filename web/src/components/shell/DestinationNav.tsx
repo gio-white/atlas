@@ -4,6 +4,7 @@ import {
   Library,
   type LucideIcon,
   Map as MapIcon,
+  Mountain,
   Repeat,
   Settings,
 } from 'lucide-react'
@@ -65,26 +66,67 @@ function DestinationLink({
   )
 }
 
-/** The fixed left rail on wide screens: five destinations, with Settings at the bottom. */
-export function Rail(props: NavProps) {
-  const item = (destination: Destination) => (
-    <DestinationLink
-      key={destination.id}
-      destination={destination}
-      className={cn(
-        'min-h-14 w-full px-1',
-        props.active === destination.id
-          ? 'bg-raised shadow-[var(--shadow-card)]'
-          : 'hover:bg-raised/70',
-      )}
-      {...props}
-    />
-  )
+/** One icon on the slim rail: the label is its accessible name and its tooltip. */
+function RailLink({
+  destination,
+  active,
+  search,
+  inboxCount,
+}: NavProps & { destination: Destination }) {
+  const Icon = ICONS[destination.id]
+  const current = active === destination.id
+  const badge = destination.id === 'quests' && inboxCount > 0 ? inboxCount : null
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col border-r border-line bg-sidebar px-2 py-3 md:flex">
-      <nav aria-label="Primary" className="flex flex-1 flex-col gap-1">
-        {DESTINATIONS.map(item)}
-        <div className="mt-auto">{item(SETTINGS)}</div>
+    <Link
+      to={{ pathname: destination.to, search }}
+      aria-current={current ? 'page' : undefined}
+      title={destination.label}
+      className={cn(
+        'relative flex size-10 items-center justify-center rounded-lg border motion-safe:transition-colors motion-safe:duration-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+        current
+          ? 'border-accent-strong/60 bg-accent-strong/20 text-accent'
+          : 'border-transparent text-muted hover:bg-raised hover:text-ink',
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+      <span className="sr-only">
+        {destination.label}
+        {badge !== null && <>, {badge} in your Inbox to sort</>}
+      </span>
+      {badge !== null && (
+        <span
+          aria-hidden
+          className="absolute -top-1 -right-1 min-w-4 rounded-full bg-accent-strong px-1 py-0.5 text-center text-[10px] leading-none font-semibold text-white tabular-nums"
+        >
+          {badge}
+        </span>
+      )}
+    </Link>
+  )
+}
+
+/**
+ * The slim left rail on wide screens: the Atlas mark, then an icon for each of the five
+ * destinations, with Settings at the bottom. Each icon names itself on hover and to a screen
+ * reader.
+ */
+export function Rail(props: NavProps) {
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col items-center border-r border-line bg-sidebar py-5 md:flex">
+      <span
+        className="mb-6 flex size-9 items-center justify-center rounded-lg border border-accent-strong/50 bg-accent-strong/15 text-accent"
+        title="Atlas"
+      >
+        <Mountain className="size-5" aria-hidden />
+        <span className="sr-only">Atlas</span>
+      </span>
+      <nav aria-label="Primary" className="flex flex-1 flex-col items-center gap-2">
+        {DESTINATIONS.map((destination) => (
+          <RailLink key={destination.id} destination={destination} {...props} />
+        ))}
+        <div className="mt-auto">
+          <RailLink destination={SETTINGS} {...props} />
+        </div>
       </nav>
     </aside>
   )

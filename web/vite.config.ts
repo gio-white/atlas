@@ -13,6 +13,7 @@ const apiPrefixes = [
   '/chapters',
   '/metrics',
   '/habits',
+  '/freezes',
   '/goals',
   '/milestones',
   '/side-quests',

@@ -23,7 +23,7 @@ None on the server, and focus sessions are not saved (the owner's decision, Dece
 Preferences stay on this device in `localStorage`: `atlas-focus-mode` (last tool),
 `atlas-focus-timer` (timer settings, JSON), `atlas-focus-sound` and `atlas-focus-volume`,
 `atlas-focus-image` (which picture) and `atlas-focus-image-time` (`on` / `off`). Your own image is
-kept in IndexedDB (database `atlas-focus`, store `images`, key `own`), shrunk to at most 2560px on
+kept in IndexedDB (database `atlas-focus`, store `images`, key `own`; Home's background photo uses key `home` in the same store, [home](home.md#screens)), shrunk to at most 2560px on
 its longest side as a JPEG.
 
 ## Rules and calculations

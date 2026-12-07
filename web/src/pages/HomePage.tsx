@@ -6,20 +6,11 @@ import {
   HabitsTodayBlock,
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
+import { HomeHero } from '@/components/home/HomeHero'
 import { NoteBlock } from '@/components/home/NoteBlock'
-import {
-  DueTodayBlock,
-  ToConfirmBlock,
-  TodayBlock,
-  UpNextBlock,
-} from '@/components/home/QuestBlocks'
-import {
-  InProgressBlock,
-  LastNightBlock,
-  MainQuestsBlock,
-  ScreenTodayBlock,
-  WeekSoFarBlock,
-} from '@/components/home/StatusBlocks'
+import { DueTodayBlock, ToConfirmBlock, UpNextBlock } from '@/components/home/QuestBlocks'
+import { QuestsCard, ScreenCard, SLEEP_DAYS, SleepCard } from '@/components/home/StatusBlocks'
+import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
 import { useSessionActions } from '@/components/quests/time/useSessionActions'
@@ -31,8 +22,6 @@ import {
   getTodayQuests,
   getWeekSoFar,
   type JournalDay,
-  type LibraryTitle,
-  listLibraryTitles,
   type MainQuests,
   type ScreenDashboard,
   type SleepView,
@@ -42,6 +31,7 @@ import {
 import { useShell } from '@/lib/asOf'
 import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
+import { addDays, weekStart } from '@/lib/timeBlocks'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
 export type HomeData = {
@@ -52,28 +42,39 @@ export type HomeData = {
   quests: MainQuests | null
   sleep: SleepView | null
   screen: ScreenDashboard | null
-  reading: LibraryTitle[] | null
+  /** Daily screen time bars for the seven days ending on the As of day. */
+  screenDays: ScreenDashboard['daily'] | null
+}
+
+/** The screen dashboard's daily bars for this week and the one before, which together hold the
+ * last seven days. Null when either fails, so the bars never show a gap that isn't there. */
+async function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily'] | null> {
+  const [current, previous] = await Promise.all([
+    getScreenDashboard('week', asOf),
+    getScreenDashboard('week', addDays(weekStart(asOf), -1)),
+  ])
+  return [...previous.daily, ...current.daily]
 }
 
 export async function loadHome(asOf: string): Promise<HomeData> {
-  const [today, habits, journal, week, quests, sleep, screen, reading] = await Promise.all([
+  const [today, habits, journal, week, quests, sleep, screen, screenDays] = await Promise.all([
     getTodayQuests(asOf).catch(() => null),
     loadHabitsToday(asOf).catch(() => null),
     getJournal(asOf).catch(() => null),
     getWeekSoFar(asOf).catch(() => null),
     getMainQuests().catch(() => null),
-    getSleepView(asOf).catch(() => null),
+    getSleepView(asOf, SLEEP_DAYS).catch(() => null),
     getScreenDashboard('day', asOf).catch(() => null),
-    listLibraryTitles({ status: 'in_progress' }).catch(() => null),
+    loadScreenDays(asOf).catch(() => null),
   ])
-  return { today, habits, journal, week, quests, sleep, screen, reading }
+  return { today, habits, journal, week, quests, sleep, screen, screenDays }
 }
 
 /**
- * Home: the single daily entry point. Left, what to do today; right, where you stand, each
- * block a doorway into its section. On narrow screens the two columns become one, in the order
- * of the redesign brief: the `order-*` classes only apply there, because each column is
- * `display: contents` until `lg`, so its blocks join one flex list.
+ * Home: the single daily entry point. A hero with the time, a line for the day, and the focus
+ * tools over a background you choose; then where you stand today (Sleep, Screen time, Habits),
+ * your quests and this week's sessions, and what is next. Each card is a doorway into its
+ * section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
   const { asOf, displayName } = useShell()
@@ -107,82 +108,70 @@ export function HomePage() {
 
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
-  if (data === null) return <PageLoading />
-
   const schedule = (task: DialogTask | null) => setScheduling({ task })
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">
-        Good {greeting}, {displayName}
-      </h1>
+    <div className="flex flex-col">
+      <HomeHero displayName={displayName} greeting={greeting} />
+      {data === null ? (
+        <PageLoading />
+      ) : (
+        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6">
+          <div aria-live="polite" className="empty:hidden">
+            {status !== null && (
+              <p className="rounded-xl border border-good/30 bg-good/10 px-4 py-2 text-sm text-good">
+                {status}
+              </p>
+            )}
+          </div>
+          {error !== null && <PageError message={error} />}
 
-      <div aria-live="polite" className="empty:hidden">
-        {status !== null && (
-          <p className="rounded-xl border border-good/30 bg-good/10 px-4 py-2 text-sm text-good">
-            {status}
-          </p>
-        )}
-      </div>
-      {error !== null && <PageError message={error} />}
+          <ToConfirmBlock today={data.today} search={search} actions={actions} />
 
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <ToConfirmBlock
-            today={data.today}
-            search={search}
-            actions={actions}
-            className="order-1 lg:order-none"
-          />
-          <TodayBlock
-            today={data.today}
-            search={search}
-            actions={actions}
-            onPlan={() => schedule(null)}
-            className="order-2 lg:order-none"
-          />
-          <DueTodayBlock
-            today={data.today}
-            search={search}
-            onSchedule={schedule}
-            className="order-3 lg:order-none"
-          />
-          <UpNextBlock
-            today={data.today}
-            search={search}
-            onSchedule={schedule}
-            className="order-5 lg:order-none"
-          />
-          <HabitsTodayBlock
-            habits={data.habits}
-            search={search}
-            onChanged={refresh}
-            className="order-4 lg:order-none"
-          />
-          <NoteBlock
-            journal={data.journal}
-            asOf={asOf}
-            search={search}
-            onSaved={refresh}
-            className="order-6 lg:order-none"
-          />
+          {/* A bento grid. On a phone, one column in reading order. From md, two columns. From
+              lg, three: Sleep and Screen time side by side with Habits as a tall column beside
+              them and This week; then Quests, Due today, Up next, and the note. */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
+            <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
+            <HabitsTodayBlock
+              habits={data.habits}
+              search={search}
+              onChanged={refresh}
+              className="md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1"
+            />
+            <WeekCard
+              today={data.today}
+              week={data.week}
+              asOf={asOf}
+              search={search}
+              actions={actions}
+              onPlan={() => schedule(null)}
+              className="md:col-span-2"
+            />
+            <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
+            <DueTodayBlock
+              today={data.today}
+              search={search}
+              onSchedule={schedule}
+              className="md:col-span-2 lg:col-span-1"
+            />
+            <UpNextBlock
+              today={data.today}
+              search={search}
+              onSchedule={schedule}
+              className="md:col-span-2"
+            />
+            <NoteBlock
+              journal={data.journal}
+              asOf={asOf}
+              search={search}
+              onSaved={refresh}
+              className="md:col-span-2 lg:col-span-1"
+            />
+          </div>
         </div>
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <WeekSoFarBlock week={data.week} search={search} className="order-7 lg:order-none" />
-          <MainQuestsBlock quests={data.quests} search={search} className="order-8 lg:order-none" />
-          <LastNightBlock sleep={data.sleep} search={search} className="order-9 lg:order-none" />
-          <ScreenTodayBlock
-            screen={data.screen}
-            search={search}
-            className="order-10 lg:order-none"
-          />
-          <InProgressBlock
-            titles={data.reading}
-            search={search}
-            className="order-11 lg:order-none"
-          />
-        </div>
-      </div>
+      )}
 
       {dialogs}
       <TimeBlockDialog

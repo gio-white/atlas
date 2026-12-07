@@ -21,6 +21,7 @@ import {
   rowActions,
   ruleSummary,
   shortDay,
+  shortStreak,
   sourceLine,
   splitFreezes,
   streakFigure,
@@ -134,6 +135,9 @@ const BAD_APPS = rule({
 
 describe('Day tab words', () => {
   it('words streaks with the period, singular for one, and nothing for none', () => {
+    expect(shortStreak({ count: 12, period: 'day' })).toBe('12d')
+    expect(shortStreak({ count: 4, period: 'week' })).toBe('4w')
+    expect(shortStreak({ count: 2, period: 'month' })).toBe('2mo')
     expect(streakLabel({ count: 12, period: 'day' })).toBe('12 days')
     expect(streakLabel({ count: 1, period: 'day' })).toBe('1 day')
     expect(streakLabel({ count: 3, period: 'week' })).toBe('3 weeks')

@@ -1,22 +1,39 @@
 @import "tailwindcss";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/600.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "@fontsource/ubuntu/400.css";
+@import "@fontsource/ubuntu/500.css";
+@import "@fontsource/ubuntu/700.css";
+@import "@fontsource/space-mono/400.css";
+@import "@fontsource/space-mono/700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #fffbeb;
-  --surface: #fffdf8;
-  --raised: #fcf6f0;
-  --sidebar: #fff8ef;
-  --ink: #0f172a;
-  --muted: #57534e;
-  --line: #e8d5c4;
-  /* The one accent: actions, selection, focus, and active navigation. */
-  --accent: #7c3aed;
+  /* Surfaces and text (the Cadence palette, light). */
+  --canvas: #f9f9ff;
+  --surface: #ffffff;
+  --raised: #f2f3fc;
+  --sidebar: #ffffff;
+  --ink: #191c22;
+  --muted: #4f5664;
+  --line: #dce0ea;
+  /* The one accent (orange): actions, selection, focus, and active navigation. `accent-strong`
+     fills bars, rings, and the Add button. */
+  --accent: #994200;
   --on-accent: #ffffff;
+  --accent-strong: #c05500;
+  /* Two section tones, used for a section's icon and its bars: blue for sleep, cyan for screen
+     time. Always beside the section's name. */
+  --blue: #005baf;
+  --blue-strong: #0074db;
+  --cyan: #006875;
+  --cyan-strong: #00a9bd;
   /* Meaning colours: done or kept, needs attention, overdue or over a cap. Always with an icon or label. */
-  --good: #059669;
+  --good: #16a34a;
   --warn: #d97706;
-  --bad: #dc2626;
+  --bad: #ba1a1a;
   /* Chart colours, used only inside charts and their legends, in this fixed order. */
   --series-1: #2a78d6;
   --series-2: #eb6834;
@@ -33,23 +50,28 @@
   --stage-light: var(--series-3);
   --stage-rem: var(--series-1);
   --stage-awake: var(--series-4);
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.06);
+  --shadow-card: 0 1px 2px rgb(25 28 34 / 0.04), 0 8px 24px rgb(25 28 34 / 0.05);
   color-scheme: light;
 }
 
 .dark {
-  --canvas: #080c14;
-  --surface: #121826;
-  --raised: #1a2233;
-  --sidebar: #0c1220;
-  --ink: #f8fafc;
-  --muted: #94a3b8;
-  --line: #1e293b;
-  --accent: #a78bfa;
-  --on-accent: #080c14;
-  --good: #4ade80;
-  --warn: #fbbf24;
-  --bad: #f87171;
+  --canvas: #10131a;
+  --surface: #0b0e14;
+  --raised: #191c22;
+  --sidebar: #0b0e14;
+  --ink: #e1e2eb;
+  --muted: #a9b0bf;
+  --line: #262b35;
+  --accent: #ffb68f;
+  --on-accent: #3d1600;
+  --accent-strong: #ea6c10;
+  --blue: #a8c8ff;
+  --blue-strong: #3491ff;
+  --cyan: #bdf4ff;
+  --cyan-strong: #00c8e0;
+  --good: #86efac;
+  --warn: #fcd34d;
+  --bad: #ffb4ab;
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
@@ -61,14 +83,15 @@
   --data-good: #199e70;
   --data-neutral: #64748b;
   --data-bad: #e66767;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+  --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -79,6 +102,11 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-blue: var(--blue);
+  --color-blue-strong: var(--blue-strong);
+  --color-cyan: var(--cyan);
+  --color-cyan-strong: var(--cyan-strong);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
@@ -115,6 +143,14 @@ body {
 
 #root {
   min-height: 100svh;
+}
+
+/* Headings and big figures are set in the display face; body text stays in Ubuntu. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 a,
