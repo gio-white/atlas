@@ -113,6 +113,9 @@ def init_schema(engine: Engine, *, today: date | None = None) -> None:
                 _rebuild_habits(engine, today or load_settings().today())
             session.expire_all()
             row = session.get(SchemaVersion, 1)
+        # Not gated on the version: schema 15 first shipped without this step, so files already
+        # stamped 15 can still lack the column.
+        _add_screen_device_complete_through(engine)
         if row is None:
             session.add(SchemaVersion(id=1, version=CURRENT_SCHEMA_VERSION))
         elif row.version < CURRENT_SCHEMA_VERSION:
@@ -501,6 +504,18 @@ def _add_library_rating_and_link(engine: Engine) -> None:
             connection.execute(text("ALTER TABLE library_title ADD COLUMN rating INTEGER"))
         if "link" not in columns:
             connection.execute(text("ALTER TABLE library_title ADD COLUMN link VARCHAR"))
+
+
+def _add_screen_device_complete_through(engine: Engine) -> None:
+    """Schema 15: `screen_device.complete_through`, a column `create_all` cannot add in place."""
+    inspector = inspect(engine)
+    if "screen_device" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("screen_device")}
+    if "complete_through" in columns:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE screen_device ADD COLUMN complete_through DATETIME"))
 
 
 def _add_habit_kind_and_schedule(engine: Engine) -> None:
