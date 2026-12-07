@@ -71,3 +71,32 @@ describe('HomeHero', () => {
     expect(within(dialog).getByText('Use your own photo')).toBeInTheDocument()
   })
 })
+
+describe('HomeHero when scrolled down', () => {
+  it('shows the compact clock and docks the focus tools once the time scrolls off', () => {
+    let report: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {
+          report = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    renderHero()
+    expect(screen.queryByRole('navigation', { name: 'Docked focus tools' })).toBeNull()
+    act(() =>
+      report([{ isIntersecting: false, boundingClientRect: { bottom: -10 } as DOMRectReadOnly }]),
+    )
+    const docked = screen.getByRole('navigation', { name: 'Docked focus tools' })
+    expect(within(docked).getAllByRole('link')).toHaveLength(4)
+    expect(screen.getByRole('navigation', { name: 'Quick focus tools' })).toBeInTheDocument()
+    act(() =>
+      report([{ isIntersecting: true, boundingClientRect: { bottom: 300 } as DOMRectReadOnly }]),
+    )
+    expect(screen.queryByRole('navigation', { name: 'Docked focus tools' })).toBeNull()
+    vi.unstubAllGlobals()
+  })
+})

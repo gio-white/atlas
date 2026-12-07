@@ -39,6 +39,7 @@ function renderBlock(node: ReactNode) {
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.clearAllMocks()
 })
 
@@ -95,6 +96,37 @@ describe('Sleep', () => {
       'href',
       '/stats/sleep?on=2026-11-12',
     )
+  })
+
+  it('switches to Week: this week’s average night, the change from last week, five weeks', () => {
+    localStorage.clear()
+    const sleep = {
+      night: night(AS_OF, 465),
+      days: [
+        // Last week (2–8 Nov): two nights logged, 6h average.
+        { date: '2026-11-03', night: night('2026-11-03', 330) },
+        { date: '2026-11-05', night: night('2026-11-05', 390) },
+        { date: '2026-11-06', night: null },
+        // This week so far: 7h and 8h, a missing night in between.
+        { date: '2026-11-09', night: night('2026-11-09', 420) },
+        { date: '2026-11-10', night: null },
+        { date: '2026-11-11', night: night('2026-11-11', 480) },
+      ],
+    } as SleepView
+    renderBlock(<SleepCard sleep={sleep} asOf={AS_OF} search="" />)
+    const block = screen.getByRole('region', { name: 'Sleep' })
+    fireEvent.click(within(block).getByRole('tab', { name: 'Week' }))
+
+    expect(within(block).getByText('7h 30m')).toBeInTheDocument()
+    expect(within(block).getByText('Average of 2 nights this week')).toBeInTheDocument()
+    expect(within(block).getByText('↑ 1h 30m')).toBeInTheDocument()
+    expect(within(block).getByText('vs. last week')).toBeInTheDocument()
+    expect(within(block).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(block).getByText('9–15 Nov: 7h 30m average')).toBeInTheDocument()
+    expect(within(block).getByText('2–8 Nov: 6h average')).toBeInTheDocument()
+    expect(within(block).getByText('12–18 Oct: no data')).toBeInTheDocument()
+    expect(localStorage.getItem('atlas.home.view.sleep')).toBe('week')
+    localStorage.clear()
   })
 
   it('has its own empty state, and says so when it could not load', () => {
@@ -159,7 +191,7 @@ describe('Screen time', () => {
       <ScreenCard today={today} days={week} asOf={AS_OF} search="" />,
     )
     const block = screen.getByRole('region', { name: 'Screen time' })
-    expect(block).toHaveTextContent('2h 5mof 3hdaily cap')
+    expect(block).toHaveTextContent('2h 5mTodayof 3hdaily cap')
 
     rerender(
       <MemoryRouter>
@@ -177,6 +209,35 @@ describe('Screen time', () => {
     expect(screen.getByText('3h 20m')).toHaveClass('text-bad')
     expect(screen.getByText('Mon: 2h 10m')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('GoodNeutralBad')
+  })
+
+  it('switches to Week: this week’s average day, split the same way, vs. last week', () => {
+    localStorage.clear()
+    localStorage.setItem('atlas.home.view.screen', 'week')
+    const today = {
+      total: 125,
+      delta_minutes: -42,
+      budgets: [cap({})],
+    } as unknown as ScreenDashboard
+    const days: ScreenDashboard['daily'] = [
+      { date: '2026-11-04', useful: 60, neutral: 60, waste: 60, total: 180 },
+      week[0],
+      { date: '2026-11-10', useful: 0, neutral: 0, waste: 0, total: 0 },
+      week[1],
+    ]
+    renderBlock(<ScreenCard today={today} days={days} asOf={AS_OF} search="" />)
+    const block = screen.getByRole('region', { name: 'Screen time' })
+    expect(within(block).getByRole('tab', { name: 'Week' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    // (130 + 125) / 2 days with screen time; the cap is a daily one, so Week doesn't show it.
+    expect(within(block).getByText('2h 8m')).toBeInTheDocument()
+    expect(within(block).getByText('Average of 2 days this week')).toBeInTheDocument()
+    expect(within(block).getByText('↓ 52m')).toBeInTheDocument()
+    expect(within(block).queryByText(/cap/)).not.toBeInTheDocument()
+    expect(within(block).getByText('2–8 Nov: 3h average')).toBeInTheDocument()
+    localStorage.clear()
   })
 
   it('has its own empty state and a way into Stats', () => {

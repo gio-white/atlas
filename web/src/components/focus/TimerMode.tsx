@@ -10,6 +10,7 @@ import {
   clampSetting,
   finishBlock,
   formatTimeLeft,
+  formatTimerFace,
   isRunning,
   LIMITS,
   parseTimerSettings,
@@ -199,7 +200,10 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
           {ended ? 'Time’s up' : phaseLabel(timer, settings)}
         </p>
         <p role="timer" aria-label="Time left" className="text-ink">
-          <ClockDigits value={formatTimeLeft(left)} className="text-[clamp(3.25rem,17vw,11rem)]" />
+          <ClockDigits
+            value={formatTimerFace(left, timer.durationMs)}
+            className="text-[clamp(3.25rem,17vw,11rem)]"
+          />
         </p>
         <div className="h-1 w-[min(20rem,70vw)] overflow-hidden rounded-full bg-raised" aria-hidden>
           <div
@@ -257,68 +261,72 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
         )}
       </div>
 
-      {fresh && settings.kind === 'countdown' && (
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex flex-wrap justify-center gap-2">
-            {COUNTDOWN_PRESETS.map((minutes) => (
-              <button
-                key={minutes}
-                type="button"
-                aria-pressed={settings.countdownMinutes === minutes}
-                className={cn(
-                  pill,
-                  'border border-line',
-                  settings.countdownMinutes === minutes
-                    ? 'border-accent text-accent'
-                    : 'text-muted hover:text-ink',
-                )}
-                onClick={() => changeSettings({ countdownMinutes: minutes })}
-              >
-                {minutes} min
-              </button>
-            ))}
+      {/* The settings get a fixed height, also while they are hidden, so the face above stays
+          put when you switch Pomodoro / Countdown or press Start. */}
+      <div className="flex h-[10.5rem] w-full items-start justify-center sm:h-[7.5rem]">
+        {fresh && settings.kind === 'countdown' && (
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-wrap justify-center gap-2">
+              {COUNTDOWN_PRESETS.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  aria-pressed={settings.countdownMinutes === minutes}
+                  className={cn(
+                    pill,
+                    'border border-line',
+                    settings.countdownMinutes === minutes
+                      ? 'border-accent text-accent'
+                      : 'text-muted hover:text-ink',
+                  )}
+                  onClick={() => changeSettings({ countdownMinutes: minutes })}
+                >
+                  {minutes} min
+                </button>
+              ))}
+            </div>
+            <Stepper
+              label="Minutes"
+              unit="min"
+              setting="countdownMinutes"
+              value={settings.countdownMinutes}
+              onChange={(value) => changeSettings({ countdownMinutes: value })}
+            />
           </div>
-          <Stepper
-            label="Minutes"
-            unit="min"
-            setting="countdownMinutes"
-            value={settings.countdownMinutes}
-            onChange={(value) => changeSettings({ countdownMinutes: value })}
-          />
-        </div>
-      )}
-      {fresh && settings.kind === 'pomodoro' && (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-          <Stepper
-            label="Focus"
-            unit="min"
-            setting="focusMinutes"
-            value={settings.focusMinutes}
-            onChange={(value) => changeSettings({ focusMinutes: value })}
-          />
-          <Stepper
-            label="Short break"
-            unit="min"
-            setting="shortMinutes"
-            value={settings.shortMinutes}
-            onChange={(value) => changeSettings({ shortMinutes: value })}
-          />
-          <Stepper
-            label="Long break"
-            unit="min"
-            setting="longMinutes"
-            value={settings.longMinutes}
-            onChange={(value) => changeSettings({ longMinutes: value })}
-          />
-          <Stepper
-            label="Long break every"
-            unit="rounds"
-            setting="roundsPerLong"
-            value={settings.roundsPerLong}
-            onChange={(value) => changeSettings({ roundsPerLong: value })}
-          />
-        </div>
-      )}
+        )}
+        {fresh && settings.kind === 'pomodoro' && (
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            <Stepper
+              label="Focus"
+              unit="min"
+              setting="focusMinutes"
+              value={settings.focusMinutes}
+              onChange={(value) => changeSettings({ focusMinutes: value })}
+            />
+            <Stepper
+              label="Short break"
+              unit="min"
+              setting="shortMinutes"
+              value={settings.shortMinutes}
+              onChange={(value) => changeSettings({ shortMinutes: value })}
+            />
+            <Stepper
+              label="Long break"
+              unit="min"
+              setting="longMinutes"
+              value={settings.longMinutes}
+              onChange={(value) => changeSettings({ longMinutes: value })}
+            />
+            <Stepper
+              label="Long break every"
+              unit="rounds"
+              setting="roundsPerLong"
+              value={settings.roundsPerLong}
+              onChange={(value) => changeSettings({ roundsPerLong: value })}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -80,3 +80,11 @@ export function clockCells(text: string): ClockCell[] {
   })
   return cells
 }
+
+/**
+ * The time with its leading group padded to two digits ("9:41" → "09:41"), so a clock keeps the
+ * same number of cards all day and never shifts sideways when the hour gains or loses a digit.
+ */
+export function steadyTime(text: string): string {
+  return text.replace(/^(\D*)(\d)(?=\D)/, '$10$2')
+}

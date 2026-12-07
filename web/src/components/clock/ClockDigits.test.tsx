@@ -47,7 +47,7 @@ describe('ClockDigits', () => {
     const { container, rerender } = render(<ClockDigits value="5:00" />)
     rerender(<ClockDigits value="4:59" />)
     expect(container.querySelector('.flip-flap')).toBeNull()
-    expect(cards(container)).toEqual(['4', '5', '9'])
+    expect(cards(container)).toEqual(['0', '4', '5', '9'])
     vi.unstubAllGlobals()
   })
 
@@ -57,5 +57,15 @@ describe('ClockDigits', () => {
     act(() => setClockStyle('plain'))
     expect(container.querySelector('[data-clock-style="plain"]')).toHaveTextContent('25:00')
     expect(container.querySelector('.flip-card')).toBeNull()
+  })
+})
+
+describe('ClockDigits position', () => {
+  it('keeps the same cards when the hour loses a digit, so the face never shifts', () => {
+    const { container, rerender } = render(<ClockDigits value="10:00" />)
+    expect(container.querySelectorAll('.flip-card')).toHaveLength(4)
+    rerender(<ClockDigits value="9:59" />)
+    expect(container.querySelectorAll('.flip-card')).toHaveLength(4)
+    expect(container.querySelector('.sr-only')).toHaveTextContent('9:59')
   })
 })

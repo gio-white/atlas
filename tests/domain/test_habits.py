@@ -15,6 +15,7 @@ from atlas.domain.habits import (
     DayReason,
     DayStatus,
     HabitFacts,
+    Pace,
     PeriodState,
     Reading,
     RuleSpec,
@@ -26,6 +27,7 @@ from atlas.domain.habits import (
     passes,
     periods,
     share,
+    week_target,
 )
 
 MON = date(2026, 11, 9)
@@ -405,3 +407,52 @@ def test_habits_kept_takes_min_of_done_and_the_whole_weekly_target():
     assert kept_counts(one, MON, _day(6)) == (1, 2)
     assert share(3, 4) == 0.75
     assert share(0, 0) is None
+
+
+def _target(facts: HabitFacts, today: date):
+    return week_target(periods(facts, _day(6), Clock(today, 12 * 60)), MON, _day(6), today)
+
+
+def test_a_daily_habit_with_every_past_day_done_is_on_track():
+    facts = _facts(_manual(), marks={_day(offset): DONE for offset in range(3)})
+    target = _target(facts, _day(3))
+    assert target is not None
+    assert (target.period, target.done, target.target) == (Period.DAY, 3, 7)
+    assert (target.expected, target.left, target.pace) == (3, 4, Pace.ON_TRACK)
+
+
+def test_a_missed_day_puts_a_daily_habit_behind():
+    facts = _facts(_manual(), marks={_day(0): DONE, _day(2): DONE})
+    target = _target(facts, _day(3))
+    assert target is not None
+    assert (target.done, target.expected, target.pace) == (2, 3, Pace.BEHIND)
+
+
+def test_a_weekly_habit_expects_its_share_of_the_days_gone_by():
+    weekly = _manual(frequency=HabitFrequency.TIMES_A_WEEK, times=3)
+    facts = _facts(weekly, marks={_day(1): DONE})
+    target = _target(facts, _day(3))
+    assert target is not None
+    assert (target.period, target.done, target.target) == (Period.WEEK, 1, 3)
+    # 3 × 3 days gone ÷ 7 open days = 1.
+    assert (target.expected, target.pace) == (1, Pace.ON_TRACK)
+    assert _target(facts, _day(5)).pace is Pace.BEHIND  # 3 × 5 ÷ 7 = 2
+
+
+def test_a_reached_target_is_kept_and_an_unreachable_one_missed():
+    weekly = _manual(frequency=HabitFrequency.TIMES_A_WEEK, times=2)
+    kept = _facts(weekly, marks={_day(0): DONE, _day(1): DONE})
+    assert _target(kept, _day(2)).pace is Pace.KEPT
+    week = periods(_facts(weekly, marks={_day(0): DONE}), _day(6), Clock(_day(7)))
+    missed = week_target(week, MON, _day(6), _day(7))
+    assert missed is not None
+    assert (missed.left, missed.pace) == (0, Pace.MISSED)
+
+
+def test_specific_days_count_only_their_days_and_a_frozen_week_asks_nothing():
+    weekdays = _manual(frequency=HabitFrequency.SPECIFIC_DAYS, weekdays=frozenset({1, 3, 5}))
+    target = _target(_facts(weekdays, marks={MON: DONE}), _day(3))
+    assert target is not None
+    assert (target.done, target.target, target.expected) == (1, 3, 2)
+    frozen = _facts(_manual(), freezes=((MON, _day(6)),))
+    assert _target(frozen, _day(3)) is None

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-
+import { FieldOfView } from '@/components/home/FieldOfView'
 import {
   type HabitsToday,
   HabitsTodayBlock,
@@ -9,7 +9,7 @@ import {
 import { HomeHero } from '@/components/home/HomeHero'
 import { NoteBlock } from '@/components/home/NoteBlock'
 import { ToConfirmBlock } from '@/components/home/QuestBlocks'
-import { QuestsCard, ScreenCard, SLEEP_DAYS, SleepCard } from '@/components/home/StatusBlocks'
+import { QuestsCard, ScreenCard, SleepCard, sleepDaysToLoad } from '@/components/home/StatusBlocks'
 import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
@@ -31,7 +31,7 @@ import {
 import { useShell } from '@/lib/asOf'
 import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
-import { addDays, weekStart } from '@/lib/timeBlocks'
+import { recentWeeks } from '@/lib/homeWeeks'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
 export type HomeData = {
@@ -42,18 +42,18 @@ export type HomeData = {
   quests: MainQuests | null
   sleep: SleepView | null
   screen: ScreenDashboard | null
-  /** Daily screen time bars for the seven days ending on the As of day. */
+  /** Daily screen time bars for the last five weeks (Monday to Sunday) up to the As of day. */
   screenDays: ScreenDashboard['daily'] | null
 }
 
-/** The screen dashboard's daily bars for this week and the one before, which together hold the
- * last seven days. Null when either fails, so the bars never show a gap that isn't there. */
+/** The screen dashboard's daily bars for the Week view's weeks (Monday to Sunday), which also
+ * hold the Day view's last seven days. Null when any week fails, so the bars never show a gap
+ * that isn't there. */
 async function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily'] | null> {
-  const [current, previous] = await Promise.all([
-    getScreenDashboard('week', asOf),
-    getScreenDashboard('week', addDays(weekStart(asOf), -1)),
-  ])
-  return [...previous.daily, ...current.daily]
+  const weeks = await Promise.all(
+    recentWeeks(asOf).map((monday) => getScreenDashboard('week', monday)),
+  )
+  return weeks.flatMap((week) => week.daily.filter((day) => day.date <= asOf))
 }
 
 export async function loadHome(asOf: string): Promise<HomeData> {
@@ -63,7 +63,7 @@ export async function loadHome(asOf: string): Promise<HomeData> {
     getJournal(asOf).catch(() => null),
     getWeekSoFar(asOf).catch(() => null),
     getMainQuests().catch(() => null),
-    getSleepView(asOf, SLEEP_DAYS).catch(() => null),
+    getSleepView(asOf, sleepDaysToLoad(asOf)).catch(() => null),
     getScreenDashboard('day', asOf).catch(() => null),
     loadScreenDays(asOf).catch(() => null),
   ])
@@ -126,20 +126,15 @@ export function HomePage() {
           </div>
           {error !== null && <PageError message={error} />}
 
-          <ToConfirmBlock today={data.today} search={search} actions={actions} />
-
-          {/* A bento grid. On a phone, one column in reading order. From md, two columns. From
-              lg, three: Sleep and Screen time side by side with Habits as a tall column beside
-              them and This week; then Quests and the note. */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-            <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
-            <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
-            <HabitsTodayBlock
-              habits={data.habits}
-              search={search}
-              onChanged={refresh}
-              className="md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1"
-            />
+          {/* On a phone, one column in reading order; from md, two. From lg, a field of view
+              in three columns: Sleep over Screen time on the left, This week in the centre,
+              Habits on the right. At the top of Home the side columns turn inward and flatten
+              as you scroll (`FieldOfView`). Then Quests and the note. */}
+          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="fov-left contents lg:flex lg:flex-col lg:gap-6 lg:[&>*]:flex-1">
+              <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
+              <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
+            </div>
             <WeekCard
               today={data.today}
               week={data.week}
@@ -147,8 +142,20 @@ export function HomePage() {
               search={search}
               actions={actions}
               onPlan={() => schedule(null)}
-              className="md:col-span-2"
+              className="fov-centre md:col-span-2 lg:col-span-1"
             />
+            <HabitsTodayBlock
+              habits={data.habits}
+              search={search}
+              onChanged={refresh}
+              className="fov-right md:col-span-2 lg:col-span-1"
+            />
+          </FieldOfView>
+
+          {/* Sessions waiting for an answer come right after the field, so the field sits
+              straight under the hero. */}
+          <ToConfirmBlock today={data.today} search={search} actions={actions} />
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
             <NoteBlock
               journal={data.journal}

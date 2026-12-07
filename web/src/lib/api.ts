@@ -126,18 +126,58 @@ export type HabitsDay = {
 
 /** The Week tab: every active habit's Monday–Sunday, and Habits kept for this week so far and
  * the same days of last week. */
+/** How a habit's week is going against its target. */
+export type HabitPace = 'kept' | 'on_track' | 'behind' | 'missed'
+
+/** A habit's whole-week target: its scheduled days summed for a daily habit, else its week or
+ * month. `expected` is what a steady pace would have done by now; `left` the Done days still
+ * possible. */
+export type HabitWeekTarget = {
+  period: Period
+  done: number
+  target: number
+  expected: number
+  left: number
+  pace: HabitPace
+}
+
+/** Habits kept in one Monday–Sunday week (to the As of day for the current one). */
+export type HabitWeekKept = {
+  week_start: string
+  done: number
+  target: number
+  share: number | null
+}
+
+export type HabitsWeekRow = {
+  habit: Habit
+  days: HabitDayResult[]
+  streak: HabitStreak
+  progress: HabitProgress | null
+  /** Null when the week asks nothing of the habit. */
+  target: HabitWeekTarget | null
+  best_streak: number
+  kept: HabitKept
+  kept_last_week: HabitKept
+  kept_last_4_weeks: HabitKept
+  /** The last 8 weeks, oldest first. */
+  trend: HabitWeekKept[]
+}
+
+/** The Habits page: every active habit's Monday–Sunday with its target and pace, and the
+ * figures for the stats under the calendar, for all habits and for each one. */
 export type HabitsWeek = {
   as_of: string
   week_start: string
   week_end: string
-  rows: {
-    habit: Habit
-    days: HabitDayResult[]
-    streak: HabitStreak
-    progress: HabitProgress | null
-  }[]
+  rows: HabitsWeekRow[]
   kept: HabitKept
   kept_last_week: HabitKept
+  kept_last_4_weeks: HabitKept
+  /** Monday to Sunday: scheduled, unfrozen habits and how many were done. */
+  days: { day: string; done: number; total: number }[]
+  /** The last 8 weeks, oldest first; the last is this week. */
+  trend: HabitWeekKept[]
 }
 
 export type HabitKept = { done: number; target: number; share: number | null }

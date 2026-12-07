@@ -7,6 +7,7 @@ import {
   isClockStyle,
   readClockStyle,
   setClockStyle,
+  steadyTime,
 } from './clockStyle'
 
 beforeEach(() => localStorage.clear())
@@ -24,6 +25,13 @@ describe('clock style', () => {
 })
 
 describe('clockCells', () => {
+  it('pads the leading group, so a clock keeps its card count', () => {
+    expect(steadyTime('9:41')).toBe('09:41')
+    expect(steadyTime('09:41')).toBe('09:41')
+    expect(steadyTime('12.05')).toBe('12.05')
+    expect(steadyTime('1:04:59')).toBe('01:04:59')
+  })
+
   it('splits a time into digit cards and colons', () => {
     expect(clockCells('09:41').map((cell) => (cell.kind === 'digit' ? cell.char : ':'))).toEqual([
       '0',

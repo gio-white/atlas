@@ -123,7 +123,7 @@ export function HabitPage() {
     setPageError(null)
     try {
       await deleteHabit(habit.slug)
-      navigate({ pathname: '/habits/week', search })
+      navigate({ pathname: '/habits', search })
     } catch (caught: unknown) {
       setPageError(message(caught, 'Couldn’t delete this habit.'))
       setSaving(false)
@@ -137,10 +137,7 @@ export function HabitPage() {
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link
-          to={{ pathname: archived ? '/habits/week' : '/habits', search }}
-          className="hover:text-ink"
-        >
+        <Link to={{ pathname: '/habits', search }} className="hover:text-ink">
           Habits
         </Link>
       </nav>

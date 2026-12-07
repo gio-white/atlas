@@ -25,7 +25,7 @@ from atlas.domain import (
     TimeOfDay,
     ValueType,
 )
-from atlas.domain.habits import DayReason, DayStatus, PeriodState
+from atlas.domain.habits import DayReason, DayStatus, Pace, PeriodState
 
 
 class MetricCreate(BaseModel):
@@ -280,11 +280,37 @@ class HabitsDayOut(BaseModel):
     rows: list[HabitDayRowOut]
 
 
+class HabitWeekTargetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    period: Period
+    done: int
+    target: int
+    expected: int
+    left: int
+    pace: Pace
+
+
+class HabitWeekKeptOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    week_start: date
+    done: int
+    target: int
+    share: float | None
+
+
 class HabitWeekRowOut(BaseModel):
     habit: HabitOut
     days: list[HabitDayResultOut]
     streak: HabitStreakOut
     progress: HabitProgressOut | None
+    target: HabitWeekTargetOut | None
+    best_streak: int
+    kept: HabitKeptOut
+    kept_last_week: HabitKeptOut
+    kept_last_4_weeks: HabitKeptOut
+    trend: list[HabitWeekKeptOut]
 
 
 class HabitsWeekOut(BaseModel):
@@ -294,6 +320,9 @@ class HabitsWeekOut(BaseModel):
     rows: list[HabitWeekRowOut]
     kept: HabitKeptOut
     kept_last_week: HabitKeptOut
+    kept_last_4_weeks: HabitKeptOut
+    days: list[HabitDayCountOut]
+    trend: list[HabitWeekKeptOut]
 
 
 class HabitPeriodOut(BaseModel):

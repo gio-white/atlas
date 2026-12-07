@@ -111,12 +111,14 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/settings/*` | `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
 | `web/src/lib/freshness.ts` | `docs/domain/sleep.md`, `docs/domain/screen-time.md` |
 | `web/src/lib/habits.ts` | `docs/domain/habits.md` |
+| `web/src/lib/habitsPage.ts` | `docs/domain/habits.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
 | `web/src/pages/HealthPage.tsx` | `docs/product/navigation.md` |
 | `web/src/pages/FocusPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
 | `web/src/components/focus/*` | `docs/domain/focus.md` |
 | `web/src/lib/focus*.ts` | `docs/domain/focus.md` |
 | `web/src/lib/homeHero.ts` | `docs/domain/home.md` |
+| `web/src/lib/homeWeeks.ts` | `docs/domain/home.md` |
 | `web/src/components/clock/*` | `docs/product/design-system.md`, `docs/domain/focus.md`, `docs/domain/home.md` |
 | `web/src/lib/clockStyle.ts` | `docs/product/design-system.md` |
 | `web/src/pages/ThisWeekPage.tsx` | `docs/domain/this-week.md` |

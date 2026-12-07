@@ -59,7 +59,9 @@ its longest side as a JPEG.
 - **Timer, Countdown**: presets 5, 10, 15, 25, 45, 60 minutes, or 1–180 with the stepper. At zero
   it chimes, reads "Time’s up", and stops; Reset readies it again.
 - **Time left** is always the block's end time minus now, so it stays right when the tab sleeps;
-  it shows as m:ss (h:mm:ss from an hour) rounded up, and in the tab title while running. Settings
+  it is rounded up and shows on the face as mm:ss ("04:59"), or h:mm:ss for a block of an hour
+  or more, so the face keeps the same cards for the whole block (`formatTimerFace`); the tab title
+  shows m:ss while running. Settings
   and the timer kind can only be changed while the timer is fresh (not started since Reset);
   changing them resets it. Space starts and pauses while Timer is on screen. Pause, Reset, and
   Skip fade with the controls while running; Start / Pause never does.
@@ -89,7 +91,9 @@ None. Focus reads and writes nothing on the server.
 - Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large on the same clock face (each
   second flips),
   a thin progress bar (accent for focus, `good` for breaks), then Reset, Start / Pause, Skip;
-  while fresh, the settings steppers (or countdown presets) underneath.
+  while fresh, the settings steppers (or countdown presets) underneath. The settings area keeps a
+  fixed height, also while hidden, so the face never moves when you switch Pomodoro / Countdown,
+  change a setting, or press Start.
 - Music (`MusicMode.tsx`): Playing / Paused, the sound's name, a large Play / Pause, four sound
   tiles, and the volume slider.
 - Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, controls on top, and a

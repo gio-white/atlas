@@ -23,6 +23,7 @@ from atlas.domain.habits import (
     HabitFacts,
     PeriodResult,
     RuleSpec,
+    WeekTarget,
     best_streak,
     current_streak,
     day_result,
@@ -30,6 +31,7 @@ from atlas.domain.habits import (
     kept_last_4_weeks,
     periods,
     share,
+    week_target,
 )
 from atlas.domain.quests import as_utc
 from atlas.services.clock import resolve_today
@@ -40,6 +42,7 @@ from atlas.settings import load_settings
 TIME_OF_DAY_ORDER = (TimeOfDay.MORNING, TimeOfDay.AFTERNOON, TimeOfDay.EVENING, TimeOfDay.ANYTIME)
 HISTORY_WEEKS = 12
 RECENT_DAYS = 14
+TREND_WEEKS = 8
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,18 +112,37 @@ class HabitsDay:
 
 
 @dataclass(frozen=True, slots=True)
+class KeptFigure:
+    done: int
+    target: int
+    share: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class WeekKept:
+    """Habits kept in one Monday–Sunday week (to the As of day for the current week)."""
+
+    week_start: date
+    done: int
+    target: int
+    share: float | None
+
+
+@dataclass(frozen=True, slots=True)
 class HabitWeekRow:
     view: HabitView
     days: list[DayResult]
     streak: Streak
     progress: PeriodProgress | None
-
-
-@dataclass(frozen=True, slots=True)
-class KeptFigure:
-    done: int
-    target: int
-    share: float | None
+    target: WeekTarget | None
+    """The whole week's target and pace; None when the week asks nothing of the habit."""
+    best_streak: int
+    kept: KeptFigure
+    """This habit's part of Habits kept, Monday to the As of day."""
+    kept_last_week: KeptFigure
+    kept_last_4_weeks: KeptFigure
+    trend: list[WeekKept]
+    """This habit's part of Habits kept for each of the last 8 weeks, oldest first."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +155,12 @@ class HabitsWeek:
     """Habits kept this week, Monday to `as_of` (the whole week once it is over)."""
     kept_last_week: KeptFigure
     """The same days one week earlier."""
+    kept_last_4_weeks: KeptFigure
+    """Kept ÷ judged periods across active habits, as each habit page's figure."""
+    days: list[DayCount]
+    """Monday to Sunday: how many scheduled, unfrozen habits were done each day."""
+    trend: list[WeekKept]
+    """Habits kept for each of the last 8 weeks, oldest first; the last one is this week."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,30 +270,54 @@ def habits_day(
 def habits_week(
     session: Session, *, as_of: date | None = None, now: datetime | None = None
 ) -> HabitsWeek:
-    """The Week tab (brief §8): every active habit's Monday–Sunday, with Habits kept for this
-    week and the same days of last week."""
+    """The Habits page: every active habit's Monday–Sunday with its week target and pace, and
+    the figures under the calendar: Habits kept this week and the same days of last week, Kept
+    last 4 weeks, each day's count, and the last 8 weeks, for all habits and for each one."""
     clock = habit_clock(as_of, now)
-    monday = clock.today - timedelta(days=clock.today.weekday())
+    today = clock.today
+    monday = today - timedelta(days=today.weekday())
     sunday = monday + timedelta(days=6)
     results = habit_results(session, _active(session), sunday, clock)
-    rows = [
-        HabitWeekRow(
-            view=habit_view(session, item.habit, on=clock.today),
-            days=[item.day(monday + timedelta(days=offset)) for offset in range(7)],
-            streak=item.streak(),
-            progress=item.progress(clock.today),
+    last_week = {
+        habit.id: figure
+        for habit, figure in habits_kept_by_habit(
+            session, monday - timedelta(days=7), today - timedelta(days=7), now=now
         )
-        for item in results
-    ]
+    }
+    weeks = [monday - timedelta(days=7 * back) for back in range(TREND_WEEKS - 1, -1, -1)]
+    rows = []
+    for item in results:
+        kept, judged = kept_last_4_weeks(item.periods, today)
+        rows.append(
+            HabitWeekRow(
+                view=habit_view(session, item.habit, on=today),
+                days=[item.day(monday + timedelta(days=offset)) for offset in range(7)],
+                streak=item.streak(),
+                progress=item.progress(today),
+                target=week_target(item.periods, monday, sunday, today),
+                best_streak=best_streak(item.periods),
+                kept=_kept([item], monday, today),
+                kept_last_week=last_week.get(item.habit.id, KeptFigure(0, 0, None)),
+                kept_last_4_weeks=KeptFigure(kept, judged, share(kept, judged)),
+                trend=[_week_kept([item], start, today) for start in weeks],
+            )
+        )
+    last_week_done = sum(figure.done for figure in last_week.values())
+    last_week_target = sum(figure.target for figure in last_week.values())
+    four_done = sum(row.kept_last_4_weeks.done for row in rows)
+    four_judged = sum(row.kept_last_4_weeks.target for row in rows)
     return HabitsWeek(
-        as_of=clock.today,
+        as_of=today,
         week_start=monday,
         week_end=sunday,
         rows=rows,
-        kept=_kept(results, monday, clock.today),
-        kept_last_week=habits_kept(
-            session, monday - timedelta(days=7), clock.today - timedelta(days=7), now=now
+        kept=_kept(results, monday, today),
+        kept_last_week=KeptFigure(
+            last_week_done, last_week_target, share(last_week_done, last_week_target)
         ),
+        kept_last_4_weeks=KeptFigure(four_done, four_judged, share(four_done, four_judged)),
+        days=[_count(results, monday + timedelta(days=offset)) for offset in range(7)],
+        trend=[_week_kept(results, start, today) for start in weeks],
     )
 
 
@@ -327,6 +379,11 @@ def _kept(results: Sequence[HabitResults], start: date, end: date) -> KeptFigure
         done += habit_done
         target += habit_target
     return KeptFigure(done, target, share(done, target))
+
+
+def _week_kept(results: Sequence[HabitResults], start: date, today: date) -> WeekKept:
+    figure = _kept(results, start, min(start + timedelta(days=6), today))
+    return WeekKept(start, figure.done, figure.target, figure.share)
 
 
 def _count(results: Sequence[HabitResults], day: date) -> DayCount:

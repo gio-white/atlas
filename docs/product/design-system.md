@@ -89,8 +89,9 @@ Image, and the Timer’s countdown. It is sized by `font-size` and has two style
   1.2em, 0.1em corners) in Space Grotesk 500 with tabular figures; a hairline splits each card;
   the colon is two dots and AM / PM sits small at the top right. When a digit changes, only its
   card flips: the old top half falls (280ms, easing in) and the new bottom half lands (280ms,
-  easing out), `FLIP_MS` in all. Cards keep their place counting from the right, so "10:00" →
-  "9:59" drops the hour card without re-flipping the others. With *reduce motion* the digit
+  easing out), `FLIP_MS` in all. The leading group is always two digits ("9:41" → "09:41", `steadyTime`), so a clock
+  keeps the same cards all day, and AM / PM hangs outside the cards, so the digits stay centred:
+  the face never shifts sideways. With *reduce motion* the digit
   simply changes. Cards follow the theme (white cards in light, near-black in dark); the `image`
   tone is dark glass with white digits for use over a picture. The halves are drawn by CSS from
   `data-*` attributes, and screen readers get the plain time.
@@ -110,7 +111,8 @@ brighter lens (`glass-item`), its icon in the accent. Destinations with sub-page
 active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
 control, amber while another date is chosen), on Home a quiet icon-only **Style** button
 (`StyleButton.tsx`), a quiet **Focus** button (`FocusButton.tsx`), and
-the accent **Add** button. Focus (`/focus`) sits outside the shell and uses only theme tokens
+the accent **Add** button. Over a page's chosen background (Habits) the header keeps no bar,
+only a light blur. Focus (`/focus`) sits outside the shell and uses only theme tokens
 ([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
 
@@ -121,8 +123,11 @@ open a dialog is not modal, so the page stays clickable after the dialog closes.
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
 (`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
-tool tiles, and Home's cards (`variant="panel"`); other pages' cards stay
-solid until they are restyled. Back to front:
+tool tiles, Home's cards, and the Habits page's panels (`variant="panel"`); other pages' cards
+stay solid until they are restyled. A page restyled this way sits over the background chosen for
+Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads that choice (a scene,
+your own photo, or Plain) and fixes it behind the whole screen with a soft wash, and the shell's
+header there is clear (no bar, only a light blur). Back to front:
 
 - **Backdrop**: blurred (16px for controls, 28px for panels), saturated, and slightly brightened
   (dimmed in dark mode), so colour from the background glows through.
