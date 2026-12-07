@@ -78,6 +78,28 @@ which are close to today's (`#ffffff`, `#0b0e14`). In light
 mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
 labelled legend.
 
+## Clock face
+
+Every large time in Atlas is drawn by one component, `ClockDigits`
+(`web/src/components/clock/ClockDigits.tsx`): the Home hero, Focus → Clock, the time over Focus →
+Image, and the Timer’s countdown. It is sized by `font-size` and has two styles, kept per device in
+`localStorage` under `atlas-clock-style` (`web/src/lib/clockStyle.ts`):
+
+- **Flip** (the default): a modern split-flap clock. Each digit sits on its own card (0.82em ×
+  1.2em, 0.1em corners) in Space Grotesk 500 with tabular figures; a hairline splits each card;
+  the colon is two dots and AM / PM sits small at the top right. When a digit changes, only its
+  card flips: the old top half falls (280ms, easing in) and the new bottom half lands (280ms,
+  easing out), `FLIP_MS` in all. Cards keep their place counting from the right, so "10:00" →
+  "9:59" drops the hour card without re-flipping the others. With *reduce motion* the digit
+  simply changes. Cards follow the theme (white cards in light, near-black in dark); the `image`
+  tone is dark glass with white digits for use over a picture. The halves are drawn by CSS from
+  `data-*` attributes, and screen readers get the plain time.
+- **Plain**: the digits as text in Space Grotesk 500.
+
+The style is chosen once for every clock in **Settings → Appearance → Clock style** (the owner’s
+decision, December 2026): one tile per style, each a live preview of the time now, the chosen one
+outlined in `accent-strong`. A change redraws every clock on screen at once, also in other tabs.
+
 ## Shell
 
 The shell's navigation floats in liquid glass: on screens 768px and wider a pill of the five

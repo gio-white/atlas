@@ -1,6 +1,7 @@
 import { Clock, ImagePlus, Trash2 } from 'lucide-react'
 import { type ChangeEvent, useEffect, useId, useState } from 'react'
 
+import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene, type SceneId } from '@/components/focus/scenes'
 import { clockFace, type FocusModeProps, readFocusPref, writeFocusPref } from '@/lib/focus'
@@ -21,10 +22,13 @@ const chip =
 function TimeOverlay() {
   const face = clockFace(useMinute())
   return (
-    <p className="font-extralight leading-none tracking-tight text-white tabular-nums text-[clamp(4rem,16vw,11rem)] [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]">
-      {face.time}
-      {face.period !== null && <span className="ml-2 text-[0.25em]">{face.period}</span>}
-    </p>
+    <ClockDigits
+      as="time"
+      tone="image"
+      value={face.time}
+      suffix={face.period}
+      className="text-[clamp(3rem,13vw,9rem)]"
+    />
   )
 }
 

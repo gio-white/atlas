@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { ClockDigits } from '@/components/clock/ClockDigits'
 import { clockFace, type FocusModeProps, msUntilNextMinute } from '@/lib/focus'
 
 /** The time now, turning over on each minute and caught up whenever the tab comes back. */
@@ -31,15 +32,13 @@ export function useMinute(): Date {
 export function ClockMode(_: FocusModeProps) {
   const face = clockFace(useMinute())
   return (
-    <div className="flex flex-col items-center gap-4 text-center md:gap-6">
-      <p className="flex items-start font-extralight leading-none tracking-tight text-ink tabular-nums">
-        <time className="text-[clamp(5rem,24vw,17rem)]">{face.time}</time>
-        {face.period !== null && (
-          <span className="mt-[0.6em] ml-3 text-[clamp(1rem,3vw,2rem)] font-normal tracking-normal text-muted">
-            {face.period}
-          </span>
-        )}
-      </p>
+    <div className="flex flex-col items-center gap-5 text-center md:gap-8">
+      <ClockDigits
+        as="time"
+        value={face.time}
+        suffix={face.period}
+        className="text-ink text-[clamp(3.5rem,17vw,13rem)]"
+      />
       <p className="text-lg text-muted md:text-2xl">{face.date}</p>
     </div>
   )

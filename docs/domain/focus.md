@@ -22,7 +22,8 @@ is a tool, not a tracker: nothing about a focus session is saved.
 None on the server, and focus sessions are not saved (the owner's decision, December 2026).
 Preferences stay on this device in `localStorage`: `atlas-focus-mode` (last tool),
 `atlas-focus-timer` (timer settings, JSON), `atlas-focus-sound` and `atlas-focus-volume`,
-`atlas-focus-image` (which picture) and `atlas-focus-image-time` (`on` / `off`). Your own image is
+`atlas-focus-image` (which picture) and `atlas-focus-image-time` (`on` / `off`). The clock style
+(`atlas-clock-style`) is shared with Home ([design system](../product/design-system.md#clock-face)). Your own image is
 kept in IndexedDB (database `atlas-focus`, store `images`, key `own`; Home's background photo uses key `home` in the same store, [home](home.md#screens)), shrunk to at most 2560px on
 its longest side as a JPEG.
 
@@ -82,16 +83,18 @@ None. Focus reads and writes nothing on the server.
   row: Exit focus (✕) on the left, the tool switcher (Clock · Timer · Music · Image, the active
   one in the accent; `?mode=` keeps it in the address) in the middle,
   Full screen / Leave full screen on the right. The mode fills the rest of the screen.
-- Clock (`web/src/components/focus/ClockMode.tsx`): the time in very large light numerals
-  (scales with the screen width), the date beneath it in `muted`.
-- Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large,
+- Clock (`web/src/components/focus/ClockMode.tsx`): the time in very large on the shared clock face
+  (flip cards by default, [design system](../product/design-system.md#clock-face); scales with the
+  screen width), the date beneath it in `muted`.
+- Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large on the same clock face (each
+  second flips),
   a thin progress bar (accent for focus, `good` for breaks), then Reset, Start / Pause, Skip;
   while fresh, the settings steppers (or countdown presets) underneath.
 - Music (`MusicMode.tsx`): Playing / Paused, the sound's name, a large Play / Pause, four sound
   tiles, and the volume slider.
 - Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, controls on top, and a
   picker row at the bottom: Dusk · Sea · Night · Yours, Use your own / Replace, remove, Show the
-  time.
+  time. The time over a picture uses the clock face’s `image` tone: dark glass cards, white digits.
 - Entry: the **Focus** button in the header on every page ([navigation](../product/navigation.md#shell)).
   It is an icon on phones and icon plus label on wider screens.
 - Colours come from the theme tokens only (`canvas`, `ink`, `muted`, `surface`, `line`, `accent`),
@@ -106,6 +109,8 @@ None. Focus reads and writes nothing on the server.
   settings clamped; time left format and round label.
 - `web/src/lib/focusAudio.test.ts`: noise levels, brown smoother than white, the loop seam.
 - `web/src/lib/focusImageStore.test.ts`: shrinking a photo keeps its shape and never enlarges.
+- `web/src/components/clock/ClockDigits.test.tsx`, `web/src/lib/clockStyle.test.ts`: one card per
+  digit, only changed digits flip, reduced motion skips the flip, the style setting switches faces.
 - `web/src/pages/FocusPage.test.tsx`: opens on Clock, switching tools and remembering the last
   one, a Pomodoro block running into a short break, Exit and Esc go back to the page Focus was opened from, the controls fade and come back on a tap.
 

@@ -74,7 +74,7 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the rail is always
-  there. The display name and theme are in Settings → Appearance.
+  there. The display name, theme, and clock style are in Settings → Appearance.
 
 ## Routes
 
@@ -100,7 +100,7 @@ the old habit screens, and the old `/habit` and `/week` addresses redirect.
 | `/library` | Library: category icons, add from link, Everything / Insights dock ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
 | `/library/insights` | Period dashboard: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light) and your name, both kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |

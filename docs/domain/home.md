@@ -66,8 +66,9 @@ Focus, Add) floats over the hero with no bar behind it.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- In the middle: "Good evening, Alex" (the page's `h1`), the time in large Space Grotesk (the
-  device's 12- or 24-hour style, turning over each minute), the date ("Monday, December 7"), a
+- In the middle: "Good evening, Alex" (the page's `h1`), the time on the shared clock face (flip cards by
+  default, [design system](../product/design-system.md#clock-face); the device’s 12- or 24-hour style,
+  turning over each minute), the date ("Monday, December 7"), a
   short rule, and the line of the day: one of a fixed list of short lines, the same all day and
   the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
   *As of* day.

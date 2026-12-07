@@ -1,11 +1,15 @@
 import { type FormEvent, useState } from 'react'
 
+import { ClockDigits } from '@/components/clock/ClockDigits'
+import { useMinute } from '@/components/focus/ClockMode'
 import { PageHeader } from '@/components/PageState'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useShell } from '@/lib/asOf'
+import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
+import { clockFace } from '@/lib/focus'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -14,7 +18,10 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'light', label: 'Light' },
 ]
 
-/** Settings → Appearance: the theme and the name Atlas greets you with. Both stay on this device. */
+/**
+ * Settings → Appearance: the theme, the clock style, and the name Atlas greets you with. All stay
+ * on this device.
+ */
 export function AppearancePage() {
   const { displayName, setDisplayName } = useShell()
   const [theme, setThemeState] = useState(currentTheme)
@@ -61,6 +68,7 @@ export function AppearancePage() {
           </div>
         </fieldset>
       </Card>
+      <ClockStyleCard />
       <Card className="p-4">
         <form className="flex flex-col gap-3" onSubmit={onSubmit}>
           <div className="flex flex-col gap-1">
@@ -86,5 +94,41 @@ export function AppearancePage() {
         </form>
       </Card>
     </div>
+  )
+}
+/** One clock style for every clock in Atlas: Home, Focus, and the timers. Each option is a live preview. */
+function ClockStyleCard() {
+  const current = useClockStyle()
+  const face = clockFace(useMinute())
+  return (
+    <Card className="p-4">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="text-sm font-medium text-ink">Clock style</legend>
+        <p className="text-sm text-muted">
+          Used for the time on Home, in Focus, and on the timers.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {CLOCK_STYLES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={current === option.id}
+              onClick={() => setClockStyle(option.id)}
+              className={cn(
+                'flex flex-col items-center gap-3 rounded-xl border-2 bg-raised px-3 pt-5 pb-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                current === option.id
+                  ? 'border-accent-strong text-ink'
+                  : 'border-transparent text-muted hover:text-ink',
+              )}
+            >
+              <span aria-hidden className="flex h-12 items-center text-ink">
+                <ClockDigits value={face.time} styleOverride={option.id} className="text-[34px]" />
+              </span>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </Card>
   )
 }
