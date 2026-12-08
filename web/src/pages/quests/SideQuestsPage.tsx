@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { SideQuestCard } from '@/components/quests/QuestCard'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
+import { QuestPanel } from '@/components/quests/QuestHero'
+import { QuestsFrame } from '@/components/quests/QuestsFrame'
 import { LevelIcon } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { TaskList } from '@/components/quests/TaskList'
@@ -27,7 +29,7 @@ export function SideQuestsPage() {
 
   return (
     <TaskDrawerProvider onChanged={refresh}>
-      <div className="flex flex-col gap-8">
+      <QuestsFrame selected={null} version={data}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <PageHeader
             tab
@@ -47,7 +49,7 @@ export function SideQuestsPage() {
         <section aria-labelledby="structured-side-quests" className="flex flex-col gap-3">
           <h2
             id="structured-side-quests"
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+            className="flex items-center gap-2 px-1 text-lg font-semibold tracking-tight text-ink"
           >
             <LevelIcon kind="side_quest" />
             Side quests
@@ -58,7 +60,7 @@ export function SideQuestsPage() {
               declaration or a move.
             </p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               {data.side_quests.map((quest) => (
                 <SideQuestCard key={quest.id} quest={quest} />
               ))}
@@ -66,26 +68,21 @@ export function SideQuestsPage() {
           )}
         </section>
 
-        <section aria-labelledby="standalone-tasks" className="flex flex-col gap-2">
-          <h2
-            id="standalone-tasks"
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
-          >
-            <LevelIcon kind="task" />
-            Standalone tasks
-          </h2>
-          <p className="text-xs text-muted">One-off things that stand on their own.</p>
-          <div className="rounded-2xl border border-line bg-surface p-2">
-            <TaskList
-              tasks={data.standalone_tasks}
-              home="standalone"
-              onChanged={refresh}
-              showShare={false}
-              emptyHint="No standalone tasks."
-            />
-          </div>
-        </section>
-      </div>
+        <QuestPanel
+          id="standalone-tasks"
+          title="Standalone tasks"
+          icon={<LevelIcon kind="task" />}
+          hint="One-off things that stand on their own."
+        >
+          <TaskList
+            tasks={data.standalone_tasks}
+            home="standalone"
+            onChanged={refresh}
+            showShare={false}
+            emptyHint="No standalone tasks."
+          />
+        </QuestPanel>
+      </QuestsFrame>
       <QuestFormDialog
         open={creating}
         onOpenChange={setCreating}

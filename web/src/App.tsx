@@ -79,7 +79,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="/journal" element={<JournalPage />} />
 
-          <Route element={<SectionLayout section="quests" />}>
+          <Route element={<SectionLayout section="quests" glass />}>
             <Route path="/quests" element={<MainQuestsPage />} />
             <Route path="/quests/side-quests" element={<SideQuestsPage />} />
             <Route path="/quests/inbox" element={<InboxPage />} />

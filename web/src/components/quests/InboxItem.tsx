@@ -82,7 +82,7 @@ export function InboxItem({
 
   return (
     <li
-      className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
+      className="glass glass-panel relative flex flex-col gap-2 rounded-2xl px-4 py-3"
       aria-label={task.title}
     >
       {editing ? (

@@ -87,7 +87,7 @@ export function InboxPage() {
               autoFocus
               aria-label="Capture a task"
               placeholder="What's on your mind?"
-              className="h-12 rounded-xl pr-24 text-base"
+              className="glass glass-panel h-12 rounded-2xl border-0 pr-24 text-base"
               value={title}
               readOnly={busy}
               onChange={(event) => setTitle(event.target.value)}
@@ -123,7 +123,7 @@ export function InboxPage() {
         {data === null ? (
           <PageLoading />
         ) : data.tasks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line bg-raised/50 px-4 py-8 text-center">
+          <div className="glass glass-panel relative rounded-2xl px-4 py-8 text-center">
             <p className="font-medium text-ink">Inbox zero</p>
             <p className="mt-1 text-sm text-muted">
               Everything is sorted. New ideas you capture above land here first.

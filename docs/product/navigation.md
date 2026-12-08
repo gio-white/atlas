@@ -59,6 +59,9 @@ and `/week` redirect to `/habits`.
   (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
   a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
   A section can put one action beside its title (`action`). Habits is one page without tabs.
+  Quests (`glass`) sits over the background chosen for Home and shows its tabs as a centred
+  glass segmented control (`SegmentedNav`) with a lens sliding under the active tab; on a phone
+  the control sits under the title and scrolls sideways if it must. Its Inbox tab keeps the count.
 - **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it. On
   Habits, which sits over Home's chosen background, it sticks with no bar or line, only a light

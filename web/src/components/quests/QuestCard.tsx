@@ -2,11 +2,12 @@ import { ArrowRight, CalendarDays, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import type { QuestGoal, QuestTask, SideQuest } from '@/lib/api'
+import { Glass } from '@/components/glass/Glass'
+import type { ItemRef, QuestGoal, QuestTask, SideQuest } from '@/lib/api'
 import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
-import { LevelIcon, QuestRing, StatusChip } from './QuestVisuals'
+import { LEVEL_TONES, LevelTag, ParentTags, QuestRing, StatusChip } from './QuestVisuals'
 import { useOpenTask } from './TaskDrawer'
 
 type CardItem = {
@@ -19,6 +20,7 @@ type CardItem = {
   done_tasks: number
   total_tasks: number
   next_action: QuestTask | null
+  path: ItemRef[]
 }
 
 function NextAction({ task, href, done }: { task: QuestTask | null; href: string; done: boolean }) {
@@ -28,7 +30,7 @@ function NextAction({ task, href, done }: { task: QuestTask | null; href: string
     return (
       <Link
         to={href}
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
       >
         <Plus className="size-4" aria-hidden />
         Add a task
@@ -38,7 +40,7 @@ function NextAction({ task, href, done }: { task: QuestTask | null; href: string
   return (
     <button
       type="button"
-      className="flex min-h-10 w-full items-center gap-2 rounded-lg bg-accent/8 px-3 py-2 text-left hover:bg-accent/14"
+      className="flex min-h-10 w-full items-center gap-2 rounded-xl bg-[var(--glass-inset)] px-3 py-2 text-left ring-1 ring-line/70 ring-inset hover:bg-[var(--glass-fill-hover)]"
       onClick={() => openTask(task.id)}
     >
       <span className="text-xs font-medium text-accent">Next</span>
@@ -55,6 +57,8 @@ function CardShell({
   date,
   counts,
   compact = false,
+  surface = 'glass',
+  showPath = true,
   actions,
 }: {
   kind: 'goal' | 'side_quest'
@@ -63,23 +67,33 @@ function CardShell({
   date: string | null
   counts: string[]
   compact?: boolean
+  /** `inset` for a card inside a glass panel (an ambition), `glass` for one on the backdrop. */
+  surface?: 'glass' | 'inset'
+  /** Show the levels above as tags (off where the section already says it). */
+  showPath?: boolean
   actions?: ReactNode
 }) {
   const completed = item.status === 'completed'
   const done = doneTasksLabel(item.done_tasks, item.total_tasks)
-  return (
-    <article
-      className={cn(
-        'flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]',
-        completed && 'bg-surface/70',
-      )}
-      aria-label={item.title}
-    >
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={cn('absolute inset-x-0 top-0 h-1', LEVEL_TONES[kind].solid, 'opacity-70')}
+      />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <LevelTag kind={kind} />
+        {showPath && <ParentTags path={item.path} />}
+      </div>
       <div className="flex items-start gap-3">
-        <QuestRing value={item.progress} completed={completed} size={compact ? 44 : 56} />
+        <QuestRing
+          kind={kind}
+          value={item.progress}
+          completed={completed}
+          size={compact ? 44 : 52}
+        />
         <div className="min-w-0 flex-1">
-          <h3 className="flex items-start gap-1.5 font-semibold tracking-tight text-ink">
-            <LevelIcon kind={kind} className="mt-1 size-3.5" label />
+          <h3 className="font-display text-[17px] leading-snug font-semibold tracking-tight text-ink">
             <Link to={href} className="min-w-0 hover:underline">
               {item.title}
             </Link>
@@ -106,14 +120,52 @@ function CardShell({
         ))}
       </div>
       <NextAction task={item.next_action} href={href} done={completed} />
-    </article>
+    </>
+  )
+  const shell = 'relative flex flex-col gap-3 overflow-hidden p-4 pt-5'
+  if (surface === 'inset') {
+    return (
+      <article
+        aria-label={item.title}
+        className={cn(
+          shell,
+          'rounded-2xl bg-[var(--glass-inset)] ring-1 ring-line/70 ring-inset',
+          completed && 'opacity-85',
+        )}
+      >
+        {body}
+      </article>
+    )
+  }
+  return (
+    <Glass
+      as="article"
+      variant="panel"
+      radius={20}
+      aria-label={item.title}
+      className={cn(shell, 'rounded-[20px]', completed && 'opacity-85')}
+    >
+      {body}
+    </Glass>
   )
 }
 
-export function GoalCard({ goal, actions }: { goal: QuestGoal; actions?: ReactNode }) {
+export function GoalCard({
+  goal,
+  actions,
+  surface,
+  showPath,
+}: {
+  goal: QuestGoal
+  actions?: ReactNode
+  surface?: 'glass' | 'inset'
+  showPath?: boolean
+}) {
   return (
     <CardShell
       actions={actions}
+      surface={surface}
+      showPath={showPath}
       kind="goal"
       item={goal}
       href={`/quests/goals/${goal.id}`}

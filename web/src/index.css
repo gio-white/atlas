@@ -32,6 +32,14 @@
   --blue-strong: #0074db;
   --cyan: #006875;
   --cyan-strong: #00a9bd;
+  /* Quest levels, one tone each, always beside the level's icon or name: Ambition violet, Goal
+     the accent, Milestone blue, Chapter cyan, Side quest magenta. Tasks stay neutral. */
+  --level-ambition: #5b45d0;
+  --level-goal: var(--accent);
+  --level-milestone: var(--blue);
+  --level-chapter: var(--cyan);
+  --level-side-quest: #b0307a;
+  --level-task: var(--muted);
   /* Meaning colours: done or kept, needs attention, overdue or over a cap. Always with an icon or label. */
   --good: #16a34a;
   --warn: #d97706;
@@ -71,6 +79,8 @@
   --blue-strong: #3491ff;
   --cyan: #bdf4ff;
   --cyan-strong: #00c8e0;
+  --level-ambition: #b3a9ff;
+  --level-side-quest: #f4a3cf;
   --good: #86efac;
   --warn: #fcd34d;
   --bad: #ffb4ab;
@@ -109,6 +119,12 @@
   --color-blue-strong: var(--blue-strong);
   --color-cyan: var(--cyan);
   --color-cyan-strong: var(--cyan-strong);
+  --color-level-ambition: var(--level-ambition);
+  --color-level-goal: var(--level-goal);
+  --color-level-milestone: var(--level-milestone);
+  --color-level-chapter: var(--level-chapter);
+  --color-level-side-quest: var(--level-side-quest);
+  --color-level-task: var(--level-task);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
@@ -478,6 +494,23 @@ input[type="date"] {
 
 .glass-item:not([aria-current="page"]):hover {
   background: var(--glass-fill-hover);
+}
+
+/* The sliding selection of a glass segmented control: the same lens as a selected item, moved
+   under the chosen segment. */
+.glass-thumb {
+  background: var(--glass-fill-active);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-dim),
+    inset 0 0 0 0.5px var(--glass-rim-dim),
+    0 2px 8px -2px var(--glass-inner);
+}
+
+/* The quest item picked in the project map, on the page that shows it. */
+[data-quest-selected] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 14px;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

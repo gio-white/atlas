@@ -2,10 +2,12 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Glass } from '@/components/glass/Glass'
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { GoalCard } from '@/components/quests/QuestCard'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
-import { LevelIcon, QuestBar, StatusChip } from '@/components/quests/QuestVisuals'
+import { QuestsFrame } from '@/components/quests/QuestsFrame'
+import { LevelIcon, LevelTag, QuestBar, StatusChip } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { TaskList } from '@/components/quests/TaskList'
 import { useQuestView } from '@/components/quests/useQuestView'
@@ -33,7 +35,7 @@ export function MainQuestsPage() {
 
   return (
     <TaskDrawerProvider onChanged={refresh}>
-      <div className="flex flex-col gap-8">
+      <QuestsFrame selected={null} version={data}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <PageHeader
             tab
@@ -80,19 +82,20 @@ export function MainQuestsPage() {
           <section aria-labelledby="independent-goals" className="flex flex-col gap-3">
             <h2
               id="independent-goals"
-              className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+              className="flex items-center gap-2 px-1 text-lg font-semibold tracking-tight text-ink"
             >
               <LevelIcon kind="goal" />
               Independent goals
+              <span className="text-xs font-normal text-muted">Goals under no ambition</span>
             </h2>
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               {data.independent_goals.map((goal) => (
                 <GoalCard key={goal.id} goal={goal} />
               ))}
             </div>
           </section>
         )}
-      </div>
+      </QuestsFrame>
       <QuestFormDialog
         open={creating?.kind === 'ambition'}
         onOpenChange={(open) => !open && setCreating(null)}
@@ -126,18 +129,17 @@ function AmbitionBlock({
   const href = `/quests/ambitions/${ambition.id}`
   const done = doneTasksLabel(ambition.done_tasks, ambition.total_tasks)
   return (
-    <section aria-labelledby={`ambition-${ambition.id}`} className="flex flex-col gap-3">
+    <Glass
+      as="section"
+      variant="panel"
+      radius={24}
+      aria-labelledby={`ambition-${ambition.id}`}
+      className="relative flex flex-col gap-4 overflow-hidden rounded-[24px] p-4 pl-5 md:p-5 md:pl-6"
+    >
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-level-ambition/70" />
       <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2
-            id={`ambition-${ambition.id}`}
-            className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight text-ink"
-          >
-            <LevelIcon kind="ambition" className="size-5" label />
-            <Link to={href} className="min-w-0 hover:underline">
-              {ambition.title}
-            </Link>
-          </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <LevelTag kind="ambition" />
           {ambition.status !== 'active' && (
             <StatusChip status={ambition.status} openItems={ambition.completed_with_open_items} />
           )}
@@ -151,17 +153,26 @@ function AmbitionBlock({
               .join(' · ')}
           </span>
         </div>
+        <h2
+          id={`ambition-${ambition.id}`}
+          className="font-display text-xl font-semibold tracking-tight text-ink md:text-2xl"
+        >
+          <Link to={href} className="hover:underline">
+            {ambition.title}
+          </Link>
+        </h2>
         {ambition.description !== null && (
           <p className="text-sm text-muted">{ambition.description}</p>
         )}
         {ambition.progress !== null && (
           <div className="flex max-w-md items-center gap-2">
             <QuestBar
+              kind="ambition"
               value={ambition.progress}
               completed={ambition.status === 'completed'}
-              className="flex-1"
+              className="h-1.5 flex-1"
             />
-            <span className="text-xs tabular-nums text-muted">
+            <span className="font-mono text-xs tabular-nums text-muted">
               {progressLabel(ambition.progress)}
             </span>
           </div>
@@ -179,13 +190,13 @@ function AmbitionBlock({
           </Button>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2">
           {goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} />
+            <GoalCard key={goal.id} goal={goal} surface="inset" showPath={false} />
           ))}
           <button
             type="button"
-            className="flex min-h-24 items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-sm text-muted hover:bg-raised/60 hover:text-ink"
+            className="flex min-h-24 items-center justify-center gap-2 rounded-2xl border border-dashed border-line text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
             onClick={onAddGoal}
           >
             <Plus className="size-4" aria-hidden />
@@ -195,13 +206,13 @@ function AmbitionBlock({
       )}
 
       {tasks.length > 0 && (
-        <div className="rounded-2xl border border-line bg-raised/40 px-2 py-2">
+        <div className="rounded-2xl bg-[var(--glass-inset)] px-2 py-2 ring-1 ring-line/70 ring-inset">
           <h3 className="flex items-center gap-2 px-2 pb-1 text-xs font-medium text-muted">
             Tasks directly on this ambition
           </h3>
           <TaskList tasks={tasks} onChanged={onChanged} reorderable={false} compact />
         </div>
       )}
-    </section>
+    </Glass>
   )
 }
