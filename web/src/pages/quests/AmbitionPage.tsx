@@ -5,9 +5,9 @@ import { useParams } from 'react-router-dom'
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
 import { GoalCard } from '@/components/quests/QuestCard'
+import { QuestDetailBody, useDetailView, ViewSwitch } from '@/components/quests/QuestDetail'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import { QuestHero, QuestPage, QuestPanel } from '@/components/quests/QuestHero'
-import { QuestsFrame } from '@/components/quests/QuestsFrame'
 import { LevelIcon } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { MoveButtons, moveSibling, TaskList } from '@/components/quests/TaskList'
@@ -20,8 +20,10 @@ export function AmbitionPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getAmbitionView(id), [id])
   const { data, error, reload } = useQuestView(load, "Couldn't load this ambition.")
+  const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const [addingGoal, setAddingGoal] = useState(false)
+  const [addingMilestoneTo, setAddingMilestoneTo] = useState<number | null>(null)
   const [moveError, setMoveError] = useState<string | null>(null)
   const refresh = useCallback(() => void reload(), [reload])
 
@@ -53,21 +55,26 @@ export function AmbitionPage() {
   return (
     <TaskDrawerProvider onChanged={refresh}>
       <QuestPage>
-        <QuestsFrame selected={{ kind: 'ambition', id: ambition.id }} version={data}>
-          <QuestHero
-            kind="ambition"
-            root={{ label: 'Main quests', to: '/quests' }}
-            item={ambition}
-            facts={[
-              countLabel(ambition.goal_count, 'goal'),
-              done,
-              ambition.target_on === null ? null : `Target ${questDateLabel(ambition.target_on)}`,
-            ]}
-            onEdit={() => setEditing(true)}
-          >
-            <CompletionControl kind="ambition" item={ambition} onChanged={refresh} />
-          </QuestHero>
+        <QuestHero
+          kind="ambition"
+          root={{ label: 'Main quests', to: '/quests' }}
+          item={ambition}
+          facts={[
+            countLabel(ambition.goal_count, 'goal'),
+            done,
+            ambition.target_on === null ? null : `Target ${questDateLabel(ambition.target_on)}`,
+          ]}
+          onEdit={() => setEditing(true)}
+          switcher={<ViewSwitch view={view} onChange={setView} />}
+        >
+          <CompletionControl kind="ambition" item={ambition} onChanged={refresh} />
+        </QuestHero>
 
+        <QuestDetailBody
+          item={{ kind: 'ambition', id: ambition.id, title: ambition.title }}
+          version={data}
+          view={view}
+        >
           <QuestPanel
             id="ambition-goals"
             title="Goals"
@@ -90,6 +97,7 @@ export function AmbitionPage() {
                   <li key={goal.id}>
                     <GoalCard
                       goal={goal}
+                      onAddMilestone={() => setAddingMilestoneTo(goal.id)}
                       surface="inset"
                       showPath={false}
                       actions={
@@ -126,7 +134,7 @@ export function AmbitionPage() {
               onChanged={refresh}
             />
           </QuestPanel>
-        </QuestsFrame>
+        </QuestDetailBody>
       </QuestPage>
       <QuestFormDialog
         open={editing}
@@ -135,6 +143,15 @@ export function AmbitionPage() {
         item={ambition}
         onSaved={refresh}
       />
+      {addingMilestoneTo !== null && (
+        <QuestFormDialog
+          open
+          onOpenChange={(open) => !open && setAddingMilestoneTo(null)}
+          kind="milestone"
+          parent={{ kind: 'goal', id: addingMilestoneTo }}
+          onSaved={refresh}
+        />
+      )}
       <QuestFormDialog
         open={addingGoal}
         onOpenChange={setAddingGoal}

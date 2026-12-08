@@ -100,6 +100,12 @@
 }
 
 @theme {
+  /* Soft motion, the app-wide rule: transitions ease out slowly instead of snapping or bouncing.
+     Every `transition-*` utility defaults to this curve and 250ms; state changes that move
+     something (a sliding selection, a bar filling, a branch opening) take 450–500ms. */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 250ms;
   --font-sans: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
@@ -506,11 +512,38 @@ input[type="date"] {
     0 2px 8px -2px var(--glass-inner);
 }
 
-/* The quest item picked in the project map, on the page that shows it. */
+/* The quest item picked in the tree view, on the page that shows it. */
 [data-quest-selected] {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 14px;
+  transition: outline-color 600ms var(--ease-soft);
+}
+
+/* A branch that folds and opens softly: the rows animate from 0fr to 1fr. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 450ms var(--ease-soft),
+    opacity 350ms var(--ease-soft);
+}
+
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold {
+    transition: none;
+  }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

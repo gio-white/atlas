@@ -127,6 +127,15 @@ wording: [navigation](navigation.md#shell).
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
 open a dialog is not modal, so the page stays clickable after the dialog closes.
 
+## Motion
+
+Transitions are soft: they ease out slowly (`--ease-soft`, `cubic-bezier(0.22, 1, 0.36, 1)`)
+and never snap or bounce. Every `transition-*` utility defaults to that curve and 250ms
+(`--default-transition-timing-function`, `--default-transition-duration` in `@theme`); hover
+changes use 300ms, and changes that move something (a sliding selection lens, a bar or ring
+filling, a branch opening with `.fold`) 450–700ms. With *Reduce motion* on, those movements
+are dropped (`motion-safe:`). A screen that needs a faster or slower exception says so here.
+
 ## Liquid glass
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`

@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
@@ -30,7 +30,7 @@ function NextAction({ task, href, done }: { task: QuestTask | null; href: string
     return (
       <Link
         to={href}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
+        className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
       >
         <Plus className="size-4" aria-hidden />
         Add a task
@@ -40,7 +40,7 @@ function NextAction({ task, href, done }: { task: QuestTask | null; href: string
   return (
     <button
       type="button"
-      className="flex min-h-10 w-full items-center gap-2 rounded-xl bg-[var(--glass-inset)] px-3 py-2 text-left ring-1 ring-line/70 ring-inset hover:bg-[var(--glass-fill-hover)]"
+      className="relative z-10 flex min-h-10 w-full items-center gap-2 rounded-xl bg-[var(--glass-inset)] px-3 py-2 text-left ring-1 ring-line/70 ring-inset hover:bg-[var(--glass-fill-hover)]"
       onClick={() => openTask(task.id)}
     >
       <span className="text-xs font-medium text-accent">Next</span>
@@ -60,6 +60,7 @@ function CardShell({
   surface = 'glass',
   showPath = true,
   actions,
+  add,
 }: {
   kind: 'goal' | 'side_quest'
   item: CardItem
@@ -72,6 +73,8 @@ function CardShell({
   /** Show the levels above as tags (off where the section already says it). */
   showPath?: boolean
   actions?: ReactNode
+  /** The button in the top right corner that adds the next level down (a milestone, a chapter). */
+  add?: { label: string; onClick: () => void }
 }) {
   const completed = item.status === 'completed'
   const done = doneTasksLabel(item.done_tasks, item.total_tasks)
@@ -81,7 +84,8 @@ function CardShell({
         aria-hidden
         className={cn('absolute inset-x-0 top-0 h-1', LEVEL_TONES[kind].solid, 'opacity-70')}
       />
-      <div className="flex flex-wrap items-center gap-1.5">
+      {add !== undefined && <CornerAdd label={add.label} onClick={add.onClick} />}
+      <div className="flex flex-wrap items-center gap-1.5 pr-10">
         <LevelTag kind={kind} />
         {showPath && <ParentTags path={item.path} />}
       </div>
@@ -94,7 +98,10 @@ function CardShell({
         />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-[17px] leading-snug font-semibold tracking-tight text-ink">
-            <Link to={href} className="min-w-0 hover:underline">
+            <Link
+              to={href}
+              className="min-w-0 after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
+            >
               {item.title}
             </Link>
           </h3>
@@ -105,7 +112,7 @@ function CardShell({
             <p className="mt-0.5 text-xs text-muted">Not broken down yet</p>
           )}
         </div>
-        {actions}
+        {actions !== undefined && <div className="relative z-10">{actions}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         <StatusChip status={item.status} openItems={item.completed_with_open_items} />
@@ -122,14 +129,15 @@ function CardShell({
       <NextAction task={item.next_action} href={href} done={completed} />
     </>
   )
-  const shell = 'relative flex flex-col gap-3 overflow-hidden p-4 pt-5'
+  const shell =
+    'group/card relative flex flex-col gap-3 overflow-hidden p-4 pt-5 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5'
   if (surface === 'inset') {
     return (
       <article
         aria-label={item.title}
         className={cn(
           shell,
-          'rounded-2xl bg-[var(--glass-inset)] ring-1 ring-line/70 ring-inset',
+          'rounded-2xl bg-[var(--glass-inset)] ring-1 ring-line/70 ring-inset hover:bg-[var(--glass-fill-hover)]',
           completed && 'opacity-85',
         )}
       >
@@ -150,20 +158,48 @@ function CardShell({
   )
 }
 
+/**
+ * A round glass button in a card's top right corner that adds the next level down. It sits
+ * above the card's stretched link, so pressing it never opens the card.
+ */
+export function CornerAdd({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className="glass absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-full text-muted transition-[color,transform] duration-300 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      onClick={(event: MouseEvent) => {
+        event.preventDefault()
+        onClick()
+      }}
+    >
+      <Plus className="size-4" aria-hidden />
+    </button>
+  )
+}
+
 export function GoalCard({
   goal,
   actions,
   surface,
   showPath,
+  onAddMilestone,
 }: {
   goal: QuestGoal
   actions?: ReactNode
   surface?: 'glass' | 'inset'
   showPath?: boolean
+  onAddMilestone?: () => void
 }) {
   return (
     <CardShell
       actions={actions}
+      add={
+        onAddMilestone === undefined
+          ? undefined
+          : { label: `Add a milestone to ${goal.title}`, onClick: onAddMilestone }
+      }
       surface={surface}
       showPath={showPath}
       kind="goal"
@@ -175,9 +211,20 @@ export function GoalCard({
   )
 }
 
-export function SideQuestCard({ quest }: { quest: SideQuest }) {
+export function SideQuestCard({
+  quest,
+  onAddChapter,
+}: {
+  quest: SideQuest
+  onAddChapter?: () => void
+}) {
   return (
     <CardShell
+      add={
+        onAddChapter === undefined
+          ? undefined
+          : { label: `Add a chapter to ${quest.title}`, onClick: onAddChapter }
+      }
       kind="side_quest"
       item={quest}
       href={`/quests/side-quests/${quest.id}`}
