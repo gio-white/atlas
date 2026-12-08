@@ -504,8 +504,8 @@ input[type="date"] {
    At the top of Home on a wide screen, the left and right columns turn inward around the centre
    one, hinged on their inner edges, like the screens of a cockpit. `--fov` runs from 1 at the
    top to 0 once you've scrolled to the cards, where the grid is flat. Transforms only, so the
-   browser moves the panels on the compositor. Off below lg and with reduced motion (the
-   component never sets data-fov there). */
+   browser moves the panels on the compositor. Off below lg (the component never
+   sets data-fov there); with reduced motion `--fov` is only ever 1 or 0, so nothing turns. */
 .fov[data-fov] > .fov-left,
 .fov[data-fov] > .fov-right {
   will-change: transform;

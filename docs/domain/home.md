@@ -74,11 +74,11 @@ Focus, Add) floats over the hero with no bar behind it.
   the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
   *As of* day.
 - **Scrolled down**: once the time has scrolled off the top of the screen, a compact glass bar
-  stays at the top centre with the time (28px), and the focus tools dock in a pane at the right
-  edge, vertically centred, with the same tiles as the hero (from lg). Below lg the tools sit as
-  icons in the compact bar instead, beside the time. Both fade (and slide) in and out
-  (`useScrolledPast`, an IntersectionObserver on the hero's time); hidden, they are inert.
-- On the right (a centred row on narrow screens), **Focus tools**: one liquid glass tile per
+  stays at the top centre with the time (28px); below lg the focus tools sit in it as icons,
+  beside the time. The bar fades (and slides) in and out (`useScrolledPast`, an
+  IntersectionObserver on the hero's time); hidden, it is inert.
+- **Focus tools**, from lg docked at the right edge of the screen, vertically centred, and fixed
+  there: they never move as you scroll (a centred row under the time below lg): one liquid glass tile per
   focus tool, **Clock**, **Timer**, **Music**, **Image**, rectangular with soft corners and showing
   only the icon. Pointing at a tile, or tabbing to it, slides the tool's name out beside the
   icon; on a touch screen, where nothing hovers, the name sits under the tile. The name is the
@@ -104,8 +104,9 @@ right. In reading order (the order on a phone):
   flat, easing in and out (`tiltFor`), and are fully flat once the field has risen to 120px
   from the top of the screen (over 240–640px of scrolling). One number, `--fov` (1 tilted, 0
   flat), is written at most once a frame on scroll, and the panels follow it with transforms
-  only, so the layout never changes. Below `lg`, and with reduce motion, the grid is flat from
-  the start and nothing listens to scroll.
+  only, so the layout never changes. Below `lg` the grid is flat from the start and nothing
+  listens to scroll. With reduce motion the panels don't turn: they are tilted at the top and
+  flat once you have scrolled halfway (`tiltFor` with `lessMotion`).
 
 1. **Sleep** (blue; `StatusBlocks.tsx`) — a **Day / Week** switch in the heading (one device
    setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
@@ -196,7 +197,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool glass tiles and
   their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/FieldOfView.test.tsx` — the tilt from the top to flat, its easing
-  and scroll range; tilting only where wide and motion is allowed
+  and scroll range, tilted-then-flat with less motion; tilting only on wide screens
 - `web/src/components/home/WeekCard.test.tsx` — the day tiles and dots, another day's sessions
   from the plan, moving a week at a time
 - `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day

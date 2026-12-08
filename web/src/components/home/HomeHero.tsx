@@ -232,9 +232,11 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
             {lineOfTheDay(todayIso())}
           </p>
         </div>
+        {/* The focus tools: a row under the time on narrower screens; from lg, docked at the
+            right edge, vertically centred, where they stay put however far you scroll. */}
         <nav
           aria-label="Focus tools"
-          className="flex justify-center gap-3 lg:col-span-3 lg:flex-col lg:items-end"
+          className="flex justify-center gap-3 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
         >
           {FOCUS_MODES.map((mode) => (
             <FocusToolButton
@@ -247,8 +249,8 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         </nav>
       </div>
 
-      {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, and the
-          focus tools dock in a pane on the right (in the bar on narrower screens). */}
+      {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, with the
+          focus tools beside it below lg (from lg they are already docked on the right). */}
       <div
         aria-hidden={!compact}
         inert={!compact}
@@ -277,25 +279,6 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
           </nav>
         </Glass>
       </div>
-      <nav
-        aria-label="Docked focus tools"
-        aria-hidden={!compact}
-        inert={!compact}
-        className={cn(
-          docked,
-          'top-1/2 right-6 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex',
-          !compact && 'motion-safe:translate-x-3',
-        )}
-      >
-        {FOCUS_MODES.map((mode) => (
-          <FocusToolButton
-            key={mode.id}
-            mode={mode}
-            last={mode.id === (lastMode ?? 'clock')}
-            from={from}
-          />
-        ))}
-      </nav>
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}

@@ -73,7 +73,7 @@ describe('HomeHero', () => {
 })
 
 describe('HomeHero when scrolled down', () => {
-  it('shows the compact clock and docks the focus tools once the time scrolls off', () => {
+  it('shows the compact clock once the time scrolls off; the focus tools never move', () => {
     let report: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {}
     vi.stubGlobal(
       'IntersectionObserver',
@@ -86,17 +86,18 @@ describe('HomeHero when scrolled down', () => {
       },
     )
     renderHero()
-    expect(screen.queryByRole('navigation', { name: 'Docked focus tools' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Quick focus tools' })).toBeNull()
     act(() =>
       report([{ isIntersecting: false, boundingClientRect: { bottom: -10 } as DOMRectReadOnly }]),
     )
-    const docked = screen.getByRole('navigation', { name: 'Docked focus tools' })
-    expect(within(docked).getAllByRole('link')).toHaveLength(4)
+    const tools = screen.getByRole('navigation', { name: 'Focus tools' })
+    expect(within(tools).getAllByRole('link')).toHaveLength(4)
     expect(screen.getByRole('navigation', { name: 'Quick focus tools' })).toBeInTheDocument()
     act(() =>
       report([{ isIntersecting: true, boundingClientRect: { bottom: 300 } as DOMRectReadOnly }]),
     )
-    expect(screen.queryByRole('navigation', { name: 'Docked focus tools' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Quick focus tools' })).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Focus tools' })).toBeInTheDocument()
     vi.unstubAllGlobals()
   })
 })
