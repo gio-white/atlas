@@ -499,3 +499,25 @@ input[type="date"] {
 .glass-panel :is(.bg-surface, .bg-raised) {
   background-color: var(--glass-inset);
 }
+
+/* ── Home's field of view (web/src/components/home/FieldOfView.tsx) ────────────────────────
+   At the top of Home on a wide screen, the left and right columns turn inward around the centre
+   one, hinged on their inner edges, like the screens of a cockpit. `--fov` runs from 1 at the
+   top to 0 once you've scrolled to the cards, where the grid is flat. Transforms only, so the
+   browser moves the panels on the compositor. Off below lg and with reduced motion (the
+   component never sets data-fov there). */
+.fov[data-fov] > .fov-left,
+.fov[data-fov] > .fov-right {
+  will-change: transform;
+}
+.fov[data-fov] > .fov-left {
+  transform-origin: right center;
+  transform: perspective(1100px) rotateY(calc(var(--fov, 0) * 18deg));
+}
+.fov[data-fov] > .fov-right {
+  transform-origin: left center;
+  transform: perspective(1100px) rotateY(calc(var(--fov, 0) * -18deg));
+}
+.fov[data-fov] > .fov-centre {
+  transform: translateY(calc(var(--fov, 0) * -12px));
+}
