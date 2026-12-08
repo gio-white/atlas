@@ -1,6 +1,8 @@
 import { type ReactNode, Suspense, useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 
+import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
+import { SegmentedNav } from '@/components/glass/SegmentedNav'
 import { PageLoading } from '@/components/PageState'
 import { useShell } from '@/lib/asOf'
 import { INBOX_PATH, SECTIONS, type SectionId } from '@/lib/nav'
@@ -9,9 +11,18 @@ import { cn } from '@/lib/utils'
 /**
  * A destination with sub-pages: its title, a row of text tabs (each with its own address),
  * and the active tab's page underneath. Detail pages (a goal, a habit) sit outside it. `action`
- * sits beside the title (Habits' New habit).
+ * sits beside the title (Habits' New habit). `glass` puts the section over your Home background
+ * with the tabs as a centred glass segmented control (Quests).
  */
-export function SectionLayout({ section, action }: { section: SectionId; action?: ReactNode }) {
+export function SectionLayout({
+  section,
+  action,
+  glass = false,
+}: {
+  section: SectionId
+  action?: ReactNode
+  glass?: boolean
+}) {
   const shell = useShell()
   const [params] = useSearchParams()
   const on = params.get('on')
@@ -27,6 +38,39 @@ export function SectionLayout({ section, action }: { section: SectionId; action?
       ?.querySelector('[aria-current="page"]')
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [pathname])
+
+  if (glass) {
+    return (
+      <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
+        <ChosenBackdrop />
+        <div className="grid grid-cols-[1fr_auto] items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+          <SegmentedNav
+            label={title}
+            search={search}
+            className="col-span-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1"
+            segments={tabs.map((tab) => ({
+              label: tab.label,
+              to: tab.to,
+              badge:
+                tab.to === INBOX_PATH && shell.inboxCount > 0 ? (
+                  <span className="rounded-full bg-accent-strong/20 px-1.5 text-xs text-accent tabular-nums">
+                    {shell.inboxCount}
+                    <span className="sr-only"> to sort</span>
+                  </span>
+                ) : undefined,
+            }))}
+          />
+          {action !== undefined && (
+            <div className="col-start-2 row-start-1 justify-self-end md:col-start-3">{action}</div>
+          )}
+        </div>
+        <Suspense fallback={<PageLoading />}>
+          <Outlet context={shell} />
+        </Suspense>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5">

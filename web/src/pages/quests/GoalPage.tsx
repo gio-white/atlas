@@ -1,22 +1,19 @@
 import { ChevronDown, Diamond, Pencil, Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
+
+import { Glass } from '@/components/glass/Glass'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
+import { QuestHero, QuestPage, QuestPanel } from '@/components/quests/QuestHero'
+import { QuestsFrame } from '@/components/quests/QuestsFrame'
 import { QuestTree } from '@/components/quests/QuestTree'
-import {
-  LevelIcon,
-  QuestBar,
-  QuestBreadcrumb,
-  QuestRing,
-  StatusChip,
-} from '@/components/quests/QuestVisuals'
+import { LevelIcon, LevelTag, QuestBar, StatusChip } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { MoveButtons, moveSibling, TaskList } from '@/components/quests/TaskList'
 import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
-import { Button } from '@/components/ui/button'
 import { getGoalTree, type MilestoneTree, updateMilestone } from '@/lib/api'
 import { countLabel, doneTasksLabel, progressLabel, questDateLabel, shareLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
@@ -30,6 +27,7 @@ export function GoalPage() {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
   const [moveError, setMoveError] = useState<string | null>(null)
   const refresh = useCallback(() => void reload(), [reload])
+  const { hash } = useLocation()
 
   useEffect(() => {
     void reload()
@@ -43,6 +41,11 @@ export function GoalPage() {
   useEffect(() => {
     setCollapsed(new Set((completedIds ?? '').split(',').filter(Boolean).map(Number)))
   }, [completedIds])
+
+  // An item picked in the project map may sit in a folded milestone: open them all.
+  useEffect(() => {
+    if (hash !== '') setCollapsed(new Set())
+  }, [hash])
 
   if (error !== null && data === null) {
     return <PageUnavailable title="Goal" message={error} />
@@ -79,118 +82,91 @@ export function GoalPage() {
 
   return (
     <TaskDrawerProvider onChanged={refresh}>
-      <div className="flex flex-col gap-6">
-        <QuestBreadcrumb
-          root={{ label: 'Main quests', to: '/quests' }}
-          path={goal.path}
-          current={goal.title}
-        />
-        <header className="flex flex-wrap items-start gap-4">
-          <QuestRing value={goal.progress} completed={goal.status === 'completed'} size={64} />
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-accent">
-              <LevelIcon kind="goal" className="size-3.5" />
-              Goal
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{goal.title}</h1>
-            {goal.description !== null && (
-              <p className="mt-1 text-sm text-muted">{goal.description}</p>
-            )}
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <StatusChip status={goal.status} openItems={goal.completed_with_open_items} />
-              {goal.due_on !== null && <span>Due {questDateLabel(goal.due_on)}</span>}
-              <span>{countLabel(goal.milestone_count, 'milestone')}</span>
-              {done !== null && <span>{done}</span>}
-            </p>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Pencil className="size-3.5" aria-hidden />
-            Edit
-          </Button>
-        </header>
-
-        {goal.success_description !== null && (
-          <section
-            aria-label="What success looks like"
-            className="rounded-2xl border border-accent/25 bg-accent/6 px-4 py-3"
+      <QuestPage>
+        <QuestsFrame selected={{ kind: 'goal', id: goal.id }} version={data}>
+          <QuestHero
+            kind="goal"
+            root={{ label: 'Main quests', to: '/quests' }}
+            item={goal}
+            facts={[
+              goal.due_on === null ? null : `Due ${questDateLabel(goal.due_on)}`,
+              countLabel(goal.milestone_count, 'milestone'),
+              done,
+            ]}
+            onEdit={() => setEditing(true)}
           >
-            <p className="text-xs font-medium text-accent">What success looks like</p>
-            <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
-          </section>
-        )}
+            {goal.success_description !== null && (
+              <section
+                aria-label="What success looks like"
+                className="rounded-2xl bg-level-goal/8 px-4 py-3 ring-1 ring-level-goal/25 ring-inset"
+              >
+                <p className="text-xs font-medium text-level-goal">What success looks like</p>
+                <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
+              </section>
+            )}
+            <CompletionControl kind="goal" item={goal} onChanged={refresh} />
+          </QuestHero>
 
-        <CompletionControl kind="goal" item={goal} onChanged={refresh} />
-
-        <section aria-labelledby="quest-map" className="flex flex-col gap-3">
-          <div>
-            <h2 id="quest-map" className="text-lg font-semibold tracking-tight text-ink">
-              Quest map
-            </h2>
-            <p className="text-xs text-muted">
-              Finishing a task fills its chapter, chapters and tasks fill their milestone, and
-              milestones and tasks fill this goal. The percentage beside an item is how much it
-              counts toward the level above it.
-            </p>
-          </div>
-          <ol className="relative flex flex-col gap-4 pl-9 sm:pl-10" aria-label="Milestones">
-            <span
-              aria-hidden
-              className="absolute top-3 bottom-3 left-[15px] w-px border-l-2 border-dashed border-line"
-            />
-            {milestones.map((tree, index) => (
-              <MilestoneNode
-                key={tree.milestone.id}
-                tree={tree}
-                goalTitle={goal.title}
-                expanded={!collapsed.has(tree.milestone.id)}
-                onToggle={() => toggle(tree.milestone.id)}
-                onChanged={refresh}
-                onMove={milestones.length > 1 ? (dir) => void moveMilestone(index, dir) : undefined}
-                canMoveUp={index > 0}
-                canMoveDown={index < milestones.length - 1}
-              />
-            ))}
-            <li className="relative">
+          <QuestPanel
+            id="quest-map"
+            title="Milestones"
+            icon={<LevelIcon kind="milestone" />}
+            hint="Tasks fill their chapter, chapters and tasks fill their milestone, and milestones and tasks fill this goal. The percentage beside an item is how much it counts toward the level above."
+          >
+            <ol className="relative flex flex-col gap-4 pl-9 sm:pl-10" aria-label="Milestones">
               <span
                 aria-hidden
-                className="absolute top-1 -left-9 inline-flex size-8 sm:-left-10 items-center justify-center rounded-full border-2 border-dashed border-line bg-canvas text-muted"
-              >
-                <Plus className="size-3.5" />
-              </span>
-              <button
-                type="button"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
-                onClick={() => setAddingMilestone(true)}
-              >
-                <Diamond className="size-3.5 text-accent" aria-hidden />
-                {milestones.length === 0 ? 'Add the first milestone' : 'Add a milestone'}
-              </button>
-            </li>
-          </ol>
-          {moveError !== null && (
-            <p role="alert" className="text-sm text-bad">
-              {moveError}
-            </p>
-          )}
-        </section>
+                className="absolute top-3 bottom-3 left-[15px] w-px border-l-2 border-dashed border-level-milestone/40"
+              />
+              {milestones.map((tree, index) => (
+                <MilestoneNode
+                  key={tree.milestone.id}
+                  tree={tree}
+                  goalTitle={goal.title}
+                  expanded={!collapsed.has(tree.milestone.id)}
+                  onToggle={() => toggle(tree.milestone.id)}
+                  onChanged={refresh}
+                  onMove={
+                    milestones.length > 1 ? (dir) => void moveMilestone(index, dir) : undefined
+                  }
+                  canMoveUp={index > 0}
+                  canMoveDown={index < milestones.length - 1}
+                />
+              ))}
+              <li className="relative">
+                <span
+                  aria-hidden
+                  className="absolute top-1 -left-9 inline-flex size-8 items-center justify-center rounded-full border-2 border-dashed border-line text-muted sm:-left-10"
+                >
+                  <Plus className="size-3.5" />
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
+                  onClick={() => setAddingMilestone(true)}
+                >
+                  <Diamond className="size-3.5 text-level-milestone" aria-hidden />
+                  {milestones.length === 0 ? 'Add the first milestone' : 'Add a milestone'}
+                </button>
+              </li>
+            </ol>
+            {moveError !== null && (
+              <p role="alert" className="text-sm text-bad">
+                {moveError}
+              </p>
+            )}
+          </QuestPanel>
 
-        <section aria-labelledby="goal-tasks" className="flex flex-col gap-2">
-          <h2
+          <QuestPanel
             id="goal-tasks"
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+            title="Tasks directly on this goal"
+            icon={<LevelIcon kind="task" />}
+            hint="Work that moves the goal without a milestone. Each counts toward the goal beside the milestones."
           >
-            <LevelIcon kind="task" />
-            Tasks directly on this goal
-          </h2>
-          <p className="text-xs text-muted">
-            Work that moves the goal without a milestone. Each counts toward the goal beside the
-            milestones.
-          </p>
-          <div className="rounded-2xl border border-line bg-surface p-2">
             <TaskList tasks={tasks} home={{ kind: 'goal', id: goal.id }} onChanged={refresh} />
-          </div>
-        </section>
-      </div>
+          </QuestPanel>
+        </QuestsFrame>
+      </QuestPage>
       <QuestFormDialog
         open={editing}
         onOpenChange={setEditing}
@@ -236,23 +212,25 @@ function MilestoneNode({
   const done = doneTasksLabel(milestone.done_tasks, milestone.total_tasks)
   const bodyId = `milestone-${milestone.id}-body`
   return (
-    <li className="relative" data-testid="milestone">
+    <li id={`milestone-${milestone.id}`} className="relative scroll-mt-24" data-testid="milestone">
       <span
         aria-hidden
         className={cn(
-          'absolute top-2 -left-9 inline-flex size-8 sm:-left-10 items-center justify-center',
-          completed ? 'text-good' : 'text-accent',
+          'absolute top-3 -left-9 inline-flex size-8 items-center justify-center sm:-left-10',
+          completed ? 'text-good' : 'text-level-milestone',
         )}
       >
         <Diamond
-          className={cn('size-7', completed ? 'fill-good/25' : 'fill-canvas')}
+          className={cn('size-7', completed ? 'fill-good/25' : 'fill-level-milestone/15')}
           strokeWidth={2}
         />
       </span>
-      <div
+      <Glass
+        variant="panel"
+        radius={20}
         className={cn(
-          'rounded-2xl border bg-surface shadow-[var(--shadow-card)]',
-          completed ? 'border-good/30' : 'border-line',
+          'relative overflow-hidden rounded-[20px] ring-1 ring-inset',
+          completed ? 'ring-good/30' : 'ring-level-milestone/25',
         )}
       >
         <div className="flex flex-wrap items-start gap-2 p-3">
@@ -271,8 +249,10 @@ function MilestoneNode({
               aria-hidden
             />
             <span className="min-w-0 flex-1">
-              <span className="sr-only">Milestone: </span>
-              <span className="block font-semibold tracking-tight text-ink">{milestone.title}</span>
+              <LevelTag kind="milestone" />
+              <span className="mt-1 block font-semibold tracking-tight text-ink">
+                {milestone.title}
+              </span>
               <span className="mt-0.5 block text-xs text-muted">
                 {[
                   milestone.progress === null ? 'Not broken down yet' : null,
@@ -296,7 +276,7 @@ function MilestoneNode({
             )}
             {share !== null && (
               <span
-                className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium tabular-nums text-accent"
+                className="rounded-full bg-level-milestone/12 px-2 py-0.5 text-xs font-medium tabular-nums text-level-milestone"
                 title={`How much this milestone counts toward ${goalTitle}`}
               >
                 <span className="sr-only">Counts </span>
@@ -306,7 +286,7 @@ function MilestoneNode({
             <button
               type="button"
               aria-label={`Edit ${milestone.title}`}
-              className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
+              className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
               onClick={() => setEditing(true)}
             >
               <Pencil className="size-3.5" aria-hidden />
@@ -323,14 +303,19 @@ function MilestoneNode({
         </div>
         {milestone.progress !== null && (
           <div className="flex items-center gap-2 px-3 pb-3">
-            <QuestBar value={milestone.progress} completed={completed} className="flex-1" />
+            <QuestBar
+              kind="milestone"
+              value={milestone.progress}
+              completed={completed}
+              className="flex-1"
+            />
             <span className="text-xs tabular-nums text-muted">
               {progressLabel(milestone.progress)}
             </span>
           </div>
         )}
         {expanded && (
-          <div id={bodyId} className="flex flex-col gap-3 border-t border-line p-2 sm:p-3">
+          <div id={bodyId} className="flex flex-col gap-3 border-t border-line/70 p-2 sm:p-3">
             <QuestTree
               parent={{ kind: 'milestone', id: milestone.id, title: milestone.title }}
               chapters={chapters}
@@ -340,7 +325,7 @@ function MilestoneNode({
             <CompletionControl kind="milestone" item={milestone} onChanged={onChanged} compact />
           </div>
         )}
-      </div>
+      </Glass>
       <QuestFormDialog
         open={editing}
         onOpenChange={setEditing}

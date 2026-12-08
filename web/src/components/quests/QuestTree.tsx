@@ -7,7 +7,7 @@ import { CHAPTER_STATE_LABELS, doneTasksLabel, KIND_LABELS, shareLabel } from '@
 import { cn } from '@/lib/utils'
 
 import { QuestFormDialog } from './QuestFormDialog'
-import { Chip, LevelIcon, QuestBar } from './QuestVisuals'
+import { Chip, LevelIcon, LevelTag, QuestBar } from './QuestVisuals'
 import { MoveButtons, moveSibling, TaskList } from './TaskList'
 import { errorMessage } from './useQuestView'
 
@@ -50,13 +50,15 @@ export function ChapterBlock({
   const done = doneTasksLabel(chapter.done_tasks, chapter.total_tasks)
   return (
     <section
+      id={`chapter-${chapter.id}`}
       aria-label={`Chapter: ${chapter.title}`}
-      className="rounded-xl border border-line bg-surface/60 p-2"
+      className="relative scroll-mt-24 overflow-hidden rounded-xl bg-[var(--glass-inset)] p-2 pl-3 ring-1 ring-line/70 ring-inset"
       data-testid="chapter"
     >
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-level-chapter/70" />
       <header className="flex flex-wrap items-center gap-2 px-1 pt-1">
-        <h4 className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-sm font-semibold break-words text-ink">
-          <LevelIcon kind="chapter" label />
+        <h4 className="flex min-w-0 flex-1 basis-48 flex-col items-start gap-1 text-sm font-semibold break-words text-ink">
+          <LevelTag kind="chapter" />
           <span className="min-w-0">{chapter.title}</span>
         </h4>
         <div className="ml-auto flex items-center gap-1">
@@ -91,6 +93,7 @@ export function ChapterBlock({
       {chapter.state !== 'empty' && (
         <div className="flex items-center gap-2 px-1 pt-1 pb-1">
           <QuestBar
+            kind="chapter"
             value={chapter.progress}
             completed={chapter.state === 'completed'}
             className="flex-1"

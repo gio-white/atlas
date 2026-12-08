@@ -4,15 +4,20 @@ import { chapter, milestone, sideQuest, task } from '@/components/quests/testFix
 
 import type { Ambition, GoalTree, MainQuests, QuestGoal } from './api'
 import {
+  buildStructure,
   collectTargets,
   countLabel,
   doneTasksLabel,
   itemHref,
+  keyFromHash,
   progressLabel,
   questDateLabel,
+  questKey,
   reorder,
+  type StructureNode,
   searchTargets,
   shareLabel,
+  structurePath,
   taskContextHref,
 } from './quests'
 
@@ -132,5 +137,83 @@ describe('organize targets', () => {
     expect(searchTargets(targets, 'CHAPTER tax').map((t) => t.id)).toEqual([4])
     expect(searchTargets(targets, '')).toHaveLength(targets.length)
     expect(searchTargets(targets, '', ['goal']).map((t) => t.id)).toEqual([5, 6])
+  })
+})
+
+describe('project map structure', () => {
+  const ambition = { id: 1, title: 'Grow as an engineer', progress: 0.2 } as Ambition
+  const goal = { id: 5, title: 'Move to Copenhagen', progress: 0.5 } as QuestGoal
+  const solo = { id: 6, title: 'Run a half marathon', progress: null } as QuestGoal
+  const main: MainQuests = {
+    ambitions: [{ ambition, goals: [goal], tasks: [task(30, 'Read a book')] }],
+    independent_goals: [solo],
+  }
+  const goalTree: GoalTree = {
+    goal,
+    milestones: [
+      {
+        milestone: milestone(7, 'Learn Rust'),
+        chapters: [
+          {
+            chapter: chapter(9, 'Async', { state: 'completed' }),
+            tasks: [task(11, 'Write a server', { status: 'completed' })],
+          },
+        ],
+        tasks: [task(12, 'Pick a book')],
+      },
+    ],
+    tasks: [task(13, 'Ask Sam')],
+  }
+  const sideTree = {
+    side_quest: sideQuest(3, 'Tax declaration'),
+    chapters: [],
+    tasks: [task(20, 'Submit')],
+  }
+  const structure = buildStructure(main, [goalTree], [sideTree], [task(40, 'Fix the bike')])
+
+  function outline(nodes: StructureNode[], depth = 0): string[] {
+    return nodes.flatMap((n) => [
+      `${'  '.repeat(depth)}${n.key} ${n.href ?? '-'}${n.done ? ' done' : ''}`,
+      ...outline(n.children, depth + 1),
+    ])
+  }
+
+  it('nests every level in tree order, linking each item to the page that shows it', () => {
+    expect(outline(structure.main)).toEqual([
+      'ambition-1 /quests/ambitions/1',
+      '  goal-5 /quests/goals/5',
+      '    milestone-7 /quests/goals/5#milestone-7',
+      '      chapter-9 /quests/goals/5#chapter-9 done',
+      '        task-11 /quests/goals/5#task-11 done',
+      '      task-12 /quests/goals/5#task-12',
+      '    task-13 /quests/goals/5#task-13',
+      '  task-30 /quests/ambitions/1#task-30',
+      'goal-6 /quests/goals/6',
+    ])
+    expect(outline(structure.side)).toEqual([
+      'side_quest-3 /quests/side-quests/3',
+      '  task-20 /quests/side-quests/3#task-20',
+      'task-40 /quests/side-quests#task-40',
+    ])
+  })
+
+  it('keeps the API progress and finds the path down to an item', () => {
+    expect(structure.main[0]?.progress).toBe(0.2)
+    expect(structure.main[1]?.progress).toBeNull()
+    expect(structurePath(structure.main, 'chapter-9')).toEqual([
+      'ambition-1',
+      'goal-5',
+      'milestone-7',
+      'chapter-9',
+    ])
+    expect(structurePath(structure.main, 'task-99')).toEqual([])
+  })
+
+  it('reads only #kind-id addresses as a selection', () => {
+    expect(keyFromHash('#milestone-7')).toBe('milestone-7')
+    expect(keyFromHash('#side_quest-3')).toBe('side_quest-3')
+    expect(keyFromHash('#top')).toBeNull()
+    expect(keyFromHash('')).toBeNull()
+    expect(questKey({ kind: 'goal', id: 5 })).toBe('goal-5')
   })
 })

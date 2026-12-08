@@ -303,20 +303,55 @@ only labels (status, priority, chapter state, level names), formats dates ("7 No
 percentages, links items to their page, orders siblings for up/down moves, and searches the
 organize picker. Every screen reloads its view after a change.
 
-**Visual language** (`web/src/components/quests/QuestVisuals.tsx`). The app's one accent, the
-theme's `accent`, on neutral surfaces; light and dark come from the theme tokens. Levels are told
-apart by icon and shape, never by colour alone: Ambition = compass, Goal = flag, Milestone =
-diamond node, Chapter = bookmark, Task = round checkbox, Side quest = scroll (lucide-react).
-Cards carry a progress ring (a dashed empty ring and "Not broken down yet" when `progress` is
-null); rows carry a thin bar. Completed items turn `good` green. No tables.
+**Visual language** (`web/src/components/quests/QuestVisuals.tsx`). Every Quests screen sits
+over the background chosen for Home, on liquid glass panels
+([design system](../product/design-system.md#liquid-glass)). Each level has an icon and a tone
+(`LEVEL_TONES`, the `--level-*` tokens): Ambition = compass, violet; Goal = flag, the accent;
+Milestone = diamond node, blue; Chapter = bookmark, cyan; Side quest = scroll, magenta; Task =
+round checkbox, neutral. A level is never told by colour alone: its icon and its name go with it.
+
+- **Level tag** (`LevelTag`): the level's name in capitals on a chip of its tone ("◇
+  MILESTONE"), at the top of every ambition section, card, milestone node, chapter, and page
+  head.
+- **Parent tags** (`ParentTags`): the levels above an item as chips with their icon and a ring
+  in their tone, each linking to its page. Goal cards show them (except inside their own
+  ambition), and the breadcrumb of a detail page is **Main quests › [parent tags] › item**.
+- **Shapes**: an ambition is a large panel with a violet edge on the left, its goals inside as
+  inset cards; goal and side quest cards have a thin top edge in their tone; milestones are
+  glass panels on a dashed blue path of diamond nodes; chapters are inset blocks with a cyan
+  edge; tasks are rows.
+- Cards carry a progress ring in their level's tone (a dashed empty ring and "Not broken down
+  yet" when `progress` is null); rows carry a thin bar in their tone. Completed items turn
+  `good` green. No tables.
+
+**Project map** (`QuestMap.tsx`, framed by `QuestsFrame.tsx`): a glass panel with the whole
+project as one tree, beside Main quests, Side quests, and the ambition, goal, and side quest
+pages. From 1280px wide it is a sticky column on the right; narrower, it is a bar above the page
+("Project map · *selected item*") that opens the tree and closes again once you pick a place.
+
+- Two groups: **Main quests** (ambitions with their goals, milestones, chapters, and tasks, then
+  independent goals) and **Side quests** (side quests with their chapters and tasks, then
+  standalone tasks), built by `buildStructure` in `lib/quests.ts` from the same views the
+  screens read (`GET /views/main-quests`, `/views/side-quests`, and each goal and side quest
+  tree). It shows the API's progress beside each container and strikes through done tasks.
+- A legend names each level's icon and tone.
+- **Selection**: the page's own item is highlighted (a lens with a ring in the level's tone,
+  `aria-current="location"`), and the levels above it are in bold. Ambitions and side quests
+  start open, and so does every level down to the selection; any branch folds and opens with its
+  chevron.
+- Each row links to the page that shows the item. Milestones, chapters, and tasks live inside a
+  page, so their link adds `#kind-id` (`/quests/goals/5#chapter-9`): the map then highlights
+  that item, the goal page opens its milestones, scrolls the item into view, and outlines it
+  (`data-quest-selected`). Every milestone, chapter, and task row carries that id.
+- The map reloads with the page's data, so a change on the page shows in the map.
 
 | Screen | Route | What it shows and does |
 | ------ | ----- | ---------------------- |
-| Main quests | `/quests` | One section per ambition: title, goal count, done-task count, target date, a thin bar, then its **goal cards** and an "Add a goal" tile, then a strip of the ambition's direct tasks. An ambition with no goals stays visible with "No goals yet" and **Add a goal**. Then **Independent goals**. Header buttons: **New ambition**, **New goal**. No trees here |
-| Ambition | `/quests/ambitions/:id` | Breadcrumb, ring, status, counts, target date, **Edit** (title, description, target date, archive). Completion control. Goal cards with up/down; **Add a goal** (pre-set to this ambition). Its direct tasks with add and reorder |
-| Goal (quest map) | `/quests/goals/:id` | Breadcrumb **Main quests › Ambition › Goal**; ring, status, due date, counts, **Edit** (including moving to another ambition or none, weight, archive); **What success looks like**; completion control. **Quest map**: a vertical dashed path of diamond milestone nodes. Each node shows its title, done count, due date, chapter count, its share of the goal, a thin bar, edit, and up/down, and expands into its chapters and its direct tasks plus a compact completion control. Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal**. A line under the heading says how tasks fill chapters, milestones, and the goal, and that the percentage beside an item is how much it counts toward the level above |
+| Main quests | `/quests` | One glass panel per ambition: level tag, goal count, done-task count, target date, title, a thin bar, then its **goal cards** (two per row) and an "Add a goal" tile, then a strip of the ambition's direct tasks. An ambition with no goals stays visible with "No goals yet" and **Add a goal**. Then **Independent goals**. Header buttons: **New ambition**, **New goal**. No trees here |
+| Ambition | `/quests/ambitions/:id` | Page head (`QuestHero.tsx`, a glass panel with an edge in the level's tone): breadcrumb, level tag, ring, status, counts, target date, **Edit** (title, description, target date, archive). Completion control. Goal cards with up/down; **Add a goal** (pre-set to this ambition). Its direct tasks with add and reorder |
+| Goal | `/quests/goals/:id` | Page head: breadcrumb **Main quests › Ambition › Goal**; level tag, ring, status, due date, counts, **Edit** (including moving to another ambition or none, weight, archive); **What success looks like**; completion control. **Milestones** panel: a vertical dashed path of diamond milestone nodes. Each node shows its title, done count, due date, chapter count, its share of the goal, a thin bar, edit, and up/down, and expands into its chapters and its direct tasks plus a compact completion control. Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal**. A line under the heading says how tasks fill chapters, milestones, and the goal, and that the percentage beside an item is how much it counts toward the level above |
 | Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, chapter count, done count, next action); **Standalone tasks** with add (created with `standalone: true`) |
-| Side quest | `/quests/side-quests/:id` | Breadcrumb, ring, status, counts, **Edit**, completion control, and the same tree component as a milestone |
+| Side quest | `/quests/side-quests/:id` | Page head: breadcrumb, level tag, ring, status, counts, **Edit**, completion control; then **Chapters and tasks**, the same tree component as a milestone |
 | Inbox | `/quests/inbox` | See below |
 | Task drawer | from any task row | See below |
 
@@ -404,7 +439,9 @@ null); rows carry a thin bar. Completed items turn `good` green. No tables.
 - `tests/services/test_port.py` — quest export/import, v10 exports
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
-- `web/src/lib/quests.test.ts` — labels, links, sibling reorder, organize targets and search
+- `web/src/lib/quests.test.ts` — labels, links, sibling reorder, organize targets and search, the project map's structure, paths, and `#kind-id` addresses
+- `web/src/components/quests/QuestMap.test.tsx` — the map highlights the page's item or a `#kind-id` address, opens the levels down to it, and folds branches
+- `web/src/components/glass/SegmentedNav.test.tsx` — segments link with the kept query, the active one is marked and has the thumb
 - `web/src/components/quests/QuestTree.test.tsx` — tree with mixed children and an empty chapter; completing only through the checkbox
 - `web/src/components/quests/InboxItem.test.tsx` — Inbox capture with only a title, organize keeps the task id, make standalone, Inbox count event
 - `web/src/components/quests/PromoteDialog.test.tsx` — promote refused when the task has sessions (before sending and on a 400), promote with and without a parent

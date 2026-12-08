@@ -97,8 +97,9 @@ export function TaskRow({
 
   return (
     <li
+      id={`task-${task.id}`}
       className={cn(
-        'group flex items-center gap-1 rounded-xl pr-1 hover:bg-raised/60',
+        'group flex scroll-mt-24 items-center gap-1 rounded-xl pr-1 hover:bg-raised/60',
         compact ? 'min-h-10' : 'min-h-12',
       )}
       data-testid="task-row"

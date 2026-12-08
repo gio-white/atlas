@@ -4,12 +4,15 @@
 
 import type {
   ChapterState,
+  ChapterTree,
   GoalTree,
   ItemRef,
   MainQuests,
   ParentKind,
   PromoteKind,
+  QuestGoal,
   QuestKind,
+  QuestTask,
   SideQuestTree,
   TaskPriority,
   TaskStatus,
@@ -247,4 +250,144 @@ export const INBOX_CHANGED_EVENT = 'atlas:inbox-changed'
 
 export function notifyInboxChanged(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(INBOX_CHANGED_EVENT))
+}
+
+// --- Project map ----------------------------------------------------------------------------
+
+/** One item in the project map: what it is, where it shows, and what is under it. */
+export type StructureNode = {
+  key: string
+  kind: QuestKind
+  id: number
+  title: string
+  /** The API's progress for containers (null: not broken down yet); 1 or 0 for tasks. */
+  progress: number | null
+  done: boolean
+  /** The page that shows the item, with `#kind-id` for items that live inside a page. */
+  href: string | null
+  children: StructureNode[]
+}
+
+export type ProjectStructure = { main: StructureNode[]; side: StructureNode[] }
+
+/** The map's key for an item, also the anchor id the item carries on its page. */
+export function questKey(ref: { kind: QuestKind; id: number }): string {
+  return `${ref.kind}-${ref.id}`
+}
+
+/** The item a `#kind-id` address points at, or null for any other hash. */
+export function keyFromHash(hash: string): string | null {
+  const match = /^#(ambition|goal|milestone|chapter|side_quest|task)-(\d+)$/.exec(hash)
+  return match === null ? null : `${match[1]}-${match[2]}`
+}
+
+type Container = {
+  id: number
+  title: string
+  progress: number | null
+  status?: string
+}
+
+/**
+ * The whole project as one tree, in the screens' order: ambitions (goals, then their direct
+ * tasks), independent goals, then side quests and standalone tasks. Each goal and side quest
+ * opens into its milestones, chapters, and tasks when its tree was loaded. Built only from the
+ * read models; progress and completion are the API's.
+ */
+export function buildStructure(
+  main: MainQuests,
+  goalTrees: GoalTree[],
+  sideQuestTrees: SideQuestTree[],
+  standaloneTasks: QuestTask[] = [],
+): ProjectStructure {
+  const goals = new Map(goalTrees.map((tree) => [tree.goal.id, tree]))
+
+  function node(
+    kind: QuestKind,
+    item: Container,
+    page: string | null,
+    children: StructureNode[] = [],
+  ): StructureNode {
+    const key = questKey({ kind, id: item.id })
+    const own = pageHref({ kind, id: item.id, title: item.title })
+    return {
+      key,
+      kind,
+      id: item.id,
+      title: item.title,
+      progress: item.progress,
+      done: item.status === 'completed',
+      href: own ?? (page === null ? null : `${page}#${key}`),
+      children,
+    }
+  }
+
+  function taskNodes(tasks: QuestTask[], page: string | null): StructureNode[] {
+    return tasks.map((task) => ({
+      key: questKey({ kind: 'task', id: task.id }),
+      kind: 'task',
+      id: task.id,
+      title: task.title,
+      progress: task.status === 'completed' ? 1 : 0,
+      done: task.status === 'completed',
+      href: page === null ? null : `${page}#task-${task.id}`,
+      children: [],
+    }))
+  }
+
+  function chapterNodes(chapters: ChapterTree[], page: string): StructureNode[] {
+    return chapters.map(({ chapter, tasks }) => ({
+      ...node('chapter', chapter, page, taskNodes(tasks, page)),
+      done: chapter.state === 'completed',
+    }))
+  }
+
+  function goalNode(goal: QuestGoal): StructureNode {
+    const page = `/quests/goals/${goal.id}`
+    const tree = goals.get(goal.id)
+    const children =
+      tree === undefined
+        ? []
+        : [
+            ...tree.milestones.map(({ milestone, chapters, tasks }) =>
+              node('milestone', milestone, page, [
+                ...chapterNodes(chapters, page),
+                ...taskNodes(tasks, page),
+              ]),
+            ),
+            ...taskNodes(tree.tasks, page),
+          ]
+    return node('goal', goal, page, children)
+  }
+
+  const mainNodes = [
+    ...main.ambitions.map(({ ambition, goals: ambitionGoals, tasks }) =>
+      node('ambition', ambition, null, [
+        ...ambitionGoals.map(goalNode),
+        ...taskNodes(tasks, `/quests/ambitions/${ambition.id}`),
+      ]),
+    ),
+    ...main.independent_goals.map(goalNode),
+  ]
+  const sideNodes = [
+    ...sideQuestTrees.map(({ side_quest: quest, chapters, tasks }) => {
+      const page = `/quests/side-quests/${quest.id}`
+      return node('side_quest', quest, page, [
+        ...chapterNodes(chapters, page),
+        ...taskNodes(tasks, page),
+      ])
+    }),
+    ...taskNodes(standaloneTasks, '/quests/side-quests'),
+  ]
+  return { main: mainNodes, side: sideNodes }
+}
+
+/** Keys from the root down to the item with `key`, itself included; empty when absent. */
+export function structurePath(nodes: StructureNode[], key: string): string[] {
+  for (const item of nodes) {
+    if (item.key === key) return [key]
+    const below = structurePath(item.children, key)
+    if (below.length > 0) return [item.key, ...below]
+  }
+  return []
 }

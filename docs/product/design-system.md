@@ -40,6 +40,11 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
+**Quest level tones** — one per quest level, used only on Quests and always beside the level's
+icon or name (a `LevelTag` chip, an icon, a bar or ring of that level): `level-ambition`
+(violet), `level-goal` (the accent), `level-milestone` (the blue tone), `level-chapter` (the cyan
+tone), `level-side-quest` (magenta), `level-task` (muted). Completed still reads `good`.
+
 **Meaning colours** — used only for what they mean, and never alone: each sits next to an icon
 or a label that says the same thing.
 
@@ -108,7 +113,10 @@ destinations centred on the left edge, on narrower ones a tab bar near the botto
 as its own round glass button bottom left (`web/src/components/shell/DestinationNav.tsx`). A
 rail item is an icon whose label is its tooltip and accessible name; the active one sits on a
 brighter lens (`glass-item`), its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
-active tab underlined in the accent (`SectionLayout.tsx`). The header holds the date (the As of
+active tab underlined in the accent (`SectionLayout.tsx`). A section over the chosen background
+(Quests, `glass`) shows its tabs instead as a centred glass segmented control
+(`web/src/components/glass/SegmentedNav.tsx`): one pill, a segment per tab, and a lens
+(`glass-thumb`) that slides under the active one (no slide with reduced motion). The header holds the date (the As of
 control, amber while another date is chosen), on Home a quiet icon-only **Style** button
 (`StyleButton.tsx`), a quiet **Focus** button (`FocusButton.tsx`), and
 the accent **Add** button. Over a page's chosen background (Habits) the header keeps no bar,
@@ -123,7 +131,8 @@ open a dialog is not modal, so the page stays clickable after the dialog closes.
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
 (`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
-tool tiles, Home's cards, and the Habits page's panels (`variant="panel"`); other pages' cards
+tool tiles, Home's cards, the Habits page's panels, and every Quests screen (`variant="panel"`);
+other pages' cards
 stay solid until they are restyled. A page restyled this way sits over the background chosen for
 Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads that choice (a scene,
 your own photo, or Plain) and fixes it behind the whole screen with a soft wash, and the shell's
