@@ -8,7 +8,7 @@ const HATCH =
 
 /**
  * One day of a habit as a bar that fills with colour (see `BarTone`). `share` fills an In
- * progress bar from the left; `size` is `sm` for the legend's swatches.
+ * progress bar from the left; `size` is `slim` for the Month view and `sm` for the legend.
  */
 export function DayBar({
   tone,
@@ -17,13 +17,23 @@ export function DayBar({
 }: {
   tone: BarTone
   share?: number
-  size?: 'md' | 'sm'
+  size?: 'md' | 'slim' | 'sm'
 }) {
-  const box = size === 'sm' ? 'h-2.5 w-5 rounded-[4px]' : 'h-8 w-full rounded-lg'
+  const box =
+    size === 'sm'
+      ? 'h-2.5 w-5 rounded-[4px]'
+      : size === 'slim'
+        ? 'h-7 w-full rounded-md'
+        : 'h-8 w-full rounded-lg'
   if (tone === 'off') {
     return (
       <span className={cn('flex items-center justify-center', box)} aria-hidden>
-        <span className={cn('h-0.5 rounded-full bg-line', size === 'sm' ? 'w-3' : 'w-3.5')} />
+        <span
+          className={cn(
+            'h-0.5 rounded-full bg-line',
+            size === 'sm' ? 'w-3' : size === 'slim' ? 'w-2' : 'w-3.5',
+          )}
+        />
       </span>
     )
   }
@@ -31,7 +41,7 @@ export function DayBar({
     <span
       aria-hidden
       className={cn(
-        'relative block overflow-hidden motion-safe:transition-colors',
+        'relative block overflow-hidden motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500',
         box,
         tone === 'done' &&
           'bg-data-good shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_0_14px_-4px_var(--data-good)]',
@@ -47,11 +57,11 @@ export function DayBar({
     >
       {tone === 'partial' && (
         <span
-          className="absolute inset-y-0 left-0 bg-accent-strong"
+          className="absolute inset-y-0 left-0 bg-accent-strong motion-safe:transition-[width] motion-safe:duration-700"
           style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
         />
       )}
-      {tone === 'frozen' && size === 'md' && (
+      {tone === 'frozen' && size !== 'sm' && (
         <Snowflake className="absolute inset-0 m-auto size-3.5 text-blue" aria-hidden />
       )}
     </span>

@@ -157,6 +157,19 @@ Inside a panel, solid surfaces of shared parts (`bg-surface`, `bg-raised`) turn 
 The `touch` variant (`@media (hover: none)`) shows what hover would reveal, such as the focus
 tool names.
 
+## Motion
+
+Transitions are soft, never snappy (Giorgio's design rule, December 2026,
+[decision 0014](../decisions/0014-soft-motion.md)). In `web/src/index.css` a transition with no
+duration of its own takes **300ms** on a long ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`
+(`--default-transition-duration`, `--default-transition-timing-function`), and the `ease-out`
+utility is the same curve. Bigger changes take longer: colour and fill changes on the Habits
+page 500ms, bars and charts that grow 700ms, and a week or month that comes in fades and rises
+over 450ms (`.habits-enter`). Layout changes ease too where the browser can (the Habits page's
+panel width and chart columns, `transition-[grid-template-columns]`). With *reduce motion* the
+entrance is off and `motion-safe:` transitions do not run. Exceptions are made only when
+Giorgio asks for one.
+
 ## Library tiles
 
 The Library home's category tiles (`web/src/components/library/CategoryIcon.tsx`) are the same

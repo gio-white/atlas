@@ -15,6 +15,7 @@ from sqlmodel import Session, col, select
 
 from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitRule
 from atlas.domain import HabitMarkResult, Period, TimeOfDay
+from atlas.domain.buckets import bucket_for, previous_bucket
 from atlas.domain.enums import HabitCheck
 from atlas.domain.habits import (
     Clock,
@@ -22,16 +23,16 @@ from atlas.domain.habits import (
     DayStatus,
     HabitFacts,
     PeriodResult,
+    PeriodTarget,
     RuleSpec,
-    WeekTarget,
     best_streak,
     current_streak,
     day_result,
     kept_counts,
     kept_last_4_weeks,
+    period_target,
     periods,
     share,
-    week_target,
 )
 from atlas.domain.quests import as_utc
 from atlas.services.clock import resolve_today
@@ -43,6 +44,7 @@ TIME_OF_DAY_ORDER = (TimeOfDay.MORNING, TimeOfDay.AFTERNOON, TimeOfDay.EVENING, 
 HISTORY_WEEKS = 12
 RECENT_DAYS = 14
 TREND_WEEKS = 8
+TREND_MONTHS = 6
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,48 +121,55 @@ class KeptFigure:
 
 
 @dataclass(frozen=True, slots=True)
-class WeekKept:
-    """Habits kept in one Monday–Sunday week (to the As of day for the current week)."""
+class SpanKept:
+    """Habits kept in one week or month (to the As of day for the current one)."""
 
-    week_start: date
+    start: date
+    end: date
     done: int
     target: int
     share: float | None
 
 
 @dataclass(frozen=True, slots=True)
-class HabitWeekRow:
+class HabitSpanRow:
     view: HabitView
     days: list[DayResult]
+    """Every day of the week or month."""
     streak: Streak
     progress: PeriodProgress | None
-    target: WeekTarget | None
-    """The whole week's target and pace; None when the week asks nothing of the habit."""
+    target: PeriodTarget | None
+    """The whole week's or month's target and pace; None when it asks nothing of the habit."""
     best_streak: int
     kept: KeptFigure
-    """This habit's part of Habits kept, Monday to the As of day."""
-    kept_last_week: KeptFigure
+    """This habit's part of Habits kept, from the first day to the As of day."""
+    kept_previous: KeptFigure
+    """The same days of the week or month before."""
     kept_last_4_weeks: KeptFigure
-    trend: list[WeekKept]
-    """This habit's part of Habits kept for each of the last 8 weeks, oldest first."""
+    trend: list[SpanKept]
+    """This habit's part of Habits kept for each of the last weeks or months, oldest first."""
 
 
 @dataclass(frozen=True, slots=True)
-class HabitsWeek:
+class HabitsSpan:
+    """The Habits page for one Monday–Sunday week or one calendar month."""
+
+    span: Period
+    """`week` or `month`."""
     as_of: date
-    week_start: date
-    week_end: date
-    rows: list[HabitWeekRow]
+    start: date
+    end: date
+    rows: list[HabitSpanRow]
     kept: KeptFigure
-    """Habits kept this week, Monday to `as_of` (the whole week once it is over)."""
-    kept_last_week: KeptFigure
-    """The same days one week earlier."""
+    """Habits kept from the first day to `as_of` (the whole span once it is over)."""
+    kept_previous: KeptFigure
+    """The same days of the week or month before."""
     kept_last_4_weeks: KeptFigure
     """Kept ÷ judged periods across active habits, as each habit page's figure."""
     days: list[DayCount]
-    """Monday to Sunday: how many scheduled, unfrozen habits were done each day."""
-    trend: list[WeekKept]
-    """Habits kept for each of the last 8 weeks, oldest first; the last one is this week."""
+    """Each day: how many scheduled, unfrozen habits were done."""
+    trend: list[SpanKept]
+    """Habits kept for each of the last 8 weeks or 6 months, oldest first; the last is this one."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,56 +278,89 @@ def habits_day(
 
 def habits_week(
     session: Session, *, as_of: date | None = None, now: datetime | None = None
-) -> HabitsWeek:
-    """The Habits page: every active habit's Monday–Sunday with its week target and pace, and
-    the figures under the calendar: Habits kept this week and the same days of last week, Kept
-    last 4 weeks, each day's count, and the last 8 weeks, for all habits and for each one."""
+) -> HabitsSpan:
+    """The Habits page's Week view: every active habit's Monday–Sunday with its week target and
+    pace, and the figures under the calendar, with the last 8 weeks."""
     clock = habit_clock(as_of, now)
+    first = bucket_for(clock.today, Period.WEEK).start
+    return _habits_span(session, Period.WEEK, first, clock, TREND_WEEKS, now)
+
+
+def habits_month(
+    session: Session, *, as_of: date | None = None, now: datetime | None = None
+) -> HabitsSpan:
+    """The Habits page's Month view: every active habit's calendar month with its month target
+    and pace, and the figures under the calendar, with the last 6 months."""
+    clock = habit_clock(as_of, now)
+    first = bucket_for(clock.today, Period.MONTH).start
+    return _habits_span(session, Period.MONTH, first, clock, TREND_MONTHS, now)
+
+
+def _habits_span(
+    session: Session,
+    span: Period,
+    first: date,
+    clock: Clock,
+    trend_count: int,
+    now: datetime | None,
+) -> HabitsSpan:
+    """One week or month of the Habits page, starting on `first`. "Before" is the same days of
+    the span before, judged like for like (its last day as "today")."""
     today = clock.today
-    monday = today - timedelta(days=today.weekday())
-    sunday = monday + timedelta(days=6)
-    results = habit_results(session, _active(session), sunday, clock)
-    last_week = {
+    last = bucket_for(first, span).end
+    days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
+    before_first = previous_bucket(bucket_for(first, span)).start
+    before_last = _same_day(before_first, today, first, span)
+    spans = [bucket_for(first, span)]
+    while len(spans) < trend_count:
+        spans.insert(0, previous_bucket(spans[0]))
+    results = habit_results(session, _active(session), last, clock)
+    before = {
         habit.id: figure
-        for habit, figure in habits_kept_by_habit(
-            session, monday - timedelta(days=7), today - timedelta(days=7), now=now
-        )
+        for habit, figure in habits_kept_by_habit(session, before_first, before_last, now=now)
     }
-    weeks = [monday - timedelta(days=7 * back) for back in range(TREND_WEEKS - 1, -1, -1)]
     rows = []
     for item in results:
         kept, judged = kept_last_4_weeks(item.periods, today)
         rows.append(
-            HabitWeekRow(
+            HabitSpanRow(
                 view=habit_view(session, item.habit, on=today),
-                days=[item.day(monday + timedelta(days=offset)) for offset in range(7)],
+                days=[item.day(day) for day in days],
                 streak=item.streak(),
                 progress=item.progress(today),
-                target=week_target(item.periods, monday, sunday, today),
+                target=period_target(item.periods, first, last, today),
                 best_streak=best_streak(item.periods),
-                kept=_kept([item], monday, today),
-                kept_last_week=last_week.get(item.habit.id, KeptFigure(0, 0, None)),
+                kept=_kept([item], first, today),
+                kept_previous=before.get(item.habit.id, KeptFigure(0, 0, None)),
                 kept_last_4_weeks=KeptFigure(kept, judged, share(kept, judged)),
-                trend=[_week_kept([item], start, today) for start in weeks],
+                trend=[_span_kept([item], bucket.start, bucket.end, today) for bucket in spans],
             )
         )
-    last_week_done = sum(figure.done for figure in last_week.values())
-    last_week_target = sum(figure.target for figure in last_week.values())
+    before_done = sum(figure.done for figure in before.values())
+    before_target = sum(figure.target for figure in before.values())
     four_done = sum(row.kept_last_4_weeks.done for row in rows)
     four_judged = sum(row.kept_last_4_weeks.target for row in rows)
-    return HabitsWeek(
+    return HabitsSpan(
+        span=span,
         as_of=today,
-        week_start=monday,
-        week_end=sunday,
+        start=first,
+        end=last,
         rows=rows,
-        kept=_kept(results, monday, today),
-        kept_last_week=KeptFigure(
-            last_week_done, last_week_target, share(last_week_done, last_week_target)
-        ),
+        kept=_kept(results, first, today),
+        kept_previous=KeptFigure(before_done, before_target, share(before_done, before_target)),
         kept_last_4_weeks=KeptFigure(four_done, four_judged, share(four_done, four_judged)),
-        days=[_count(results, monday + timedelta(days=offset)) for offset in range(7)],
-        trend=[_week_kept(results, start, today) for start in weeks],
+        days=[_count(results, day) for day in days],
+        trend=[_span_kept(results, bucket.start, bucket.end, today) for bucket in spans],
     )
+
+
+def _same_day(before_first: date, today: date, first: date, span: Period) -> date:
+    """The day of the span before that matches `today`: a week earlier, or the same day of the
+    month before (its last day when that month is shorter)."""
+    if span is Period.WEEK:
+        return today - timedelta(days=7)
+    before_last = bucket_for(before_first, Period.MONTH).end
+    return min(before_first + (today - first), before_last)
 
 
 def habit_detail(
@@ -381,9 +423,9 @@ def _kept(results: Sequence[HabitResults], start: date, end: date) -> KeptFigure
     return KeptFigure(done, target, share(done, target))
 
 
-def _week_kept(results: Sequence[HabitResults], start: date, today: date) -> WeekKept:
-    figure = _kept(results, start, min(start + timedelta(days=6), today))
-    return WeekKept(start, figure.done, figure.target, figure.share)
+def _span_kept(results: Sequence[HabitResults], start: date, end: date, today: date) -> SpanKept:
+    figure = _kept(results, start, min(end, today))
+    return SpanKept(start, end, figure.done, figure.target, figure.share)
 
 
 def _count(results: Sequence[HabitResults], day: date) -> DayCount:

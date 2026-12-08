@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
-import type { Habit, HabitsWeekRow, TimeOfDay } from '@/lib/api'
+import type { Habit, HabitSpanRow, TimeOfDay } from '@/lib/api'
 import { frequencyLabel, streakLabel } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 
@@ -28,12 +28,15 @@ export function HabitListPanel({
   archived,
   selected,
   search,
+  compact = false,
   onSelect,
 }: {
-  rows: HabitsWeekRow[]
+  rows: HabitSpanRow[]
   archived: Habit[]
   selected: string | null
   search: string
+  /** The Month view's narrower panel: names only, so the calendar gets the room. */
+  compact?: boolean
   onSelect: (slug: string | null) => void
 }) {
   const listRef = useRef<HTMLUListElement>(null)
@@ -74,6 +77,7 @@ export function HabitListPanel({
           <li key={row.habit.slug} className="shrink-0 lg:shrink">
             <HabitButton
               row={row}
+              compact={compact}
               active={selected === row.habit.slug}
               onClick={() => onSelect(selected === row.habit.slug ? null : row.habit.slug)}
             />
@@ -110,10 +114,12 @@ export function HabitListPanel({
 
 function HabitButton({
   row,
+  compact,
   active,
   onClick,
 }: {
-  row: HabitsWeekRow
+  row: HabitSpanRow
+  compact: boolean
   active: boolean
   onClick: () => void
 }) {
@@ -126,7 +132,7 @@ function HabitButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left motion-safe:transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+        'flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-500 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
         active
           ? 'border-accent/70 bg-accent/12 shadow-[0_0_0_1px_var(--accent),0_8px_24px_-12px_var(--accent-strong)]'
           : 'border-transparent bg-[var(--glass-inset)] hover:border-line hover:bg-[var(--glass-fill-hover)]',
@@ -145,7 +151,12 @@ function HabitButton({
         <span className="truncate text-sm font-semibold whitespace-nowrap text-ink">
           {habit.name}
         </span>
-        <span className="hidden items-center gap-1.5 text-xs text-muted lg:flex">
+        <span
+          className={cn(
+            'hidden items-center gap-1.5 text-xs text-muted',
+            compact ? 'lg:hidden' : 'lg:flex',
+          )}
+        >
           <span className="truncate">{frequencyLabel(habit.rule)}</span>
           {streakText !== null && (
             <>

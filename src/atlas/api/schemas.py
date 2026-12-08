@@ -280,7 +280,7 @@ class HabitsDayOut(BaseModel):
     rows: list[HabitDayRowOut]
 
 
-class HabitWeekTargetOut(BaseModel):
+class HabitTargetOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     period: Period
@@ -291,38 +291,40 @@ class HabitWeekTargetOut(BaseModel):
     pace: Pace
 
 
-class HabitWeekKeptOut(BaseModel):
+class HabitSpanKeptOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    week_start: date
+    start: date
+    end: date
     done: int
     target: int
     share: float | None
 
 
-class HabitWeekRowOut(BaseModel):
+class HabitSpanRowOut(BaseModel):
     habit: HabitOut
     days: list[HabitDayResultOut]
     streak: HabitStreakOut
     progress: HabitProgressOut | None
-    target: HabitWeekTargetOut | None
+    target: HabitTargetOut | None
     best_streak: int
     kept: HabitKeptOut
-    kept_last_week: HabitKeptOut
+    kept_previous: HabitKeptOut
     kept_last_4_weeks: HabitKeptOut
-    trend: list[HabitWeekKeptOut]
+    trend: list[HabitSpanKeptOut]
 
 
-class HabitsWeekOut(BaseModel):
+class HabitsSpanOut(BaseModel):
+    span: Period
     as_of: date
-    week_start: date
-    week_end: date
-    rows: list[HabitWeekRowOut]
+    start: date
+    end: date
+    rows: list[HabitSpanRowOut]
     kept: HabitKeptOut
-    kept_last_week: HabitKeptOut
+    kept_previous: HabitKeptOut
     kept_last_4_weeks: HabitKeptOut
     days: list[HabitDayCountOut]
-    trend: list[HabitWeekKeptOut]
+    trend: list[HabitSpanKeptOut]
 
 
 class HabitPeriodOut(BaseModel):

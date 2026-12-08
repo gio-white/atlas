@@ -18,6 +18,7 @@ from atlas.services import (
     habit_detail,
     habits_day,
     habits_kept,
+    habits_month,
     habits_week,
     log_screen_session,
     log_sleep_session,
@@ -301,7 +302,7 @@ def test_the_week_shows_each_day_and_habits_kept_against_last_week(session):
     assert statuses[:5] == [DayStatus.DONE] * 4 + [DayStatus.NOT_DONE]
     assert statuses[5:] == [DayStatus.OPEN, DayStatus.UPCOMING]
     assert (week.kept.done, week.kept.target) == (4, 5)
-    assert (week.kept_last_week.done, week.kept_last_week.target) == (3, 5)
+    assert (week.kept_previous.done, week.kept_previous.target) == (3, 5)
 
 
 def test_the_week_has_targets_pace_day_counts_and_an_8_week_trend(session):
@@ -317,12 +318,34 @@ def test_the_week_has_targets_pace_day_counts_and_an_8_week_trend(session):
     assert rows["read"].target.pace is Pace.ON_TRACK
     assert (rows["run"].target.done, rows["run"].target.expected) == (1, 2)
     assert rows["run"].target.pace is Pace.BEHIND
-    assert (rows["read"].kept_last_week.done, rows["read"].kept_last_week.target) == (2, 5)
+    assert (rows["read"].kept_previous.done, rows["read"].kept_previous.target) == (2, 5)
     assert [(count.done, count.total) for count in week.days[:2]] == [(2, 2), (1, 2)]
-    assert len(week.trend) == 8 and week.trend[-1].week_start == MON
+    assert len(week.trend) == 8 and week.trend[-1].start == MON
     assert (week.trend[-1].done, week.trend[-1].target) == (week.kept.done, week.kept.target)
     assert week.trend[-2].done == 2 and week.trend[0].share is None
     assert rows["read"].trend[-2].target == 7
+
+
+def test_the_month_has_every_day_month_targets_and_6_months(session):
+    first = date(2026, 11, 1)
+    read = _manual(session, "Read", first_day=first)
+    _manual(session, "Run", frequency=HabitFrequency.TIMES_A_WEEK, times=3)
+    for offset in range(10):
+        set_habit_day(session, read.slug, first + timedelta(days=offset), HabitMarkResult.DONE)
+    set_habit_day(session, "run", MON, HabitMarkResult.DONE)
+    month = habits_month(session, now=NOON_SAT)
+    assert (month.span, month.start, month.end) == (Period.MONTH, first, date(2026, 11, 30))
+    rows = {row.view.habit.slug: row for row in month.rows}
+    assert len(rows["read"].days) == 30 and len(month.days) == 30
+    read_target, run_target = rows["read"].target, rows["run"].target
+    assert read_target is not None and run_target is not None
+    assert (read_target.done, read_target.target, read_target.expected) == (10, 30, 13)
+    assert read_target.pace is Pace.BEHIND
+    # The weeks ending 15, 22, and 29 Nov; the week ending 6 Dec belongs to December.
+    assert (run_target.period, run_target.done, run_target.target) == (Period.WEEK, 1, 9)
+    assert [item.start for item in month.trend][-2:] == [date(2026, 10, 1), first]
+    assert len(month.trend) == 6 and month.trend[-1].end == date(2026, 11, 30)
+    assert month.kept_previous.target == 0
 
 
 def test_habits_kept_agrees_on_home_this_week_and_the_week_tab(session):

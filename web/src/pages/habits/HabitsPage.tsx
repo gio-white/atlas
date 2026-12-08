@@ -3,45 +3,54 @@ import { useSearchParams } from 'react-router-dom'
 
 import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { Glass } from '@/components/glass/Glass'
+import { HabitCalendar } from '@/components/habits/HabitCalendar'
 import { HabitListPanel } from '@/components/habits/HabitListPanel'
 import { HabitStats } from '@/components/habits/HabitStats'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
-import { WeekCalendar } from '@/components/habits/WeekCalendar'
 import { PageError, PageLoading } from '@/components/PageState'
 import {
   ApiError,
-  getHabitsWeek,
+  getHabitsSpan,
   type Habit,
   type HabitFreeze,
-  type HabitsWeek,
+  type HabitSpan,
+  type HabitsSpanView,
   listFreezes,
   listHabits,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { HABITS_CHANGED_EVENT, mondayOf } from '@/lib/habits'
-import { HABIT_FILTER_PARAM } from '@/lib/habitsPage'
+import {
+  HABIT_FILTER_PARAM,
+  HABIT_SPAN_PARAM,
+  monthStart,
+  monthSteps,
+  parseSpan,
+} from '@/lib/habitsPage'
 import { weekSteps } from '@/lib/thisWeek'
-import { todayIso } from '@/lib/utils'
+import { cn, todayIso } from '@/lib/utils'
 
-type Loaded = { view: HabitsWeek; freezes: HabitFreeze[]; archived: Habit[] }
+type Loaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] }
 
 /**
  * Habits: one page over the background you chose for Home. On the left, a glass panel lists the
  * habits you track, with New habit; picking one narrows the page to it (`?habit=`), picking it
- * again shows every habit. The main element is the week's calendar, Monday to Sunday of the
- * `?on=` week, each day a bar filled with colour and each habit's target and pace on the right.
- * Completion stats sit under it.
+ * again shows every habit. The main element is the calendar of the `?on=` week, or with the
+ * Week / Month switch (`?view=month`) its month, each day a bar filled with colour and each
+ * habit's target and pace on the right. Completion stats sit under it. Changing the span or the
+ * period fades the new one in, and the layout eases to its new sizes.
  */
 export function HabitsPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const span = parseSpan(params.get(HABIT_SPAN_PARAM))
 
-  const load = useCallback(async (day: string): Promise<Loaded> => {
+  const load = useCallback(async (day: string, which: HabitSpan): Promise<Loaded> => {
     const [view, freezes, habits] = await Promise.all([
-      getHabitsWeek(day),
+      getHabitsSpan(which, day),
       listFreezes(),
       listHabits(),
     ])
@@ -50,7 +59,7 @@ export function HabitsPage() {
 
   useEffect(() => {
     let cancelled = false
-    load(asOf)
+    load(asOf, span)
       .then((next) => {
         if (!cancelled) {
           setLoaded(next)
@@ -65,20 +74,20 @@ export function HabitsPage() {
     return () => {
       cancelled = true
     }
-  }, [asOf, load])
+  }, [asOf, span, load])
 
   useEffect(() => {
     function refresh() {
-      load(asOf)
+      load(asOf, span)
         .then(setLoaded)
         .catch(() => undefined)
     }
     window.addEventListener(HABITS_CHANGED_EVENT, refresh)
     return () => window.removeEventListener(HABITS_CHANGED_EVENT, refresh)
-  }, [asOf, load])
+  }, [asOf, span, load])
 
   const actions = useDayActions(async () => {
-    setLoaded(await load(asOf))
+    setLoaded(await load(asOf, span))
   })
 
   const on = params.get('on')
@@ -100,14 +109,24 @@ export function HabitsPage() {
     const wanted = params.get(HABIT_FILTER_PARAM)
     const filtered = view.rows.find((row) => row.habit.slug === wanted) ?? null
     const slug = filtered?.habit.slug ?? null
-    const steps = weekSteps(view.week_start, today)
+    const month = view.span === 'month'
+    const steps = month ? monthSteps(view.start, today) : weekSteps(view.start, today)
+    const current = month ? view.start === monthStart(today) : view.start === mondayOf(today)
     body = (
-      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <div
+        className={cn(
+          'grid gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-500',
+          month
+            ? 'lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]'
+            : 'lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)]',
+        )}
+      >
         <HabitListPanel
           rows={view.rows}
           archived={archived}
           selected={slug}
           search={search}
+          compact={month}
           onSelect={(next) => setParam(HABIT_FILTER_PARAM, next)}
         />
         <div className="flex min-w-0 flex-col gap-5">
@@ -125,16 +144,18 @@ export function HabitsPage() {
             </Glass>
           ) : (
             <>
-              <WeekCalendar
-                weekStart={view.week_start}
-                weekEnd={view.week_end}
+              <HabitCalendar
+                span={view.span}
+                start={view.start}
+                end={view.end}
                 today={view.as_of}
                 rows={filtered === null ? view.rows : [filtered]}
                 freezes={freezes}
                 search={search}
                 filtered={filtered}
-                steps={{ ...steps, current: view.week_start === mondayOf(today) }}
-                onWeek={(day) => setParam('on', day)}
+                steps={{ ...steps, current }}
+                onStep={(day) => setParam('on', day)}
+                onSpan={(next) => setParam(HABIT_SPAN_PARAM, next === 'week' ? null : next)}
                 isBusy={actions.isBusy}
                 onToggle={actions.toggle}
                 onAction={(habitSlug, day, action) => actions.act(habitSlug, day, action, freezes)}

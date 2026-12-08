@@ -5,12 +5,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HabitsWeek, HabitsWeekRow } from '@/lib/api'
+import type { HabitSpanRow, HabitsSpanView } from '@/lib/api'
 
 import { dayResult, habit, MANUAL, READ, WAKE, WEEK_DAYS } from './testFixtures'
 
 const api = vi.hoisted(() => ({
-  getHabitsWeek: vi.fn(),
+  getHabitsSpan: vi.fn(),
   listFreezes: vi.fn(),
   listHabits: vi.fn(),
   setHabitDay: vi.fn(),
@@ -37,9 +37,9 @@ const OLD = habit('old', 'Read before bed', { archived_at: '2026-11-09T20:00:00'
 
 function row(
   h: typeof READ,
-  statuses: HabitsWeekRow['days'][number]['status'][],
-  target: HabitsWeekRow['target'],
-): HabitsWeekRow {
+  statuses: HabitSpanRow['days'][number]['status'][],
+  target: HabitSpanRow['target'],
+): HabitSpanRow {
   return {
     habit: h,
     days: WEEK_DAYS.map((day, i) => dayResult(day, statuses[i])),
@@ -48,10 +48,11 @@ function row(
     target,
     best_streak: 6,
     kept: { done: 4, target: 5, share: 0.8 },
-    kept_last_week: { done: 3, target: 5, share: 0.6 },
+    kept_previous: { done: 3, target: 5, share: 0.6 },
     kept_last_4_weeks: { done: 20, target: 28, share: 20 / 28 },
     trend: WEEK_DAYS.slice(0, 1).map((day) => ({
-      week_start: day,
+      start: day,
+      end: WEEK_DAYS[6],
       done: 4,
       target: 5,
       share: 0.8,
@@ -59,10 +60,11 @@ function row(
   }
 }
 
-const WEEK: HabitsWeek = {
+const WEEK: HabitsSpanView = {
+  span: 'week',
   as_of: '2026-11-14',
-  week_start: '2026-11-09',
-  week_end: '2026-11-15',
+  start: '2026-11-09',
+  end: '2026-11-15',
   rows: [
     row(WAKE, ['done', 'done', 'not_done', 'done', 'done', 'waiting', 'upcoming'], {
       period: 'day',
@@ -90,10 +92,10 @@ const WEEK: HabitsWeek = {
     }),
   ],
   kept: { done: 13, target: 15, share: 13 / 15 },
-  kept_last_week: { done: 9, target: 15, share: 0.6 },
+  kept_previous: { done: 9, target: 15, share: 0.6 },
   kept_last_4_weeks: { done: 60, target: 84, share: 60 / 84 },
   days: WEEK_DAYS.map((day, i) => ({ day, done: i < 5 ? 2 : 0, total: i < 5 ? 3 : 0 })),
-  trend: [{ week_start: '2026-11-09', done: 13, target: 15, share: 13 / 15 }],
+  trend: [{ start: '2026-11-09', end: '2026-11-15', done: 13, target: 15, share: 13 / 15 }],
 }
 
 function Where() {
@@ -121,7 +123,7 @@ function renderPage(entry = '/habits') {
 
 describe('HabitsPage', () => {
   beforeEach(() => {
-    api.getHabitsWeek.mockResolvedValue(WEEK)
+    api.getHabitsSpan.mockResolvedValue(WEEK)
     api.listFreezes.mockResolvedValue([])
     api.listHabits.mockResolvedValue([WAKE, READ, RUN, OLD])
     api.setHabitDay.mockResolvedValue({ day: '2026-11-14', result: 'done' })
@@ -168,8 +170,37 @@ describe('HabitsPage', () => {
     await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
   })
 
+  it('switches to the month, reloading its view and keeping the choice in the address', async () => {
+    renderPage()
+    await screen.findByRole('complementary', { name: 'Your habits' })
+    expect(api.getHabitsSpan).toHaveBeenLastCalledWith('week', '2026-11-14')
+    const monthDays = Array.from(
+      { length: 30 },
+      (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`,
+    )
+    api.getHabitsSpan.mockResolvedValue({
+      ...WEEK,
+      span: 'month',
+      start: '2026-11-01',
+      end: '2026-11-30',
+      rows: WEEK.rows.map((item) => ({
+        ...item,
+        days: monthDays.map((day) => dayResult(day, day < '2026-11-14' ? 'done' : 'upcoming')),
+      })),
+      days: monthDays.map((day) => ({ day, done: 1, total: 3 })),
+    })
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('view=month'))
+    await waitFor(() => expect(api.getHabitsSpan).toHaveBeenLastCalledWith('month', '2026-11-14'))
+    expect(await screen.findByText('Monthly calendar')).toBeVisible()
+    expect(screen.getByText('November 2026')).toBeVisible()
+    expect(screen.getByText('Kept this month')).toBeVisible()
+    expect(screen.getByTitle('Read 30 minutes, Mon 30 Nov: Upcoming')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+  })
+
   it('says when there are no habits yet', async () => {
-    api.getHabitsWeek.mockResolvedValue({ ...WEEK, rows: [] })
+    api.getHabitsSpan.mockResolvedValue({ ...WEEK, rows: [] })
     renderPage()
     expect(await screen.findByText('No habits yet')).toBeVisible()
   })

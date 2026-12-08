@@ -77,6 +77,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/views/this-week",
         "/views/habits/day",
         "/views/habits/week",
+        "/views/habits/month",
         "/views/habit/{slug}",
         "/views/plan",
         "/journal",
