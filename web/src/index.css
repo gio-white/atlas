@@ -100,12 +100,6 @@
 }
 
 @theme {
-  /* Soft motion, the app-wide rule: transitions ease out slowly instead of snapping or bouncing.
-     Every `transition-*` utility defaults to this curve and 250ms; state changes that move
-     something (a sliding selection, a bar filling, a branch opening) take 450–500ms. */
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  --default-transition-duration: 250ms;
   --font-sans: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
@@ -149,6 +143,13 @@
   --color-stage-light: var(--stage-light);
   --color-stage-rem: var(--stage-rem);
   --color-stage-awake: var(--stage-awake);
+
+  /* Motion: soft by default (Giorgio, 2026-12-08). Every `transition-*` without its own easing
+     uses `--ease-soft`, a long gentle ease-out, and lasts 300ms unless it names a duration;
+     `ease-soft` is also a utility. Larger moves (panels, bars sliding in) use 500ms. */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 300ms;
+  --default-transition-timing-function: var(--ease-soft);
 }
 
 html,
