@@ -36,6 +36,12 @@ describe('tiltFor', () => {
     expect(tiltFor(50, 520)).toBeGreaterThan(0.9)
   })
 
+  it('with less motion, holds the tilt and then goes flat without turning in between', () => {
+    expect(tiltFor(0, 520, true)).toBe(1)
+    expect(tiltFor(150, 520, true)).toBe(1)
+    expect(tiltFor(250, 520, true)).toBe(0)
+  })
+
   it('keeps a usable scroll range when the field starts near the top or far down', () => {
     expect(tiltFor(120, 100)).toBeCloseTo(0.5)
     expect(tiltFor(320, 2000)).toBeCloseTo(0.5)
@@ -49,7 +55,7 @@ describe('FieldOfView', () => {
     expect(container.firstElementChild).toHaveAttribute('data-fov')
   })
 
-  it('stays a flat grid on phones and with reduced motion', () => {
+  it('stays a flat grid on phones', () => {
     mockMatchMedia(false)
     const { container } = render(<FieldOfView>panels</FieldOfView>)
     expect(container.firstElementChild).not.toHaveAttribute('data-fov')
