@@ -129,9 +129,12 @@ export function HomePage() {
           {/* On a phone, one column in reading order; from md, two. From lg, a field of view
               in three columns: Sleep over Screen time on the left, This week in the centre,
               Habits on the right. At the top of Home the side columns turn inward and flatten
-              as you scroll (`FieldOfView`). Then Quests and the note. */}
+              as you scroll (`FieldOfView`). Sleep and Screen time keep their own height and set
+              the row's; This week fills it, and Habits takes exactly that height (`h-0
+              min-h-full` never lets it push the row) and scrolls inside. Then Quests and the
+              note. */}
           <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="fov-left contents lg:flex lg:flex-col lg:gap-6 lg:[&>*]:flex-1">
+            <div className="fov-left contents lg:flex lg:flex-col lg:gap-6 lg:self-start">
               <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
               <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
             </div>
@@ -148,7 +151,7 @@ export function HomePage() {
               habits={data.habits}
               search={search}
               onChanged={refresh}
-              className="fov-right md:col-span-2 lg:col-span-1"
+              className="fov-right md:col-span-2 lg:col-span-1 lg:h-0 lg:min-h-full"
             />
           </FieldOfView>
 

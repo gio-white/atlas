@@ -83,6 +83,21 @@ which are close to today's (`#ffffff`, `#0b0e14`). In light
 mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
 labelled legend.
 
+## Motion
+
+Transitions are soft by default (Giorgio, 2026-12-08: smoother, not so harsh; he names any
+exception). In `@theme` (`web/src/index.css`):
+
+- `--ease-soft` is `cubic-bezier(0.22, 1, 0.36, 1)`, a long gentle ease-out, and the default
+  easing of every `transition-*` utility that doesn't name its own (`ease-soft` is also a
+  utility).
+- `--default-transition-duration` is 300ms. Small state changes (colour, focus ring) may stay
+  at 200ms; larger moves, such as a panel or bar sliding or fading in, use 500ms.
+- Scroll-linked motion follows the scroll softly rather than 1:1 (Home's field of view,
+  [home](../domain/home.md)).
+- Every transition sits behind `motion-safe:`; with reduce motion nothing slides or turns.
+- Exception: the flip clock's flap keeps its own quick 280ms fall and land.
+
 ## Clock face
 
 Every large time in Atlas is drawn by one component, `ClockDigits`
