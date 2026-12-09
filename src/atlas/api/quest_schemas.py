@@ -14,7 +14,7 @@ from atlas.domain import (
     TimeBlockProvider,
     TimeBlockStatus,
 )
-from atlas.domain.quests import QuestKind
+from atlas.domain.quests import QuestKind, RescheduleReason
 
 # --- Responses -------------------------------------------------------------------------------
 
@@ -201,11 +201,19 @@ class TodayOut(_Read):
     up_next: list[TaskOut]
 
 
+class RescheduleItemOut(_Read):
+    task: TaskOut
+    reason: RescheduleReason
+    block: TimeBlockOut | None
+
+
 class PlanOut(_Read):
     start: datetime
     end: datetime
     blocks: list[ScheduledBlockOut]
     not_scheduled: list[TaskOut]
+    unscheduled: list[TaskOut]
+    to_reschedule: list[RescheduleItemOut]
 
 
 # --- Requests --------------------------------------------------------------------------------

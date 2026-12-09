@@ -43,6 +43,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/domain/screen.py` | `docs/domain/screen-time.md` |
 | `src/atlas/domain/sleep.py` | `docs/domain/sleep.md` |
 | `src/atlas/domain/library*.py` | `docs/domain/library.md` |
+| `src/atlas/domain/calendars.py` | `docs/domain/calendars.md` |
 | `src/atlas/domain/*` | `docs/architecture/overview.md` |
 | `src/atlas/db/models.py` | `docs/architecture/data-model.md`, the feature's `docs/domain/*.md` (Data model) |
 | `src/atlas/db/engine.py` | `docs/architecture/migrations.md` |
@@ -66,6 +67,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/quest_port.py` | `docs/architecture/migrations.md` |
 | `src/atlas/services/seed.py` | `docs/architecture/cli.md` |
 | `src/atlas/services/seed_quests.py` | `docs/architecture/cli.md`, `docs/domain/quests.md` |
+| `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |
 | `src/atlas/services/*` | `docs/architecture/overview.md` |
 | `src/atlas/api/routers/entries.py` | `docs/domain/trackers-and-entries.md` |
 | `src/atlas/api/routers/metrics.py` | `docs/domain/trackers-and-entries.md` |
@@ -80,6 +82,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/api/routers/journal.py` | `docs/domain/journal.md` |
 | `src/atlas/api/routers/library.py` | `docs/domain/library.md` |
 | `src/atlas/api/routers/port.py` | `docs/architecture/cli.md`, `docs/architecture/migrations.md` |
+| `src/atlas/api/routers/calendars.py` | `docs/domain/calendars.md` |
+| `src/atlas/api/calendar_schemas.py` | `docs/domain/calendars.md` |
 | `src/atlas/api/spa.py` | `docs/architecture/frontend.md` |
 | `src/atlas/api/*` | `docs/architecture/api-conventions.md` |
 | `src/atlas/cli/*` | `docs/architecture/cli.md` |
@@ -135,6 +139,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/chartColors.ts` | `docs/product/design-system.md` |
 | `web/src/lib/theme.ts` | `docs/product/design-system.md` |
 | `web/src/lib/timeBlocks.ts` | `docs/domain/time-blocks.md` |
+| `web/src/lib/planDrag.ts` | `docs/domain/time-blocks.md` |
 | `web/src/lib/library.ts` | `docs/domain/library.md` |
 | `web/src/lib/api.ts` | `docs/architecture/frontend.md` |
 | `web/src/*` | `docs/architecture/frontend.md`, `docs/product/ux-writing.md` (any user-facing text) |

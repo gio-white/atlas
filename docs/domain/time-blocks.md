@@ -63,6 +63,10 @@ read as UTC (`as_utc`).
   stored (plan D12).
 - **Overlap** (`overlapping_ids`): blocks that hold time whose intervals intersect another such
   block. Allowed; the calendar marks them.
+- **Needs a new time** (`needs_reschedule`): for an open task with no upcoming session, its last
+  session that ended and was not cancelled decides: still `scheduled` → `unconfirmed`, `missed` →
+  `missed`. With neither, a due date before today (local, `ATLAS_TZ`) → `overdue`, also after a
+  done session. Completed tasks and tasks with an upcoming session never need one.
 - **Next action** uses blocks: the open task with the earliest `scheduled` block that has not
   ended comes first ([quests](quests.md#next-action-next_action)).
 
@@ -80,7 +84,7 @@ block → 404; unknown, completed, or archived task, or `end_at ≤ start_at` �
 | `POST` | `/time-blocks/{id}/complete` / `/cancel` | Session done (a `todo` task → `in_progress`; never completes the task) / session cancelled | implemented |
 | `POST` | `/time-blocks/{id}/miss` | Didn't happen: only for a scheduled block that has started (otherwise 400); the task is unchanged | implemented |
 | `GET` | `/views/today` | Today's blocks with task and parent path, unconfirmed blocks, tasks due, and "Up next" (`as_of`) | implemented |
-| `GET` | `/views/plan` | Blocks overlapping [`start`, `end`) with task and parent path, overlaps marked; `not_scheduled`, the next actions with no upcoming session | implemented |
+| `GET` | `/views/plan` | Blocks overlapping [`start`, `end`) with task and parent path, overlaps marked; `not_scheduled` (next actions with no upcoming session), `unscheduled` (every open organized task with none), and `to_reschedule` (past work that needs a new time) | implemented |
 
 A block reads `{id, task_id, start_at, end_at, status, provider, external_event_id, created_at,
 updated_at, minutes, unconfirmed, overlaps}`.
@@ -105,6 +109,13 @@ updated_at, minutes, unconfirmed, overlaps}`.
   block that is still `scheduled` and ends after now. A session in progress counts as upcoming;
   a past one waiting to be confirmed, a done, cancelled, or didn't-happen one does not. It does
   not depend on [`start`, `end`), so it is the same whichever week is shown.
+- `unscheduled` — every task that is organized, not archived, not completed, under ancestors
+  that are all active and not archived, with no upcoming session and nothing to reschedule. In
+  progress first, then by due date (undated last), priority (high first), and age.
+- `to_reschedule` — `{task, reason, block}` for each such task that **needs a new time**
+  (`unconfirmed`, `missed`, or `overdue`; `block` is the session that ended, or null when
+  overdue), the oldest ended session first, overdue tasks last. Neither list depends on
+  [`start`, `end`).
 
 Service functions (`src/atlas/services/time_blocks.py`):
 
@@ -168,11 +179,32 @@ session blocks are `web/src/components/home/QuestBlocks.tsx`.
   - Overlapping (`overlaps` from the API): a warning ring and a layers icon, set side by side in
     lanes so both stay readable. The lanes are layout only.
 - Each empty hour is a button: clicking it opens the dialog at that hour (:30 for a click in its
-  lower half) with the task picker. Clicking a block opens the dialog to edit it. No dragging in
-  V1 (plan D15).
-- **Not scheduled yet** (`not_scheduled`): beside the week from 1280px, below it on smaller
-  screens. Each task shows its title and parent path, with a **Schedule** button that opens the
-  time-block dialog with that task already chosen. Empty: "Everything next has a session."
+  lower half) with the task picker. Clicking a block opens the dialog to edit it.
+- The grid is a glass panel. Its day headers stay above everything that scrolls under them
+  (stacking, low to high: calendar events, sessions, the now line, the drop preview, the hour
+  column, the headers, the corner), on the solid glass fill so nothing shows through.
+- **Tray** (`PlanTray.tsx`), a glass shelf above the grid that folds away, with three layers:
+  **Next up** (`not_scheduled`), **Unscheduled** (`unscheduled`), and **Needs a new time**
+  (`to_reschedule`, its count in the warning tone). It opens on Needs a new time when that is not
+  empty. Each task is a chip: parent in its level tone, title, the length a new session would
+  have, In progress / High, and for Needs a new time why ("Not confirmed · Tue 10 Nov 09:00",
+  "Didn't happen · …", "Was due Mon 2 Nov") and a **Tomorrow 9:00** button.
+- **Placing a task** (`lib/planDrag.ts`): drag a chip onto a day, or tap it (it is outlined and a
+  bar says "Tap a time to plan …", with **Choose a time…** for the dialog and **Cancel**; Escape
+  cancels too) and then tap an hour. A drop snaps to 15 minutes and shows a dashed preview with
+  its start. The session lasts the estimate less what is already planned (the whole estimate
+  when that is used up), rounded up to 15 minutes, between 15 minutes and 4 hours; 60 minutes
+  without an estimate. It is clipped to the end of the day. Placing a task whose last session is
+  unconfirmed first marks that session as didn't happen (`/miss`), so the record stays honest.
+- **Moving a session**: a planned (`scheduled`) session can be dragged to another time or day;
+  it keeps its length (`PATCH`). Done, cancelled, and didn't-happen sessions stay put.
+- Every place and move shows a glass notice ("Planned … · Wed 11 Nov 10:15") with **Undo**
+  (delete the new session, or move it back) for 8 seconds.
+- **Calendars** (`CalendarPicker.tsx`): toggle chips for **Atlas sessions** (kept in
+  `localStorage`, `atlas.plan.showSessions`) and each [Google calendar](calendars.md) in its
+  colour. Google events are drawn behind sessions in a soft fill of their calendar's colour with a
+  stripe, sharing lanes with sessions; all-day events are listed under the day number (two, then
+  "+n more"). Events cannot be clicked or moved: drops pass through them.
 
 **Time-block dialog** (`components/quests/time/TimeBlockDialog.tsx`), shared by Home, Plan, and
 the task's sessions:
@@ -213,10 +245,15 @@ the task's sessions:
   - Plan grid: a block in the right day column at the right hour; cancelled hidden by the toggle; overlaps marked; an empty slot opens with its date and hour.
   - Dialog: validation; create and edit in UTC; the picker leaves out Inbox and completed tasks.
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.
-- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — Not scheduled yet lists the tasks and opens the dialog with the chosen task; its empty state
+- `tests/domain/test_reschedule.py` — needs a new time: unconfirmed, missed, overdue, upcoming and running sessions, cancelled and done sessions, completed tasks
+- `tests/services/test_time_blocks.py` — Plan's `unscheduled` (organized, open, under active parents, ordered) and `to_reschedule` (reasons and order)
+- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the tray's three layers; opening on Needs a new time and Tomorrow 9:00 (marks the unconfirmed session missed first); drag a task onto a day (snapped, estimate length, Undo); tap a task then a time; drag a session to move it, keeping its length; Google events drawn and hidden with their calendar; the setup steps when Google is not configured
 
 ## Status
 
 Implemented: backend, typed client, and seed (Q1); the time-block dialog, Plan, and the task
 sessions section (Q3). Today moved into Home and "Didn't happen" became its own status with the
-redesign brief's phase 3; phase 5 renamed Calendar to Plan in the API and code and added Not scheduled yet. `TaskTimeBlocks` is the task drawer's sessions section.
+redesign brief's phase 3; phase 5 renamed Calendar to Plan in the API and code and added Not scheduled yet. December 2026:
+the tray (Next up, Unscheduled, Needs a new time), drag and tap to place, moving sessions by
+drag, Google Calendar beside sessions, and the header stacking fix (headers no longer covered by
+sessions when scrolling). `TaskTimeBlocks` is the task drawer's sessions section.
