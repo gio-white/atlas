@@ -30,4 +30,4 @@ def test_flag_is_added_and_habits_kept(tmp_path):
     with Session(engine) as session:
         habit = session.exec(select(Habit)).one()
         assert (habit.slug, habit.flag) == ("read", None)
-        assert session.get(SchemaVersion, 1).version == CURRENT_SCHEMA_VERSION == 16
+        assert session.get(SchemaVersion, 1).version == CURRENT_SCHEMA_VERSION == 17

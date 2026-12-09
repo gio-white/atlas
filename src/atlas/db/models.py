@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, CheckConstraint, Column, Index, LargeBinary, text
+from sqlalchemy import JSON, CheckConstraint, Column, Index, LargeBinary, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from atlas.domain import (
@@ -505,6 +505,42 @@ class TimeBlock(SQLModel, table=True):
     status: TimeBlockStatus = TimeBlockStatus.SCHEDULED
     provider: TimeBlockProvider = TimeBlockProvider.INTERNAL
     external_event_id: str | None = None
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class GoogleAccount(SQLModel, table=True):
+    """A Google account connected for Calendar (read only). Its tokens are secrets: the API never
+    returns them and export leaves this table out."""
+
+    __tablename__ = "google_account"
+
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(unique=True)
+    refresh_token: str
+    access_token: str | None = None
+    access_expires_at: datetime | None = None
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class CalendarSource(SQLModel, table=True):
+    """One calendar of a connected account, as Google lists it. `visible` is Atlas's own toggle
+    for the Plan; it starts as the calendar's "selected" flag in Google Calendar."""
+
+    __tablename__ = "calendar_source"
+    __table_args__ = (
+        UniqueConstraint("account_id", "external_id", name="ux_calendar_source_external"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    account_id: int = Field(foreign_key="google_account.id", ondelete="CASCADE", index=True)
+    external_id: str
+    name: str
+    color: str
+    primary: bool = False
+    visible: bool = True
+    position: int = 0
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
 

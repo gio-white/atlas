@@ -8,9 +8,11 @@ from atlas.db.engine import (
 )
 from atlas.db.models import (
     Ambition,
+    CalendarSource,
     Chapter,
     Entry,
     Goal,
+    GoogleAccount,
     Habit,
     HabitFreeze,
     HabitMark,
@@ -36,6 +38,8 @@ from atlas.db.models import (
 
 __all__ = [
     "Ambition",
+    "CalendarSource",
+    "GoogleAccount",
     "Chapter",
     "SideQuest",
     "TimeBlock",

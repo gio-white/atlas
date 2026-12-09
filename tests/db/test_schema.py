@@ -554,7 +554,7 @@ def test_init_schema_replaces_areas_with_metric_origins(tmp_path):
 
     init_schema(engine)
 
-    assert CURRENT_SCHEMA_VERSION == 16
+    assert CURRENT_SCHEMA_VERSION == 17
     inspector = inspect(engine)
     assert "area" not in inspector.get_table_names()
     columns = {column["name"] for column in inspector.get_columns("metric")}
