@@ -20,6 +20,7 @@ export function QuestHero({
   item,
   facts,
   onEdit,
+  switcher,
   children,
 }: {
   kind: Exclude<QuestKind, 'task' | 'chapter' | 'milestone'>
@@ -34,6 +35,8 @@ export function QuestHero({
   }
   facts: (string | null)[]
   onEdit: () => void
+  /** Beside Edit: the Overview / Tree switch. */
+  switcher?: ReactNode
   children?: ReactNode
 }) {
   const completed = item.status === 'completed'
@@ -68,10 +71,13 @@ export function QuestHero({
               ))}
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-          <Pencil className="size-3.5" aria-hidden />
-          Edit
-        </Button>
+        <div className="flex items-center gap-2">
+          {switcher}
+          <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+            <Pencil className="size-3.5" aria-hidden />
+            Edit
+          </Button>
+        </div>
       </div>
       {children}
     </Glass>

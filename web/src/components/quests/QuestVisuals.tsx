@@ -201,7 +201,7 @@ export function QuestRing({
             strokeDasharray={circumference}
             strokeDashoffset={circumference * (1 - fraction)}
             className={cn(
-              'motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300',
+              'motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700 motion-safe:ease-soft',
               completed
                 ? 'stroke-good'
                 : kind === undefined
@@ -246,7 +246,7 @@ export function QuestBar({
     >
       <div
         className={cn(
-          'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300',
+          'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-soft',
           completed ? 'bg-good' : kind === undefined ? 'bg-accent' : LEVEL_TONES[kind].solid,
         )}
         style={{ width: `${pct}%` }}

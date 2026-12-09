@@ -140,7 +140,7 @@ describe('organize targets', () => {
   })
 })
 
-describe('project map structure', () => {
+describe('tree structure', () => {
   const ambition = { id: 1, title: 'Grow as an engineer', progress: 0.2 } as Ambition
   const goal = { id: 5, title: 'Move to Copenhagen', progress: 0.5 } as QuestGoal
   const solo = { id: 6, title: 'Run a half marathon', progress: null } as QuestGoal
