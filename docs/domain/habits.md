@@ -464,7 +464,8 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
 - **Target** (right column, the row's `target`, see [Target and pace](#target-and-pace)):
   "4/7" with the pace, Kept (green), On track (green), Behind (accent), or Missed (red), and a
   thin bar filled to done ÷ target with a tick where a steady pace would be by now; a monthly
-  habit adds "this month". A week that asks nothing reads "Nothing due". On a phone the figure and
+  habit puts "this month" before the bar, on the same line, so its row is as tall as the rest.
+  A week that asks nothing reads "Nothing due". On a phone the figure and
   pace sit beside the name, above the bars. In the Month view the target is the month's
   ([Target and pace](#target-and-pace)).
 - **Completion stats** (`HabitStats.tsx`, `habitsStats`), under the calendar, "This week · All

@@ -519,26 +519,28 @@ function TargetCell({
         </span>
         {pill}
       </span>
-      <span aria-hidden className="relative h-1 w-full max-w-[7rem] rounded-full bg-line">
-        <span
-          className={cn(
-            'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-700',
-            PACE_BAR[target.pace],
-          )}
-          style={{ width: `${filled * 100}%` }}
-        />
-        {target.pace !== 'kept' && target.pace !== 'missed' && expected > 0 && (
-          <span
-            className="absolute -top-0.5 h-2 w-0.5 rounded-full bg-ink/70"
-            style={{ left: `calc(${expected * 100}% - 1px)` }}
-          />
+      <span aria-hidden className="flex w-full max-w-[7rem] items-center justify-end gap-1.5">
+        {span === 'week' && target.period === 'month' && (
+          <span className="shrink-0 text-[10px] leading-none text-muted">
+            {targetPeriodWord(target, span)}
+          </span>
         )}
-      </span>
-      {span === 'week' && target.period === 'month' && (
-        <span aria-hidden className="text-[10px] text-muted">
-          {targetPeriodWord(target, span)}
+        <span className="relative h-1 min-w-6 flex-1 rounded-full bg-line">
+          <span
+            className={cn(
+              'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-700',
+              PACE_BAR[target.pace],
+            )}
+            style={{ width: `${filled * 100}%` }}
+          />
+          {target.pace !== 'kept' && target.pace !== 'missed' && expected > 0 && (
+            <span
+              className="absolute -top-0.5 h-2 w-0.5 rounded-full bg-ink/70"
+              style={{ left: `calc(${expected * 100}% - 1px)` }}
+            />
+          )}
         </span>
-      )}
+      </span>
     </span>
   )
 }
