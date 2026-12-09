@@ -3,9 +3,16 @@ from datetime import date
 from fastapi import APIRouter
 
 from atlas.api.deps import SessionDep
-from atlas.api.schemas import HabitDetailOut, HabitsDayOut, HabitsWeekOut, ThisWeekOut, WeekSoFarOut
-from atlas.api.serialize import habit_detail_out, habits_day_out, habits_week_out
-from atlas.services import habit_detail, habits_day, habits_week, this_week, week_so_far
+from atlas.api.schemas import HabitDetailOut, HabitsDayOut, HabitsSpanOut, ThisWeekOut, WeekSoFarOut
+from atlas.api.serialize import habit_detail_out, habits_day_out, habits_span_out
+from atlas.services import (
+    habit_detail,
+    habits_day,
+    habits_month,
+    habits_week,
+    this_week,
+    week_so_far,
+)
 
 router = APIRouter(prefix="/views", tags=["views"])
 
@@ -25,9 +32,14 @@ def get_habits_day(session: SessionDep, as_of: date | None = None) -> HabitsDayO
     return habits_day_out(habits_day(session, as_of=as_of))
 
 
-@router.get("/habits/week", response_model=HabitsWeekOut)
-def get_habits_week(session: SessionDep, as_of: date | None = None) -> HabitsWeekOut:
-    return habits_week_out(habits_week(session, as_of=as_of))
+@router.get("/habits/week", response_model=HabitsSpanOut)
+def get_habits_week(session: SessionDep, as_of: date | None = None) -> HabitsSpanOut:
+    return habits_span_out(habits_week(session, as_of=as_of))
+
+
+@router.get("/habits/month", response_model=HabitsSpanOut)
+def get_habits_month(session: SessionDep, as_of: date | None = None) -> HabitsSpanOut:
+    return habits_span_out(habits_month(session, as_of=as_of))
 
 
 # Singular, like the SPA's /habit/:slug: a habit called "day" or "week" stays reachable.

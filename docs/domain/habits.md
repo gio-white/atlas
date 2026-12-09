@@ -271,13 +271,16 @@ page (all habits, each habit's part, and each of the last 8 weeks) use the same 
 **Day count** ("3 of 6 done"): the habits whose day is neither Not scheduled, Frozen, nor
 Upcoming, and how many of them are Done.
 
-### Week target and pace
+### Target and pace
 
-`week_target` (pure, `src/atlas/domain/habits.py`): one habit's target for a Monday–Sunday week,
-from its periods that overlap the week with a target above 0 (frozen periods are left out).
+`period_target` (pure, `src/atlas/domain/habits.py`): one habit's target for the days of the
+Habits page, a Monday–Sunday week or a calendar month, from its periods with a target above 0
+(frozen periods are left out). A day or a week counts when it **ends** within the days, so a week
+across two months belongs to the month it ends in (shown in both, counted in one); a month counts
+when it overlaps them.
 
-- **Target**: a daily habit's scheduled, unfrozen days (1 each); a weekly habit's week target; a
-  monthly habit's month target (`period` says which: `day`, `week`, `month`).
+- **Target**: a daily habit's scheduled, unfrozen days (1 each); a weekly habit's weeks' targets;
+  a monthly habit's month target (`period` says which: `day`, `week`, `month`).
 - **Done**: Done days, up to each period's target.
 - **Expected** (a steady pace by now): each past day of a daily habit expects its 1; a week or
   month expects `floor(target × gone ÷ open)`, gone being its open days before today and open its
@@ -286,8 +289,8 @@ from its periods that overlap the week with a target above 0 (frozen periods are
   up to each period's remaining target.
 - **Pace**: **Kept** once done reaches the target; **Missed** when no day is left (`left` 0);
   **On track** when done is at least expected; otherwise **Behind**. A daily habit with one missed
-  day is Behind, not Missed, until the week is over.
-- None when the week asks nothing of the habit (not scheduled, before its first day, or frozen
+  day is Behind, not Missed, until the week or month is over.
+- None when the days ask nothing of the habit (not scheduled, before its first day, or frozen
   throughout).
 
 ### Converting a schema 14 habit
@@ -360,7 +363,8 @@ response adds `starts_on` and `source_ref_name` (the category's or app's name).
 | `POST`   | `/habits/{slug}/supports` | Link the habit to a quest item (`{kind, id}`; `kind` is `ambition`, `goal`, `milestone`, `side_quest`, `chapter`, or `task`); 201 with the item; 400 archived, 404 unknown, 409 already linked | implemented |
 | `DELETE` | `/habits/{slug}/supports/{kind}/{item_id}` | Remove one link (404 if there is none) | implemented |
 | `GET`    | `/views/habits/day`      | Home's Habits card for `as_of` (default today): `day`, `done` / `total`, `week` (Monday–Sunday `{day, done, total}`), and `rows` for the scheduled active habits, Morning first, each `{habit, result, streak, progress}` | implemented |
-| `GET`    | `/views/habits/week`     | The Habits page for `as_of`'s week: `rows` (`habit`, seven `days`, `streak`, `progress`, `target` `{period, done, target, expected, left, pace}` or null, `best_streak`, `kept`, `kept_last_week`, `kept_last_4_weeks`, and `trend`, the habit's part of Habits kept for each of the last 8 weeks), `kept` (Monday to `as_of`), `kept_last_week` (the same days a week earlier), `kept_last_4_weeks` (summed across habits), `days` (Monday–Sunday `{day, done, total}`), and `trend` (the last 8 weeks, oldest first, `{week_start, done, target, share}`); figures are `{done, target, share}` | implemented |
+| `GET`    | `/views/habits/week`     | The Habits page's Week view for `as_of`'s Monday–Sunday: `span` `week`, `start`, `end`, `rows` (`habit`, every day's result in `days`, `streak`, `progress`, `target` `{period, done, target, expected, left, pace}` or null, `best_streak`, `kept`, `kept_previous`, `kept_last_4_weeks`, and `trend`, the habit's part of Habits kept for each of the last 8 weeks), `kept` (the first day to `as_of`), `kept_previous` (the same days a week earlier), `kept_last_4_weeks` (summed across habits), `days` (`{day, done, total}`), and `trend` (oldest first, `{start, end, done, target, share}`); figures are `{done, target, share}` | implemented |
+| `GET`    | `/views/habits/month`    | The Month view for `as_of`'s calendar month, the same shape with `span` `month`: every day of the month, month targets, `kept_previous` the same days of the month before (its last day when that month is shorter), and `trend` the last 6 months | implemented |
 | `GET`    | `/views/habit/{slug}`    | One habit's page for `as_of`: `current_streak`, `best_streak`, `kept_last_4_weeks`, `history` (periods of the last 12 weeks: `period`, `start`, `end`, `target`, `done`, `state`), `recent` (14 days, newest first), `freezes`; 404 for an unknown habit | implemented |
 
 A day `result` is `{day, status, reason, value}`: `status` is `not_scheduled`, `upcoming`,
@@ -394,8 +398,8 @@ writes behind a day (ticking and the row menu) are shared (`useDayActions`, `Day
 write shows its error above the calendar and leaves the screen as it was.
 
 **Habits** (`/habits`, `web/src/pages/habits/HabitsPage.tsx`), on `GET /views/habits/week` for
-the Monday–Sunday week holding the *As of* date, plus `GET /freezes` and `GET /habits` (for the
-archived ones). The page sits over the background chosen for Home (`ChosenBackdrop`), its parts
+the Monday–Sunday week holding the *As of* date, or `GET /views/habits/month` for its month,
+plus `GET /freezes` and `GET /habits` (for the archived ones). The page sits over the background chosen for Home (`ChosenBackdrop`), its parts
 liquid glass panels, like Home ([design system](../product/design-system.md#liquid-glass)).
 
 - **Habit list** (`HabitListPanel.tsx`): a glass panel on the left, "Tracking 11", then every
@@ -403,17 +407,28 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   of day (sunrise, sun, moon, repeat for Any time), its name, how often (`frequencyLabel`), and
   its flame streak. Archived habits are listed by name under the habits, each a link to its page
   (nowhere else lists them), and **New habit** is at the bottom. On screens under 1024px the list
-  is a row of chips above the calendar (name only), and New habit sits beside the title.
+  is a row of chips above the calendar (name only), and New habit sits beside the title. In the
+  Month view the panel narrows and shows names only, so the calendar gets the room.
 - **Filter**: picking a habit narrows the calendar and the stats to it and puts it in the address
   (`?habit=slug`, `HABIT_FILTER_PARAM`); it is outlined in the accent and pressed. Picking it
   again, or **Show all**, shows every habit. An unknown or archived habit in the address is
   ignored.
-- **Weekly calendar** (`WeekCalendar.tsx`), the main element: "Weekly calendar" with the week as a
+- **Week / Month** switch (beside the arrows): Week by default; Month is kept in the address
+  (`?view=month`, `HABIT_SPAN_PARAM`). The new span fades and rises in, and the panel and charts
+  ease to their new widths.
+- **Calendar** (`HabitCalendar.tsx`), the main element. Week: "Weekly calendar" with the week as a
   range ("30 Nov – 6 Dec 2026", `dateRangeLabel`), then ‹ **This week** › (`weekSteps`: the other
   week's Sunday, so it is judged whole; none past today's week; This week clears `?on=` and is
   lit while the week holding today is shown). A header names each day ("Mon 30"), the As of day
   lit in the accent. One row per habit shown: its icon and name (a link to its page), seven day
   bars, and the week's target. With a habit picked: "Showing Run · Open habit page".
+- **Month**: "Monthly calendar" with "December 2026", ‹ **This month** › (`monthSteps`: the other
+  month's last day, so it is judged whole; none past today's month). Every day of the month is a
+  slimmer bar in one row per habit, the header a weekday letter and date with the ISO week
+  ("W50") over each Monday and the first day. Weeks alternate between two soft tints, the accent
+  and cyan (`weekBands`), across the header, the bars, and the stats' days chart, so each week
+  reads as one block; a legend entry says so. On a phone each habit's month is a small calendar,
+  seven columns of weeks, under one row of weekday letters.
 - **Day bars** (`DayBar.tsx`, `BAR_TONE`): each day is a bar that fills with colour. Done: the
   success green. In progress: an accent outline filled from the left to the share of the rule's
   value (`progressShare`). To do today (Open): an accent outline. Missed (Not done): a soft red.
@@ -423,15 +438,17 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   you tick, a day up to today that is not frozen toggles Done; any other judged day opens that
   day's row menu (`rowActions`); Not scheduled and later days do nothing. Each bar is labelled
   "Run, Tue 10 Nov: Done" and is at least 44px high on a phone.
-- **Target** (right column, the row's `target`, see [Week target and pace](#week-target-and-pace)):
+- **Target** (right column, the row's `target`, see [Target and pace](#target-and-pace)):
   "4/7" with the pace, Kept (green), On track (green), Behind (accent), or Missed (red), and a
   thin bar filled to done ÷ target with a tick where a steady pace would be by now; a monthly
   habit adds "this month". A week that asks nothing reads "Nothing due". On a phone the figure and
-  pace sit beside the name, above the seven bars.
+  pace sit beside the name, above the bars. In the Month view the target is the month's
+  ([Target and pace](#target-and-pace)).
 - **Completion stats** (`HabitStats.tsx`, `habitsStats`), under the calendar, "This week · All
-  habits" or "This week · Run":
-  - **Kept this week**: Habits kept, Monday to the As of day (`kept`), with the change from the
-    same days last week in points ("↑ +6 pts vs last week").
+  habits" or "This month · Run":
+  - **Kept this week** / **this month**: Habits kept, the first day to the As of day (`kept`), with
+    the change from the same days of the week or month before in points ("↑ +6 pts vs last
+    week").
   - **Check-ins**: the week targets' Done days over their targets ("44 / 64"), and how many are
     still possible.
   - All habits: **On track**, the habits kept or on pace out of those with a target. One habit:
@@ -439,10 +456,12 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   - All habits: **Longest streak**, the highest current streak and whose. One habit: **Current
     streak** with its best.
   - **Kept, last 4 weeks**: kept ÷ judged periods, summed across habits or the habit's own.
-  - **Each day**: Monday to Sunday, a column per day of the share of scheduled habits done (the
-    view's `days`); for one habit, a column in its bar's colour. The As of day is in the accent.
-  - **Last 8 weeks**: Habits kept each week (the view's `trend`, or the row's), this week last
-    and in the accent.
+  - **Each day**: a column per day of the share of scheduled habits done (the view's `days`); for
+    one habit, a column in its bar's colour. The As of day is in the accent. In the Month view the
+    chart takes most of the width, its columns packed and tinted by week, with the date under
+    each Monday.
+  - **Last 8 weeks** / **Last 6 months**: Habits kept each week or month (the view's `trend`, or
+    the row's), the current one last and in the accent.
 - After each change the page reloads, so bars, targets, and stats follow. Saving a habit fires
   the `atlas:habits-changed` window event (`notifyHabitsChanged`) and the page reloads on it, so
   a new habit shows at once.
@@ -579,11 +598,11 @@ Route inventory with status: [navigation](../product/navigation.md).
   past days (a threshold, a weekly count, every day → 3× a week); a single-day and a holiday
   freeze; the proportional weekly target; a habit created mid-week; a bedtime after midnight; the
   Sessions planned cut-off; plus Blank days, monthly periods, streaks, Kept last 4 weeks,
-  Habits kept, and the week target and pace (on track, behind, a weekly share, kept, missed,
-  specific days, a frozen week)
+  Habits kept, and the target and pace (on track, behind, a weekly share, kept, missed,
+  specific days, a frozen week, a week across two months)
 - `tests/services/test_habit_views.py` — the clock; each feed's reading (the longest night, device
   completeness, archived devices, cancelled and day-before sessions); the day view (order, count,
-  strip, As of), the week view (targets and pace, day counts, the 8-week trend), the habit page;
+  strip, As of), the week view (targets and pace, day counts, the 8-week trend), the month view (every day, month targets with a week counted in the month it ends in, 6 months), the habit page;
   Habits kept agreeing on Home, This week, and the week view
 - `tests/domain/test_caps.py` — the screen-cap period helpers
 - `tests/domain/test_habit_migration.py` — every conversion case for a schema 14 habit
@@ -600,8 +619,8 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/services/test_habit_supports.py` — links at every level, the path from the habit, habits on an item and under it, no progress / weight / Next action change, refusals, removal, deletes and promote, export round trip and replace
 - `tests/api/test_habit_supports.py` — read, add, remove at every level; error codes; each item's `/habits`
 - `web/src/lib/habits.test.ts` — rule lines, day row words (streaks, progress, every reason and reading), the row menu, Unfreeze, groups; week labels and cell taps; Recent days lines, streak figures, date ranges, history labels and calendar, freezes split
-- `web/src/lib/habitsPage.test.ts` — target and pace words, percentages and the change from last week; stats for all habits and for one habit; an unknown habit
-- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: the habit list with archived habits, a bar per day with its label, each target's pace, stats for all habits; picking a habit narrows the calendar and stats and picking it again shows all; ticking from a bar; no habits yet
+- `web/src/lib/habitsPage.test.ts` — target and pace words (week and month), percentages and the change from last week; stats for all habits and for one habit; an unknown habit; the span from the address; month steps; week bands and ISO weeks
+- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: the habit list with archived habits, a bar per day with its label, each target's pace, stats for all habits; picking a habit narrows the calendar and stats and picking it again shows all; ticking from a bar; switching to the month (its view, the address, the wording); no habits yet
 - `web/src/pages/habits/HabitPage.test.tsx` — the habit page: rule line, figures, history summary, recent days, freezes; a recent day's menu; removing a freeze; archive and restore; Delete asking first, then going to the Habits page; an unknown habit
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the day rows on Home: groups, reasons, progress, streaks; ticking and unticking; a data habit's icon opening the menu
 - `web/src/lib/habitForm.test.ts` — fields from a habit, a new source's starting values, the rule sent for each schedule and check, rule changes (name and time of day not counted), field errors, clock inputs

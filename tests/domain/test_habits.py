@@ -25,9 +25,9 @@ from atlas.domain.habits import (
     kept_counts,
     kept_last_4_weeks,
     passes,
+    period_target,
     periods,
     share,
-    week_target,
 )
 
 MON = date(2026, 11, 9)
@@ -410,7 +410,7 @@ def test_habits_kept_takes_min_of_done_and_the_whole_weekly_target():
 
 
 def _target(facts: HabitFacts, today: date):
-    return week_target(periods(facts, _day(6), Clock(today, 12 * 60)), MON, _day(6), today)
+    return period_target(periods(facts, _day(6), Clock(today, 12 * 60)), MON, _day(6), today)
 
 
 def test_a_daily_habit_with_every_past_day_done_is_on_track():
@@ -444,7 +444,7 @@ def test_a_reached_target_is_kept_and_an_unreachable_one_missed():
     kept = _facts(weekly, marks={_day(0): DONE, _day(1): DONE})
     assert _target(kept, _day(2)).pace is Pace.KEPT
     week = periods(_facts(weekly, marks={_day(0): DONE}), _day(6), Clock(_day(7)))
-    missed = week_target(week, MON, _day(6), _day(7))
+    missed = period_target(week, MON, _day(6), _day(7))
     assert missed is not None
     assert (missed.left, missed.pace) == (0, Pace.MISSED)
 
@@ -456,3 +456,14 @@ def test_specific_days_count_only_their_days_and_a_frozen_week_asks_nothing():
     assert (target.done, target.target, target.expected) == (1, 3, 2)
     frozen = _facts(_manual(), freezes=((MON, _day(6)),))
     assert _target(frozen, _day(3)) is None
+
+
+def test_a_week_across_two_months_counts_in_the_month_it_ends_in():
+    weekly = _manual(frequency=HabitFrequency.TIMES_A_WEEK, times=2)
+    november = date(2026, 11, 1)
+    facts = _facts(weekly, first_day=date(2026, 10, 26))
+    results = periods(facts, date(2026, 11, 30), Clock(date(2026, 11, 2)))
+    target = period_target(results, november, date(2026, 11, 30), date(2026, 11, 2))
+    assert target is not None
+    # Weeks ending 1, 8, 15, 22, and 29 Nov: the week of 26 Oct ends in November.
+    assert target.target == 2 * 5

@@ -15,11 +15,11 @@ from atlas.api.schemas import (
     HabitProgressOut,
     HabitRuleOut,
     HabitsDayOut,
+    HabitSpanKeptOut,
+    HabitSpanRowOut,
+    HabitsSpanOut,
     HabitStreakOut,
-    HabitsWeekOut,
-    HabitWeekKeptOut,
-    HabitWeekRowOut,
-    HabitWeekTargetOut,
+    HabitTargetOut,
     LibraryTitleOut,
     LibraryTopicOut,
     LibraryTopicRefOut,
@@ -308,33 +308,32 @@ def habits_day_out(day: Any) -> HabitsDayOut:
     )
 
 
-def habits_week_out(week: Any) -> HabitsWeekOut:
-    return HabitsWeekOut(
-        as_of=week.as_of,
-        week_start=week.week_start,
-        week_end=week.week_end,
+def habits_span_out(span: Any) -> HabitsSpanOut:
+    return HabitsSpanOut(
+        span=span.span,
+        as_of=span.as_of,
+        start=span.start,
+        end=span.end,
         rows=[
-            HabitWeekRowOut(
+            HabitSpanRowOut(
                 habit=habit_view_out(row.view),
                 days=[HabitDayResultOut.model_validate(day) for day in row.days],
                 streak=HabitStreakOut.model_validate(row.streak),
                 progress=_progress(row.progress),
-                target=None
-                if row.target is None
-                else HabitWeekTargetOut.model_validate(row.target),
+                target=None if row.target is None else HabitTargetOut.model_validate(row.target),
                 best_streak=row.best_streak,
                 kept=HabitKeptOut.model_validate(row.kept),
-                kept_last_week=HabitKeptOut.model_validate(row.kept_last_week),
+                kept_previous=HabitKeptOut.model_validate(row.kept_previous),
                 kept_last_4_weeks=HabitKeptOut.model_validate(row.kept_last_4_weeks),
-                trend=[HabitWeekKeptOut.model_validate(week) for week in row.trend],
+                trend=[HabitSpanKeptOut.model_validate(item) for item in row.trend],
             )
-            for row in week.rows
+            for row in span.rows
         ],
-        kept=HabitKeptOut.model_validate(week.kept),
-        kept_last_week=HabitKeptOut.model_validate(week.kept_last_week),
-        kept_last_4_weeks=HabitKeptOut.model_validate(week.kept_last_4_weeks),
-        days=[HabitDayCountOut.model_validate(count) for count in week.days],
-        trend=[HabitWeekKeptOut.model_validate(item) for item in week.trend],
+        kept=HabitKeptOut.model_validate(span.kept),
+        kept_previous=HabitKeptOut.model_validate(span.kept_previous),
+        kept_last_4_weeks=HabitKeptOut.model_validate(span.kept_last_4_weeks),
+        days=[HabitDayCountOut.model_validate(count) for count in span.days],
+        trend=[HabitSpanKeptOut.model_validate(item) for item in span.trend],
     )
 
 
