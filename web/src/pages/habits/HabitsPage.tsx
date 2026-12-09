@@ -5,21 +5,26 @@ import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { Glass } from '@/components/glass/Glass'
 import { HabitCalendar } from '@/components/habits/HabitCalendar'
 import { HabitListPanel } from '@/components/habits/HabitListPanel'
+import type { HabitMenuHandlers } from '@/components/habits/HabitMenu'
 import { HabitStats } from '@/components/habits/HabitStats'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
 import {
   ApiError,
+  archiveHabit,
   getHabitsSpan,
   type Habit,
+  type HabitFlag,
   type HabitFreeze,
   type HabitSpan,
   type HabitsSpanView,
   listFreezes,
   listHabits,
+  setHabitFlag,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
+import { priorityFirst } from '@/lib/habitFlags'
 import { HABITS_CHANGED_EVENT, mondayOf } from '@/lib/habits'
 import {
   HABIT_FILTER_PARAM,
@@ -39,7 +44,9 @@ type Loaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] 
  * again shows every habit. The main element is the calendar of the `?on=` week, or with the
  * Week / Month switch (`?view=month`) its month, each day a bar filled with colour and each
  * habit's target and pace on the right. Completion stats sit under it. Changing the span or the
- * period fades the new one in, and the layout eases to its new sizes.
+ * period fades the new one in, and the layout eases to its new sizes. Right-click a habit (long
+ * press on a phone) for its menu: flag it Priority, Watch, or Steady (Priority habits are listed
+ * first), answer or freeze the day, narrow the page to it, open it, or archive it.
  */
 export function HabitsPage() {
   const asOf = useAsOf()
@@ -90,6 +97,47 @@ export function HabitsPage() {
     setLoaded(await load(asOf, span))
   })
 
+  const [menuError, setMenuError] = useState<string | null>(null)
+
+  async function reload() {
+    setLoaded(await load(asOf, span))
+  }
+
+  /** Flag at once on screen, then save; a failed save puts back what the server has. */
+  async function flagHabit(slug: string, flag: HabitFlag | null) {
+    setMenuError(null)
+    setLoaded((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            view: {
+              ...current.view,
+              rows: current.view.rows.map((row) =>
+                row.habit.slug === slug ? { ...row, habit: { ...row.habit, flag } } : row,
+              ),
+            },
+          },
+    )
+    try {
+      await setHabitFlag(slug, flag)
+    } catch (caught: unknown) {
+      setMenuError(caught instanceof ApiError ? caught.message : 'Couldn’t save that flag.')
+      await reload().catch(() => undefined)
+    }
+  }
+
+  async function archive(slug: string) {
+    setMenuError(null)
+    try {
+      await archiveHabit(slug)
+      if (params.get(HABIT_FILTER_PARAM) === slug) setParam(HABIT_FILTER_PARAM, null)
+      await reload()
+    } catch (caught: unknown) {
+      setMenuError(caught instanceof ApiError ? caught.message : 'Couldn’t archive that habit.')
+    }
+  }
+
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
 
@@ -104,7 +152,14 @@ export function HabitsPage() {
   if (error !== null) body = <PageError message={error} />
   else if (loaded === null) body = <PageLoading />
   else {
-    const { view, freezes, archived } = loaded
+    const { freezes, archived } = loaded
+    const view = { ...loaded.view, rows: priorityFirst(loaded.view.rows) }
+    const handlers: HabitMenuHandlers = {
+      onFlag: (habitSlug, flag) => void flagHabit(habitSlug, flag),
+      onDay: (habitSlug, day, action) => actions.act(habitSlug, day, action, freezes),
+      onSelect: (next) => setParam(HABIT_FILTER_PARAM, next),
+      onArchive: (habitSlug) => void archive(habitSlug),
+    }
     const today = todayIso()
     const wanted = params.get(HABIT_FILTER_PARAM)
     const filtered = view.rows.find((row) => row.habit.slug === wanted) ?? null
@@ -115,7 +170,7 @@ export function HabitsPage() {
     body = (
       <div
         className={cn(
-          'grid gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-500',
+          'grid grid-cols-[minmax(0,1fr)] gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-500',
           month
             ? 'lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]'
             : 'lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)]',
@@ -126,11 +181,14 @@ export function HabitsPage() {
           archived={archived}
           selected={slug}
           search={search}
+          day={view.as_of}
+          freezes={freezes}
+          handlers={handlers}
           compact={month}
-          onSelect={(next) => setParam(HABIT_FILTER_PARAM, next)}
         />
         <div className="flex min-w-0 flex-col gap-5">
           {actions.error !== null && <PageError message={actions.error} />}
+          {menuError !== null && <PageError message={menuError} />}
           {view.rows.length === 0 ? (
             <Glass
               as="section"
@@ -159,6 +217,7 @@ export function HabitsPage() {
                 isBusy={actions.isBusy}
                 onToggle={actions.toggle}
                 onAction={(habitSlug, day, action) => actions.act(habitSlug, day, action, freezes)}
+                handlers={handlers}
               />
               <HabitStats view={view} slug={slug} today={view.as_of} />
             </>

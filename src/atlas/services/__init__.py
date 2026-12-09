@@ -43,6 +43,7 @@ from atlas.services.habits import (
     rule_input,
     rule_on,
     set_habit_day,
+    set_habit_flag,
     update_habit,
     validate_rule,
 )
@@ -237,6 +238,7 @@ __all__ = [
     "update_screen_device",
     "update_screen_session",
     "set_habit_day",
+    "set_habit_flag",
     "delete_sleep_session",
     "get_sleep_session",
     "list_sleep_sessions",

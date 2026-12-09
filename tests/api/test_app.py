@@ -12,6 +12,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/habits",
         "/habits/{slug}",
         "/habits/{slug}/days/{day}",
+        "/habits/{slug}/flag",
         "/habits/{slug}/archive",
         "/habits/{slug}/restore",
         "/freezes",

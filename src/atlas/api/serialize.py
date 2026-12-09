@@ -37,6 +37,7 @@ from atlas.domain import (
     Comparator,
     Direction,
     HabitCheck,
+    HabitFlag,
     HabitFrequency,
     HabitSource,
     HabitThreshold,
@@ -130,6 +131,7 @@ def habit_view_out(view: Any) -> HabitOut:
         time_of_day=TimeOfDay(habit.time_of_day),
         first_day=habit.first_day,
         archived_at=habit.archived_at,
+        flag=HabitFlag(habit.flag) if habit.flag is not None else None,
         rule=habit_rule_out(view.rule, view.source_ref_name),
     )
 

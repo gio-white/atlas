@@ -8,6 +8,7 @@ from atlas.domain import (
     Direction,
     HabitApply,
     HabitCheck,
+    HabitFlag,
     HabitFrequency,
     HabitMarkResult,
     HabitSource,
@@ -146,8 +147,16 @@ class HabitOut(BaseModel):
     time_of_day: TimeOfDay
     first_day: date
     archived_at: datetime | None
+    flag: HabitFlag | None
+    """Your own flag (priority, watch, steady), or empty."""
     rule: HabitRuleOut
     """The rule in force today."""
+
+
+class HabitFlagSet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    flag: HabitFlag
 
 
 class HabitDaySet(BaseModel):

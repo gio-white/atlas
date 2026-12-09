@@ -72,8 +72,13 @@ export type Habit = {
   time_of_day: TimeOfDay
   first_day: string
   archived_at: string | null
+  /** Your own flag from the habit's menu; never part of how a day is judged. */
+  flag?: HabitFlag | null
   rule: HabitRule
 }
+
+/** How you've flagged a habit (docs/domain/habits.md, Flags). */
+export type HabitFlag = 'priority' | 'watch' | 'steady'
 
 /** One day of one habit (docs/domain/habits.md, Day results). `value` is a data habit's
  * reading: minutes, or a time of day in minutes after midnight (negative for a session planned the
@@ -651,6 +656,14 @@ export function updateHabit(
 
 export function archiveHabit(slug: string): Promise<Habit> {
   return request(`/habits/${encodeURIComponent(slug)}/archive`, { method: 'POST' })
+}
+
+/** Flag a habit Priority, Watch, or Steady; `null` clears its flag. */
+export function setHabitFlag(slug: string, flag: HabitFlag | null): Promise<Habit> {
+  const path = `/habits/${encodeURIComponent(slug)}/flag`
+  return flag === null
+    ? request(path, { method: 'DELETE' })
+    : request(path, { method: 'PUT', body: JSON.stringify({ flag }) })
 }
 
 /** Restore an archived habit; the days it was archived are frozen. */

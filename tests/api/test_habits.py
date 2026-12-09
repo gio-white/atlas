@@ -176,3 +176,26 @@ def test_the_old_habit_api_is_gone():
     ):
         assert removed not in paths
     assert "/views/habits/day" in paths
+
+
+def test_flag_a_habit_then_clear_it(client):
+    created = _create(client)
+    assert created["flag"] is None
+
+    flagged = client.put("/habits/morning-pushups/flag", json={"flag": "priority"})
+    assert flagged.status_code == 200, flagged.text
+    assert flagged.json()["flag"] == "priority"
+    assert client.get("/habits/morning-pushups").json()["flag"] == "priority"
+
+    assert client.put("/habits/morning-pushups/flag", json={"flag": "watch"}).json()["flag"] == (
+        "watch"
+    )
+    cleared = client.delete("/habits/morning-pushups/flag")
+    assert cleared.status_code == 200
+    assert cleared.json()["flag"] is None
+
+
+def test_an_unknown_flag_is_refused(client):
+    _create(client)
+    assert client.put("/habits/morning-pushups/flag", json={"flag": "urgent"}).status_code == 422
+    assert client.put("/habits/nope/flag", json={"flag": "priority"}).status_code == 404

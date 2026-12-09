@@ -8,6 +8,7 @@ from atlas.domain import (
     Comparator,
     Direction,
     HabitCheck,
+    HabitFlag,
     HabitFrequency,
     HabitMarkResult,
     HabitSource,
@@ -72,6 +73,8 @@ class Habit(SQLModel, table=True):
     time_of_day: TimeOfDay = TimeOfDay.ANYTIME
     first_day: date
     archived_at: datetime | None = None
+    flag: HabitFlag | None = None
+    """Your own flag (Priority, Watch, Steady), set from the habit's menu; never judged."""
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

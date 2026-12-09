@@ -1,6 +1,12 @@
 import type { ReactElement } from 'react'
 
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -37,5 +43,34 @@ export function DayMenu({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** The same day actions on right-click (long press on a phone), in the glass menu. A day you
+ * tick still ticks on a click; right-click reaches Not done, Freeze, and Open habit. */
+export function DayContextMenu({
+  actions,
+  onAction,
+  disabled = false,
+  children,
+}: {
+  actions: RowAction[]
+  onAction: (action: RowAction) => void
+  disabled?: boolean
+  children: ReactElement
+}) {
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild disabled={disabled}>
+        {children}
+      </ContextMenuTrigger>
+      <ContextMenuContent className="min-w-44">
+        {actions.map((action) => (
+          <ContextMenuItem key={action} onSelect={() => onAction(action)}>
+            {ROW_ACTION_LABEL[action]}
+          </ContextMenuItem>
+        ))}
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

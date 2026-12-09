@@ -25,3 +25,10 @@
   month in and eases its layout. Tests: `tests/domain/test_habits.py`,
   `tests/services/test_habit_views.py`, `tests/api/test_app.py`,
   `web/src/lib/habitsPage.test.ts`, `web/src/pages/habits/HabitsPage.test.tsx`.
+- **2026-12-09 —** `habit-flags` — Right-click a habit on the Habits page (long press on a phone)
+  for its glass menu ([habits](../../domain/habits.md#screens)): flag it **Priority** (listed first),
+  **Watch**, or **Steady**, answer or freeze the *As of* day, show only it, open it, or archive it.
+  A flag shows as a badge on the habit's icon and a stripe of its colour, in the list and on the
+  calendar. A day bar's right-click opens its day actions too. New `habit.flag` (schema 16,
+  [migrations](../../architecture/migrations.md)), `PUT` / `DELETE /habits/{slug}/flag`, flags in
+  export and import.

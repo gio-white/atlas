@@ -20,6 +20,7 @@ changes, change it here, in the UI, and in the API together.
 | Your answer for one day: a tick, or Done / Not done set by you | Tick, Set by you | `HabitMark` (`result`: `done`, `not_done`), `PUT` / `DELETE /habits/{slug}/days/{day}` | [habits](../domain/habits.md#answering-a-day) |
 | Days that do not count for one habit or all of them (holiday, illness) | Freeze | `HabitFreeze`, `/freezes` | [habits](../domain/habits.md#freezes-archive-restore-delete) |
 | Hiding a finished habit and bringing it back | Archive / Restore | `archived_at`, `POST /habits/{slug}/archive`, `/restore` | [habits](../domain/habits.md#freezes-archive-restore-delete) |
+| Your own note on a habit: working on it now, slipping, or running on its own | Flag: Priority / Watch / Steady | `Habit.flag`, `PUT` / `DELETE /habits/{slug}/flag` | [habits](../domain/habits.md#concepts) |
 | A broad direction in life | Ambition | `Ambition`, `/ambitions` | [quests](../domain/quests.md) |
 | A concrete outcome you want | Goal | `Goal`, `/goals` | [quests](../domain/quests.md) |
 | An important step on the way to a goal | Milestone | `Milestone`, `/milestones` | [quests](../domain/quests.md) |

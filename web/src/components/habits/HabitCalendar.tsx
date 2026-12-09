@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Glass } from '@/components/glass/Glass'
 import type { HabitDayResult, HabitFreeze, HabitSpan, HabitSpanRow, HabitTarget } from '@/lib/api'
 import { parseIsoDate } from '@/lib/dates'
+import { FLAG_LOOK } from '@/lib/habitFlags'
 import {
   cellAction,
   DAY_STATUS_LABEL,
@@ -31,8 +32,9 @@ import { addDays } from '@/lib/timeBlocks'
 import { cn } from '@/lib/utils'
 
 import { DayBar } from './DayBar'
-import { DayMenu } from './DayMenu'
-import { TIME_OF_DAY_ICON } from './HabitListPanel'
+import { DayContextMenu, DayMenu } from './DayMenu'
+import { FlagBadge, TIME_OF_DAY_ICON } from './HabitListPanel'
+import { HabitMenu, type HabitMenuHandlers } from './HabitMenu'
 
 /** Name, each day, and the target, in the same columns for the header and every row. The day
  * count comes from `--days`. */
@@ -97,6 +99,7 @@ export function HabitCalendar({
   isBusy,
   onToggle,
   onAction,
+  handlers,
 }: {
   span: HabitSpan
   start: string
@@ -113,6 +116,8 @@ export function HabitCalendar({
   isBusy: (slug: string, day: string) => boolean
   onToggle: (slug: string, result: HabitDayResult) => void
   onAction: (slug: string, day: string, action: RowAction) => void
+  /** The habit menu's writes (right-click a habit's name). */
+  handlers: HabitMenuHandlers
 }) {
   const days = rows[0]?.days.map((result) => result.day) ?? []
   const bands = weekBands(days)
@@ -223,6 +228,7 @@ export function HabitCalendar({
               bands={bands}
               freezes={freezes}
               search={search}
+              menu={{ day: today, selected: filtered?.habit.slug === row.habit.slug, handlers }}
               isBusy={(day) => isBusy(row.habit.slug, day)}
               onToggle={(result) => onToggle(row.habit.slug, result)}
               onAction={(day, action) => onAction(row.habit.slug, day, action)}
@@ -366,6 +372,7 @@ function CalendarRow({
   bands,
   freezes,
   search,
+  menu,
   isBusy,
   onToggle,
   onAction,
@@ -375,6 +382,7 @@ function CalendarRow({
   bands: number[]
   freezes: HabitFreeze[]
   search: string
+  menu: { day: string; selected: boolean; handlers: HabitMenuHandlers }
   isBusy: (day: string) => boolean
   onToggle: (result: HabitDayResult) => void
   onAction: (day: string, action: RowAction) => void
@@ -387,23 +395,34 @@ function CalendarRow({
     <li
       aria-label={habit.name}
       className={cn(
-        'flex flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-2.5 ring-1 ring-line/70 ring-inset motion-safe:transition-colors sm:gap-y-0 sm:px-3 sm:py-1.5',
+        'flex flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-2.5 ring-1 ring-line/70 ring-inset motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500 sm:gap-y-0 sm:px-3 sm:py-1.5',
         COLUMNS[span],
+        habit.flag && FLAG_LOOK[habit.flag].wash,
       )}
     >
       <div className="flex min-w-0 items-center justify-between gap-2 sm:pr-2">
-        <Link
-          to={{ pathname: `/habit/${habit.slug}`, search }}
-          className="flex min-w-0 items-center gap-2.5 font-medium text-ink motion-safe:transition-colors hover:text-accent focus-visible:text-accent focus-visible:outline-none"
+        <HabitMenu
+          row={row}
+          day={menu.day}
+          freezes={freezes}
+          selected={menu.selected}
+          search={search}
+          handlers={menu.handlers}
         >
-          <span
-            className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--glass-fill-hover)] text-muted"
-            aria-hidden
+          <Link
+            to={{ pathname: `/habit/${habit.slug}`, search }}
+            className="flex min-w-0 items-center gap-2.5 font-medium text-ink select-none [-webkit-touch-callout:none] motion-safe:transition-colors hover:text-accent focus-visible:text-accent focus-visible:outline-none data-[state=open]:text-accent"
           >
-            <Icon className="size-3.5" />
-          </span>
-          <span className="truncate text-sm">{habit.name}</span>
-        </Link>
+            <span
+              className="relative grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--glass-fill-hover)] text-muted"
+              aria-hidden
+            >
+              <Icon className="size-3.5" />
+              <FlagBadge flag={habit.flag} />
+            </span>
+            <span className="truncate text-sm">{habit.name}</span>
+          </Link>
+        </HabitMenu>
         <TargetCell target={target} span={span} compact className="sm:hidden" />
       </div>
       <div className={cn('grid grid-cols-7 sm:contents', month ? 'gap-y-1' : 'gap-1')}>
@@ -570,24 +589,28 @@ function Cell({
   }
   if (kind === 'toggle') {
     return (
-      <button
-        type="button"
-        className={box}
-        title={label}
-        aria-label={label}
-        aria-pressed={result.status === 'done'}
-        disabled={busy}
-        onClick={onToggle}
-      >
-        {bar}
-      </button>
+      <DayContextMenu actions={actions} onAction={onAction} disabled={busy}>
+        <button
+          type="button"
+          className={box}
+          title={label}
+          aria-label={label}
+          aria-pressed={result.status === 'done'}
+          disabled={busy}
+          onClick={onToggle}
+        >
+          {bar}
+        </button>
+      </DayContextMenu>
     )
   }
   return (
-    <DayMenu actions={actions} onAction={onAction} disabled={busy}>
-      <button type="button" className={box} title={label} aria-label={label}>
-        {bar}
-      </button>
-    </DayMenu>
+    <DayContextMenu actions={actions} onAction={onAction} disabled={busy}>
+      <DayMenu actions={actions} onAction={onAction} disabled={busy}>
+        <button type="button" className={box} title={label} aria-label={label}>
+          {bar}
+        </button>
+      </DayMenu>
+    </DayContextMenu>
   )
 }

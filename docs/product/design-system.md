@@ -157,6 +157,13 @@ Inside a panel, solid surfaces of shared parts (`bg-surface`, `bg-raised`) turn 
 The `touch` variant (`@media (hover: none)`) shows what hover would reveal, such as the focus
 tool names.
 
+**Menus**: a right-click menu (`ContextMenu` in `web/src/components/ui/context-menu.tsx`, Radix;
+long press on touch) is a small glass panel with 20px-ish corners (`rounded-2xl`), an uppercase
+muted label per group, hairline separators, and a lens (`--glass-fill-active`) on the highlighted
+item; a radio item shows an accent tick. First used for the Habits page's habit menu
+([habits](../domain/habits.md#screens)). A trigger that opens it on long press is
+`select-none` with the iOS callout off, so the press opens the menu, not the text selection.
+
 ## Motion
 
 Transitions are soft, never snappy (Giorgio's design rule, December 2026,
@@ -165,7 +172,8 @@ duration of its own takes **300ms** on a long ease-out, `cubic-bezier(0.22, 1, 0
 (`--default-transition-duration`, `--default-transition-timing-function`), and the `ease-out`
 utility is the same curve. Bigger changes take longer: colour and fill changes on the Habits
 page 500ms, bars and charts that grow 700ms, and a week or month that comes in fades and rises
-over 450ms (`.habits-enter`). Layout changes ease too where the browser can (the Habits page's
+over 450ms (`.habits-enter`). A menu grows out of where it was opened over 260ms and fades
+away over 160ms (`.menu-pop`). Layout changes ease too where the browser can (the Habits page's
 panel width and chart columns, `transition-[grid-template-columns]`). Scroll-linked motion follows the scroll softly rather than 1:1 (Home's field of view,
 [home](../domain/home.md)); Home's compact clock bar and focus tool names use 500ms on
 `ease-soft` (the same curve, as a token). The flip clock's flap keeps its quick 280ms. With *reduce motion* the

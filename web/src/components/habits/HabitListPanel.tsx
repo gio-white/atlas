@@ -1,12 +1,14 @@
 import { type LucideIcon, Moon, Repeat, Sun, Sunrise } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { type ComponentProps, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
-import type { Habit, HabitSpanRow, TimeOfDay } from '@/lib/api'
+import type { Habit, HabitFreeze, HabitSpanRow, TimeOfDay } from '@/lib/api'
+import { FLAG_LOOK, flagWords } from '@/lib/habitFlags'
 import { frequencyLabel, streakLabel } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 
+import { HabitMenu, type HabitMenuHandlers } from './HabitMenu'
 import { NewHabitButton } from './NewHabitButton'
 import { Streak } from './Streak'
 
@@ -21,23 +23,30 @@ export const TIME_OF_DAY_ICON: Record<TimeOfDay, LucideIcon> = {
 /**
  * The Habits page's list of tracked habits, a glass panel on the left (a row of chips above the
  * calendar on narrow screens). Picking a habit narrows the calendar and the stats to it;
- * picking it again shows every habit. New habit sits at the bottom, archived habits under it.
+ * picking it again shows every habit. Right-click a habit (long press on a phone) for its menu:
+ * flag it, answer the day, archive it. A flagged habit wears its flag's colour on the left edge
+ * and a badge on its icon. New habit sits at the bottom, archived habits under it.
  */
 export function HabitListPanel({
   rows,
   archived,
   selected,
   search,
+  day,
+  freezes,
+  handlers,
   compact = false,
-  onSelect,
 }: {
   rows: HabitSpanRow[]
   archived: Habit[]
   selected: string | null
   search: string
+  /** The day the page is looking at, for the menu's day actions. */
+  day: string
+  freezes: HabitFreeze[]
+  handlers: HabitMenuHandlers
   /** The Month view's narrower panel: names only, so the calendar gets the room. */
   compact?: boolean
-  onSelect: (slug: string | null) => void
 }) {
   const listRef = useRef<HTMLUListElement>(null)
   // On a phone the list is a row of chips; keep the picked one in view.
@@ -62,7 +71,7 @@ export function HabitListPanel({
         {selected !== null && (
           <button
             type="button"
-            onClick={() => onSelect(null)}
+            onClick={() => handlers.onSelect(null)}
             className="rounded-full px-2 py-1 text-xs font-medium text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
           >
             Show all
@@ -75,15 +84,29 @@ export function HabitListPanel({
       >
         {rows.map((row) => (
           <li key={row.habit.slug} className="shrink-0 lg:shrink">
-            <HabitButton
+            <HabitMenu
               row={row}
-              compact={compact}
-              active={selected === row.habit.slug}
-              onClick={() => onSelect(selected === row.habit.slug ? null : row.habit.slug)}
-            />
+              day={day}
+              freezes={freezes}
+              selected={selected === row.habit.slug}
+              search={search}
+              handlers={handlers}
+            >
+              <HabitButton
+                row={row}
+                compact={compact}
+                active={selected === row.habit.slug}
+                onClick={() =>
+                  handlers.onSelect(selected === row.habit.slug ? null : row.habit.slug)
+                }
+              />
+            </HabitMenu>
           </li>
         ))}
       </ul>
+      {rows.length > 0 && (
+        <p className="hidden px-1 text-xs text-muted lg:block">Right-click a habit to flag it.</p>
+      )}
       <div className="mt-auto hidden flex-col gap-3 lg:flex">
         {archived.length > 0 && (
           <section aria-label="Archived" className="flex flex-col gap-1 border-t border-line pt-3">
@@ -117,39 +140,47 @@ function HabitButton({
   compact,
   active,
   onClick,
+  ...trigger
 }: {
   row: HabitSpanRow
   compact: boolean
   active: boolean
   onClick: () => void
-}) {
+} & Omit<ComponentProps<'button'>, 'onClick'>) {
   const { habit, streak } = row
   const Icon = TIME_OF_DAY_ICON[habit.time_of_day]
   const streakText = streakLabel(streak)
+  const flag = habit.flag ? FLAG_LOOK[habit.flag] : null
   return (
     <button
       type="button"
+      {...trigger}
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-500 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+        'relative flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left select-none [-webkit-touch-callout:none] motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-500 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:bg-[var(--glass-fill-active)]',
         active
           ? 'border-accent/70 bg-accent/12 shadow-[0_0_0_1px_var(--accent),0_8px_24px_-12px_var(--accent-strong)]'
-          : 'border-transparent bg-[var(--glass-inset)] hover:border-line hover:bg-[var(--glass-fill-hover)]',
+          : cn(
+              'border-transparent bg-[var(--glass-inset)] hover:border-line hover:bg-[var(--glass-fill-hover)]',
+              flag?.wash,
+            ),
       )}
     >
       <span
         className={cn(
-          'grid size-8 shrink-0 place-items-center rounded-xl',
+          'relative grid size-8 shrink-0 place-items-center rounded-xl',
           active ? 'bg-accent-strong/25 text-accent' : 'bg-[var(--glass-fill-hover)] text-muted',
         )}
         aria-hidden
       >
         <Icon className="size-4" />
+        <FlagBadge flag={habit.flag} />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-semibold whitespace-nowrap text-ink">
           {habit.name}
+          {habit.flag && <span className="sr-only">{flagWords(habit.flag)}</span>}
         </span>
         <span
           className={cn(
@@ -167,5 +198,21 @@ function HabitButton({
         </span>
       </span>
     </button>
+  )
+}
+
+/** The flag's small badge on a habit's icon, fading in and out when the flag changes. */
+export function FlagBadge({ flag }: { flag: Habit['flag'] }) {
+  const look = flag ? FLAG_LOOK[flag] : null
+  const FlagIcon = look?.icon
+  return (
+    <span
+      className={cn(
+        'absolute -top-1 -right-1 grid size-4 place-items-center rounded-full ring-2 ring-[var(--glass-solid)] motion-safe:transition-[opacity,transform] motion-safe:duration-500',
+        look ? cn(look.badge, 'scale-100 opacity-100') : 'scale-50 opacity-0',
+      )}
+    >
+      {FlagIcon && <FlagIcon className="size-2.5" strokeWidth={2.5} />}
+    </span>
   )
 }

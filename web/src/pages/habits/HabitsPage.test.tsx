@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   setHabitDay: vi.fn(),
   clearHabitDay: vi.fn(),
   createFreeze: vi.fn(),
+  setHabitFlag: vi.fn(),
+  archiveHabit: vi.fn(),
 }))
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -162,6 +164,59 @@ describe('HabitsPage', () => {
     expect(
       within(screen.getByRole('list', { name: 'Habits this week' })).getAllByRole('listitem'),
     ).toHaveLength(3)
+  })
+
+  it('flags a habit from its right-click menu, lists it first, and clears the flag', async () => {
+    api.setHabitFlag.mockResolvedValue(READ)
+    renderPage()
+    const list = await screen.findByRole('complementary', { name: 'Your habits' })
+    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    const menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Priority/ }))
+    await waitFor(() => expect(api.setHabitFlag).toHaveBeenCalledWith('read', 'priority'))
+    await waitFor(() =>
+      expect(within(list).getAllByRole('button')[0]).toHaveTextContent(
+        'Read 30 minutes, flagged Priority',
+      ),
+    )
+    const calendar = screen.getByRole('list', { name: 'Habits this week' })
+    expect(within(calendar).getAllByRole('listitem')[0]).toHaveAccessibleName('Read 30 minutes')
+
+    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    const again = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
+    expect(within(again).getByRole('menuitemradio', { name: /Priority/ })).toBeChecked()
+    fireEvent.click(within(again).getByRole('menuitemradio', { name: 'No flag' }))
+    await waitFor(() => expect(api.setHabitFlag).toHaveBeenLastCalledWith('read', null))
+  })
+
+  it('answers the day and archives from the menu', async () => {
+    api.archiveHabit.mockResolvedValue(READ)
+    renderPage()
+    const list = await screen.findByRole('complementary', { name: 'Your habits' })
+    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    let menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
+    expect(within(menu).getByText('Today')).toBeVisible()
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mark done' }))
+    await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
+
+    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Archive' }))
+    await waitFor(() => expect(api.archiveHabit).toHaveBeenCalledWith('read'))
+  })
+
+  it("reaches a ticked day's other answers with a right-click on its bar", async () => {
+    renderPage()
+    fireEvent.contextMenu(await screen.findByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
+    const menu = await screen.findByRole('menu')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Freeze this day' }))
+    await waitFor(() =>
+      expect(api.createFreeze).toHaveBeenCalledWith({
+        habit: 'read',
+        start_on: '2026-11-14',
+        end_on: '2026-11-14',
+      }),
+    )
   })
 
   it('ticks a habit you tick from its bar', async () => {

@@ -31,6 +31,7 @@ from atlas.domain import (
     Direction,
     EntryView,
     HabitCheck,
+    HabitFlag,
     HabitFrequency,
     HabitMarkResult,
     HabitSource,
@@ -365,6 +366,7 @@ def _export_habit(habit: Habit, rules: list[HabitRule], marks: list[HabitMark]) 
         "time_of_day": str(habit.time_of_day),
         "first_day": habit.first_day.isoformat(),
         "archived_at": _iso_dt(habit.archived_at),
+        "flag": str(habit.flag) if habit.flag is not None else None,
         "rules": [
             {
                 "starts_on": rule.starts_on.isoformat(),
@@ -661,6 +663,7 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
     habit.first_day = first_day
     habit.time_of_day = TimeOfDay(raw.get("time_of_day") or TimeOfDay.ANYTIME)
     habit.archived_at = _parse_datetime(raw.get("archived_at"))
+    habit.flag = HabitFlag(raw["flag"]) if raw.get("flag") else None
     session.flush()
     for model in (HabitRule, HabitMark):
         for row in session.exec(select(model).where(model.habit_id == habit.id)).all():
