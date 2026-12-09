@@ -158,7 +158,7 @@ function FocusToolButton({
       >
         <span
           aria-hidden
-          className="max-w-0 overflow-hidden text-sm font-semibold whitespace-nowrap opacity-0 motion-safe:transition-[max-width,opacity,margin] motion-safe:duration-300 motion-safe:ease-out group-hover:mr-2 group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:max-w-28 group-focus-visible:opacity-100"
+          className="max-w-0 overflow-hidden text-sm font-semibold whitespace-nowrap opacity-0 motion-safe:transition-[max-width,opacity,margin] motion-safe:duration-500 motion-safe:ease-soft group-hover:mr-2 group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:max-w-28 group-focus-visible:opacity-100"
         >
           {mode.label}
         </span>
@@ -188,7 +188,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
   const clockRef = useRef<HTMLDivElement>(null)
   const compact = useScrolledPast(clockRef)
   const docked = cn(
-    'fixed z-30 motion-safe:transition-[opacity,translate] motion-safe:duration-300 motion-safe:ease-out',
+    'fixed z-30 motion-safe:transition-[opacity,translate] motion-safe:duration-500 motion-safe:ease-soft',
     compact ? 'opacity-100' : 'pointer-events-none opacity-0',
   )
 

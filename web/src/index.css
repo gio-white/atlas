@@ -106,10 +106,12 @@
   --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Motion (design rule, December 2026): transitions are soft, never snappy. A transition with
-     no duration of its own takes 300ms on a long ease-out, and `ease-out` is the same curve. */
+     no duration of its own takes 300ms on a long ease-out; `ease-out` and `ease-soft` are the
+     same curve. */
   --default-transition-duration: 300ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -149,13 +151,6 @@
   --color-stage-light: var(--stage-light);
   --color-stage-rem: var(--stage-rem);
   --color-stage-awake: var(--stage-awake);
-
-  /* Motion: soft by default (Giorgio, 2026-12-08). Every `transition-*` without its own easing
-     uses `--ease-soft`, a long gentle ease-out, and lasts 300ms unless it names a duration;
-     `ease-soft` is also a utility. Larger moves (panels, bars sliding in) use 500ms. */
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --default-transition-duration: 300ms;
-  --default-transition-timing-function: var(--ease-soft);
 }
 
 html,
@@ -593,6 +588,15 @@ input[type="date"] {
 }
 .fov[data-fov] > .fov-centre {
   transform: translateY(calc(var(--fov, 0) * -12px));
+}
+
+/* A scrolling list inside a fixed-height card (Home's Habits): the last rows fade out at the
+   bottom edge, so it reads as "more below" rather than cut off. */
+@media (min-width: 64rem) {
+  .scroll-fade {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+    scrollbar-width: thin;
+  }
 }
 
 /* Habits: a week or month that comes in (the Week / Month switch, ‹ ›) fades and rises into

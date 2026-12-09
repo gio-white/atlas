@@ -101,10 +101,17 @@ right. In reading order (the order on a phone):
 - **Field of view** (`FieldOfView.tsx`, `.fov-*` in `index.css`): at the top of Home the left
   and right columns turn inward, hinged on their inner edges (18°, with perspective), like the
   screens of a cockpit around the centre panel, which sits 12px higher. As you scroll they turn
-  flat, easing in and out (`tiltFor`), and are fully flat once the field has risen to 120px
-  from the top of the screen (over 240–640px of scrolling). One number, `--fov` (1 tilted, 0
-  flat), is written at most once a frame on scroll, and the panels follow it with transforms
-  only, so the layout never changes. Below `lg` the grid is flat from the start and nothing
+  flat, gentle at both ends (a smootherstep, `tiltFor`), and are fully flat once the field has
+  risen to 72px from the top of the screen (over 320–720px of scrolling). The panels don't
+  track the scroll position 1:1: each frame the shown tilt moves part of the way toward it
+  (`followTilt`, a 160ms time constant), so a flick of the wheel turns them softly. One number,
+  `--fov` (1 tilted, 0 flat), is written at most once a frame, and the panels follow it with
+  transforms only, so the layout never changes.
+- **Card sizes** in the field: Sleep and Screen time keep their own height (they never stretch
+  to fill the row) and so set the row's height; This week fills that height; Habits takes
+  exactly that height too and never grows it (`h-0 min-h-full`), its list scrolling inside with
+  the last rows fading at the bottom edge (`.scroll-fade`). Below lg each card has its natural
+  height. Below `lg` the grid is flat from the start and nothing
   listens to scroll. With reduce motion the panels don't turn: they are tilted at the top and
   flat once you have scrolled halfway (`tiltFor` with `lessMotion`).
 

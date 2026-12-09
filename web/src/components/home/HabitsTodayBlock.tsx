@@ -99,7 +99,7 @@ export function HabitsTodayBlock({
             : 'No habits scheduled on this day.'}
         </BlockEmpty>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
           {actions.error !== null && <PageError message={actions.error} />}
           <div className="flex items-center gap-4">
             <DayRing done={view.done} total={view.total} />
@@ -109,7 +109,11 @@ export function HabitsTodayBlock({
                 : `${view.total - view.done} still to go.`}
             </p>
           </div>
-          <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
+          {/* Where Home gives the card a fixed height (the field of view), the list scrolls
+              inside it instead of stretching the card. */}
+          <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6">
+            <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
+          </div>
         </div>
       )}
     </HomeBlock>
