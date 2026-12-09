@@ -12,3 +12,16 @@
   `kept_last_4_weeks`, and `trend`. Tests: `tests/domain/test_habits.py`,
   `tests/services/test_habit_views.py`, `web/src/lib/habitsPage.test.ts`,
   `web/src/pages/habits/HabitsPage.test.tsx`.
+- **2026-12-08 —** `habits-month-view` — Habits gets a **Week / Month** switch
+  ([habits](../../domain/habits.md#screens)). Month (`?view=month`, ‹ This month ›) shows every
+  day of the month as a slimmer bar per habit, weeks in alternating soft tints (accent and cyan)
+  with ISO week labels, the habit list narrowed to names, the month's target and pace, and stats
+  for the month: Kept this month vs last month, a full-width days chart tinted by week, and the
+  last 6 months. On a phone each habit's month is a small calendar. New `GET /views/habits/month`;
+  both views now share one shape (`span`, `start`, `end`, `kept_previous`, trend items
+  `{start, end, …}`), and `week_target` became `period_target` (a week counts in the month it
+  ends in). Motion is softer app-wide: 300ms on a long ease-out by default
+  ([decision 0014](../../decisions/0014-soft-motion.md)), and the Habits page fades a new week or
+  month in and eases its layout. Tests: `tests/domain/test_habits.py`,
+  `tests/services/test_habit_views.py`, `tests/api/test_app.py`,
+  `web/src/lib/habitsPage.test.ts`, `web/src/pages/habits/HabitsPage.test.tsx`.

@@ -252,9 +252,9 @@ export function notifyInboxChanged(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(INBOX_CHANGED_EVENT))
 }
 
-// --- Project map ----------------------------------------------------------------------------
+// --- Tree view --------------------------------------------------------------------------------
 
-/** One item in the project map: what it is, where it shows, and what is under it. */
+/** One item in the Tree view: what it is, where it shows, and what is under it. */
 export type StructureNode = {
   key: string
   kind: QuestKind

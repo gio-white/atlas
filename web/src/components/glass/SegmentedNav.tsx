@@ -63,7 +63,7 @@ export function SegmentedNav({
           <span
             aria-hidden
             data-testid="segment-thumb"
-            className="glass-thumb absolute inset-y-0 rounded-full motion-safe:transition-[left,width] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.3,1.3,0.5,1)]"
+            className="glass-thumb absolute inset-y-0 rounded-full motion-safe:transition-[left,width] motion-safe:duration-500 motion-safe:ease-soft"
             style={{ left: thumb.left, width: thumb.width }}
           />
         )}

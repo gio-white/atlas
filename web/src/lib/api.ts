@@ -129,10 +129,10 @@ export type HabitsDay = {
 /** How a habit's week is going against its target. */
 export type HabitPace = 'kept' | 'on_track' | 'behind' | 'missed'
 
-/** A habit's whole-week target: its scheduled days summed for a daily habit, else its week or
- * month. `expected` is what a steady pace would have done by now; `left` the Done days still
- * possible. */
-export type HabitWeekTarget = {
+/** A habit's target for a week or a month: its scheduled days summed for a daily habit, else
+ * its weeks' or month's targets. `expected` is what a steady pace would have done by now;
+ * `left` the Done days still possible. */
+export type HabitTarget = {
   period: Period
   done: number
   target: number
@@ -141,43 +141,49 @@ export type HabitWeekTarget = {
   pace: HabitPace
 }
 
-/** Habits kept in one Monday–Sunday week (to the As of day for the current one). */
-export type HabitWeekKept = {
-  week_start: string
+/** Habits kept in one week or month (to the As of day for the current one). */
+export type HabitSpanKept = {
+  start: string
+  end: string
   done: number
   target: number
   share: number | null
 }
 
-export type HabitsWeekRow = {
+export type HabitSpanRow = {
   habit: Habit
+  /** Every day of the week or month. */
   days: HabitDayResult[]
   streak: HabitStreak
   progress: HabitProgress | null
-  /** Null when the week asks nothing of the habit. */
-  target: HabitWeekTarget | null
+  /** Null when the week or month asks nothing of the habit. */
+  target: HabitTarget | null
   best_streak: number
   kept: HabitKept
-  kept_last_week: HabitKept
+  /** The same days of the week or month before. */
+  kept_previous: HabitKept
   kept_last_4_weeks: HabitKept
-  /** The last 8 weeks, oldest first. */
-  trend: HabitWeekKept[]
+  /** The last 8 weeks or 6 months, oldest first. */
+  trend: HabitSpanKept[]
 }
 
-/** The Habits page: every active habit's Monday–Sunday with its target and pace, and the
- * figures for the stats under the calendar, for all habits and for each one. */
-export type HabitsWeek = {
+/** What the Habits page shows: a week or a month of every active habit with its target and
+ * pace, and the figures for the stats under the calendar, for all habits and for each one. */
+export type HabitSpan = 'week' | 'month'
+
+export type HabitsSpanView = {
+  span: HabitSpan
   as_of: string
-  week_start: string
-  week_end: string
-  rows: HabitsWeekRow[]
+  start: string
+  end: string
+  rows: HabitSpanRow[]
   kept: HabitKept
-  kept_last_week: HabitKept
+  kept_previous: HabitKept
   kept_last_4_weeks: HabitKept
-  /** Monday to Sunday: scheduled, unfrozen habits and how many were done. */
+  /** Each day: scheduled, unfrozen habits and how many were done. */
   days: { day: string; done: number; total: number }[]
-  /** The last 8 weeks, oldest first; the last is this week. */
-  trend: HabitWeekKept[]
+  /** The last 8 weeks or 6 months, oldest first; the last is the current one. */
+  trend: HabitSpanKept[]
 }
 
 export type HabitKept = { done: number; target: number; share: number | null }
@@ -597,8 +603,9 @@ export function getHabitsDay(asOf?: string): Promise<HabitsDay> {
   return request(`/views/habits/day${queryString({ as_of: asOf })}`)
 }
 
-export function getHabitsWeek(asOf?: string): Promise<HabitsWeek> {
-  return request(`/views/habits/week${queryString({ as_of: asOf })}`)
+/** The Habits page's week (`span` week) or month (`span` month) holding `asOf`. */
+export function getHabitsSpan(span: HabitSpan, asOf?: string): Promise<HabitsSpanView> {
+  return request(`/views/habits/${span}${queryString({ as_of: asOf })}`)
 }
 
 export function getHabitDetail(slug: string, asOf?: string): Promise<HabitDetail> {

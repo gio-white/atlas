@@ -64,7 +64,7 @@ class DayReason(StrEnum):
 
 
 class Pace(StrEnum):
-    """How a habit's week is going against its target (`week_target`)."""
+    """How a habit's week or month is going against its target (`period_target`)."""
 
     KEPT = "kept"
     ON_TRACK = "on_track"
@@ -360,11 +360,11 @@ def kept_counts(results: Sequence[PeriodResult], start: date, end: date) -> tupl
 
 
 @dataclass(frozen=True, slots=True)
-class WeekTarget:
-    """One habit's target for a Monday–Sunday week and how it is going (`week_target`)."""
+class PeriodTarget:
+    """One habit's target for a week or a month of the Habits page (`period_target`)."""
 
     period: Period
-    """Day for a habit judged per day (its days summed over the week), else week or month."""
+    """Day for a habit judged per day (its days summed), else week or month."""
     done: int
     target: int
     expected: int
@@ -377,24 +377,32 @@ class WeekTarget:
 _STILL_POSSIBLE = (DayStatus.OPEN, DayStatus.IN_PROGRESS, DayStatus.WAITING, DayStatus.UPCOMING)
 
 
-def week_target(
+def period_target(
     results: Sequence[PeriodResult], start: date, end: date, today: date
-) -> WeekTarget | None:
-    """One habit's whole-week target for `start`–`end` (Monday–Sunday) and its pace.
+) -> PeriodTarget | None:
+    """One habit's target for the days `start`–`end` (a Monday–Sunday week or a calendar month)
+    and its pace.
 
-    Every period that overlaps the week counts, frozen ones left out: a daily habit's scheduled
-    days (a target of 1 each), a weekly habit's week, a monthly habit's month. `done` is Done
-    days up to the target. `expected` is what a steady pace would have done by now: a past day
-    of a daily habit expects its 1; a week or month expects `floor(target × gone ÷ open)`, gone
-    being its open days before today and open its unfrozen days. A day still waiting for data
-    expects nothing yet. Pace: Kept once done reaches the target; Missed when no day is left to
-    reach it; On track when done is at least `expected`; else Behind. None when the week asks
-    nothing (not scheduled, before the first day, or frozen throughout).
+    The habit's periods with a target count (frozen ones are left out): a day or a week counts
+    when it ends within the days, so a week across two months belongs to the month it ends in; a
+    month counts when it overlaps them. A daily habit's target is its scheduled days (1 each), a
+    weekly habit's its weeks' targets, a monthly habit's its month's. `done` is Done days up to
+    each target. `expected` is what a steady pace would have done by now: a past day of a daily
+    habit expects its 1; a week or month expects `floor(target × gone ÷ open)`, gone being its
+    open days before today and open its unfrozen days. A day still waiting for data expects
+    nothing yet. Pace: Kept once done reaches the target; Missed when no day is left to reach
+    it; On track when done is at least `expected`; else Behind. None when the days ask nothing
+    (not scheduled, before the first day, or frozen throughout).
     """
     counted = [
         result
         for result in results
-        if result.end >= start and result.start <= end and result.target > 0
+        if result.target > 0
+        and (
+            result.end >= start and result.start <= end
+            if result.period is Period.MONTH
+            else start <= result.end <= end
+        )
     ]
     if not counted:
         return None
@@ -419,7 +427,7 @@ def week_target(
         pace = Pace.ON_TRACK
     else:
         pace = Pace.BEHIND
-    return WeekTarget(counted[-1].period, done, target, expected, left, pace)
+    return PeriodTarget(counted[-1].period, done, target, expected, left, pace)
 
 
 def share(done: int, target: int) -> float | None:

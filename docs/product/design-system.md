@@ -83,21 +83,6 @@ which are close to today's (`#ffffff`, `#0b0e14`). In light
 mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
 labelled legend.
 
-## Motion
-
-Transitions are soft by default (Giorgio, 2026-12-08: smoother, not so harsh; he names any
-exception). In `@theme` (`web/src/index.css`):
-
-- `--ease-soft` is `cubic-bezier(0.22, 1, 0.36, 1)`, a long gentle ease-out, and the default
-  easing of every `transition-*` utility that doesn't name its own (`ease-soft` is also a
-  utility).
-- `--default-transition-duration` is 300ms. Small state changes (colour, focus ring) may stay
-  at 200ms; larger moves, such as a panel or bar sliding or fading in, use 500ms.
-- Scroll-linked motion follows the scroll softly rather than 1:1 (Home's field of view,
-  [home](../domain/home.md)).
-- Every transition sits behind `motion-safe:`; with reduce motion nothing slides or turns.
-- Exception: the flip clock's flap keeps its own quick 280ms fall and land.
-
 ## Clock face
 
 Every large time in Atlas is drawn by one component, `ClockDigits`
@@ -171,6 +156,21 @@ header there is clear (no bar, only a light blur). Back to front:
 Inside a panel, solid surfaces of shared parts (`bg-surface`, `bg-raised`) turn translucent.
 The `touch` variant (`@media (hover: none)`) shows what hover would reveal, such as the focus
 tool names.
+
+## Motion
+
+Transitions are soft, never snappy (Giorgio's design rule, December 2026,
+[decision 0014](../decisions/0014-soft-motion.md)). In `web/src/index.css` a transition with no
+duration of its own takes **300ms** on a long ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`
+(`--default-transition-duration`, `--default-transition-timing-function`), and the `ease-out`
+utility is the same curve. Bigger changes take longer: colour and fill changes on the Habits
+page 500ms, bars and charts that grow 700ms, and a week or month that comes in fades and rises
+over 450ms (`.habits-enter`). Layout changes ease too where the browser can (the Habits page's
+panel width and chart columns, `transition-[grid-template-columns]`). Scroll-linked motion follows the scroll softly rather than 1:1 (Home's field of view,
+[home](../domain/home.md)); Home's compact clock bar and focus tool names use 500ms on
+`ease-soft` (the same curve, as a token). The flip clock's flap keeps its quick 280ms. With *reduce motion* the
+entrance is off and `motion-safe:` transitions do not run. Exceptions are made only when
+Giorgio asks for one.
 
 ## Library tiles
 

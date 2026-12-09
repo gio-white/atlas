@@ -19,6 +19,7 @@ from atlas.services.habit_views import (
     habit_detail,
     habits_day,
     habits_kept,
+    habits_month,
     habits_week,
 )
 from atlas.services.habits import (
@@ -139,6 +140,7 @@ __all__ = [
     "habit_view",
     "habits_day",
     "habits_kept",
+    "habits_month",
     "habits_week",
     "list_freezes",
     "restore_habit",

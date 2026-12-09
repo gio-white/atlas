@@ -1,5 +1,12 @@
-import { Archive, FolderInput, Pencil, Sparkles, SquareArrowOutUpRight } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import {
+  Archive,
+  CircleDashed,
+  FolderInput,
+  Pencil,
+  Sparkles,
+  SquareArrowOutUpRight,
+} from 'lucide-react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -82,7 +89,7 @@ export function InboxItem({
 
   return (
     <li
-      className="glass glass-panel relative flex flex-col gap-2 rounded-2xl px-4 py-3"
+      className="glass glass-panel relative flex flex-col gap-3 rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-px"
       aria-label={task.title}
     >
       {editing ? (
@@ -120,79 +127,63 @@ export function InboxItem({
           </div>
         </form>
       ) : (
-        <div className="flex items-start gap-2">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-ink">{task.title}</p>
+            <p className="font-medium text-ink">{task.title}</p>
             {task.description !== null && (
-              <p className="mt-0.5 text-sm text-muted">{task.description}</p>
+              <p className="mt-0.5 line-clamp-2 text-sm text-muted">{task.description}</p>
             )}
             <p className="mt-0.5 text-xs text-muted">Added {questDateLabel(task.created_at)}</p>
           </div>
-          <button
-            type="button"
-            aria-label={`Edit ${task.title}`}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil className="size-3.5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            aria-label={`Open details for ${task.title}`}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
-            onClick={() => openTask(task.id)}
-          >
-            <SquareArrowOutUpRight className="size-3.5" aria-hidden />
-          </button>
-        </div>
-      )}
-      {!editing && (
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            className="bg-accent hover:bg-accent/90"
-            disabled={busy}
-            onClick={() => setOrganizing(true)}
-          >
-            <FolderInput className="size-3.5" aria-hidden />
-            Organize…
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void organize({ standalone: true }, { kind: 'standalone' })}
-          >
-            Make standalone
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => setPromoting(true)}
-          >
-            <Sparkles className="size-3.5" aria-hidden />
-            Turn into…
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={busy}
-            onClick={() =>
-              void act(
-                () => updateQuestTask(task.id, { archived: true }),
-                { kind: 'archived' },
-                "Couldn't archive the task.",
-              )
-            }
-          >
-            <Archive className="size-3.5" aria-hidden />
-            Archive
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5 md:shrink-0 md:flex-nowrap">
+            <Button
+              type="button"
+              size="sm"
+              className="bg-accent hover:bg-accent/90"
+              disabled={busy}
+              onClick={() => setOrganizing(true)}
+            >
+              <FolderInput className="size-3.5" aria-hidden />
+              Organize…
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setPromoting(true)}
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              Turn into…
+            </Button>
+            <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-line md:block" />
+            <IconAction
+              label="Make standalone"
+              disabled={busy}
+              onClick={() => void organize({ standalone: true }, { kind: 'standalone' })}
+            >
+              <CircleDashed className="size-4" aria-hidden />
+            </IconAction>
+            <IconAction label={`Edit ${task.title}`} onClick={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden />
+            </IconAction>
+            <IconAction label={`Open details for ${task.title}`} onClick={() => openTask(task.id)}>
+              <SquareArrowOutUpRight className="size-4" aria-hidden />
+            </IconAction>
+            <IconAction
+              label="Archive"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  () => updateQuestTask(task.id, { archived: true }),
+                  { kind: 'archived' },
+                  "Couldn't archive the task.",
+                )
+              }
+            >
+              <Archive className="size-4" aria-hidden />
+            </IconAction>
+          </div>
         </div>
       )}
       {error !== null && (
@@ -223,5 +214,31 @@ export function InboxItem({
         }}
       />
     </li>
+  )
+}
+
+/** A quiet icon button with its name as tooltip and accessible label. */
+function IconAction({
+  label,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      className="inline-flex size-9 items-center justify-center rounded-xl text-muted transition-colors duration-300 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }

@@ -6,9 +6,9 @@ import { Glass } from '@/components/glass/Glass'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
+import { QuestDetailBody, useDetailView, ViewSwitch } from '@/components/quests/QuestDetail'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import { QuestHero, QuestPage, QuestPanel } from '@/components/quests/QuestHero'
-import { QuestsFrame } from '@/components/quests/QuestsFrame'
 import { QuestTree } from '@/components/quests/QuestTree'
 import { LevelIcon, LevelTag, QuestBar, StatusChip } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
@@ -22,6 +22,7 @@ export function GoalPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getGoalTree(id), [id])
   const { data, error, reload } = useQuestView(load, "Couldn't load this goal.")
+  const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const [addingMilestone, setAddingMilestone] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set())
@@ -42,7 +43,7 @@ export function GoalPage() {
     setCollapsed(new Set((completedIds ?? '').split(',').filter(Boolean).map(Number)))
   }, [completedIds])
 
-  // An item picked in the project map may sit in a folded milestone: open them all.
+  // An item picked in the Tree view may sit in a folded milestone: open them all.
   useEffect(() => {
     if (hash !== '') setCollapsed(new Set())
   }, [hash])
@@ -83,30 +84,35 @@ export function GoalPage() {
   return (
     <TaskDrawerProvider onChanged={refresh}>
       <QuestPage>
-        <QuestsFrame selected={{ kind: 'goal', id: goal.id }} version={data}>
-          <QuestHero
-            kind="goal"
-            root={{ label: 'Main quests', to: '/quests' }}
-            item={goal}
-            facts={[
-              goal.due_on === null ? null : `Due ${questDateLabel(goal.due_on)}`,
-              countLabel(goal.milestone_count, 'milestone'),
-              done,
-            ]}
-            onEdit={() => setEditing(true)}
-          >
-            {goal.success_description !== null && (
-              <section
-                aria-label="What success looks like"
-                className="rounded-2xl bg-level-goal/8 px-4 py-3 ring-1 ring-level-goal/25 ring-inset"
-              >
-                <p className="text-xs font-medium text-level-goal">What success looks like</p>
-                <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
-              </section>
-            )}
-            <CompletionControl kind="goal" item={goal} onChanged={refresh} />
-          </QuestHero>
+        <QuestHero
+          kind="goal"
+          root={{ label: 'Main quests', to: '/quests' }}
+          item={goal}
+          facts={[
+            goal.due_on === null ? null : `Due ${questDateLabel(goal.due_on)}`,
+            countLabel(goal.milestone_count, 'milestone'),
+            done,
+          ]}
+          onEdit={() => setEditing(true)}
+          switcher={<ViewSwitch view={view} onChange={setView} />}
+        >
+          {goal.success_description !== null && (
+            <section
+              aria-label="What success looks like"
+              className="rounded-2xl bg-level-goal/8 px-4 py-3 ring-1 ring-level-goal/25 ring-inset"
+            >
+              <p className="text-xs font-medium text-level-goal">What success looks like</p>
+              <p className="mt-1 font-serif text-[15px] text-ink">{goal.success_description}</p>
+            </section>
+          )}
+          <CompletionControl kind="goal" item={goal} onChanged={refresh} />
+        </QuestHero>
 
+        <QuestDetailBody
+          item={{ kind: 'goal', id: goal.id, title: goal.title }}
+          version={data}
+          view={view}
+        >
           <QuestPanel
             id="quest-map"
             title="Milestones"
@@ -165,7 +171,7 @@ export function GoalPage() {
           >
             <TaskList tasks={tasks} home={{ kind: 'goal', id: goal.id }} onChanged={refresh} />
           </QuestPanel>
-        </QuestsFrame>
+        </QuestDetailBody>
       </QuestPage>
       <QuestFormDialog
         open={editing}

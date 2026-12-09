@@ -3,9 +3,9 @@ import { useParams } from 'react-router-dom'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
 import { CompletionControl } from '@/components/quests/CompletionControl'
+import { QuestDetailBody, useDetailView, ViewSwitch } from '@/components/quests/QuestDetail'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import { QuestHero, QuestPage, QuestPanel } from '@/components/quests/QuestHero'
-import { QuestsFrame } from '@/components/quests/QuestsFrame'
 import { QuestTree } from '@/components/quests/QuestTree'
 import { LevelIcon } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
@@ -17,6 +17,7 @@ export function SideQuestPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getSideQuestTree(id), [id])
   const { data, error, reload } = useQuestView(load, "Couldn't load this side quest.")
+  const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const refresh = useCallback(() => void reload(), [reload])
 
@@ -35,21 +36,26 @@ export function SideQuestPage() {
   return (
     <TaskDrawerProvider onChanged={refresh}>
       <QuestPage>
-        <QuestsFrame selected={{ kind: 'side_quest', id: quest.id }} version={data}>
-          <QuestHero
-            kind="side_quest"
-            root={{ label: 'Side quests', to: '/quests/side-quests' }}
-            item={quest}
-            facts={[
-              quest.due_on === null ? null : `Due ${questDateLabel(quest.due_on)}`,
-              quest.chapter_count > 0 ? countLabel(quest.chapter_count, 'chapter') : null,
-              done,
-            ]}
-            onEdit={() => setEditing(true)}
-          >
-            <CompletionControl kind="side_quest" item={quest} onChanged={refresh} />
-          </QuestHero>
+        <QuestHero
+          kind="side_quest"
+          root={{ label: 'Side quests', to: '/quests/side-quests' }}
+          item={quest}
+          facts={[
+            quest.due_on === null ? null : `Due ${questDateLabel(quest.due_on)}`,
+            quest.chapter_count > 0 ? countLabel(quest.chapter_count, 'chapter') : null,
+            done,
+          ]}
+          onEdit={() => setEditing(true)}
+          switcher={<ViewSwitch view={view} onChange={setView} />}
+        >
+          <CompletionControl kind="side_quest" item={quest} onChanged={refresh} />
+        </QuestHero>
 
+        <QuestDetailBody
+          item={{ kind: 'side_quest', id: quest.id, title: quest.title }}
+          version={data}
+          view={view}
+        >
           <QuestPanel
             id="side-quest-work"
             title="Chapters and tasks"
@@ -62,7 +68,7 @@ export function SideQuestPage() {
               onChanged={refresh}
             />
           </QuestPanel>
-        </QuestsFrame>
+        </QuestDetailBody>
       </QuestPage>
       <QuestFormDialog
         open={editing}
