@@ -429,5 +429,60 @@ def overlapping_ids(blocks: Sequence[BlockView]) -> frozenset[int]:
     return frozenset(found)
 
 
+class RescheduleReason(StrEnum):
+    """Why an open task with no upcoming session needs a new time."""
+
+    UNCONFIRMED = "unconfirmed"
+    MISSED = "missed"
+    OVERDUE = "overdue"
+
+
+@dataclass(frozen=True, slots=True)
+class Reschedule:
+    reason: RescheduleReason
+    block: BlockView | None
+    """The last session that ended (unconfirmed or missed); None when only the due date passed."""
+
+
+def needs_reschedule(
+    task_status: TaskStatus,
+    blocks: Sequence[BlockView],
+    due_on: date | None,
+    today: date,
+    now: datetime,
+) -> Reschedule | None:
+    """An open task whose time has gone by and that has nothing planned next.
+
+    None for a completed task, or one with an upcoming session (scheduled and not ended).
+    Otherwise, by its last session to end that was not cancelled or done: still `scheduled`
+    after its end → unconfirmed, `missed` → missed. With no such session, a due date before
+    today → overdue (also after a done session: the task is still open past its date). Anything
+    else needs nothing.
+    """
+    if task_status is TaskStatus.COMPLETED:
+        return None
+    if any(
+        block.status is TimeBlockStatus.SCHEDULED and as_utc(block.end_at) > as_utc(now)
+        for block in blocks
+    ):
+        return None
+    ended = sorted(
+        (
+            block
+            for block in blocks
+            if block.status is not TimeBlockStatus.CANCELLED and as_utc(block.end_at) <= as_utc(now)
+        ),
+        key=lambda block: (as_utc(block.end_at), block.id),
+    )
+    last = ended[-1] if ended else None
+    if last is not None and last.status is TimeBlockStatus.SCHEDULED:
+        return Reschedule(RescheduleReason.UNCONFIRMED, last)
+    if last is not None and last.status is TimeBlockStatus.MISSED:
+        return Reschedule(RescheduleReason.MISSED, last)
+    if due_on is not None and due_on < today:
+        return Reschedule(RescheduleReason.OVERDUE, None)
+    return None
+
+
 def _label(kind: QuestKind | ParentKind) -> str:
     return str(kind).replace("_", " ")

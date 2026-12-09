@@ -4,6 +4,7 @@ import pytest
 
 from atlas.db import CURRENT_SCHEMA_VERSION, create_memory_engine, init_schema, make_session_factory
 from atlas.domain import (
+    HabitFlag,
     HabitFrequency,
     HabitMarkResult,
     ScreenJudgment,
@@ -26,6 +27,7 @@ from atlas.services import (
     log_screen_session,
     log_sleep_session,
     set_habit_day,
+    set_habit_flag,
     update_habit,
 )
 from tests.services.helpers import log_pushups, seed_daily_pushups, seed_health
@@ -53,6 +55,7 @@ def _populated(session):
         today=date(2026, 8, 8),
     )
     set_habit_day(session, "pushups-daily", date(2026, 8, 10), HabitMarkResult.DONE)
+    set_habit_flag(session, "pushups-daily", HabitFlag.PRIORITY)
     add_freeze(session, start_on=date(2026, 8, 5), habit_slug="pushups-daily", reason="Sick")
     add_freeze(session, start_on=date(2026, 8, 6), end_on=date(2026, 8, 7))
     log_pushups(session, date(2026, 8, 10), 40)
@@ -96,6 +99,7 @@ def test_export_round_trips_through_a_fresh_database(session):
     assert restored["habits"] == payload["habits"]
     assert [rule["times"] for rule in restored["habits"][0]["rules"]] == [None, 3]
     assert restored["habits"][0]["marks"] == [{"day": "2026-08-10", "result": "done"}]
+    assert restored["habits"][0]["flag"] == "priority"
     assert restored["habit_freezes"] == payload["habit_freezes"]
     assert {row["habit"] for row in restored["habit_freezes"]} == {"pushups-daily", None}
     assert restored["screen_categories"] == payload["screen_categories"]

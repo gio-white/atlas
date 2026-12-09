@@ -5,6 +5,7 @@ from fastapi import Depends, Request
 from sqlmodel import Session
 
 from atlas.services import http_get_text
+from atlas.services.calendars import GoogleHttp, UrllibGoogleHttp
 from atlas.services.library_lookup import Fetch
 
 
@@ -21,3 +22,10 @@ def get_link_fetch() -> Fetch:
 
 
 LinkFetchDep = Annotated[Fetch, Depends(get_link_fetch)]
+
+
+def get_google_http() -> GoogleHttp:
+    return UrllibGoogleHttp()
+
+
+GoogleHttpDep = Annotated[GoogleHttp, Depends(get_google_http)]

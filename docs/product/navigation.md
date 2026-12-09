@@ -51,7 +51,8 @@ and `/week` redirect to `/habits`.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
   on the Quests item (rail and bottom bar) and on the Inbox tab. It refreshes on every
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
-  and is hidden at zero.
+  and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
+  reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (`SectionLayout`): a destination with sub-pages shows its title (`Quests`,
   `Stats`, `Settings`) with a row of text tabs underneath; the active tab is underlined in the
   accent colour. Each tab has its own address, so links and the back button work. On narrow
@@ -92,7 +93,7 @@ and `/week` redirect to `/habits`.
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
 | `/quests/side-quests` | Quests → Side quests: side quest cards with progress and standalone tasks; new side quest | implemented |
 | `/quests/inbox` | Quests → Inbox: always-focused capture (Enter adds a title); each item can be edited, organized into any ambition, goal, milestone, chapter, or side quest (search picker), made standalone, turned into a new item, or archived ([quests](../domain/quests.md#screens)) | implemented |
-| `/quests/plan` | Quests → Plan: Monday–Sunday week of sessions by hour (`?on=` picks the week); click an empty hour to plan a session, click a session to edit, complete, cancel, or delete; Not scheduled yet lists each goal's and side quest's next action with no upcoming session, and Schedule plans one ([time blocks](../domain/time-blocks.md#screens)) | implemented |
+| `/quests/plan` | Quests → Plan: Monday–Sunday week of sessions by hour (`?on=` picks the week); click an empty hour to plan a session, click a session to edit, complete, cancel, or delete, drag it to move it; a tray above the week (Next up, Unscheduled, Needs a new time) holds tasks to drag or tap onto a day; Google calendars show beside sessions and toggle per calendar ([calendars](../domain/calendars.md)). Returning from Google sign-in adds `?calendar=connected` or `?calendar=error&reason=…`, which the page reads once and removes ([time blocks](../domain/time-blocks.md#screens)) | implemented |
 | `/quests/ambitions/:id` | One ambition: edit, complete or reopen, its goal cards (reorder, add) and direct tasks | implemented |
 | `/quests/goals/:id` | One goal's quest map: breadcrumb, success description, completion (with override), a path of expandable milestones with chapters and tasks, direct tasks, add and reorder at every level | implemented |
 | `/quests/side-quests/:id` | One side quest: edit, completion, its chapters and direct tasks (the same tree as a milestone) | implemented |

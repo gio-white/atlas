@@ -29,6 +29,7 @@ const apiPrefixes = [
   '/library',
   '/export',
   '/import',
+  '/calendars',
 ]
 
 function headerValue(value: string | string[] | undefined): string {
@@ -50,6 +51,8 @@ function proxy() {
   return {
     target: API,
     bypass(req: IncomingMessage) {
+      // Google's sign-in comes back to this URL as a page load: the API must answer it.
+      if (req.url?.startsWith('/calendars/google/callback')) return undefined
       if (isDocumentRequest(req)) return '/index.html'
     },
     configure(proxyServer: {

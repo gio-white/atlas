@@ -24,12 +24,15 @@ percentages are computed when a page loads, never stored. The full product brief
   Replaces skips and pauses.
 - **Archive / Restore / Delete** — archive hides a finished habit and keeps its history; restore
   brings it back; delete removes it with its history.
+- **Flag** — your own note on a habit, set from its menu on the Habits page: **Priority** (working
+  on it now; listed first), **Watch** (slipping; keep an eye on it), or **Steady** (running on its
+  own). At most one at a time. A flag never changes how a day, a streak, or a target is judged.
 - **Supports** — a habit can support quest items at any level: an ambition, goal, milestone, side
   quest, chapter, or task. The link is informational and never changes a quest's progress.
 
 ## Data model
 
-Schema 15 ([migrations](../architecture/migrations.md)). Enum columns store member names.
+Schema 16 ([migrations](../architecture/migrations.md)). Enum columns store member names.
 
 ### Habit
 
@@ -41,6 +44,7 @@ Schema 15 ([migrations](../architecture/migrations.md)). Enum columns store memb
 | `time_of_day` | enum            | `morning \| afternoon \| evening \| anytime`; groups lists   |
 | `first_day`   | date            | local; no day before it can be answered                      |
 | `archived_at` | datetime \| None | UTC; set by Archive, cleared by Restore                     |
+| `flag`        | enum \| None    | `priority \| watch \| steady`; your own flag (schema 16), kept on archive |
 | `created_at`  | datetime        | UTC                                                          |
 
 Name and time of day are not versioned: a change shows everywhere at once.
@@ -356,6 +360,8 @@ response adds `starts_on` and `source_ref_name` (the category's or app's name).
 | `POST`   | `/habits/{slug}/restore` | Restore, freezing the archived days (400 if not archived) | implemented |
 | `PUT`    | `/habits/{slug}/days/{day}` | Answer a day (`{result: done \| not_done}`); returns `{day, result}`, `result` null when nothing is stored | implemented |
 | `DELETE` | `/habits/{slug}/days/{day}` | Remove the day's answer (untick, or Use data again) | implemented |
+| `PUT`    | `/habits/{slug}/flag`    | Flag the habit (`{flag: priority \| watch \| steady}`); returns the habit; 422 for another flag, 404 unknown | implemented |
+| `DELETE` | `/habits/{slug}/flag`    | Clear the flag; returns the habit             | implemented |
 | `GET`    | `/freezes`               | Freezes newest first; `habit` narrows to its own and every-habit ones | implemented |
 | `POST`   | `/freezes`               | Freeze one habit (`habit`) or every habit, `start_on`, `end_on`, `reason` | implemented |
 | `DELETE` | `/freezes/{freeze_id}`   | Remove a freeze (404 if there is none)        | implemented |
@@ -385,6 +391,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `create_habit` / `list_habits` / `get_habit` / `update_habit` / `archive_habit` / `restore_habit` / `delete_habit` | Habits (`services/habits.py`). `create_habit(name, rule, slug, time_of_day, first_day)`; `update_habit(slug, name, time_of_day, rule, apply, today)`. |
 | `habit_rules` / `rule_on` / `habit_view` / `validate_rule` / `rule_input` | Rule versions oldest first, the version for a day, a habit with today's rule and its category or app name, the rule check with source defaults, a stored version as a `RuleInput`. |
 | `set_habit_day` / `clear_habit_day` / `habit_marks` | Answers for a day. |
+| `set_habit_flag` | Flag a habit, or clear the flag with `None`. |
 | `add_freeze` / `list_freezes` / `delete_freeze` / `freeze_habit_slug` | Freezes. |
 | `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). |
 | `list_habit_supports` / `add_habit_support` / `remove_habit_support` / `habits_supporting` | Quest links (`src/atlas/services/habit_supports.py`), see [Quest links](#quest-links). |
@@ -408,7 +415,21 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   its flame streak. Archived habits are listed by name under the habits, each a link to its page
   (nowhere else lists them), and **New habit** is at the bottom. On screens under 1024px the list
   is a row of chips above the calendar (name only), and New habit sits beside the title. In the
-  Month view the panel narrows and shows names only, so the calendar gets the room.
+  Month view the panel narrows and shows names only, so the calendar gets the room. A flagged
+  habit has a small badge on its icon (star, eye, leaf) and a stripe of its flag's colour on its
+  left edge (accent, soft red, cyan), in the list and on its calendar row; habits flagged Priority
+  come first in both (`priorityFirst`, `web/src/lib/habitFlags.ts`). "Right-click a habit to flag
+  it." sits under the list on wide screens.
+- **Habit menu** (`HabitMenu.tsx`, on the glass `ContextMenu` in
+  `web/src/components/ui/context-menu.tsx`): right-click a habit in the list or its name on the
+  calendar; on a phone, long-press it; the Menu key or Shift+F10 also opens it. It grows softly out
+  of the pointer and fades when it closes. At the top, the habit's icon, name, how often, and
+  streak. **Flag**: Priority, Watch, Steady, each with its meaning, the current one ticked, and No
+  flag once one is set (`PUT` / `DELETE /habits/{slug}/flag`; the page shows the change at once
+  and puts back the stored flag if the save fails). Then the *As of* day ("Today", or "Sat 5 Dec"),
+  with that day's row menu without Open habit, when the day is due. Then **Show only this
+  habit** (or **Show all habits** when it is the filter), **Open habit**, and **Archive** (`POST
+  /habits/{slug}/archive`; it moves to Archived, and a filter on it is cleared).
 - **Filter**: picking a habit narrows the calendar and the stats to it and puts it in the address
   (`?habit=slug`, `HABIT_FILTER_PARAM`); it is outlined in the accent and pressed. Picking it
   again, or **Show all**, shows every habit. An unknown or archived habit in the address is
@@ -436,16 +457,19 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   habit's day without a tick): a faint grey fill. Scheduled (upcoming): an outline. Not scheduled:
   a short dash. A legend under the rows names them. What a tap does (`cellAction`): on a habit
   you tick, a day up to today that is not frozen toggles Done; any other judged day opens that
-  day's row menu (`rowActions`); Not scheduled and later days do nothing. Each bar is labelled
+  day's row menu (`rowActions`); Not scheduled and later days do nothing. Right-click (long
+  press) on a bar you tick or one with a menu opens the same day actions in the glass menu
+  (`DayContextMenu`), so Not done and Freeze this day are reachable on a habit you tick. Each bar is labelled
   "Run, Tue 10 Nov: Done" and is at least 44px high on a phone.
 - **Target** (right column, the row's `target`, see [Target and pace](#target-and-pace)):
   "4/7" with the pace, Kept (green), On track (green), Behind (accent), or Missed (red), and a
   thin bar filled to done ÷ target with a tick where a steady pace would be by now; a monthly
-  habit adds "this month". A week that asks nothing reads "Nothing due". On a phone the figure and
+  habit puts "this month" before the bar, on the same line, so its row is as tall as the rest.
+  A week that asks nothing reads "Nothing due". On a phone the figure and
   pace sit beside the name, above the bars. In the Month view the target is the month's
   ([Target and pace](#target-and-pace)).
 - **Completion stats** (`HabitStats.tsx`, `habitsStats`), under the calendar, "This week · All
-  habits" or "This month · Run":
+  habits" or "This month · Run" (one line; a long habit name is cut with "…"):
   - **Kept this week** / **this month**: Habits kept, the first day to the As of day (`kept`), with
     the change from the same days of the week or month before in points ("↑ +6 pts vs last
     week").
@@ -611,7 +635,7 @@ Route inventory with status: [navigation](../product/navigation.md).
   older databases reaching schema 15
 - `tests/services/test_habits.py` — create, validate, rule versions, answers, archive / restore,
   delete, freezes
-- `tests/services/test_port.py` — v15 round trip (rules, marks, freezes) and older exports
+- `tests/services/test_port.py` — v16 round trip (rules, marks, freezes, flag) and older exports
   converted like the migration
 - `tests/services/test_seed.py` — every kind of rule, late-planned sessions
 - `tests/api/test_habits.py` — the endpoints above, including the three views; the old
@@ -620,7 +644,9 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/api/test_habit_supports.py` — read, add, remove at every level; error codes; each item's `/habits`
 - `web/src/lib/habits.test.ts` — rule lines, day row words (streaks, progress, every reason and reading), the row menu, Unfreeze, groups; week labels and cell taps; Recent days lines, streak figures, date ranges, history labels and calendar, freezes split
 - `web/src/lib/habitsPage.test.ts` — target and pace words (week and month), percentages and the change from last week; stats for all habits and for one habit; an unknown habit; the span from the address; month steps; week bands and ISO weeks
-- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: the habit list with archived habits, a bar per day with its label, each target's pace, stats for all habits; picking a habit narrows the calendar and stats and picking it again shows all; ticking from a bar; switching to the month (its view, the address, the wording); no habits yet
+- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: the habit list with archived habits, a bar per day with its label, each target's pace, stats for all habits; picking a habit narrows the calendar and stats and picking it again shows all; ticking from a bar; switching to the month (its view, the address, the wording); flagging from the right-click menu (listed first, ticked, No flag clears), answering the day and archiving from the menu, a bar's right-click freezing the day; no habits yet
+- `web/src/lib/habitFlags.test.ts` — the three flags with their words, Priority first, the flag for screen readers
+- `tests/db/test_habit_flag_migration.py` — schema 16 adds `habit.flag` and keeps the habits, once
 - `web/src/pages/habits/HabitPage.test.tsx` — the habit page: rule line, figures, history summary, recent days, freezes; a recent day's menu; removing a freeze; archive and restore; Delete asking first, then going to the Habits page; an unknown habit
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the day rows on Home: groups, reasons, progress, streaks; ticking and unticking; a data habit's icon opening the menu
 - `web/src/lib/habitForm.test.ts` — fields from a habit, a new source's starting values, the rule sent for each schedule and check, rule changes (name and time of day not counted), field errors, clock inputs
@@ -632,7 +658,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 Implemented: all seven phases of the [habits brief](../plans/habits-brief.md). The model, schema 15, the API, the demo data, the calculations with their
 views (day results from your marks and the data, periods, streaks, Kept last 4 weeks, Habits
 kept), the Habits page (habit list and filter, the week as bars with each target and pace,
-completion stats; ticking, the row menu, one-day freezes), the habit page
+completion stats; ticking, the row menu, one-day freezes; flags and the right-click habit menu), the habit page
 (history, recent days, freezes, archive, restore, delete), the New habit, Edit, and Freeze
 sheets, and Home's Habits block. Nothing of the old shape is left: no kinds, "exactly" target,
 skips, pauses, or Log value in the UI or the API; the old board, grid, and detail page are gone,

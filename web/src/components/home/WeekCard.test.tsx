@@ -69,6 +69,8 @@ beforeEach(() => {
     start: '',
     end: '',
     not_scheduled: [],
+    unscheduled: [],
+    to_reschedule: [],
     blocks: [
       ...TODAY.blocks,
       session(2, '2026-11-14', '10:00', 'Plan next week'),

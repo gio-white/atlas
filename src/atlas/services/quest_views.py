@@ -3,11 +3,19 @@ Inbox, Today, and Plan. Every number comes from `atlas.domain.quests` via `Quest
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 
 from sqlmodel import Session
 
-from atlas.domain import QuestStatus, TaskStatus, TimeBlockStatus
-from atlas.domain.quests import QuestKind, as_utc, is_unconfirmed, overlapping_ids
+from atlas.domain import QuestStatus, TaskPriority, TaskStatus, TimeBlockStatus
+from atlas.domain.quests import (
+    QuestKind,
+    RescheduleReason,
+    as_utc,
+    is_unconfirmed,
+    needs_reschedule,
+    overlapping_ids,
+)
 from atlas.services.clock import resolve_today
 from atlas.services.quests import (
     BlockItem,
@@ -17,6 +25,7 @@ from atlas.services.quests import (
     TaskView,
     block_item,
     block_view,
+    parent_key,
 )
 from atlas.settings import load_settings
 
@@ -89,11 +98,20 @@ class TodayView:
 
 
 @dataclass(frozen=True, slots=True)
+class RescheduleItem:
+    task: TaskView
+    reason: RescheduleReason
+    block: BlockItem | None
+
+
+@dataclass(frozen=True, slots=True)
 class PlanView:
     start: datetime
     end: datetime
     blocks: list[ScheduledBlock]
     not_scheduled: list[TaskView]
+    unscheduled: list[TaskView]
+    to_reschedule: list[RescheduleItem]
 
 
 def main_quests_view(
@@ -252,6 +270,36 @@ def plan_view(
     ]
     rows.sort(key=lambda row: (as_utc(row.start_at), row.id))
     overlaps = overlapping_ids([block_view(row) for row in rows])
+    today = now.astimezone(load_settings().timezone).date()
+    unscheduled: list[Any] = []
+    to_reschedule: list[RescheduleItem] = []
+    for row in index.rows[QuestKind.TASK].values():
+        if not _plannable(index, row):
+            continue
+        blocks = [block_view(block) for block in index.blocks.get(row.id, [])]
+        if any(_upcoming(block, now) for block in index.blocks.get(row.id, [])):
+            continue
+        due = needs_reschedule(TaskStatus(row.status), blocks, row.due_on, today, now)
+        if due is None:
+            unscheduled.append(row)
+            continue
+        last = None
+        if due.block is not None:
+            last = next(b for b in index.blocks[row.id] if b.id == due.block.id)
+        to_reschedule.append(
+            RescheduleItem(
+                task=index.task_view(row.id, now),
+                reason=due.reason,
+                block=None if last is None else block_item(last, now),
+            )
+        )
+    unscheduled.sort(key=_unscheduled_order)
+    to_reschedule.sort(
+        key=lambda item: (
+            item.block.end_at if item.block is not None else datetime.max.replace(tzinfo=UTC),
+            item.task.id,
+        )
+    )
     return PlanView(
         start=start,
         end=end,
@@ -261,6 +309,42 @@ def plan_view(
             for action in _next_actions(index, now)
             if not any(_upcoming(row, now) for row in index.blocks.get(action.id, []))
         ],
+        unscheduled=[index.task_view(row.id, now) for row in unscheduled],
+        to_reschedule=to_reschedule,
+    )
+
+
+def _plannable(index: QuestIndex, row: Any) -> bool:
+    """An organized, open, non-archived task whose ancestors are all active."""
+    if row.organized_at is None or row.archived_at is not None:
+        return False
+    if TaskStatus(row.status) is TaskStatus.COMPLETED:
+        return False
+    key = parent_key(QuestKind.TASK, row)
+    while key is not None:
+        kind, item_id = key
+        parent = index.rows[kind][item_id]
+        if parent.archived_at is not None:
+            return False
+        status = getattr(parent, "status", None)
+        if status is not None and QuestStatus(status) is not QuestStatus.ACTIVE:
+            return False
+        key = parent_key(kind, parent)
+    return True
+
+
+_PRIORITY_ORDER = {TaskPriority.HIGH: 0, TaskPriority.NORMAL: 1, TaskPriority.LOW: 2}
+
+
+def _unscheduled_order(row: Any) -> tuple[Any, ...]:
+    """In progress first, then by due date (undated last), priority, and age."""
+    return (
+        TaskStatus(row.status) is not TaskStatus.IN_PROGRESS,
+        row.due_on is None,
+        row.due_on or date.max,
+        _PRIORITY_ORDER[TaskPriority(row.priority)],
+        as_utc(row.created_at),
+        row.id,
     )
 
 

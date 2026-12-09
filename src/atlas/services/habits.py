@@ -18,6 +18,7 @@ from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitRule, HabitSuppo
 from atlas.domain import (
     HabitApply,
     HabitCheck,
+    HabitFlag,
     HabitFrequency,
     HabitMarkResult,
     HabitSource,
@@ -161,6 +162,17 @@ def archive_habit(session: Session, slug: str) -> Habit:
     if habit.archived_at is not None:
         raise ValidationError(f"habit {habit.slug!r} is already archived")
     habit.archived_at = datetime.now(UTC)
+    session.add(habit)
+    session.commit()
+    session.refresh(habit)
+    return habit
+
+
+def set_habit_flag(session: Session, slug: str, flag: HabitFlag | None) -> Habit:
+    """Flag a habit Priority, Watch, or Steady, or clear its flag with `None`. The flag is only a
+    note to you: no day, streak, or target reads it. An archived habit keeps its flag."""
+    habit = require_habit(session, normalize_slug(slug))
+    habit.flag = HabitFlag(flag) if flag is not None else None
     session.add(habit)
     session.commit()
     session.refresh(habit)

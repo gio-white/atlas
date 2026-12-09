@@ -14,7 +14,7 @@ from atlas.domain import Aggregation, Comparator, EntryView, MetricOrigin, Perio
 from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
 from atlas.settings import load_settings
 
-CURRENT_SCHEMA_VERSION = 15
+CURRENT_SCHEMA_VERSION = 17
 
 # The habit table as schema 14 left it. Migrations older than 15 rebuild this shape, not the
 # current model, so a database from any version reaches schema 15's conversion intact.
@@ -116,6 +116,7 @@ def init_schema(engine: Engine, *, today: date | None = None) -> None:
         # Not gated on the version: schema 15 first shipped without this step, so files already
         # stamped 15 can still lack the column.
         _add_screen_device_complete_through(engine)
+        _add_habit_flag(engine)
         if row is None:
             session.add(SchemaVersion(id=1, version=CURRENT_SCHEMA_VERSION))
         elif row.version < CURRENT_SCHEMA_VERSION:
@@ -516,6 +517,19 @@ def _add_screen_device_complete_through(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE screen_device ADD COLUMN complete_through DATETIME"))
+
+
+def _add_habit_flag(engine: Engine) -> None:
+    """Schema 16: `habit.flag`, a column `create_all` cannot add in place. Checked by column,
+    not by version, so it also runs right after schema 15's habits rebuild."""
+    inspector = inspect(engine)
+    if "habit" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("habit")}
+    if "flag" in columns or "metric_id" in columns:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE habit ADD COLUMN flag VARCHAR(6)"))
 
 
 def _add_habit_kind_and_schedule(engine: Engine) -> None:

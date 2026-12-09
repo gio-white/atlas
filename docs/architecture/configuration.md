@@ -6,8 +6,11 @@ Code: `src/atlas/settings.py`.
 | ---------- | ------------------------------- | ---------------------------------------------------------------------------- |
 | `ATLAS_DB` | `~/.local/share/atlas/atlas.db` | SQLite database file; the parent directory is created if missing             |
 | `ATLAS_TZ` | system local timezone           | IANA name (`Europe/Berlin`) used to resolve "today" into `Entry.occurred_on` |
+| `ATLAS_GOOGLE_CLIENT_ID` | unset | OAuth client ID from your own Google Cloud project; turns on [Google Calendar](../domain/calendars.md) |
+| `ATLAS_GOOGLE_CLIENT_SECRET` | unset | That client's secret. Set both or neither (one alone raises `SettingsError`) |
+| `ATLAS_GOOGLE_REDIRECT_URI` | derived | Overrides the sign-in callback (default: `/calendars/google/callback` on the address the browser used, with `127.0.0.1` spelled `localhost`) |
 
-`atlas/settings.py` reads both into a frozen `Settings` value object via `load_settings(env=None)`, which defaults to `os.environ` and accepts an explicit mapping so tests never mutate the real environment. `~` in `ATLAS_DB` is expanded; a blank or unset value falls back to the default. An `ATLAS_TZ` that is not a known IANA zone raises `SettingsError` at load time instead of silently drifting to UTC. `Settings.today()` is the single place the wall clock is read for occurrence dates.
+`atlas/settings.py` reads them into a frozen `Settings` value object via `load_settings(env=None)`, which defaults to `os.environ` and accepts an explicit mapping so tests never mutate the real environment. `~` in `ATLAS_DB` is expanded; a blank or unset value falls back to the default. An `ATLAS_TZ` that is not a known IANA zone raises `SettingsError` at load time instead of silently drifting to UTC. `Settings.today()` is the single place the wall clock is read for occurrence dates. The Google variables become `Settings.google` (a `GoogleClient`, or None when unset).
 
 Resolving the path is deliberately side-effect free: the database file and its parent directory are created by the engine module, not by reading configuration.
 

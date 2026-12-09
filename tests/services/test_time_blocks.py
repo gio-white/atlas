@@ -222,3 +222,52 @@ def test_a_session_that_did_not_happen_is_kept_apart_from_a_cancelled_one(sessio
     day = today_view(session, as_of=NOW.date(), now=NOW)
     assert [item.block.id for item in day.unconfirmed] == []
     assert [item.block.id for item in day.blocks] == [past.id, later.id]
+
+
+def test_unscheduled_lists_every_open_organized_task_without_an_upcoming_session(session):
+    goal = create_container(session, QuestKind.GOAL, {"title": "Ship"}, now=NOW)
+    paused = create_container(session, QuestKind.GOAL, {"title": "Paused"}, now=NOW)
+
+    def goal_task(parent, title, **fields):
+        return create_task(
+            session,
+            title=title,
+            parent_kind=ParentKind.GOAL,
+            parent_id=parent.id,
+            now=NOW,
+            **fields,
+        )
+
+    first = goal_task(goal, "First")
+    urgent = goal_task(goal, "Urgent", due_on=date(2026, 11, 20))
+    planned = goal_task(goal, "Planned")
+    _block(session, planned.id, NOW + 2 * HOUR)
+    goal_task(paused, "Waiting")
+    complete_container(session, QuestKind.GOAL, paused.id, override=True, now=NOW)
+    create_task(session, title="Inbox thought", now=NOW)
+    loose = _task(session, "Loose")
+
+    view = plan_view(session, start=NOW, end=NOW + HOUR, now=NOW)
+
+    assert [task.id for task in view.unscheduled] == [urgent.id, first.id, loose.id]
+    assert view.to_reschedule == []
+
+
+def test_needs_a_new_time_lists_past_work_oldest_first(session):
+    unconfirmed = _task(session, "Unconfirmed")
+    old = _block(session, unconfirmed.id, NOW - 5 * HOUR)
+    missed = _task(session, "Missed")
+    miss_time_block(session, _block(session, missed.id, NOW - 30 * HOUR).id, now=NOW)
+    overdue = _task(session, "Overdue", due_on=date(2026, 11, 1))
+
+    view = plan_view(session, start=NOW, end=NOW + HOUR, now=NOW)
+
+    assert [(item.task.id, item.reason.value) for item in view.to_reschedule] == [
+        (missed.id, "missed"),
+        (unconfirmed.id, "unconfirmed"),
+        (overdue.id, "overdue"),
+    ]
+    assert view.to_reschedule[1].block is not None
+    assert view.to_reschedule[1].block.id == old.id
+    assert view.to_reschedule[1].block.unconfirmed
+    assert all(task.id not in {unconfirmed.id, missed.id, overdue.id} for task in view.unscheduled)

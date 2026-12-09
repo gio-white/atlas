@@ -20,6 +20,7 @@ changes, change it here, in the UI, and in the API together.
 | Your answer for one day: a tick, or Done / Not done set by you | Tick, Set by you | `HabitMark` (`result`: `done`, `not_done`), `PUT` / `DELETE /habits/{slug}/days/{day}` | [habits](../domain/habits.md#answering-a-day) |
 | Days that do not count for one habit or all of them (holiday, illness) | Freeze | `HabitFreeze`, `/freezes` | [habits](../domain/habits.md#freezes-archive-restore-delete) |
 | Hiding a finished habit and bringing it back | Archive / Restore | `archived_at`, `POST /habits/{slug}/archive`, `/restore` | [habits](../domain/habits.md#freezes-archive-restore-delete) |
+| Your own note on a habit: working on it now, slipping, or running on its own | Flag: Priority / Watch / Steady | `Habit.flag`, `PUT` / `DELETE /habits/{slug}/flag` | [habits](../domain/habits.md#concepts) |
 | A broad direction in life | Ambition | `Ambition`, `/ambitions` | [quests](../domain/quests.md) |
 | A concrete outcome you want | Goal | `Goal`, `/goals` | [quests](../domain/quests.md) |
 | An important step on the way to a goal | Milestone | `Milestone`, `/milestones` | [quests](../domain/quests.md) |
@@ -40,7 +41,10 @@ changes, change it here, in the UI, and in the API together.
 | The task to work on next | Next | `next_action` | [quests](../domain/quests.md) |
 | A planned session on Plan | Session (time block) | `TimeBlock`, `/time-blocks` | [time blocks](../domain/time-blocks.md) |
 | A habit that helps a quest item along (informational, never counts toward progress) | Supports (no screen yet) | `HabitSupport`, `/habits/{slug}/supports`, `GET /{item}/{id}/habits` | [habits](../domain/habits.md#quest-links) |
-| Next tasks with no upcoming session | Not scheduled yet (on Plan) | `not_scheduled` on `GET /views/plan` | [time blocks](../domain/time-blocks.md) |
+| Next tasks with no upcoming session | Next up (Plan's tray) | `not_scheduled` on `GET /views/plan` | [time blocks](../domain/time-blocks.md) |
+| Open tasks with no upcoming session | Unscheduled (Plan's tray) | `unscheduled` on `GET /views/plan` | [time blocks](../domain/time-blocks.md) |
+| Past work with nothing planned next | Needs a new time (Plan's tray) | `to_reschedule` on `GET /views/plan` | [time blocks](../domain/time-blocks.md) |
+| A Google calendar shown on Plan | Calendar | `calendar_source` | [calendars](../domain/calendars.md) |
 | Recording that a session happened (the task stays open) | Session done | `POST /time-blocks/{id}/complete` | [time blocks](../domain/time-blocks.md) |
 | Completing the task itself from a session | Outcome achieved | task `status: completed` via `PATCH /tasks/{id}` | [time blocks](../domain/time-blocks.md) |
 | A session whose time passed without an answer | To confirm (on Home), Unconfirmed (on Plan and in the task's sessions) | derived: `scheduled` after `end_at` | [time blocks](../domain/time-blocks.md) |

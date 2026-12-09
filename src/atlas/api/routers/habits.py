@@ -8,6 +8,7 @@ from atlas.api.schemas import (
     HabitCreate,
     HabitDayOut,
     HabitDaySet,
+    HabitFlagSet,
     HabitOut,
     HabitRuleIn,
     HabitUpdate,
@@ -27,6 +28,7 @@ from atlas.services import (
     remove_habit_support,
     restore_habit,
     set_habit_day,
+    set_habit_flag,
     update_habit,
 )
 
@@ -74,6 +76,16 @@ def put_habit_day(session: SessionDep, slug: str, day: date, body: HabitDaySet) 
 @router.delete("/{slug}/days/{day}", status_code=204)
 def delete_habit_day(session: SessionDep, slug: str, day: date) -> None:
     clear_habit_day(session, slug, day)
+
+
+@router.put("/{slug}/flag", response_model=HabitOut)
+def put_habit_flag(session: SessionDep, slug: str, body: HabitFlagSet) -> HabitOut:
+    return habit_out(session, set_habit_flag(session, slug, body.flag))
+
+
+@router.delete("/{slug}/flag", response_model=HabitOut)
+def delete_habit_flag(session: SessionDep, slug: str) -> HabitOut:
+    return habit_out(session, set_habit_flag(session, slug, None))
 
 
 @router.get("/{slug}/supports", response_model=list[HabitSupportOut])

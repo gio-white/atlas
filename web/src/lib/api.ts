@@ -72,8 +72,13 @@ export type Habit = {
   time_of_day: TimeOfDay
   first_day: string
   archived_at: string | null
+  /** Your own flag from the habit's menu; never part of how a day is judged. */
+  flag?: HabitFlag | null
   rule: HabitRule
 }
+
+/** How you've flagged a habit (docs/domain/habits.md, Flags). */
+export type HabitFlag = 'priority' | 'watch' | 'steady'
 
 /** One day of one habit (docs/domain/habits.md, Day results). `value` is a data habit's
  * reading: minutes, or a time of day in minutes after midnight (negative for a session planned the
@@ -653,6 +658,14 @@ export function archiveHabit(slug: string): Promise<Habit> {
   return request(`/habits/${encodeURIComponent(slug)}/archive`, { method: 'POST' })
 }
 
+/** Flag a habit Priority, Watch, or Steady; `null` clears its flag. */
+export function setHabitFlag(slug: string, flag: HabitFlag | null): Promise<Habit> {
+  const path = `/habits/${encodeURIComponent(slug)}/flag`
+  return flag === null
+    ? request(path, { method: 'DELETE' })
+    : request(path, { method: 'PUT', body: JSON.stringify({ flag }) })
+}
+
 /** Restore an archived habit; the days it was archived are frozen. */
 export function restoreHabit(slug: string): Promise<Habit> {
   return request(`/habits/${encodeURIComponent(slug)}/restore`, { method: 'POST' })
@@ -1082,12 +1095,26 @@ export type TodayQuests = {
   due_today: QuestTask[]
   up_next: QuestTask[]
 }
-/** A week of sessions, and the next actions that have no upcoming session (`not_scheduled`). */
+/** Why a task is in Needs a new time: its last session was never confirmed (`unconfirmed`),
+ * didn't happen (`missed`), or it has no session and its due date has passed (`overdue`). */
+export type RescheduleReason = 'unconfirmed' | 'missed' | 'overdue'
+export type RescheduleItem = {
+  task: QuestTask
+  reason: RescheduleReason
+  block: TimeBlock | null
+}
+/**
+ * A week of sessions; the next actions that have no upcoming session (`not_scheduled`); every
+ * open organized task with no upcoming session (`unscheduled`); and past work that needs a new
+ * time (`to_reschedule`). The three lists ignore the week shown.
+ */
 export type Plan = {
   start: string
   end: string
   blocks: ScheduledBlock[]
   not_scheduled: QuestTask[]
+  unscheduled: QuestTask[]
+  to_reschedule: RescheduleItem[]
 }
 export type PromoteResult = { kind: PromoteKind; id: number; title: string }
 
@@ -1367,6 +1394,64 @@ export function getTodayQuests(asOf?: string): Promise<TodayQuests> {
 }
 export function getPlan(start: string, end: string): Promise<Plan> {
   return request(`/views/plan${queryString({ start, end })}`)
+}
+
+// --- Google Calendar (read only) -----------------------------------------------------------
+
+export type CalendarSource = {
+  id: number
+  name: string
+  /** Google's colour for the calendar, `#rrggbb`. */
+  color: string
+  primary: boolean
+  visible: boolean
+  position: number
+}
+/** `configured`: the server has an OAuth client. `account`: the connected Google account. */
+export type Calendars = {
+  configured: boolean
+  account: string | null
+  redirect_uri: string
+  calendars: CalendarSource[]
+}
+export type CalendarEvent = {
+  calendar_id: number
+  uid: string
+  title: string
+  start_at: string
+  end_at: string
+  all_day: boolean
+  location: string | null
+}
+export type CalendarEvents = {
+  start: string
+  end: string
+  events: CalendarEvent[]
+  errors: { calendar_id: number | null; message: string }[]
+}
+
+export function getCalendars(): Promise<Calendars> {
+  return request('/calendars')
+}
+export function setCalendarVisible(id: number, visible: boolean): Promise<CalendarSource> {
+  return send(`/calendars/${id}`, 'PATCH', { visible })
+}
+export function syncCalendars(): Promise<Calendars> {
+  return send('/calendars/sync', 'POST')
+}
+export function getCalendarEvents(
+  start: string,
+  end: string,
+  refresh?: boolean,
+): Promise<CalendarEvents> {
+  return request(`/calendars/events${queryString({ start, end, refresh: refresh || undefined })}`)
+}
+/** The Google consent page to send the browser to; Google comes back to `returnTo`. */
+export function connectGoogle(returnTo: string): Promise<{ url: string }> {
+  return send('/calendars/google/connect', 'POST', { return_to: returnTo })
+}
+export function disconnectGoogle(): Promise<void> {
+  return send('/calendars/google', 'DELETE')
 }
 
 /** This week so far (local Monday to the end of `as_of`), for Home. Every number is computed

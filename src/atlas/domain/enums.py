@@ -140,6 +140,18 @@ class TimeOfDay(StrEnum):
     ANYTIME = "anytime"
 
 
+class HabitFlag(StrEnum):
+    """How you've flagged a habit for yourself, from its menu on the Habits page. A note to you,
+    never part of how a day is judged."""
+
+    PRIORITY = "priority"
+    """What you're working on now: listed first."""
+    WATCH = "watch"
+    """Slipping: keep an eye on it."""
+    STEADY = "steady"
+    """Running on its own."""
+
+
 class LibraryKind(StrEnum):
     FILM = "film"
     SERIES = "series"
