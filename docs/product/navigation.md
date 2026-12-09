@@ -51,7 +51,8 @@ and `/week` redirect to `/habits`.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
   on the Quests item (rail and bottom bar) and on the Inbox tab. It refreshes on every
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
-  and is hidden at zero.
+  and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
+  reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (`SectionLayout`): a destination with sub-pages shows its title (`Quests`,
   `Stats`, `Settings`) with a row of text tabs underneath; the active tab is underlined in the
   accent colour. Each tab has its own address, so links and the back button work. On narrow

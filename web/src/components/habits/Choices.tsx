@@ -22,7 +22,7 @@ export function Question({
 }
 
 const CHIP =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm select-none motion-safe:transition-colors motion-safe:duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-medium select-none motion-safe:transition-colors motion-safe:duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent'
 
 /** One answer of several, as a row of chips (radio buttons underneath). */
 export function Choices<T extends string>({
@@ -44,7 +44,7 @@ export function Choices<T extends string>({
           className={cn(
             CHIP,
             value === option.id
-              ? 'border-accent bg-accent/10 font-medium text-ink'
+              ? 'border-accent bg-accent/10 text-ink'
               : 'border-line text-muted hover:text-ink',
           )}
         >

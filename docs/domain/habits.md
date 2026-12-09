@@ -468,7 +468,7 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   pace sit beside the name, above the bars. In the Month view the target is the month's
   ([Target and pace](#target-and-pace)).
 - **Completion stats** (`HabitStats.tsx`, `habitsStats`), under the calendar, "This week · All
-  habits" or "This month · Run":
+  habits" or "This month · Run" (one line; a long habit name is cut with "…"):
   - **Kept this week** / **this month**: Habits kept, the first day to the As of day (`kept`), with
     the change from the same days of the week or month before in points ("↑ +6 pts vs last
     week").

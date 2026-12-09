@@ -62,12 +62,18 @@ export function HabitStats({
       aria-labelledby="habits-stats"
       className="relative flex min-w-0 flex-col gap-4 rounded-[20px] p-4 md:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="habits-stats" className="flex items-center gap-2 text-base font-semibold text-ink">
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id="habits-stats"
+          className="flex shrink-0 items-center gap-2 text-base font-semibold text-ink"
+        >
           <ChartNoAxesColumn className="size-5 shrink-0 text-accent" aria-hidden />
           Completion stats
         </h2>
-        <p className="font-mono text-xs text-muted">
+        <p
+          className="min-w-0 truncate font-mono text-xs text-muted"
+          title={`${word.this} · ${scope}`}
+        >
           {word.this} · {scope}
         </p>
       </div>

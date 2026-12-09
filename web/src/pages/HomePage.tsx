@@ -14,6 +14,7 @@ import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
 import { useSessionActions } from '@/components/quests/time/useSessionActions'
+import { StatusToast } from '@/components/ui/status-toast'
 import {
   getJournal,
   getMainQuests,
@@ -117,13 +118,7 @@ export function HomePage() {
         <PageLoading />
       ) : (
         <div className="mx-auto flex w-full max-w-[1352px] flex-col gap-5 px-4 py-5 md:gap-6 md:py-6 md:pr-6 md:pl-24 lg:px-24">
-          <div aria-live="polite" className="empty:hidden">
-            {status !== null && (
-              <p className="rounded-xl border border-good/30 bg-good/10 px-4 py-2 text-sm text-good">
-                {status}
-              </p>
-            )}
-          </div>
+          <StatusToast message={status} />
           {error !== null && <PageError message={error} />}
 
           {/* On a phone, one column in reading order; from md, two. From lg, a field of view

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { LevelIcon, QuestBar } from '@/components/quests/QuestVisuals'
 import { Button } from '@/components/ui/button'
+import { StableSwap } from '@/components/ui/stable-swap'
 import type { MainQuests, QuestGoal, ScreenDashboard, SleepView } from '@/lib/api'
 import { weekdayLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
@@ -206,80 +207,90 @@ export function SleepCard({
     return night === null ? null : { asleep: night.asleep_minutes }
   }
 
-  let figure: ReactNode
-  let bars: Bar[]
-  if (view === 'day') {
-    const night = sleep?.night ?? null
-    const previous = byDay.get(addDays(asOf, -1)) ?? null
-    figure =
-      night === null ? (
-        <BlockEmpty>No sleep data for last night.</BlockEmpty>
-      ) : (
-        <Figure
-          value={formatMinutes(night.asleep_minutes)}
-          caption="Last night"
-          delta={
-            previous === null ? null : deltaLabel(night.asleep_minutes - previous.asleep_minutes)
-          }
-          deltaNote="vs. night before"
-        />
-      )
-    bars = lastSevenDays(asOf).map((day) => {
-      const value = asleepOn(day)
-      return {
-        key: day,
-        name: weekdayLabel(day),
-        current: day === asOf,
-        parts:
-          value === null
-            ? []
-            : [
-                {
-                  minutes: value.asleep,
-                  className: day === asOf ? 'bg-blue' : 'bg-blue-strong/70',
-                },
-              ],
-        label: `${weekdayLabel(day)}: ${value === null ? 'no data' : formatMinutes(value.asleep)}`,
-      }
-    })
-  } else {
-    const weeks = recentWeeks(asOf).map((monday) => ({
-      monday,
-      value: weekAverage(monday, asOf, asleepOn),
-    }))
-    const [previous, current] = weeks.slice(-2).map((week) => week.value)
-    figure =
-      current === null ? (
-        <BlockEmpty>No sleep data this week yet.</BlockEmpty>
-      ) : (
-        <Figure
-          value={formatMinutes(current.average.asleep)}
-          caption={`Average of ${countLabel(current.days, 'night')} this week`}
-          delta={
-            previous === null ? null : deltaLabel(current.average.asleep - previous.average.asleep)
-          }
-          deltaNote="vs. last week"
-        />
-      )
-    bars = weeks.map(({ monday, value }, index) => {
-      const current = index === weeks.length - 1
-      const span = weekSpanLabel(monday)
-      return {
-        key: monday,
-        name: weekSpanLines(monday),
-        current,
-        parts:
-          value === null
-            ? []
-            : [
-                {
-                  minutes: value.average.asleep,
-                  className: current ? 'bg-blue' : 'bg-blue-strong/70',
-                },
-              ],
-        label: `${span}: ${value === null ? 'no data' : `${formatMinutes(value.average.asleep)} average`}`,
-      }
-    })
+  const render = (shown: CardView) => {
+    let figure: ReactNode
+    let bars: Bar[]
+    if (shown === 'day') {
+      const night = sleep?.night ?? null
+      const previous = byDay.get(addDays(asOf, -1)) ?? null
+      figure =
+        night === null ? (
+          <BlockEmpty>No sleep data for last night.</BlockEmpty>
+        ) : (
+          <Figure
+            value={formatMinutes(night.asleep_minutes)}
+            caption="Last night"
+            delta={
+              previous === null ? null : deltaLabel(night.asleep_minutes - previous.asleep_minutes)
+            }
+            deltaNote="vs. night before"
+          />
+        )
+      bars = lastSevenDays(asOf).map((day) => {
+        const value = asleepOn(day)
+        return {
+          key: day,
+          name: weekdayLabel(day),
+          current: day === asOf,
+          parts:
+            value === null
+              ? []
+              : [
+                  {
+                    minutes: value.asleep,
+                    className: day === asOf ? 'bg-blue' : 'bg-blue-strong/70',
+                  },
+                ],
+          label: `${weekdayLabel(day)}: ${value === null ? 'no data' : formatMinutes(value.asleep)}`,
+        }
+      })
+    } else {
+      const weeks = recentWeeks(asOf).map((monday) => ({
+        monday,
+        value: weekAverage(monday, asOf, asleepOn),
+      }))
+      const [previous, current] = weeks.slice(-2).map((week) => week.value)
+      figure =
+        current === null ? (
+          <BlockEmpty>No sleep data this week yet.</BlockEmpty>
+        ) : (
+          <Figure
+            value={formatMinutes(current.average.asleep)}
+            caption={`Average of ${countLabel(current.days, 'night')} this week`}
+            delta={
+              previous === null
+                ? null
+                : deltaLabel(current.average.asleep - previous.average.asleep)
+            }
+            deltaNote="vs. last week"
+          />
+        )
+      bars = weeks.map(({ monday, value }, index) => {
+        const current = index === weeks.length - 1
+        const span = weekSpanLabel(monday)
+        return {
+          key: monday,
+          name: weekSpanLines(monday),
+          current,
+          parts:
+            value === null
+              ? []
+              : [
+                  {
+                    minutes: value.average.asleep,
+                    className: current ? 'bg-blue' : 'bg-blue-strong/70',
+                  },
+                ],
+          label: `${span}: ${value === null ? 'no data' : `${formatMinutes(value.average.asleep)} average`}`,
+        }
+      })
+    }
+    return (
+      <>
+        {figure}
+        <Bars bars={bars} scale={barScale(bars, SLEEP_SCALE_MINUTES)} />
+      </>
+    )
   }
   return (
     <HomeBlock
@@ -293,8 +304,7 @@ export function SleepCard({
       unavailable={sleep === null}
       className={className}
     >
-      {figure}
-      <Bars bars={bars} scale={barScale(bars, SLEEP_SCALE_MINUTES)} />
+      <StableSwap active={view} views={{ day: render('day'), week: render('week') }} />
     </HomeBlock>
   )
 }
@@ -342,64 +352,90 @@ export function ScreenCard({
       : { total: value.total, useful: value.useful, neutral: value.neutral, waste: value.waste }
   }
 
-  let figure: ReactNode
-  let bars: Bar[]
-  if (view === 'day') {
-    const cap = today === null ? null : dailyTotalCap(today)
-    const total = today?.total ?? null
-    figure =
-      total === null ? (
-        <BlockEmpty>No screen time data yet today.</BlockEmpty>
-      ) : (
-        <Figure
-          value={formatMinutes(total)}
-          caption="Today"
-          over={cap !== null && total > cap}
-          delta={
-            cap !== null ? `of ${formatMinutes(cap)}` : deltaLabel(today?.delta_minutes ?? null)
-          }
-          deltaNote={cap !== null ? 'daily cap' : 'vs. yesterday'}
-        />
-      )
-    bars = lastSevenDays(asOf).map((day) => {
-      const value = byDay.get(day)
-      return {
-        key: day,
-        name: weekdayLabel(day),
-        current: day === asOf,
-        parts: value === undefined || value.total <= 0 ? [] : screenParts(value),
-        label: `${weekdayLabel(day)}: ${value === undefined ? 'no data' : formatMinutes(value.total)}`,
-      }
-    })
-  } else {
-    const weeks = recentWeeks(asOf).map((monday) => ({
-      monday,
-      value: days === null ? null : weekAverage(monday, asOf, usedOn),
-    }))
-    const [previous, current] = weeks.slice(-2).map((week) => week.value)
-    figure =
-      current === null ? (
-        <BlockEmpty>No screen time data this week yet.</BlockEmpty>
-      ) : (
-        <Figure
-          value={formatMinutes(current.average.total)}
-          caption={`Average of ${countLabel(current.days, 'day')} this week`}
-          delta={
-            previous === null ? null : deltaLabel(current.average.total - previous.average.total)
-          }
-          deltaNote="vs. last week"
-        />
-      )
-    bars = weeks.map(({ monday, value }, index) => {
-      const span = weekSpanLabel(monday)
-      return {
-        key: monday,
-        name: weekSpanLines(monday),
-        current: index === weeks.length - 1,
-        parts: value === null ? [] : screenParts(value.average),
-        label: `${span}: ${value === null ? 'no data' : `${formatMinutes(value.average.total)} average`}`,
-      }
-    })
+  const render = (shown: CardView) => {
+    let figure: ReactNode
+    let bars: Bar[]
+    if (shown === 'day') {
+      const cap = today === null ? null : dailyTotalCap(today)
+      const total = today?.total ?? null
+      figure =
+        total === null ? (
+          <BlockEmpty>No screen time data yet today.</BlockEmpty>
+        ) : (
+          <Figure
+            value={formatMinutes(total)}
+            caption="Today"
+            over={cap !== null && total > cap}
+            delta={
+              cap !== null ? `of ${formatMinutes(cap)}` : deltaLabel(today?.delta_minutes ?? null)
+            }
+            deltaNote={cap !== null ? 'daily cap' : 'vs. yesterday'}
+          />
+        )
+      bars = lastSevenDays(asOf).map((day) => {
+        const value = byDay.get(day)
+        return {
+          key: day,
+          name: weekdayLabel(day),
+          current: day === asOf,
+          parts: value === undefined || value.total <= 0 ? [] : screenParts(value),
+          label: `${weekdayLabel(day)}: ${value === undefined ? 'no data' : formatMinutes(value.total)}`,
+        }
+      })
+    } else {
+      const weeks = recentWeeks(asOf).map((monday) => ({
+        monday,
+        value: days === null ? null : weekAverage(monday, asOf, usedOn),
+      }))
+      const [previous, current] = weeks.slice(-2).map((week) => week.value)
+      figure =
+        current === null ? (
+          <BlockEmpty>No screen time data this week yet.</BlockEmpty>
+        ) : (
+          <Figure
+            value={formatMinutes(current.average.total)}
+            caption={`Average of ${countLabel(current.days, 'day')} this week`}
+            delta={
+              previous === null ? null : deltaLabel(current.average.total - previous.average.total)
+            }
+            deltaNote="vs. last week"
+          />
+        )
+      bars = weeks.map(({ monday, value }, index) => {
+        const span = weekSpanLabel(monday)
+        return {
+          key: monday,
+          name: weekSpanLines(monday),
+          current: index === weeks.length - 1,
+          parts: value === null ? [] : screenParts(value.average),
+          label: `${span}: ${value === null ? 'no data' : `${formatMinutes(value.average.total)} average`}`,
+        }
+      })
+    }
+    return (
+      <>
+        {figure}
+        {days !== null && (
+          <div className="flex flex-col gap-2">
+            <Bars bars={bars} scale={barScale(bars, SCREEN_SCALE_MINUTES)} />
+            <ul className="flex gap-3 text-xs text-muted" aria-label="Legend">
+              <li className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-data-good" aria-hidden />
+                Good
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-data-neutral" aria-hidden />
+                Neutral
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-data-bad" aria-hidden />
+                Bad
+              </li>
+            </ul>
+          </div>
+        )}
+      </>
+    )
   }
   return (
     <HomeBlock
@@ -415,26 +451,7 @@ export function ScreenCard({
       unavailable={today === null}
       className={className}
     >
-      {figure}
-      {days !== null && (
-        <div className="flex flex-col gap-2">
-          <Bars bars={bars} scale={barScale(bars, SCREEN_SCALE_MINUTES)} />
-          <ul className="flex gap-3 text-xs text-muted" aria-label="Legend">
-            <li className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-data-good" aria-hidden />
-              Good
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-data-neutral" aria-hidden />
-              Neutral
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-data-bad" aria-hidden />
-              Bad
-            </li>
-          </ul>
-        </div>
-      )}
+      <StableSwap active={view} views={{ day: render('day'), week: render('week') }} />
     </HomeBlock>
   )
 }

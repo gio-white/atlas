@@ -52,9 +52,17 @@ export function SectionLayout({
             segments={tabs.map((tab) => ({
               label: tab.label,
               to: tab.to,
+              // The Inbox count keeps its slot (two digits wide) while it loads or reads 0, so
+              // the centred pill never changes width and the tabs never slide.
               badge:
-                tab.to === INBOX_PATH && shell.inboxCount > 0 ? (
-                  <span className="rounded-full bg-accent-strong/20 px-1.5 text-xs text-accent tabular-nums">
+                tab.to === INBOX_PATH ? (
+                  <span
+                    aria-hidden={shell.inboxCount > 0 ? undefined : true}
+                    className={cn(
+                      'min-w-6 rounded-full bg-accent-strong/20 px-1.5 text-center text-xs text-accent tabular-nums',
+                      shell.inboxCount === 0 && 'invisible',
+                    )}
+                  >
                     {shell.inboxCount}
                     <span className="sr-only"> to sort</span>
                   </span>

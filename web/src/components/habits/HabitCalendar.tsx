@@ -133,15 +133,15 @@ export function HabitCalendar({
       className="relative flex min-w-0 flex-col gap-4 rounded-[20px] p-4 md:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <h2
             id="habits-calendar"
-            className="flex items-center gap-2 text-base font-semibold text-ink"
+            className="flex shrink-0 items-center gap-2 text-base font-semibold whitespace-nowrap text-ink"
           >
             <CalendarDays className="size-5 shrink-0 text-accent" aria-hidden />
             {month ? 'Monthly calendar' : 'Weekly calendar'}
           </h2>
-          <span className="rounded-full bg-[var(--glass-fill-hover)] px-2.5 py-0.5 font-mono text-xs text-muted ring-1 ring-line ring-inset">
+          <span className="min-w-0 truncate rounded-full bg-[var(--glass-fill-hover)] px-2.5 py-0.5 font-mono text-xs text-muted ring-1 ring-line ring-inset">
             {month
               ? parseIsoDate(start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
               : dateRangeLabel(start, end)}
@@ -178,11 +178,12 @@ export function HabitCalendar({
       </div>
 
       {filtered !== null && (
-        <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-          Showing <span className="font-semibold text-ink">{filtered.habit.name}</span>
+        <p className="-mt-1 flex min-w-0 items-center gap-x-2 text-sm whitespace-nowrap text-muted">
+          Showing{' '}
+          <span className="min-w-0 truncate font-semibold text-ink">{filtered.habit.name}</span>
           <Link
             to={{ pathname: `/habit/${filtered.habit.slug}`, search }}
-            className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline focus-visible:underline focus-visible:outline-none"
+            className="inline-flex shrink-0 items-center gap-0.5 font-medium text-accent hover:underline focus-visible:underline focus-visible:outline-none"
           >
             Open habit page
             <ArrowUpRight className="size-3.5" aria-hidden />

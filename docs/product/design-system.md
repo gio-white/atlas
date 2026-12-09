@@ -180,6 +180,48 @@ panel width and chart columns, `transition-[grid-template-columns]`). Scroll-lin
 entrance is off and `motion-safe:` transitions do not run. Exceptions are made only when
 Giorgio asks for one.
 
+## Layout stability
+
+Every element has a place that nothing else can take from it (Giorgio's design rule, December
+2026, [decision 0016](../decisions/0016-layout-stability.md)). A switch, a scrollbar, a message,
+a badge, or text that changes length never moves the elements around it. The tools, in
+`web/src/index.css`, `web/src/main.tsx`, and `web/src/components/ui/`:
+
+- **Stable scrollbar gutter.** `html` has `scrollbar-gutter: stable`, so the page keeps room for
+  its scrollbar whether or not it scrolls: going from a short page to a long one, or a list
+  growing past the window, no longer slides the layout sideways. Every scrolling box
+  (`overflow-y-auto`, `overflow-auto`) does the same. A dialog's scroll lock would add a margin
+  the width of the scrollbar on top; `body[data-scroll-locked]` drops it. Overlay scrollbars
+  (macOS by default, phones) take no room, so nothing changes there.
+- **Views swap in place** (`StableSwap`). Views a switch chooses between (Home's Sleep and Screen
+  time *Day / Week*) share one grid cell: the box is as big as the largest view, the others stay
+  laid out but invisible, inert, and hidden from screen readers, and the chosen one fades in
+  (300ms). Use it for any toggle whose views differ in height.
+- **Reserved slots.** Something that comes and goes keeps its space: a line shown only sometimes
+  is `invisible` rather than removed (Stats → This week's "Compared with the same days last
+  week."), a row of actions keeps one button's height (Home's note), a count badge keeps a
+  two-digit slot while it loads or reads 0 (the Quests tabs' Inbox count), and a header that
+  can gain a small button has that button's height (`min-h-7`, Habits' **Show all**).
+- **Fixed-size cards with scrolling content.** A card whose list varies keeps one height and
+  scrolls inside, the last rows fading out (`.scroll-fade`): Home's Habits and This week's
+  sessions. Buttons that belong to the list sit in its header, not under it (**Plan a
+  session**).
+- **Floating messages** (`StatusToast`). A confirmation ("Session cancelled.") floats near the
+  top of the window and fades out after five seconds instead of being inserted above the page.
+  Its live region is always mounted, so screen readers still announce it.
+- **Same weight when selected.** A selected chip or tab changes colour, not font weight, so its
+  width never changes (habit form chips are always `font-medium`).
+- **Text that varies stays on one line.** A label whose length depends on the data truncates
+  (`truncate`, full text in `title`) rather than wrapping to a second line (Completion stats'
+  "This week · Instagram under half an hour"). Numbers that change use `tabular-nums`.
+- **Fonts before first paint.** `main.tsx` renders once the bundled faces are loaded (at most
+  400ms), so text doesn't reflow and nudge the header, tabs, and dates when the fonts swap in.
+
+Content that a filter or a page change replaces (picking a habit, another month) may change the
+page's length; what sits above it and beside it does not move. The check is the browser's own
+Layout Instability API: a Playwright script clicks each switch, tab, and arrow on every page at
+desktop and phone width and lists the elements that moved.
+
 ## Library tiles
 
 The Library home's category tiles (`web/src/components/library/CategoryIcon.tsx`) are the same

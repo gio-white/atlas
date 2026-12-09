@@ -182,23 +182,27 @@ export function WeekCard({
             </fieldset>
           </div>
           <div className="flex flex-col gap-2 @xl:col-span-5">
-            <p className="text-xs text-muted">{dayTitle}</p>
-            {sessions.length === 0 ? (
-              <BlockEmpty>
-                {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
-              </BlockEmpty>
-            ) : (
-              <ol className="flex flex-col gap-1.5">
-                {sessions.map((item) => (
-                  <SessionLine key={item.block.id} item={item} actions={actions} />
-                ))}
-              </ol>
-            )}
-            <div>
+            {/* Plan a session sits beside the day's name and the list keeps one height, scrolling
+                inside, so neither the button nor the cards below move as days change. */}
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <p className="text-xs text-muted">{dayTitle}</p>
               <Button type="button" size="sm" variant="outline" onClick={onPlan}>
                 <CalendarPlus className="size-4 text-accent" aria-hidden />
                 Plan a session
               </Button>
+            </div>
+            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4">
+              {sessions.length === 0 ? (
+                <BlockEmpty>
+                  {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
+                </BlockEmpty>
+              ) : (
+                <ol className="flex flex-col gap-1.5">
+                  {sessions.map((item) => (
+                    <SessionLine key={item.block.id} item={item} actions={actions} />
+                  ))}
+                </ol>
+              )}
             </div>
           </div>
         </div>
