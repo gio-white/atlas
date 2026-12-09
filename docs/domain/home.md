@@ -117,6 +117,8 @@ right. In reading order (the order on a phone):
 
 1. **Sleep** (blue; `StatusBlocks.tsx`) — a **Day / Week** switch in the heading (one device
    setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
+   Both views share one box (`StableSwap`), so the card is as tall as its taller view and
+   switching never moves the card below (Screen time does the same).
    - *Day*: time asleep last night (caption "Last night"), the change from the night before
      ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven days ending on the
      *As of* day, that day in the lighter blue; a day without data has an empty track. Each bar
@@ -160,7 +162,9 @@ right. In reading order (the order on a phone):
    session** (or **Didn't happen** once it has started), and **Edit session**
    ([time blocks](time-blocks.md#screens)). The *As of* day's sessions come from
    `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
-   sessions on this day." **Plan a session** opens the session dialog.
+   sessions on this day." **Plan a session**, beside the day's name, opens the session dialog. The
+   day's sessions keep one height (11rem) and scroll inside, so neither the button nor the cards
+   below move as you choose days.
 4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `lg` the right column of the field of view) — the chip reads "3 of 6 done"; a ring with the share done and
    "3 still to go." / "All done for the day."; then the *As of* day's scheduled habits by time of
    day (Morning first) as compact rows (`HabitDayList` with `compact`): status icon, name, the
@@ -177,13 +181,15 @@ right. In reading order (the order on a phone):
    goals, then independent ones), at most four, each a link to its quest map with the goal
    icon, title, "Next: …" (or its milestone count), progress as a percentage and a bar. Empty:
    "No goals yet." with **Add a goal**. Links to `/quests`.
-7. **Note for today** — one line that grows to four while focused or once it holds more. **Save
-   note** (or Ctrl/⌘+Enter) writes today's journal note (`POST /journal` the first time, then
+7. **Note for today** — four lines that keep their size, and a row under them that keeps
+   its height. **Save note** (in that row once you change the text; or Ctrl/⌘+Enter) writes
+   today's journal note (`POST /journal` the first time, then
    `PATCH /entries/{id}`) and shows "Saved". **Earlier notes** opens `/journal`
    ([journal](journal.md#screens)) (`NoteBlock.tsx`).
 
 Every change made from Home (a session answered, a habit ticked, a note saved) reloads Home, so
-the cards follow. Old addresses: `/today` redirects to `/`.
+the cards follow. A session's confirmation ("Session cancelled.") floats near the top of the
+window and fades after five seconds (`StatusToast`), so the cards never move for it. Old addresses: `/today` redirects to `/`.
 
 Route inventory with status: [navigation](../product/navigation.md).
 

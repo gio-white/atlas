@@ -63,7 +63,8 @@ tab; `/stats` opens it.
 
 - **Title**: "This week" for the week holding today, otherwise "Week of 2 Nov 2026". Under it,
   the range ("9–15 Nov 2026"), followed by "· up to Thu 12 Nov" while the week is counted only in
-  part, and then the line "Compared with the same days last week."
+  part, and then the line "Compared with the same days last week." On a finished week the line
+  keeps its place but is hidden, so the cards don't move as you page between weeks.
 - **Previous week** and **Next week** move by whole weeks: they set `?on=` to that week's Sunday,
   and remove it for the week holding today. Next week is off on the week holding today. Like
   everywhere, `?on=` is the *As of* date, so the header shows it.

@@ -235,7 +235,11 @@ describe('Screen time', () => {
     expect(within(block).getByText('2h 8m')).toBeInTheDocument()
     expect(within(block).getByText('Average of 2 days this week')).toBeInTheDocument()
     expect(within(block).getByText('↓ 52m')).toBeInTheDocument()
-    expect(within(block).queryByText(/cap/)).not.toBeInTheDocument()
+    // The Day view stays laid out (so the card keeps its size) but hidden.
+    expect(within(block).getByText(/cap/).closest('[data-view]')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
     expect(within(block).getByText('2–8 Nov: 3h average')).toBeInTheDocument()
     localStorage.clear()
   })
@@ -334,10 +338,8 @@ describe('Note for today', () => {
     )
 
     const field = screen.getByRole('textbox', { name: 'Note for today' })
-    expect(field).toHaveAttribute('rows', '1')
-    expect(screen.queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument()
-    fireEvent.focus(field)
     expect(field).toHaveAttribute('rows', '4')
+    expect(screen.queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument()
     fireEvent.change(field, { target: { value: '  A quiet day. ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
 

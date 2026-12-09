@@ -7,8 +7,9 @@ import { ApiError, amendEntry, type JournalDay, logJournal } from '@/lib/api'
 import { HomeBlock } from './HomeBlock'
 
 /**
- * Today's note: a one-line field that grows while you write. Saving writes today's journal note
- * (the first save creates it, later ones amend it). "Earlier notes" lists the past ones.
+ * Today's note: a four-line field that keeps its size, so the card never grows as you write.
+ * Saving writes today's journal note (the first save creates it, later ones amend it). "Earlier
+ * notes" lists the past ones.
  */
 export function NoteBlock({
   journal,
@@ -25,7 +26,6 @@ export function NoteBlock({
 }) {
   const saved = journal?.text ?? ''
   const [text, setText] = useState(saved)
-  const [focused, setFocused] = useState(false)
   const [pending, setPending] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +38,6 @@ export function NoteBlock({
 
   const trimmed = text.trim()
   const changed = trimmed !== saved.trim()
-  const open = focused || text.includes('\n') || changed
 
   async function save() {
     if (journal === null || trimmed === '' || !changed || pending) return
@@ -86,37 +85,34 @@ export function NoteBlock({
       <form className="flex flex-col gap-2" onSubmit={onSubmit}>
         <textarea
           aria-labelledby="home-note"
-          rows={open ? 4 : 1}
+          rows={4}
           value={text}
           placeholder="How did today go?"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           onKeyDown={onKeyDown}
           onChange={(event) => {
             setText(event.target.value)
             setStatus(null)
           }}
-          className="w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted motion-safe:transition-[height] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
-        {(changed || status !== null || error !== null) && (
-          <div className="flex items-center gap-3">
-            {changed && (
-              <Button type="submit" size="sm" disabled={pending || trimmed === ''}>
-                Save note
-              </Button>
-            )}
-            {status !== null && (
-              <p className="text-sm text-muted" role="status">
-                {status}
-              </p>
-            )}
-            {error !== null && (
-              <p className="text-sm text-bad" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-        )}
+        {/* Always laid out (one button high), so the card keeps its size as you type. */}
+        <div className="flex min-h-8 items-center gap-3">
+          {changed && (
+            <Button type="submit" size="sm" disabled={pending || trimmed === ''}>
+              Save note
+            </Button>
+          )}
+          {status !== null && (
+            <p className="text-sm text-muted" role="status">
+              {status}
+            </p>
+          )}
+          {error !== null && (
+            <p className="text-sm text-bad" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       </form>
     </HomeBlock>
   )

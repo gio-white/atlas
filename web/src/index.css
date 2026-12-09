@@ -202,6 +202,29 @@ input[type="date"] {
   }
 }
 
+/* ── Layout stability (docs/product/design-system.md, Layout stability) ───────────────────────
+   Every element keeps its place when something else changes: a switch, a scrollbar, a message.
+   1. The page always keeps room for its scrollbar, so a page that grows long enough to scroll
+      (or a dialog that locks scrolling) never pushes the layout sideways. Overlay scrollbars
+      (macOS by default, phones) take no room, so this costs nothing there. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A dialog locks page scrolling (react-remove-scroll) and adds a margin the width of the
+   scrollbar to make up for it. The gutter above already holds that room, so the margin would
+   move the page by a scrollbar's width: drop it. */
+html body[data-scroll-locked] {
+  /* biome-ignore lint/complexity/noImportantStyles: the library sets this margin with !important, so only !important overrides it. */
+  margin-right: 0 !important;
+}
+
+/* 2. Every scrolling box inside the page does the same, so a list that grows past its height
+      doesn't squeeze its rows when its scrollbar appears. */
+:where(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
+  scrollbar-gutter: stable;
+}
+
 /* ── Flip clock (web/src/components/clock/ClockDigits.tsx) ─────────────────────────────────
    Sized by font-size: one card is 0.82em × 1.2em. Each card draws its two halves from
    data-top / data-bottom; while a digit changes, a flap on top folds the old top half down

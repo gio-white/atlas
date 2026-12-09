@@ -18,7 +18,7 @@ import {
   weekSteps,
   weekTitle,
 } from '@/lib/thisWeek'
-import { todayIso } from '@/lib/utils'
+import { cn, todayIso } from '@/lib/utils'
 
 /**
  * Stats → This week: one Monday–Sunday week in five blocks, each compared with the same days of
@@ -94,9 +94,13 @@ export function ThisWeekPage() {
           </Button>
         </nav>
       </div>
-      {!week.complete && (
-        <p className="-mt-3 text-xs text-muted">Compared with the same days last week.</p>
-      )}
+      {/* Kept in place for a finished week too (hidden), so the cards don't jump as you page. */}
+      <p
+        className={cn('-mt-3 text-xs text-muted', week.complete && 'invisible')}
+        aria-hidden={week.complete || undefined}
+      >
+        Compared with the same days last week.
+      </p>
 
       {/* Two columns that stack on their own from 1024px; below, one list in block order. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
