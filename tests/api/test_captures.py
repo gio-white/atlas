@@ -95,3 +95,51 @@ def test_notes_crud(client):
     )
     assert client.delete(f"/notes/{note['id']}").status_code == 204
     assert client.delete(f"/notes/{note['id']}").status_code == 404
+
+
+def test_voice_capture_flow(client):
+    from atlas.settings import SpeechServer
+
+    state = {"up": False}
+
+    def transport(url, fields, audio, audio_type, timeout):
+        if not state["up"]:
+            from atlas.services.capture_speech import SpeechError
+
+            raise SpeechError("could not reach the speech server: refused")
+        assert audio == b"RIFFfake"
+        return {"text": "Note: the boiler makes noise"}
+
+    client.app.dependency_overrides[get_capture_options] = lambda: CaptureOptions(
+        today=TODAY,
+        speech=SpeechServer(url="http://127.0.0.1:8090", name="parakeet"),
+        speech_transport=transport,
+    )
+    created = client.post(
+        "/captures/voice",
+        files={"file": ("capture.wav", b"RIFFfake", "audio/wav")},
+        data={"seconds": "3.5", "occurred_on": "2026-12-10"},
+    )
+    assert created.status_code == 201, created.text
+    capture_id = created.json()["id"]
+    kept = client.get(f"/captures/{capture_id}").json()
+    assert kept["status"] == "recorded"
+    assert kept["has_audio"] is True
+    assert kept["audio_seconds"] == 3.5
+    audio = client.get(f"/captures/{capture_id}/audio")
+    assert audio.content == b"RIFFfake"
+    assert audio.headers["content-type"] == "audio/wav"
+
+    state["up"] = True
+    assert client.post("/captures/convert-waiting").json() == {"converting": 1}
+    done = client.get(f"/captures/{capture_id}").json()
+    assert done["status"] == "ready"
+    assert done["has_audio"] is False
+    assert done["items"][0]["kind"] == "note"
+    assert client.get(f"/captures/{capture_id}/audio").status_code == 404
+    assert client.post("/captures/convert-waiting").json() == {"converting": 0}
+
+
+def test_voice_capture_rejects_text_files(rules_client):
+    answer = rules_client.post("/captures/voice", files={"file": ("x.txt", b"hello", "text/plain")})
+    assert answer.status_code == 400

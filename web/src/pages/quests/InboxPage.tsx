@@ -8,8 +8,16 @@ import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState
 import { InboxItem, type InboxOutcome } from '@/components/quests/InboxItem'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
-import { type Capture, getInbox, listCaptures, listNotes, type Note } from '@/lib/api'
-import { captureSections, isRunning, mergeCaptures } from '@/lib/capture'
+import { Button } from '@/components/ui/button'
+import {
+  type Capture,
+  convertWaitingRecordings,
+  getInbox,
+  listCaptures,
+  listNotes,
+  type Note,
+} from '@/lib/api'
+import { captureSections, isKeptRecording, isRunning, mergeCaptures } from '@/lib/capture'
 import { INBOX_CHANGED_EVENT, itemHref, KIND_LABELS, notifyInboxChanged } from '@/lib/quests'
 
 /** How often the Inbox looks again while a capture is still being split. */
@@ -129,9 +137,25 @@ export function InboxPage() {
 
         {processing.length > 0 && (
           <section aria-labelledby="inbox-processing" className="flex flex-col gap-2">
-            <h2 id="inbox-processing" className="text-xs font-medium text-muted">
-              Processing
-            </h2>
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <h2 id="inbox-processing" className="text-xs font-medium text-muted">
+                Processing
+              </h2>
+              {processing.filter(isKeptRecording).length > 1 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void convertWaitingRecordings().then(
+                      () => loadCaptures(),
+                      () => setCaptureError("Couldn't convert the recordings."),
+                    )
+                  }
+                >
+                  Convert all {processing.filter(isKeptRecording).length}
+                </Button>
+              )}
+            </div>
             {processing.map((capture) => (
               <CaptureCard key={capture.id} capture={capture} onChange={replaceCapture} />
             ))}

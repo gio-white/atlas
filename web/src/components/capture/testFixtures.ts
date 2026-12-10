@@ -43,6 +43,9 @@ export function capture(overrides: Partial<Capture> = {}): Capture {
     occurred_on: '2026-12-10',
     created_at: '2026-12-10T10:00:00Z',
     needs_review: true,
+    has_audio: false,
+    audio_seconds: null,
+    language: null,
     items: [captureItem()],
     ...overrides,
   }

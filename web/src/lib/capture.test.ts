@@ -6,11 +6,15 @@ import {
   captureSections,
   captureSummary,
   clockLabel,
+  isKeptRecording,
+  isRunning,
   mergeCaptures,
   parserLabel,
   placeKindsFor,
   resultHref,
+  runningLabel,
   takesPlace,
+  voiceOutcome,
   waitingCount,
 } from './capture'
 
@@ -22,6 +26,30 @@ describe('capture helpers', () => {
     expect(captureSections([running, failed, ready])).toEqual({
       processing: [running, failed],
       review: [ready],
+    })
+  })
+
+  it('tells a recording on its way from one kept for later', () => {
+    const fresh = capture({ status: 'recorded', source: 'voice', has_audio: true, items: [] })
+    const kept = { ...fresh, error: 'No speech server is set up.' }
+    expect(isRunning(fresh)).toBe(true)
+    expect(isKeptRecording(fresh)).toBe(false)
+    expect(isRunning(kept)).toBe(false)
+    expect(isKeptRecording(kept)).toBe(true)
+    expect(captureSections([kept]).processing).toEqual([kept])
+    expect(runningLabel(fresh)).toBe('Turning speech into text…')
+    expect(runningLabel(capture({ status: 'parsing' }))).toBe('Splitting into items…')
+  })
+
+  it('words how a voice capture ended', () => {
+    expect(voiceOutcome(capture())).toEqual({ text: 'Got it: 1 to review.', tone: 'good' })
+    expect(voiceOutcome(capture({ items: [] })).text).toBe('Nothing to file in that.')
+    expect(voiceOutcome(capture({ status: 'recorded', error: 'down', items: [] })).tone).toBe(
+      'warn',
+    )
+    expect(voiceOutcome(capture({ status: 'failed', error: 'boom' }))).toEqual({
+      text: 'boom',
+      tone: 'bad',
     })
   })
 

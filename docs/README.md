@@ -108,6 +108,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/pages/quests/InboxPage.tsx` | `docs/domain/capture.md`, `docs/domain/quests.md` |
 | `web/src/components/capture/*` | `docs/domain/capture.md` |
 | `web/src/lib/capture.ts` | `docs/domain/capture.md` |
+| `web/src/lib/voice.ts` | `docs/domain/capture.md` |
 | `web/src/pages/quests/PlanPage.tsx` | `docs/domain/time-blocks.md`, `docs/product/navigation.md` |
 | `web/src/pages/quests/*` | `docs/domain/quests.md`, `docs/product/navigation.md` |
 | `web/src/components/quests/time/*` | `docs/domain/time-blocks.md` |

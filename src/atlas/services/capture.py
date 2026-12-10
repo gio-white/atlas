@@ -1,6 +1,7 @@
 """Capture: from what you said or typed to items filed in Atlas.
 
-A capture is stored as it came in, split into proposed items (by the local model when one is
+A capture is stored as it came in (a voice capture as its recording, turned into text by the
+local speech server and then dropped), split into proposed items (by the local model when one is
 set, else by the rules), and each item waits for you, except notes and habit ticks, which are
 filed at once with an undo. Approving files an item through the same services the rest of
 Atlas uses, so every quest, habit, and entry rule still applies.
@@ -58,6 +59,7 @@ from atlas.domain.enums import (
 from atlas.domain.quests import QuestKind
 from atlas.domain.when import block_end
 from atlas.services.capture_model import CaptureModelError, Transport, ask_model
+from atlas.services.capture_speech import SpeechError, SpeechTransport, transcribe
 from atlas.services.clock import resolve_today
 from atlas.services.entries import log_entry
 from atlas.services.errors import ConflictError, NotFoundError, ServiceError, ValidationError
@@ -65,10 +67,15 @@ from atlas.services.habits import clear_habit_day, habit_rules, rule_on, set_hab
 from atlas.services.notes import create_note, delete_note, link_id_for
 from atlas.services.quests import create_container, create_task, update_task
 from atlas.services.time_blocks import create_time_block
-from atlas.settings import LocalModel, load_settings
+from atlas.settings import LocalModel, SpeechServer, load_settings
 
 RULES_PARSER = "rules"
 MAX_TEXT = 8000
+MAX_AUDIO_BYTES = 20 * 1024 * 1024
+"""About ten minutes of 16 kHz mono WAV, far longer than a capture."""
+NO_SPEECH_SERVER = (
+    "No speech server is set up (ATLAS_SPEECH_URL), so the recording is kept until there is one."
+)
 
 _EDITABLE = (
     "kind",
@@ -129,6 +136,9 @@ class CaptureView:
     occurred_on: date
     created_at: datetime
     needs_review: bool
+    has_audio: bool = False
+    audio_seconds: float | None = None
+    language: str | None = None
     items: list[ItemView] = field(default_factory=list)
 
 
@@ -138,13 +148,15 @@ class CaptureOptions:
 
     model: LocalModel | None = None
     transport: Transport | None = None
+    speech: SpeechServer | None = None
+    speech_transport: SpeechTransport | None = None
     today: date | None = None
     tz: tzinfo | None = None
 
 
 def options_from_settings() -> CaptureOptions:
     settings = load_settings()
-    return CaptureOptions(model=settings.model, tz=settings.timezone)
+    return CaptureOptions(model=settings.model, speech=settings.speech, tz=settings.timezone)
 
 
 # --- capture lifecycle ----------------------------------------------------------------------
@@ -176,6 +188,113 @@ def create_capture(
     session.add(row)
     session.commit()
     session.refresh(row)
+    return capture_view(session, row)
+
+
+def create_voice_capture(
+    session: Session,
+    audio: bytes,
+    audio_type: str | None,
+    *,
+    seconds: float | None = None,
+    occurred_on: date | None = None,
+    now: datetime | None = None,
+) -> CaptureView:
+    """Store a recording. `transcribe_capture` turns it into text, usually right after; until
+    then (or when the speech server is down) it waits in the Inbox as a recording."""
+    if not audio:
+        raise ValidationError("the recording is empty")
+    if len(audio) > MAX_AUDIO_BYTES:
+        raise ValidationError("a recording holds at most about ten minutes")
+    kind = (audio_type or "").split(";")[0].strip().lower()
+    if not kind.startswith("audio/"):
+        raise ValidationError("a voice capture must be an audio file")
+    now = now or datetime.now(UTC)
+    row = Capture(
+        source=CaptureSource.VOICE,
+        status=CaptureStatus.RECORDED,
+        transcript_raw="",
+        audio_bytes=audio,
+        audio_type=kind,
+        audio_seconds=round(seconds, 1) if seconds is not None and seconds > 0 else None,
+        occurred_on=occurred_on or resolve_today(None),
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return capture_view(session, row)
+
+
+def transcribe_capture(
+    session: Session, capture_id: int, options: CaptureOptions | None = None
+) -> CaptureView:
+    """Turn a waiting recording into text and drop the audio. When the speech server is not
+    set or not reachable, the recording stays, with the reason, to be converted later."""
+    options = options or CaptureOptions()
+    row = _require(session, capture_id)
+    if CaptureStatus(row.status) is not CaptureStatus.RECORDED or row.audio_bytes is None:
+        return capture_view(session, row)
+    if options.speech is None:
+        return _keep_recording(session, row, NO_SPEECH_SERVER)
+    row.status = CaptureStatus.TRANSCRIBING
+    row.error = None
+    session.add(row)
+    session.commit()
+    try:
+        heard = transcribe(
+            options.speech,
+            row.audio_bytes,
+            row.audio_type or "audio/wav",
+            transport=options.speech_transport,
+        )
+    except SpeechError as exc:
+        return _keep_recording(session, row, _kept_reason(exc))
+    row.transcript_raw = heard.text[:MAX_TEXT]
+    row.language = heard.language
+    row.audio_bytes = None
+    row.audio_type = None
+    row.status = CaptureStatus.PARSING
+    row.error = None
+    row.updated_at = datetime.now(UTC)
+    session.add(row)
+    session.commit()
+    return capture_view(session, row)
+
+
+def waiting_recordings(session: Session) -> list[int]:
+    """Captures still holding a recording that was never turned into text, oldest first."""
+    rows = session.exec(
+        select(Capture.id)
+        .where(Capture.status == CaptureStatus.RECORDED)
+        .order_by(col(Capture.created_at), col(Capture.id))
+    ).all()
+    return [capture_id for capture_id in rows if capture_id is not None]
+
+
+def get_recording(session: Session, capture_id: int) -> tuple[bytes, str]:
+    row = _require(session, capture_id)
+    if row.audio_bytes is None:
+        raise NotFoundError("capture recording", capture_id)
+    return row.audio_bytes, row.audio_type or "audio/wav"
+
+
+def _kept_reason(exc: SpeechError) -> str:
+    reason = str(exc)
+    if reason.startswith("could not reach"):
+        return (
+            "The speech server isn't answering, so the recording is kept. Convert it once it runs."
+        )
+    return f"{reason[:1].upper()}{reason[1:]}, so the recording is kept."
+
+
+def _keep_recording(session: Session, row: Capture, reason: str) -> CaptureView:
+    row.status = CaptureStatus.RECORDED
+    row.error = reason[:500]
+    row.updated_at = datetime.now(UTC)
+    session.add(row)
+    session.commit()
     return capture_view(session, row)
 
 
@@ -253,7 +372,19 @@ def retry_capture(session: Session, capture_id: int, text: str | None = None) ->
         raw = text.strip()
         if not raw:
             raise ValidationError("say or type something to capture")
+        if len(raw) > MAX_TEXT:
+            raise ValidationError(f"a capture holds at most {MAX_TEXT} characters")
         row.transcript_raw = raw
+        # Text you typed for a recording replaces it: nothing is left to turn into text.
+        row.audio_bytes = None
+        row.audio_type = None
+    elif row.audio_bytes is not None and not row.transcript_raw:
+        row.status = CaptureStatus.RECORDED
+        row.error = None
+        row.updated_at = datetime.now(UTC)
+        session.add(row)
+        session.commit()
+        return capture_view(session, row)
     row.status = CaptureStatus.PARSING
     row.error = None
     row.updated_at = datetime.now(UTC)
@@ -263,7 +394,7 @@ def retry_capture(session: Session, capture_id: int, text: str | None = None) ->
 
 
 def discard_capture(session: Session, capture_id: int) -> CaptureView:
-    """Discard every item still waiting. Filed items stay filed."""
+    """Discard every item still waiting, or a recording still waiting. Filed items stay filed."""
     row = _require(session, capture_id)
     now = datetime.now(UTC)
     for item in _items(session, capture_id):
@@ -271,8 +402,11 @@ def discard_capture(session: Session, capture_id: int) -> CaptureView:
             item.state = ItemState.DISCARDED
             item.decided_at = now
             session.add(item)
-    if CaptureStatus(row.status) is CaptureStatus.FAILED:
+    if CaptureStatus(row.status) in {CaptureStatus.FAILED, CaptureStatus.RECORDED}:
+        # A recording you discard is dropped with it: nothing is left to turn into text.
         row.status = CaptureStatus.READY
+        row.audio_bytes = None
+        row.audio_type = None
         session.add(row)
     session.commit()
     return capture_view(session, row)
@@ -567,6 +701,9 @@ def capture_view(session: Session, row: Capture) -> CaptureView:
         needs_review=needs_review(
             [ItemState(item.state) for item in items], CaptureStatus(row.status)
         ),
+        has_audio=row.audio_bytes is not None,
+        audio_seconds=row.audio_seconds,
+        language=row.language,
         items=item_views,
     )
 
@@ -755,11 +892,23 @@ def _title(value: object) -> str:
 def run_capture(
     session_factory: Callable[[], Session], capture_id: int, options: CaptureOptions
 ) -> None:
-    """Split a capture in its own session, after the request that stored it has answered.
-    Anything unexpected marks the capture failed, so it shows with Try again."""
+    """Turn a capture's recording into text if it has one, then split it, in its own session
+    after the request that stored it has answered. Anything unexpected marks the capture
+    failed, so it shows with Try again; a speech server that is down only keeps the recording.
+    """
     with session_factory() as session:
         try:
-            parse_capture(session, capture_id, options)
+            view = transcribe_capture(session, capture_id, options)
+            if view.status is CaptureStatus.PARSING:
+                parse_capture(session, capture_id, options)
         except Exception as exc:  # a background job must never die silently
             session.rollback()
             fail_capture(session, capture_id, f"Couldn't split this capture: {exc}")
+
+
+def run_waiting_recordings(
+    session_factory: Callable[[], Session], capture_ids: list[int], options: CaptureOptions
+) -> None:
+    """Convert recordings kept while the speech server was down, one after the other."""
+    for capture_id in capture_ids:
+        run_capture(session_factory, capture_id, options)

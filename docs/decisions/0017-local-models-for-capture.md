@@ -20,6 +20,10 @@ now, and capture carries private thoughts.
 - The model only labels. Its answer is forced to a JSON schema, it copies date words as said,
   and it picks places by reference from a list Atlas gives it. Atlas code reads the dates,
   ranks the places, and files the items through the existing services.
+- Speech to text is a second local process with the OpenAI-style transcription endpoint
+  (`ATLAS_SPEECH_URL`; `tools/speech_server.py` serves Parakeet through onnx-asr). The browser
+  sends 16 kHz mono WAV, so no ffmpeg is needed. A recording is stored only until it is text;
+  when the server is down it is kept and converted later, never dropped or sent elsewhere.
 - Built-in rules split captures when no model is set or it fails, so capture always works.
 - In the first phase every item is reviewed, except notes and habit ticks, which are filed at
   once with an undo. Corrections are stored to measure accuracy before review is relaxed.

@@ -55,7 +55,14 @@ class CaptureOut(_Read):
     occurred_on: date
     created_at: datetime
     needs_review: bool
+    has_audio: bool
+    audio_seconds: float | None
+    language: str | None
     items: list[CaptureItemOut]
+
+
+class WaitingOut(BaseModel):
+    converting: int
 
 
 class CaptureCreate(BaseModel):

@@ -12,3 +12,14 @@
   endpoints, and `tools/bench_capture.py` to measure speech to text and splitting on the laptop.
   Tests: `tests/domain/test_when.py`, `tests/domain/test_capture.py`,
   `tests/services/test_capture.py`, `tests/api/test_captures.py`, `web/src/lib/capture.test.ts`.
+- **2026-12-10 —** `capture-voice` — Voice capture on the PC ([capture](../../domain/capture.md)).
+  **Speak** in the header, on every page: tap to record (level meter, timer, Enter sends, Esc
+  cancels), and a floating panel follows it to "Got it: 2 to review · 1 filed." with **Review in
+  Inbox**. The browser turns the recording into 16 kHz WAV; the local speech server
+  (`ATLAS_SPEECH_URL`, `tools/speech_server.py` with Parakeet) turns it into text, then it is
+  split like typed text and the audio is dropped. When the server is down the recording is kept
+  in the Inbox as a voice memo with **Convert now**, **Type it instead**, and **Discard**
+  (**Convert all** for several). New `POST /captures/voice`, `POST /captures/convert-waiting`,
+  `GET /captures/{id}/audio`; `capture` gains `audio_bytes`, `audio_type`, `audio_seconds`.
+  Tests: `tests/services/test_capture_voice.py`, `tests/api/test_captures.py`,
+  `web/src/lib/voice.test.ts`, `web/src/components/capture/VoiceButton.test.tsx`.

@@ -57,18 +57,46 @@ export function takesPlace(kind: CaptureItemKind): boolean {
   return placeKindsFor(kind).length > 0
 }
 
-const RUNNING = new Set(['recorded', 'transcribing', 'parsing'])
-
-export function isRunning(capture: Capture): boolean {
-  return RUNNING.has(capture.status)
+/**
+ * A recording kept for later: the speech server was not set up or not reachable, so it waits
+ * (with the reason) until you convert it or type it instead. It is not running.
+ */
+export function isKeptRecording(capture: Capture): boolean {
+  return capture.status === 'recorded' && capture.error !== null
 }
 
-/** Captures still being split (or failed) go to Processing; the rest wait in To review. */
+/** Still moving through the pipeline on its own; the Inbox looks again until it stops. */
+export function isRunning(capture: Capture): boolean {
+  if (capture.status === 'recorded') return capture.error === null
+  return capture.status === 'transcribing' || capture.status === 'parsing'
+}
+
+/** What a running capture is doing, for its card and the voice panel. */
+export function runningLabel(capture: Capture): string {
+  return capture.status === 'parsing' ? 'Splitting into items…' : 'Turning speech into text…'
+}
+
+/** How a voice capture ended, for the toast once it stops running. */
+export function voiceOutcome(capture: Capture): { text: string; tone: 'good' | 'warn' | 'bad' } {
+  if (isKeptRecording(capture)) {
+    return { text: 'Recording kept to turn into text later.', tone: 'warn' }
+  }
+  if (capture.status === 'failed') {
+    return { text: capture.error ?? "Couldn't split what you said.", tone: 'bad' }
+  }
+  const summary = captureSummary(capture)
+  return { text: summary === '' ? 'Nothing to file in that.' : `Got it: ${summary}.`, tone: 'good' }
+}
+
+/** Captures still being split, kept recordings, and failed ones go to Processing; the rest wait
+ * in To review. */
 export function captureSections(captures: Capture[]): {
   processing: Capture[]
   review: Capture[]
 } {
-  const processing = captures.filter((capture) => isRunning(capture) || capture.status === 'failed')
+  const processing = captures.filter(
+    (capture) => isRunning(capture) || isKeptRecording(capture) || capture.status === 'failed',
+  )
   const review = captures.filter((capture) => !processing.includes(capture))
   return { processing, review }
 }

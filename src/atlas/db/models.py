@@ -561,6 +561,10 @@ class Capture(SQLModel, table=True):
     parser: str | None = None
     """What split it into items: `rules`, or the local model's name."""
     error: str | None = None
+    audio_bytes: bytes | None = Field(default=None, sa_column=Column(LargeBinary, nullable=True))
+    """A voice capture's recording, kept only until it is turned into text (16 kHz mono WAV)."""
+    audio_type: str | None = None
+    audio_seconds: float | None = None
     occurred_on: date
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)

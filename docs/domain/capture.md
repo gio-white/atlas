@@ -2,22 +2,27 @@
 
 ## Purpose
 
-Get things out of your head in your own words and let Atlas sort them. You type (and, next,
-say) anything into the Inbox: tasks, ideas, what you did today, new goals. Atlas cleans the
+Get things out of your head in your own words and let Atlas sort them. You say (the **Speak**
+button in the header, on every page) or type anything into the Inbox: tasks, ideas, what you did today, new goals. Atlas cleans the
 text lightly, splits it into items, guesses each item's kind, dates, and place, and shows them
 for review. Notes and habit ticks are filed at once with an undo; everything else waits for one
-tap. The parser runs on your own machine: a small local language model when one is set,
-otherwise built-in rules. Nothing is sent to a cloud service
+tap. Speech to text and the parser run on your own machine: a local speech server (Parakeet) and a
+small local language model when one is set, otherwise built-in rules. Nothing is sent to a cloud
+service
 ([decision 0017](../decisions/0017-local-models-for-capture.md)).
 
 Design brief: the [voice capture design](https://claude.ai/artifact/RtiZTEt68MG6z9UiRhAWAX)
-(decisions of 2026-12-09). Voice input, the highlighted mic button, the phone, and replacing
-Note for today come in later phases (see Status).
+(decisions of 2026-12-09). The phone and replacing Note for today come in later phases (see
+Status).
 
 ## Concepts
 
 - **Capture**: one thing you typed or said, stored as it came in (`transcript_raw`) and lightly
   cleaned (`transcript_clean`). It is split into items once, and again if you fix the text.
+- **Voice capture**: a capture that starts as a recording. The browser records it, turns it into
+  16 kHz mono WAV, and sends it; the speech server turns it into text and the recording is
+  dropped. When the speech server is not set up or not answering, the recording is **kept**
+  (a voice memo in the Inbox) until you convert it, type it instead, or discard it.
 - **Item**: one proposed thing a capture became. Kinds: **task**, **note**, **habit tick**
   ("Habit done", on a habit you tick), **metric value** ("Value", on one of your own metrics),
   **goal**, **side quest**, **ambition**, and **complete task** ("Task done", on an open task).
@@ -39,13 +44,16 @@ Since schema 18 ([migrations](../architecture/migrations.md)).
 | Field | Type | Notes |
 | ----- | ---- | ----- |
 | `id` | int | primary key |
-| `source` | enum | `text` (now) or `voice` |
+| `source` | enum | `text` or `voice` |
 | `status` | enum | `recorded`, `transcribing`, `parsing`, `ready`, `failed`: where it is in the pipeline |
 | `transcript_raw` | str | what came in |
 | `transcript_clean` | str \| None | after the light cleanup |
-| `language` | str \| None | spoken language, once voice lands |
+| `language` | str \| None | spoken language, when the speech server reports it |
 | `parser` | str \| None | `rules`, `rules (<why the model failed>)`, or `<model> (<seconds> s)` |
-| `error` | str \| None | why it failed |
+| `error` | str \| None | why it failed, or why a recording is kept |
+| `audio_bytes` | bytes \| None | a voice capture's recording, only until it is turned into text |
+| `audio_type` | str \| None | its media type (`audio/wav`) |
+| `audio_seconds` | float \| None | its length, as the browser measured it |
 | `occurred_on` | date | local day it was captured |
 | `created_at`, `updated_at` | datetime | UTC |
 
@@ -89,6 +97,25 @@ exported, and `import --replace` clears them.
 
 Pure functions in `src/atlas/domain/capture.py` and `src/atlas/domain/when.py`; the service
 (`src/atlas/services/capture.py`) loads what exists and files items.
+
+### Speech to text (`transcribe_capture`)
+
+A voice capture is stored `recorded` with its audio (at most 20 MB, about ten minutes; it must be
+`audio/*`). In the background it becomes `transcribing`, then one
+`POST {ATLAS_SPEECH_URL}/v1/audio/transcriptions` (multipart `file`, `model` =
+`ATLAS_SPEECH_MODEL`, `response_format=json`; timeout 120 s) returns `{text, language?}`. The
+text (spaces collapsed) becomes `transcript_raw`, the audio is dropped, and the capture goes on
+to `parsing` like a typed one.
+
+The recording is **kept** (`recorded`, with the reason in `error`) when `ATLAS_SPEECH_URL` is
+not set, the server does not answer or answers with an error, or it hears nothing. **Convert
+now** (`retry` without text) and **Convert all** (`POST /captures/convert-waiting`) send kept
+recordings again, oldest first; text you type for a recording replaces it (`retry` with text);
+**Discard** drops it. A recording is never sent anywhere but the speech server you set.
+
+Any OpenAI-style transcription server works. `tools/speech_server.py` is the one to use: it
+loads Parakeet TDT 0.6B v3 (int8, through onnx-asr; 25 European languages) once and listens on
+127.0.0.1:8090.
 
 ### Cleanup (`clean_transcript`)
 
@@ -152,7 +179,9 @@ filed item itself. Editing is allowed only while `proposed`; a place must be one
 take (`check_place`), and changing the kind drops a place the new kind cannot take.
 
 A capture **needs review** while it is `recorded`, `transcribing`, `parsing`, or `failed`, or
-has a `proposed` item (`needs_review`).
+has a `proposed` item (`needs_review`). In the SPA a capture is **running** while it is
+`transcribing`, `parsing`, or `recorded` with no `error` (just sent); a `recorded` one with an
+`error` is a **kept recording** and is not polled.
 
 ### Filing
 
@@ -177,10 +206,13 @@ returns the whole capture (`CaptureOut`, with its items).
 | ------ | ---- | ------- | ------ |
 | `GET` | `/captures` | Captures that still need you, newest first (`include_done=true` lists all) | implemented |
 | `POST` | `/captures` | Store `{text, occurred_on?}` (201, `parsing`); it is split in the background | implemented |
+| `POST` | `/captures/voice` | Store a recording (multipart `file`, `seconds?`, `occurred_on?`; 201, `recorded`); it is turned into text and split in the background (400 if empty, too large, or not audio) | implemented |
+| `POST` | `/captures/convert-waiting` | Send every kept recording to the speech server again; answers `{converting}` | implemented |
+| `GET` | `/captures/{capture_id}/audio` | A kept recording, to play it back (404 once it is text) | implemented |
 | `GET` | `/captures/{capture_id}` | One capture | implemented |
-| `POST` | `/captures/{capture_id}/retry` | Split again, with corrected `text` when given; decided items are kept | implemented |
+| `POST` | `/captures/{capture_id}/retry` | Split again, with corrected `text` when given; decided items are kept. A kept recording without `text` is converted again; with `text`, the text replaces it | implemented |
 | `POST` | `/captures/{capture_id}/approve-all` | File every waiting item that can be filed | implemented |
-| `POST` | `/captures/{capture_id}/discard` | Discard every waiting item | implemented |
+| `POST` | `/captures/{capture_id}/discard` | Discard every waiting item, or a kept recording | implemented |
 | `PATCH` | `/capture-items/{item_id}` | Fix `kind`, `title`, `body`, `due_on`, `start_time`, `end_time`, `priority`, `target`, `value`, `place_kind` + `place_key` (409 unless waiting) | implemented |
 | `POST` | `/capture-items/{item_id}/approve` | File it (409 unless waiting) | implemented |
 | `POST` | `/capture-items/{item_id}/discard` | Discard it | implemented |
@@ -194,7 +226,9 @@ Service functions:
 
 | Function | Role |
 | -------- | ---- |
-| `create_capture` / `parse_capture` / `run_capture` | Store, split (model or rules), auto-file; `run_capture` runs in its own session after the request and marks unexpected errors `failed` |
+| `create_capture` / `parse_capture` / `run_capture` | Store, split (model or rules), auto-file; `run_capture` runs in its own session after the request, transcribes first when there is a recording, and marks unexpected errors `failed` |
+| `create_voice_capture` / `transcribe_capture` / `waiting_recordings` / `run_waiting_recordings` / `get_recording` | Voice: store a recording, turn it into text or keep it, convert kept ones |
+| `transcribe` | The speech server call (`services/capture_speech.py`) |
 | `update_item` / `approve_item` / `approve_all` / `discard_item` / `undo_item` / `retry_capture` / `discard_capture` | Review |
 | `build_catalog` | What items can go under or act on: active quest items, habits you tick, your own metrics, open tasks |
 | `ask_model` | The local model call (`services/capture_model.py`) |
@@ -202,14 +236,29 @@ Service functions:
 
 ## Screens
 
+**Speak** (`components/capture/VoiceButton.tsx`, in the header on every page but Focus): a
+bright cyan button (the `voice` colour token, apart from the orange Add) with a mic; "Speak"
+beside it on wide screens. Tap to start; the browser asks for the microphone once. While it
+listens the button turns red with a stop square ("Send"), and a panel floats under the header:
+a red dot, **Listening**, the time (m:ss), a five-bar level meter, **Cancel**, and **Send**.
+Enter sends, Esc cancels, and it sends by itself after five minutes. Then the panel shows
+"Sending…", "Turning speech into text…", "Splitting into items…", and how it ended ("Got it: 2
+to review · 1 filed.", "Recording kept to turn into text later.", the error) with **Review in
+Inbox** (not on the Inbox) for six seconds. The panel floats, so nothing on the page moves.
+Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
+through `tailscale serve`); elsewhere the panel says so (`lib/voice.ts`).
+
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`; [quests](quests.md#screens)) is the capture
 point, one column of sections:
 
 - **Tell Atlas** (`components/capture/CaptureBox.tsx`): a three-line box, "Tell Atlas anything:
   tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it.
-- **Processing**: captures being split ("Splitting into items…", the page looks again every
-  1.5 s) and failed ones (the reason and **Try again**).
-- **To review**: one glass card per capture (`CaptureCard.tsx`): the cleaned text (the pencil
+- **Processing**: captures on their way ("Turning speech into text…", "Splitting into items…";
+  the page looks again every 1.5 s), kept recordings (**Voice memo** and its length, a player,
+  the reason, **Convert now**, **Type it instead**, **Discard**), and failed ones (the reason and
+  **Try again**).
+- **To review**: one glass card per capture (`CaptureCard.tsx`): the cleaned text (a small mic
+  marks what you said; the pencil
   fixes it and **Split again**), one row per item (`CaptureItemRow.tsx`), and a footer with
   "2 to review · 1 filed", who sorted it ("Sorted by the built-in rules", "Sorted by
   qwen3.5-2b in 3.2 s", "The local model didn't answer, so the built-in rules sorted it"),
@@ -230,18 +279,20 @@ point, one column of sections:
 ## Tests
 
 - `tests/domain/test_when.py`, `tests/domain/test_capture.py`
-- `tests/services/test_capture.py` (rules and a fake model transport), `tests/services/test_port.py` (notes round trip)
+- `tests/services/test_capture.py` (rules and a fake model transport), `tests/services/test_capture_voice.py` (a fake speech transport), `tests/services/test_port.py` (notes round trip)
 - `tests/api/test_captures.py`
-- `web/src/lib/capture.test.ts`, `web/src/components/quests/InboxItem.test.tsx`
+- `web/src/lib/capture.test.ts`, `web/src/lib/voice.test.ts` (WAV encoding),
+  `web/src/components/capture/VoiceButton.test.tsx`, `web/src/components/quests/InboxItem.test.tsx`
 
 `tools/bench_capture.py` measures speech to text and splitting on the machine that will run
 Atlas; `tools/bench_samples.txt` holds English and Italian samples.
 
 ## Status
 
-Phase 2 of the design (typed capture, parse, review) is implemented. Next: voice on the PC (the
-highlighted mic button on most pages, recording, Parakeet speech to text), then the Inbox and
-Notes rebuild (Note for today replaced by notes, notes on item pages, journal migration), then
+Phases 2 and 3 of the design are implemented: typed capture, parse, and review, and voice on
+the PC (Speak on every page, Parakeet through `tools/speech_server.py`, recordings kept while the
+speech server is down). Speed on the laptop is not measured yet (`tools/bench_capture.py`).
+Next: the Inbox and Notes rebuild (Note for today replaced by notes, notes on item pages, journal migration), then
 the phone (HTTPS through `tailscale serve`, offline memos). Not yet: changing the habit, metric,
 or task an item acts on from the row; keyboard shortcuts; learning from corrections; counting
 items to review in the Inbox badge (it counts Inbox tasks only).

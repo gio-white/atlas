@@ -566,7 +566,12 @@ function errorDetail(payload: unknown, status: number, statusText: string): stri
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
-  if (init?.body !== undefined && !headers.has('content-type')) {
+  // A FormData body sets its own multipart content type, boundary included.
+  if (
+    init?.body !== undefined &&
+    !(init.body instanceof FormData) &&
+    !headers.has('content-type')
+  ) {
     headers.set('content-type', 'application/json')
   }
   let response: Response
@@ -1586,6 +1591,10 @@ export type Capture = {
   occurred_on: string
   created_at: string
   needs_review: boolean
+  /** A voice capture still holding its recording (not yet turned into text). */
+  has_audio: boolean
+  audio_seconds: number | null
+  language: string | null
   items: CaptureItem[]
 }
 
@@ -1608,6 +1617,20 @@ export function listCaptures(includeDone = false): Promise<Capture[]> {
 }
 export function createCapture(text: string): Promise<Capture> {
   return send('/captures', 'POST', { text })
+}
+/** Send a recording (16 kHz mono WAV); it is turned into text and split in the background. */
+export function createVoiceCapture(audio: Blob, seconds: number): Promise<Capture> {
+  const body = new FormData()
+  body.append('file', audio, 'capture.wav')
+  body.append('seconds', seconds.toFixed(1))
+  return request('/captures/voice', { method: 'POST', body })
+}
+/** Turn every recording kept while the speech server was down into text. */
+export function convertWaitingRecordings(): Promise<{ converting: number }> {
+  return send('/captures/convert-waiting', 'POST')
+}
+export function captureAudioUrl(id: number): string {
+  return `/captures/${id}/audio`
 }
 export function getCapture(id: number): Promise<Capture> {
   return request(`/captures/${id}`)

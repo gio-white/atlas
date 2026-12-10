@@ -32,6 +32,10 @@
   --blue-strong: #0074db;
   --cyan: #006875;
   --cyan-strong: #00a9bd;
+  /* Voice: the mic button and the listening panel, a bright cyan with dark ink so the one way
+     to talk to Atlas stands out from the orange Add beside it, in both themes. */
+  --voice: var(--cyan-strong);
+  --on-voice: #00262c;
   /* Quest levels, one tone each, always beside the level's icon or name: Ambition violet, Goal
      the accent, Milestone blue, Chapter cyan, Side quest magenta. Tasks stay neutral. */
   --level-ambition: #5b45d0;
@@ -126,6 +130,8 @@
   --color-blue: var(--blue);
   --color-blue-strong: var(--blue-strong);
   --color-cyan: var(--cyan);
+  --color-voice: var(--voice);
+  --color-on-voice: var(--on-voice);
   --color-cyan-strong: var(--cyan-strong);
   --color-level-ambition: var(--level-ambition);
   --color-level-goal: var(--level-goal);
