@@ -566,7 +566,12 @@ function errorDetail(payload: unknown, status: number, statusText: string): stri
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
-  if (init?.body !== undefined && !headers.has('content-type')) {
+  // A FormData body sets its own multipart content type, boundary included.
+  if (
+    init?.body !== undefined &&
+    !(init.body instanceof FormData) &&
+    !headers.has('content-type')
+  ) {
     headers.set('content-type', 'application/json')
   }
   let response: Response
@@ -1519,4 +1524,166 @@ export type ThisWeek = {
 
 export function getThisWeek(asOf?: string): Promise<ThisWeek> {
   return request(`/views/this-week${queryString({ as_of: asOf })}`)
+}
+
+// --- Capture -----------------------------------------------------------------------------------
+
+export type CaptureStatus = 'recorded' | 'transcribing' | 'parsing' | 'ready' | 'failed'
+export type CaptureItemKind =
+  | 'task'
+  | 'note'
+  | 'habit_tick'
+  | 'metric_value'
+  | 'goal'
+  | 'side_quest'
+  | 'ambition'
+  | 'complete_task'
+export type CaptureItemState = 'proposed' | 'auto_filed' | 'approved' | 'discarded'
+export type PlaceKind =
+  | 'ambition'
+  | 'goal'
+  | 'milestone'
+  | 'chapter'
+  | 'side_quest'
+  | 'task'
+  | 'habit'
+
+export type CapturePlace = {
+  kind: PlaceKind
+  key: string
+  label: string
+  score: number | null
+}
+
+export type CaptureItem = {
+  id: number
+  capture_id: number
+  position: number
+  kind: CaptureItemKind
+  state: CaptureItemState
+  title: string
+  body: string | null
+  span: string | null
+  when_words: string | null
+  due_on: string | null
+  start_time: string | null
+  end_time: string | null
+  priority: TaskPriority | null
+  target: string | null
+  target_label: string | null
+  value: number | null
+  place: CapturePlace | null
+  candidates: CapturePlace[]
+  corrections: string[]
+  result_kind: string | null
+  result_id: number | null
+  decided_at: string | null
+}
+
+export type Capture = {
+  id: number
+  source: 'text' | 'voice'
+  status: CaptureStatus
+  transcript_raw: string
+  transcript_clean: string | null
+  parser: string | null
+  error: string | null
+  occurred_on: string
+  created_at: string
+  needs_review: boolean
+  /** A voice capture still holding its recording (not yet turned into text). */
+  has_audio: boolean
+  audio_seconds: number | null
+  language: string | null
+  items: CaptureItem[]
+}
+
+export type CaptureItemUpdate = Partial<{
+  kind: CaptureItemKind
+  title: string
+  body: string | null
+  due_on: string | null
+  start_time: string | null
+  end_time: string | null
+  priority: TaskPriority | null
+  target: string | null
+  value: number | null
+  place_kind: PlaceKind | null
+  place_key: string | null
+}>
+
+export function listCaptures(includeDone = false): Promise<Capture[]> {
+  return request(`/captures${queryString({ include_done: includeDone || undefined })}`)
+}
+export function createCapture(text: string): Promise<Capture> {
+  return send('/captures', 'POST', { text })
+}
+/** Send a recording (16 kHz mono WAV); it is turned into text and split in the background. */
+export function createVoiceCapture(audio: Blob, seconds: number): Promise<Capture> {
+  const body = new FormData()
+  body.append('file', audio, 'capture.wav')
+  body.append('seconds', seconds.toFixed(1))
+  return request('/captures/voice', { method: 'POST', body })
+}
+/** Turn every recording kept while the speech server was down into text. */
+export function convertWaitingRecordings(): Promise<{ converting: number }> {
+  return send('/captures/convert-waiting', 'POST')
+}
+export function captureAudioUrl(id: number): string {
+  return `/captures/${id}/audio`
+}
+export function getCapture(id: number): Promise<Capture> {
+  return request(`/captures/${id}`)
+}
+export function retryCapture(id: number, text?: string): Promise<Capture> {
+  return send(`/captures/${id}/retry`, 'POST', { text: text ?? null })
+}
+export function approveCapture(id: number): Promise<Capture> {
+  return send(`/captures/${id}/approve-all`, 'POST')
+}
+export function discardCapture(id: number): Promise<Capture> {
+  return send(`/captures/${id}/discard`, 'POST')
+}
+export function updateCaptureItem(id: number, body: CaptureItemUpdate): Promise<Capture> {
+  return send(`/capture-items/${id}`, 'PATCH', body)
+}
+export function approveCaptureItem(id: number): Promise<Capture> {
+  return send(`/capture-items/${id}/approve`, 'POST')
+}
+export function discardCaptureItem(id: number): Promise<Capture> {
+  return send(`/capture-items/${id}/discard`, 'POST')
+}
+export function undoCaptureItem(id: number): Promise<Capture> {
+  return send(`/capture-items/${id}/undo`, 'POST')
+}
+
+// --- Notes -------------------------------------------------------------------------------------
+
+export type NoteLink = { kind: PlaceKind; id: number; key: string; label: string }
+
+export type Note = {
+  id: number
+  text: string
+  occurred_on: string
+  link: NoteLink | null
+  capture_item_id: number | null
+  created_at: string
+  updated_at: string
+}
+
+export function listNotes(filters?: {
+  linked?: boolean
+  link_kind?: PlaceKind
+  link_id?: number
+}): Promise<Note[]> {
+  return request(`/notes${queryString(filters ?? {})}`)
+}
+export function updateNote(
+  id: number,
+  body: Partial<{ text: string; link_kind: PlaceKind | null; link_id: number | null }>,
+): Promise<Note> {
+  return send(`/notes/${id}`, 'PATCH', body)
+}
+export function deleteNote(id: number): Promise<void> {
+  return send(`/notes/${id}`, 'DELETE')
 }

@@ -1,0 +1,287 @@
+import { LoaderCircle, Mic, Square, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+
+import { Button } from '@/components/ui/button'
+import { type Capture, createVoiceCapture, getCapture } from '@/lib/api'
+import { isRunning, runningLabel, voiceOutcome } from '@/lib/capture'
+import { notifyInboxChanged } from '@/lib/quests'
+import { cn } from '@/lib/utils'
+import {
+  elapsedLabel,
+  MAX_RECORDING_MS,
+  problemFromError,
+  toSpeechWav,
+  VOICE_PROBLEMS,
+  VoiceRecording,
+  voiceBlocker,
+} from '@/lib/voice'
+
+const INBOX_PATH = '/quests/inbox'
+const WATCH_MS = 1500
+/** How long the panel follows a capture before leaving the rest to the Inbox. */
+const WATCH_LIMIT_MS = 3 * 60 * 1000
+const SHOWN_MS = 6000
+
+type Panel =
+  | { phase: 'idle' }
+  | { phase: 'starting' }
+  | { phase: 'recording'; started: number }
+  | { phase: 'sending' }
+  | { phase: 'working'; capture: Capture }
+  | { phase: 'done'; text: string; tone: 'good' | 'warn' | 'bad' }
+
+/**
+ * The header's mic, on every page: tap to start, tap again to send (Esc cancels). The recording
+ * becomes 16 kHz WAV in the browser and goes to the Inbox, where the local speech server turns
+ * it into text and Atlas splits it into items. A panel floats under the header while it listens
+ * and until the items are ready, so nothing on the page moves.
+ */
+export function VoiceButton() {
+  const { pathname } = useLocation()
+  const [panel, setPanel] = useState<Panel>({ phase: 'idle' })
+  const [now, setNow] = useState(() => Date.now())
+  const [level, setLevel] = useState(0)
+  const recording = useRef<VoiceRecording | null>(null)
+  const watchStarted = useRef(0)
+
+  const finish = useCallback((text: string, tone: 'good' | 'warn' | 'bad') => {
+    setPanel({ phase: 'done', text, tone })
+  }, [])
+
+  const send = useCallback(async () => {
+    const current = recording.current
+    if (current === null) return
+    recording.current = null
+    setPanel({ phase: 'sending' })
+    try {
+      const { wav, seconds } = await toSpeechWav(await current.stop())
+      if (seconds < 0.5) {
+        finish('That was too short to hear anything.', 'warn')
+        return
+      }
+      const capture = await createVoiceCapture(wav, seconds)
+      notifyInboxChanged()
+      watchStarted.current = Date.now()
+      setPanel({ phase: 'working', capture })
+    } catch {
+      finish("Couldn't send the recording. Try again.", 'bad')
+    }
+  }, [finish])
+
+  const cancel = useCallback(() => {
+    recording.current?.cancel()
+    recording.current = null
+    setPanel({ phase: 'idle' })
+  }, [])
+
+  async function start() {
+    const blocker = voiceBlocker({
+      isSecureContext: window.isSecureContext,
+      hasMediaDevices: navigator.mediaDevices?.getUserMedia !== undefined,
+      hasRecorder: typeof MediaRecorder !== 'undefined',
+    })
+    if (blocker !== null) {
+      finish(VOICE_PROBLEMS[blocker], 'bad')
+      return
+    }
+    setPanel({ phase: 'starting' })
+    try {
+      recording.current = await VoiceRecording.start()
+      setNow(Date.now())
+      setPanel({ phase: 'recording', started: Date.now() })
+    } catch (caught) {
+      finish(VOICE_PROBLEMS[problemFromError(caught)], 'bad')
+    }
+  }
+
+  function onMic() {
+    if (panel.phase === 'recording') void send()
+    else if (panel.phase === 'idle' || panel.phase === 'done') void start()
+  }
+
+  // While listening: the clock, the level meter, the five-minute stop, and Esc / Enter.
+  useEffect(() => {
+    if (panel.phase !== 'recording') return
+    let frame = 0
+    const tick = () => {
+      setNow(Date.now())
+      setLevel(recording.current?.level() ?? 0)
+      if (Date.now() - panel.started >= MAX_RECORDING_MS) void send()
+      else frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancel()
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        void send()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [panel, send, cancel])
+
+  // After sending: follow the capture until it is split, kept for later, or failed.
+  useEffect(() => {
+    if (panel.phase !== 'working') return
+    const timer = window.setTimeout(async () => {
+      try {
+        const next = await getCapture(panel.capture.id)
+        if (isRunning(next) && Date.now() - watchStarted.current < WATCH_LIMIT_MS) {
+          setPanel({ phase: 'working', capture: next })
+          return
+        }
+        notifyInboxChanged()
+        if (isRunning(next)) finish('Still working on it. It will be in the Inbox.', 'warn')
+        else {
+          const outcome = voiceOutcome(next)
+          finish(outcome.text, outcome.tone)
+        }
+      } catch {
+        finish('Sent. It will be in the Inbox.', 'warn')
+      }
+    }, WATCH_MS)
+    return () => window.clearTimeout(timer)
+  }, [panel, finish])
+
+  useEffect(() => {
+    if (panel.phase !== 'done') return
+    const timer = window.setTimeout(() => setPanel({ phase: 'idle' }), SHOWN_MS)
+    return () => window.clearTimeout(timer)
+  }, [panel])
+
+  useEffect(() => () => recording.current?.cancel(), [])
+
+  const listening = panel.phase === 'recording'
+  const busy = panel.phase === 'starting' || panel.phase === 'sending'
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onMic}
+        disabled={busy}
+        aria-pressed={listening}
+        aria-label={listening ? 'Stop and send' : 'Speak to Atlas'}
+        title={listening ? 'Stop and send (Enter)' : 'Speak to Atlas'}
+        className={cn(
+          'inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full bg-voice px-2.5 text-sm font-semibold text-on-voice shadow-[0_0_0_3px_color-mix(in_srgb,var(--voice)_25%,transparent)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-voice focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:opacity-70 md:min-w-24',
+          listening &&
+            'bg-bad text-surface shadow-[0_0_0_4px_color-mix(in_srgb,var(--bad)_30%,transparent)]',
+        )}
+      >
+        {busy ? (
+          <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
+        ) : listening ? (
+          <Square className="size-3.5 fill-current" aria-hidden />
+        ) : (
+          <Mic className="size-4" aria-hidden />
+        )}
+        <span className="sr-only md:not-sr-only">{listening ? 'Send' : 'Speak'}</span>
+      </button>
+
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4"
+      >
+        {panel.phase !== 'idle' && panel.phase !== 'starting' && (
+          <div
+            className={cn(
+              'pointer-events-auto flex max-w-lg items-center gap-3 rounded-2xl border bg-surface/95 px-4 py-2.5 text-sm shadow-[var(--shadow-card)] backdrop-blur-md',
+              panel.phase === 'done' && panel.tone === 'bad'
+                ? 'border-bad/40'
+                : panel.phase === 'done' && panel.tone === 'warn'
+                  ? 'border-warn/40'
+                  : 'border-voice/40',
+            )}
+          >
+            {panel.phase === 'recording' && (
+              <>
+                <span
+                  className="size-2.5 rounded-full bg-bad motion-safe:animate-pulse"
+                  aria-hidden
+                />
+                <span className="font-medium text-ink">Listening</span>
+                <span className="w-10 font-mono text-muted tabular-nums">
+                  {elapsedLabel(now - panel.started)}
+                </span>
+                <LevelMeter level={level} />
+                <Button size="sm" variant="ghost" onClick={cancel} aria-label="Cancel recording">
+                  <X className="size-3.5" aria-hidden />
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-voice text-on-voice hover:bg-voice/90"
+                  onClick={() => void send()}
+                >
+                  Send
+                </Button>
+              </>
+            )}
+            {(panel.phase === 'sending' || panel.phase === 'working') && (
+              <>
+                <LoaderCircle className="size-4 text-voice motion-safe:animate-spin" aria-hidden />
+                <span className="text-ink">
+                  {panel.phase === 'sending' ? 'Sending…' : runningLabel(panel.capture)}
+                </span>
+              </>
+            )}
+            {panel.phase === 'done' && (
+              <>
+                <span
+                  className={cn(
+                    panel.tone === 'good' && 'text-good',
+                    panel.tone === 'warn' && 'text-warn',
+                    panel.tone === 'bad' && 'text-bad',
+                  )}
+                >
+                  {panel.text}
+                </span>
+                {pathname !== INBOX_PATH && panel.tone !== 'bad' && (
+                  <Link
+                    to={INBOX_PATH}
+                    onClick={() => setPanel({ phase: 'idle' })}
+                    className="shrink-0 font-medium text-accent hover:underline"
+                  >
+                    Review in Inbox
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss"
+                  onClick={() => setPanel({ phase: 'idle' })}
+                  className="rounded p-1 text-muted hover:text-ink"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** Five bars that rise with your voice, so you can see the mic is hearing you. */
+function LevelMeter({ level }: { level: number }) {
+  return (
+    <span className="flex h-5 items-center gap-0.5" aria-hidden>
+      {[0.15, 0.35, 0.55, 0.75, 0.9].map((threshold) => (
+        <span
+          key={threshold}
+          className={cn(
+            'w-1 rounded-full transition-[height,background-color] duration-75',
+            level >= threshold ? 'bg-voice' : 'bg-line',
+          )}
+          style={{ height: `${6 + threshold * 14}px` }}
+        />
+      ))}
+    </span>
+  )
+}

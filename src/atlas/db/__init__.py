@@ -9,6 +9,8 @@ from atlas.db.engine import (
 from atlas.db.models import (
     Ambition,
     CalendarSource,
+    Capture,
+    CaptureItem,
     Chapter,
     Entry,
     Goal,
@@ -23,6 +25,7 @@ from atlas.db.models import (
     LibraryTopic,
     Metric,
     Milestone,
+    Note,
     SchemaVersion,
     ScreenApp,
     ScreenBudget,
@@ -39,6 +42,8 @@ from atlas.db.models import (
 __all__ = [
     "Ambition",
     "CalendarSource",
+    "Capture",
+    "CaptureItem",
     "GoogleAccount",
     "Chapter",
     "SideQuest",
@@ -56,6 +61,7 @@ __all__ = [
     "HabitSupport",
     "Metric",
     "Milestone",
+    "Note",
     "SchemaVersion",
     "ScreenApp",
     "ScreenBudget",

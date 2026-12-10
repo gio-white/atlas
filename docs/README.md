@@ -44,6 +44,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/domain/sleep.py` | `docs/domain/sleep.md` |
 | `src/atlas/domain/library*.py` | `docs/domain/library.md` |
 | `src/atlas/domain/calendars.py` | `docs/domain/calendars.md` |
+| `src/atlas/domain/capture.py` | `docs/domain/capture.md` |
+| `src/atlas/domain/when.py` | `docs/domain/capture.md` |
 | `src/atlas/domain/*` | `docs/architecture/overview.md` |
 | `src/atlas/db/models.py` | `docs/architecture/data-model.md`, the feature's `docs/domain/*.md` (Data model) |
 | `src/atlas/db/engine.py` | `docs/architecture/migrations.md` |
@@ -68,6 +70,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/seed.py` | `docs/architecture/cli.md` |
 | `src/atlas/services/seed_quests.py` | `docs/architecture/cli.md`, `docs/domain/quests.md` |
 | `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |
+| `src/atlas/services/capture*.py` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
+| `src/atlas/services/notes.py` | `docs/domain/capture.md` |
 | `src/atlas/services/*` | `docs/architecture/overview.md` |
 | `src/atlas/api/routers/entries.py` | `docs/domain/trackers-and-entries.md` |
 | `src/atlas/api/routers/metrics.py` | `docs/domain/trackers-and-entries.md` |
@@ -84,6 +88,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/api/routers/port.py` | `docs/architecture/cli.md`, `docs/architecture/migrations.md` |
 | `src/atlas/api/routers/calendars.py` | `docs/domain/calendars.md` |
 | `src/atlas/api/calendar_schemas.py` | `docs/domain/calendars.md` |
+| `src/atlas/api/routers/captures.py` | `docs/domain/capture.md` |
+| `src/atlas/api/routers/notes.py` | `docs/domain/capture.md` |
+| `src/atlas/api/capture_schemas.py` | `docs/domain/capture.md` |
 | `src/atlas/api/spa.py` | `docs/architecture/frontend.md` |
 | `src/atlas/api/*` | `docs/architecture/api-conventions.md` |
 | `src/atlas/cli/*` | `docs/architecture/cli.md` |
@@ -98,6 +105,10 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/glassMap.ts` | `docs/product/design-system.md` |
 | `web/src/pages/habits/*` | `docs/domain/habits.md`, `docs/product/navigation.md` |
 | `web/src/components/habits/*` | `docs/domain/habits.md` |
+| `web/src/pages/quests/InboxPage.tsx` | `docs/domain/capture.md`, `docs/domain/quests.md` |
+| `web/src/components/capture/*` | `docs/domain/capture.md` |
+| `web/src/lib/capture.ts` | `docs/domain/capture.md` |
+| `web/src/lib/voice.ts` | `docs/domain/capture.md` |
 | `web/src/pages/quests/PlanPage.tsx` | `docs/domain/time-blocks.md`, `docs/product/navigation.md` |
 | `web/src/pages/quests/*` | `docs/domain/quests.md`, `docs/product/navigation.md` |
 | `web/src/components/quests/time/*` | `docs/domain/time-blocks.md` |

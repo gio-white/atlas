@@ -1,14 +1,27 @@
-import { CornerDownLeft } from 'lucide-react'
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { CaptureBox } from '@/components/capture/CaptureBox'
+import { CaptureCard } from '@/components/capture/CaptureCard'
+import { UnlinkedNotes } from '@/components/capture/UnlinkedNotes'
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { InboxItem, type InboxOutcome } from '@/components/quests/InboxItem'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
-import { Input } from '@/components/ui/input'
-import { createQuestTask, getInbox } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import {
+  type Capture,
+  convertWaitingRecordings,
+  getInbox,
+  listCaptures,
+  listNotes,
+  type Note,
+} from '@/lib/api'
+import { captureSections, isKeptRecording, isRunning, mergeCaptures } from '@/lib/capture'
 import { INBOX_CHANGED_EVENT, itemHref, KIND_LABELS, notifyInboxChanged } from '@/lib/quests'
+
+/** How often the Inbox looks again while a capture is still being split. */
+export const CAPTURE_POLL_MS = 1500
 
 type Notice = { text: string; href?: string; link?: string }
 
@@ -32,46 +45,62 @@ function noticeFor(outcome: InboxOutcome): Notice | null {
 
 export function InboxPage() {
   const { data, error, reload } = useQuestView(getInbox, "Couldn't load your Inbox.")
-  const [title, setTitle] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [captures, setCaptures] = useState<Capture[]>([])
+  const [notes, setNotes] = useState<Note[]>([])
   const [captureError, setCaptureError] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-  const refresh = useCallback(() => void reload(), [reload])
+  const timer = useRef<number | null>(null)
+
+  const loadCaptures = useCallback(async () => {
+    try {
+      const [nextCaptures, nextNotes] = await Promise.all([
+        listCaptures(),
+        listNotes({ linked: false }),
+      ])
+      setCaptures((current) => mergeCaptures(current, nextCaptures))
+      setNotes(nextNotes)
+      setCaptureError(null)
+    } catch (caught) {
+      setCaptureError(errorMessage(caught, "Couldn't load your captures."))
+    }
+  }, [])
+
+  const refresh = useCallback(() => {
+    void reload()
+    void loadCaptures()
+  }, [reload, loadCaptures])
 
   useEffect(() => {
-    void reload()
-    // A task added elsewhere (the header's Add → Task) shows up without leaving the page.
-    const onChange = () => void reload()
-    window.addEventListener(INBOX_CHANGED_EVENT, onChange)
-    return () => window.removeEventListener(INBOX_CHANGED_EVENT, onChange)
-  }, [reload])
+    refresh()
+    // Anything captured or sorted elsewhere shows up without leaving the page.
+    window.addEventListener(INBOX_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(INBOX_CHANGED_EVENT, refresh)
+  }, [refresh])
 
-  const focusCapture = useCallback(() => formRef.current?.querySelector('input')?.focus(), [])
-
-  async function capture(event: FormEvent) {
-    event.preventDefault()
-    const trimmed = title.trim()
-    if (trimmed === '') return
-    setBusy(true)
-    setCaptureError(null)
-    try {
-      await createQuestTask({ title: trimmed })
-      setTitle('')
-      setNotice(null)
-      notifyInboxChanged()
-      await reload()
-    } catch (caught) {
-      setCaptureError(errorMessage(caught, "Couldn't add it. Try again."))
-    } finally {
-      setBusy(false)
-      focusCapture()
+  const running = captures.some(isRunning)
+  useEffect(() => {
+    if (!running) return
+    timer.current = window.setTimeout(() => void loadCaptures(), CAPTURE_POLL_MS)
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
     }
+  }, [running, loadCaptures])
+
+  function replaceCapture(next: Capture) {
+    setCaptures((current) => {
+      const found = current.some((capture) => capture.id === next.id)
+      if (!found) return [next, ...current]
+      return current.map((capture) => (capture.id === next.id ? next : capture))
+    })
+    void reload()
+    void listNotes({ linked: false }).then(setNotes, () => undefined)
   }
 
   if (error !== null && data === null) {
     return <PageUnavailable tab title="Inbox" message={error} />
   }
+
+  const { processing, review } = captureSections(captures)
 
   return (
     <TaskDrawerProvider onChanged={refresh}>
@@ -79,60 +108,87 @@ export function InboxPage() {
         <PageHeader
           tab
           title="Inbox"
-          description="Capture anything now, sort it later. Only a title is needed."
+          description="Tell Atlas anything. It splits it into items for you to check, then files them."
         />
-        <form ref={formRef} onSubmit={capture} className="flex flex-col gap-1">
-          <div className="relative">
-            <Input
-              autoFocus
-              aria-label="Capture a task"
-              placeholder="What's on your mind?"
-              className="glass glass-panel h-12 rounded-2xl border-0 pr-24 text-base"
-              value={title}
-              readOnly={busy}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-            <span className="pointer-events-none absolute top-1/2 right-3 inline-flex -translate-y-1/2 items-center gap-1 text-xs text-muted">
-              <CornerDownLeft className="size-3" aria-hidden />
-              Enter to add
-            </span>
-          </div>
-          {captureError !== null && (
-            <p role="alert" className="text-sm text-bad">
-              {captureError}
-            </p>
-          )}
-        </form>
+        <CaptureBox
+          onCaptured={(capture) => {
+            setNotice(null)
+            replaceCapture(capture)
+            notifyInboxChanged()
+          }}
+        />
 
         <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
-          {notice !== null && (
-            <>
-              {notice.text}
-              {notice.href !== undefined && (
-                <>
-                  {' '}
-                  <Link to={notice.href} className="text-accent hover:underline">
-                    {notice.link}
-                  </Link>
-                </>
-              )}
-            </>
-          )}
+          {captureError ??
+            (notice !== null && (
+              <>
+                {notice.text}
+                {notice.href !== undefined && (
+                  <>
+                    {' '}
+                    <Link to={notice.href} className="text-accent hover:underline">
+                      {notice.link}
+                    </Link>
+                  </>
+                )}
+              </>
+            ))}
         </p>
+
+        {processing.length > 0 && (
+          <section aria-labelledby="inbox-processing" className="flex flex-col gap-2">
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <h2 id="inbox-processing" className="text-xs font-medium text-muted">
+                Processing
+              </h2>
+              {processing.filter(isKeptRecording).length > 1 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    void convertWaitingRecordings().then(
+                      () => loadCaptures(),
+                      () => setCaptureError("Couldn't convert the recordings."),
+                    )
+                  }
+                >
+                  Convert all {processing.filter(isKeptRecording).length}
+                </Button>
+              )}
+            </div>
+            {processing.map((capture) => (
+              <CaptureCard key={capture.id} capture={capture} onChange={replaceCapture} />
+            ))}
+          </section>
+        )}
+
+        {review.length > 0 && (
+          <section aria-labelledby="inbox-review" className="flex flex-col gap-2">
+            <h2 id="inbox-review" className="text-xs font-medium text-muted">
+              To review
+            </h2>
+            {review.map((capture) => (
+              <CaptureCard key={capture.id} capture={capture} onChange={replaceCapture} />
+            ))}
+          </section>
+        )}
 
         {data === null ? (
           <PageLoading />
         ) : data.tasks.length === 0 ? (
-          <div className="glass glass-panel relative rounded-2xl px-4 py-8 text-center">
-            <p className="font-medium text-ink">Inbox zero</p>
-            <p className="mt-1 text-sm text-muted">
-              Everything is sorted. New ideas you capture above land here first.
-            </p>
-          </div>
+          captures.length === 0 &&
+          notes.length === 0 && (
+            <div className="glass glass-panel relative rounded-2xl px-4 py-8 text-center">
+              <p className="font-medium text-ink">Inbox zero</p>
+              <p className="mt-1 text-sm text-muted">
+                Everything is sorted. What you capture above lands here first.
+              </p>
+            </div>
+          )
         ) : (
           <section aria-labelledby="inbox-items" className="flex flex-col gap-2">
             <h2 id="inbox-items" className="text-xs font-medium text-muted">
-              {data.count === 1 ? '1 item to sort' : `${data.count} items to sort`}
+              {data.count === 1 ? '1 task to organize' : `${data.count} tasks to organize`}
             </h2>
             <ul className="flex flex-col gap-2">
               {data.tasks.map((task) => (
@@ -143,13 +199,14 @@ export function InboxPage() {
                     const next = noticeFor(outcome)
                     if (next !== null) setNotice(next)
                     void reload()
-                    if (outcome.kind !== 'edited') focusCapture()
                   }}
                 />
               ))}
             </ul>
           </section>
         )}
+
+        <UnlinkedNotes notes={notes} onChange={refresh} />
       </div>
     </TaskDrawerProvider>
   )

@@ -52,6 +52,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "TID"]
 "src/atlas/api/**" = ["TID251"]
 "src/atlas/cli/**" = ["TID251"]
 "tests/**" = ["TID251"]
+"tools/**" = ["TID251"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

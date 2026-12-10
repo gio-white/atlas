@@ -63,7 +63,7 @@ and `/week` redirect to `/habits`.
   Quests (`glass`) sits over the background chosen for Home and shows its tabs as a centred
   glass segmented control (`SegmentedNav`) with a lens sliding under the active tab; on a phone
   the control sits under the title and scrolls sideways if it must. Its Inbox tab keeps the count.
-- **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, and **Add**. It sticks
+- **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, **Speak**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it. On
   Habits, which sits over Home's chosen background, it sticks with no bar or line, only a light
   blur.
@@ -75,6 +75,8 @@ and `/week` redirect to `/habits`.
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
     full screen in the same tap. It is an icon on phones and icon plus label on wider screens,
     and remembers the page you came from for Exit.
+  - **Speak** records a voice capture for the Inbox: a bright cyan mic button, red while it
+    listens, with a floating panel under the header ([capture](../domain/capture.md#screens)).
   - **Add** opens a menu with **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).

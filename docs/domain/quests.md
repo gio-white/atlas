@@ -397,9 +397,13 @@ view. **Overview** is the page as described below. **Tree** (kept in the address
 
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`, `InboxItem.tsx`):
 
-- The capture field is focused on arrival and again after each capture or sort. Enter adds the
-  title alone (`POST /tasks` with only `title`); the newest item is first.
-- The page is one centred column (at most 896px). Each item is a glass card: title,
+- The page is one centred column (at most 896px). It opens with **Tell Atlas**, where you type
+  anything and Atlas splits it into items to review, then the **Processing** and **To review**
+  sections of [capture](capture.md#screens). Below them, **Tasks to organize** lists the Inbox
+  tasks ("3 tasks to organize"), newest first, then **Unlinked notes**. A task without a title
+  only still comes in from **Add → Task** in the header, or from approving a captured task with
+  no place.
+- Each Inbox task is a glass card: title,
   description, and date added on the left; on the right, in one row, **Organize…** (picker →
   `POST /tasks/{id}/organize` with the same task id, so its identity, status, and sessions are
   kept) and **Turn into…** as buttons, then icon buttons with tooltips: **Make standalone**
@@ -411,7 +415,8 @@ view. **Overview** is the page as described below. **Tree** (kept in the address
   before sending: "This task already has sessions planned, so it can't become something else.
   Organize it instead: it keeps its sessions." The server's refusal (400) shows the same text.
 - After each change a line confirms it ("Sorted into …", "Now a standalone task.", "Turned
-  into a side quest: …" with a link). Empty: "Inbox zero".
+  into a side quest: …" with a link). Empty (no tasks, captures, or unlinked notes): "Inbox
+  zero / Everything is sorted. What you capture above lands here first."
 - **Inbox count:** every screen calls `notifyInboxChanged()` after a change that can touch the
   Inbox; `Layout` listens for the `atlas:inbox-changed` window event and refetches
   `GET /views/inbox`, besides refreshing on navigation. The count shows on the Quests item of
