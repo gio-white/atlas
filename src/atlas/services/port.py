@@ -7,6 +7,8 @@ from sqlmodel import Session, select
 
 from atlas.db import CURRENT_SCHEMA_VERSION
 from atlas.db.models import (
+    Capture,
+    CaptureItem,
     Entry,
     Habit,
     HabitFreeze,
@@ -17,6 +19,7 @@ from atlas.db.models import (
     LibraryTitleTopic,
     LibraryTopic,
     Metric,
+    Note,
     ScreenApp,
     ScreenBudget,
     ScreenCategory,
@@ -73,6 +76,7 @@ QUESTS_SCHEMA_VERSION = 11
 ORIGIN_SCHEMA_VERSION = 12
 LIBRARY_SCHEMA_VERSION = 13
 SUPPORTS_SCHEMA_VERSION = 14
+NOTES_SCHEMA_VERSION = 18
 HABIT_RULES_SCHEMA_VERSION = 15
 AREAS_SECTION = "areas"
 
@@ -173,6 +177,7 @@ def export_all(session: Session) -> dict[str, Any]:
         ],
         **export_quests(session),
         "habit_supports": _export_habit_supports(session),
+        "notes": _export_notes(session),
         "entries": [_export_entry(entry, metric_by_id) for entry in entries],
     }
 
@@ -254,6 +259,10 @@ def import_all(
             if version >= SUPPORTS_SCHEMA_VERSION:
                 for raw in payload.get("habit_supports", []):
                     _import_habit_support(session, raw, quest_ids)
+            if version >= NOTES_SCHEMA_VERSION:
+                session.flush()
+                for raw in payload.get("notes", []):
+                    _import_note(session, raw, quest_ids)
         session.commit()
     except Exception:
         session.rollback()
@@ -262,9 +271,12 @@ def import_all(
 
 
 def _clear_user_data(session: Session) -> None:
-    for link in session.exec(select(HabitSupport)).all():
-        session.delete(link)
-    session.flush()
+    # Notes and captures point at quests and habits, so they go first. Captures are not in the
+    # export (they are the Inbox's working state), so a replace starts the Inbox afresh.
+    for model in (Note, CaptureItem, Capture, HabitSupport):
+        for row in session.exec(select(model)).all():
+            session.delete(row)
+        session.flush()
     clear_quests(session)
     for model in (
         HabitRule,
@@ -287,6 +299,68 @@ def _clear_user_data(session: Session) -> None:
         for row in session.exec(select(model)).all():
             session.delete(row)
     session.flush()
+
+
+_NOTE_QUEST_LINKS = {
+    "ambition_id": ("ambition", "ambitions"),
+    "goal_id": ("goal", "goals"),
+    "milestone_id": ("milestone", "milestones"),
+    "chapter_id": ("chapter", "chapters"),
+    "side_quest_id": ("side_quest", "side_quests"),
+    "task_id": ("task", "tasks"),
+}
+
+
+def _export_notes(session: Session) -> list[dict[str, Any]]:
+    habit_slugs = {habit.id: habit.slug for habit in session.exec(select(Habit)).all()}
+    rows: list[dict[str, Any]] = []
+    for note in session.exec(select(Note).order_by(Note.occurred_on, Note.id)).all():
+        link: dict[str, Any] | None = None
+        if note.habit_id is not None:
+            link = {"kind": "habit", "slug": habit_slugs[note.habit_id]}
+        for column, (kind, _section) in _NOTE_QUEST_LINKS.items():
+            if getattr(note, column) is not None:
+                link = {"kind": kind, "id": getattr(note, column)}
+        rows.append(
+            {
+                "text": note.text,
+                "occurred_on": note.occurred_on.isoformat(),
+                "link": link,
+                "created_at": _iso_dt(note.created_at),
+                "updated_at": _iso_dt(note.updated_at),
+            }
+        )
+    return rows
+
+
+def _import_note(
+    session: Session, raw: dict[str, Any], quest_ids: dict[str, dict[int, int]]
+) -> None:
+    text = str(_require(raw, "text")).strip()
+    if not text:
+        raise ValidationError("import note has no text")
+    created = _parse_datetime(raw.get("created_at")) or datetime.now(UTC)
+    note = Note(
+        text=text,
+        occurred_on=_parse_date(_require(raw, "occurred_on")),
+        created_at=created,
+        updated_at=_parse_datetime(raw.get("updated_at")) or created,
+    )
+    link = raw.get("link")
+    if isinstance(link, dict):
+        kind = str(link.get("kind"))
+        if kind == "habit":
+            note.habit_id = require_habit(session, normalize_slug(str(link.get("slug")))).id
+        else:
+            column = next((c for c, (k, _s) in _NOTE_QUEST_LINKS.items() if k == kind), None)
+            if column is None:
+                raise ValidationError(f"import note link kind {kind!r} is not known")
+            section = _NOTE_QUEST_LINKS[column][1]
+            item_id = quest_ids.get(section, {}).get(int(link.get("id", 0)))
+            if item_id is None:
+                raise ValidationError(f"import note link id {link.get('id')!r} is not in {section}")
+            setattr(note, column, item_id)
+    session.add(note)
 
 
 # The quest section whose file ids a habit link's `id` refers to, per kind.

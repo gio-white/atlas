@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MainQuests, QuestGoal } from '@/lib/api'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
 
 const api = vi.hoisted(() => ({
   getInbox: vi.fn(),
+  listCaptures: vi.fn(),
+  listNotes: vi.fn(),
+  createCapture: vi.fn(),
+  updateCaptureItem: vi.fn(),
+  approveCaptureItem: vi.fn(),
   createQuestTask: vi.fn(),
   organizeTask: vi.fn(),
   updateQuestTask: vi.fn(),
@@ -22,9 +27,15 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
+import { capture, captureItem } from '@/components/capture/testFixtures'
 import { InboxPage } from '@/pages/quests/InboxPage'
 
 import { chapter, milestone, task } from './testFixtures'
+
+beforeEach(() => {
+  api.listCaptures.mockResolvedValue([])
+  api.listNotes.mockResolvedValue([])
+})
 
 afterEach(() => {
   cleanup()
@@ -52,10 +63,28 @@ function mockHierarchy() {
 }
 
 describe('Inbox', () => {
-  it('captures with Enter, sending only a title, and announces the new count', async () => {
-    api.getInbox.mockResolvedValueOnce({ count: 0, tasks: [] })
-    api.getInbox.mockResolvedValue({ count: 1, tasks: [inboxTask] })
-    api.createQuestTask.mockResolvedValue({ ...inboxTask, blocks: [] })
+  it('captures typed text, shows the items it became, and files one on approve', async () => {
+    api.getInbox.mockResolvedValue({ count: 0, tasks: [] })
+    const proposed = capture()
+    let onServer: unknown[] = []
+    api.listCaptures.mockImplementation(async () => onServer)
+    api.createCapture.mockImplementation(async () => {
+      onServer = [proposed]
+      return capture({ status: 'parsing', items: [] })
+    })
+    api.updateCaptureItem.mockResolvedValue(
+      capture({
+        items: [
+          captureItem({
+            place: { kind: 'goal', key: '2', label: 'Move to Copenhagen', score: null },
+          }),
+        ],
+      }),
+    )
+    api.approveCaptureItem.mockImplementation(async () => {
+      onServer = []
+      return capture({ needs_review: false, items: [captureItem({ state: 'approved' })] })
+    })
     const changed = vi.fn()
     window.addEventListener(INBOX_CHANGED_EVENT, changed)
     render(
@@ -64,15 +93,27 @@ describe('Inbox', () => {
       </MemoryRouter>,
     )
 
-    const capture = screen.getByLabelText('Capture a task')
-    expect(document.activeElement).toBe(capture)
-    fireEvent.change(capture, { target: { value: '  Look into climbing gyms ' } })
-    fireEvent.submit(capture.closest('form') as HTMLFormElement)
+    const box = screen.getByLabelText('Tell Atlas')
+    fireEvent.change(box, { target: { value: '  send the tax documents by friday ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Capture' }))
 
-    await screen.findByText('Look into climbing gyms')
-    expect(api.createQuestTask).toHaveBeenCalledWith({ title: 'Look into climbing gyms' })
+    await waitFor(() =>
+      expect(api.createCapture).toHaveBeenCalledWith('send the tax documents by friday'),
+    )
     expect(changed).toHaveBeenCalled()
-    expect((capture as HTMLInputElement).value).toBe('')
+    const title = await screen.findByLabelText('Title')
+    expect((title as HTMLInputElement).value).toBe('Send the tax documents')
+    expect(
+      screen.getByRole('button', { name: 'Tax declaration' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Copenhagen' }))
+    await waitFor(() =>
+      expect(api.updateCaptureItem).toHaveBeenCalledWith(1, { place_kind: 'goal', place_key: '2' }),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve Send the tax documents' }))
+    await screen.findByText('Filed')
+    expect(api.approveCaptureItem).toHaveBeenCalledWith(1)
     window.removeEventListener(INBOX_CHANGED_EVENT, changed)
   })
 

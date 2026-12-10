@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 from sqlalchemy import JSON, CheckConstraint, Column, Index, LargeBinary, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
@@ -29,6 +29,7 @@ from atlas.domain import (
     TimeOfDay,
     ValueType,
 )
+from atlas.domain.capture import CaptureSource, CaptureStatus, ItemKind, ItemState, PlaceKind
 
 
 class Metric(SQLModel, table=True):
@@ -541,6 +542,112 @@ class CalendarSource(SQLModel, table=True):
     primary: bool = False
     visible: bool = True
     position: int = 0
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class Capture(SQLModel, table=True):
+    """Something you said or typed into the Inbox, as it came in. Its proposed items are in
+    `capture_item`; whether it still needs you is computed from them."""
+
+    __tablename__ = "capture"
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: CaptureSource = CaptureSource.TEXT
+    status: CaptureStatus = CaptureStatus.PARSING
+    transcript_raw: str
+    transcript_clean: str | None = None
+    language: str | None = None
+    parser: str | None = None
+    """What split it into items: `rules`, or the local model's name."""
+    error: str | None = None
+    occurred_on: date
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class CaptureItem(SQLModel, table=True):
+    """One item a capture proposed, and what you decided about it. The fields hold the latest
+    version (yours once you edit it); `corrections` lists which fields you changed."""
+
+    __tablename__ = "capture_item"
+    __table_args__ = (
+        CheckConstraint(
+            "(place_kind IS NULL) = (place_key IS NULL)", name="ck_capture_item_place_pair"
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    capture_id: int = Field(foreign_key="capture.id", ondelete="RESTRICT", index=True)
+    position: int = 0
+    kind: ItemKind
+    state: ItemState = ItemState.PROPOSED
+    title: str
+    body: str | None = None
+    span: str | None = None
+    """The words of the transcript this item came from."""
+    when_words: str | None = None
+    due_on: date | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    priority: TaskPriority | None = None
+    target: str | None = None
+    """What the item acts on: a habit or metric slug, or a task id."""
+    value: float | None = None
+    place_kind: PlaceKind | None = None
+    place_key: str | None = None
+    candidates: list[dict[str, object]] | None = Field(
+        default=None, sa_column=Column(JSON(none_as_null=True), nullable=True)
+    )
+    corrections: list[str] | None = Field(
+        default=None, sa_column=Column(JSON(none_as_null=True), nullable=True)
+    )
+    result_kind: str | None = None
+    result_id: int | None = None
+    decided_at: datetime | None = None
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Note(SQLModel, table=True):
+    """A thought you kept. It hangs on at most one item; with none it is an unlinked note."""
+
+    __tablename__ = "note"
+    __table_args__ = (
+        CheckConstraint(
+            "(ambition_id IS NOT NULL) + (goal_id IS NOT NULL) + (milestone_id IS NOT NULL)"
+            " + (chapter_id IS NOT NULL) + (side_quest_id IS NOT NULL) + (task_id IS NOT NULL)"
+            " + (habit_id IS NOT NULL) <= 1",
+            name="ck_note_at_most_one_link",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    text: str
+    occurred_on: date = Field(index=True)
+    ambition_id: int | None = Field(
+        default=None, foreign_key="ambition.id", ondelete="RESTRICT", index=True
+    )
+    goal_id: int | None = Field(
+        default=None, foreign_key="goal.id", ondelete="RESTRICT", index=True
+    )
+    milestone_id: int | None = Field(
+        default=None, foreign_key="milestone.id", ondelete="RESTRICT", index=True
+    )
+    chapter_id: int | None = Field(
+        default=None, foreign_key="chapter.id", ondelete="RESTRICT", index=True
+    )
+    side_quest_id: int | None = Field(
+        default=None, foreign_key="side_quest.id", ondelete="RESTRICT", index=True
+    )
+    task_id: int | None = Field(
+        default=None, foreign_key="task.id", ondelete="RESTRICT", index=True
+    )
+    habit_id: int | None = Field(
+        default=None, foreign_key="habit.id", ondelete="RESTRICT", index=True
+    )
+    capture_item_id: int | None = Field(
+        default=None, foreign_key="capture_item.id", ondelete="RESTRICT", index=True
+    )
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
 

@@ -10,6 +10,8 @@ TZ_ENV_VAR = "ATLAS_TZ"
 GOOGLE_CLIENT_ID_ENV_VAR = "ATLAS_GOOGLE_CLIENT_ID"
 GOOGLE_CLIENT_SECRET_ENV_VAR = "ATLAS_GOOGLE_CLIENT_SECRET"
 GOOGLE_REDIRECT_URI_ENV_VAR = "ATLAS_GOOGLE_REDIRECT_URI"
+MODEL_URL_ENV_VAR = "ATLAS_MODEL_URL"
+MODEL_NAME_ENV_VAR = "ATLAS_MODEL_NAME"
 DEFAULT_DB_PATH = Path.home() / ".local" / "share" / "atlas" / "atlas.db"
 
 
@@ -22,6 +24,7 @@ class Settings:
     db_path: Path
     timezone: tzinfo
     google: "GoogleClient | None" = None
+    model: "LocalModel | None" = None
 
     def today(self) -> date:
         return datetime.now(self.timezone).date()
@@ -33,7 +36,27 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         db_path=_resolve_db_path(source.get(DB_ENV_VAR)),
         timezone=_resolve_timezone(source.get(TZ_ENV_VAR)),
         google=_resolve_google(source),
+        model=_resolve_model(source),
     )
+
+
+@dataclass(frozen=True)
+class LocalModel:
+    """A language model server on this machine that capture uses to split what you said into
+    items: llama.cpp's `llama-server` or Ollama, through their OpenAI-style chat endpoint."""
+
+    url: str
+    name: str
+
+
+def _resolve_model(source: Mapping[str, str]) -> LocalModel | None:
+    url = (source.get(MODEL_URL_ENV_VAR) or "").strip().rstrip("/")
+    if not url:
+        return None
+    if not url.startswith(("http://", "https://")):
+        raise SettingsError(f"{MODEL_URL_ENV_VAR} must start with http:// or https://")
+    name = (source.get(MODEL_NAME_ENV_VAR) or "").strip() or "local"
+    return LocalModel(url=url, name=name)
 
 
 @dataclass(frozen=True)
