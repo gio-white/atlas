@@ -206,8 +206,11 @@ def habit_results(
     habits: Sequence[Habit],
     last: date,
     clock: Clock,
+    data: HabitData | None = None,
 ) -> list[HabitResults]:
-    """Each habit's periods from its first day through `last`, reading each feed once."""
+    """Each habit's periods from its first day through `last`, reading each feed once. `data`,
+    when it covers those days, is used instead of reading the feeds again (several views in one
+    answer share one read)."""
     if not habits:
         return []
     ids = [habit.id for habit in habits]
@@ -225,7 +228,10 @@ def habit_results(
         for habit in habits
         if any(HabitCheck(spec.check) is HabitCheck.DATA for spec in specs[habit.id])
     ]
-    data = HabitData.load(session, min(data_first), last) if data_first else None
+    if not data_first:
+        data = None
+    elif data is None or not data.covers(min(data_first), last):
+        data = HabitData.load(session, min(data_first), last)
     out: list[HabitResults] = []
     for habit in habits:
         bare = HabitFacts(first_day=habit.first_day, rules=tuple(specs[habit.id]))
@@ -314,10 +320,13 @@ def _habits_span(
     spans = [bucket_for(first, span)]
     while len(spans) < trend_count:
         spans.insert(0, previous_bucket(spans[0]))
-    results = habit_results(session, _active(session), last, clock)
+    data = load_habit_data(session, last)
+    results = habit_results(session, _active(session), last, clock, data)
     before = {
         habit.id: figure
-        for habit, figure in habits_kept_by_habit(session, before_first, before_last, now=now)
+        for habit, figure in habits_kept_by_habit(
+            session, before_first, before_last, now=now, data=data
+        )
     }
     rows = []
     for item in results:
@@ -390,25 +399,52 @@ def habit_detail(
     )
 
 
+def load_habit_data(session: Session, last: date) -> HabitData | None:
+    """One read of every feed the active habits judge from, through `last`: pass it to the
+    calls of one answer so they share it. None when no active habit reads data."""
+    habits = _active(session)
+    if not habits:
+        return None
+    rules = _by_habit(session, HabitRule, [habit.id for habit in habits], HabitRule.starts_on)
+    firsts = [
+        habit.first_day
+        for habit in habits
+        if any(HabitCheck(rule.check) is HabitCheck.DATA for rule in rules[habit.id])
+    ]
+    return HabitData.load(session, min(firsts), last) if firsts else None
+
+
 def habits_kept(
-    session: Session, start: date, end: date, *, now: datetime | None = None
+    session: Session,
+    start: date,
+    end: date,
+    *,
+    now: datetime | None = None,
+    data: HabitData | None = None,
 ) -> KeptFigure:
     """Habits kept across active habits for `start`–`end` (brief §6), as on Home, This week, and
     the Week tab. `end` is judged as "today", so the same days a week earlier compare like for
     like: that week's last day counts only once it is Done, as today does."""
-    figures = [figure for _, figure in habits_kept_by_habit(session, start, end, now=now)]
+    figures = [
+        figure for _, figure in habits_kept_by_habit(session, start, end, now=now, data=data)
+    ]
     done = sum(figure.done for figure in figures)
     target = sum(figure.target for figure in figures)
     return KeptFigure(done, target, share(done, target))
 
 
 def habits_kept_by_habit(
-    session: Session, start: date, end: date, *, now: datetime | None = None
+    session: Session,
+    start: date,
+    end: date,
+    *,
+    now: datetime | None = None,
+    data: HabitData | None = None,
 ) -> list[tuple[Habit, KeptFigure]]:
     """Each active habit's part of Habits kept for `start`–`end`; they add up to the whole."""
     clock = habit_clock(end, now)
     out = []
-    for item in habit_results(session, _active(session), end, clock):
+    for item in habit_results(session, _active(session), end, clock, data):
         done, target = kept_counts(item.periods, start, end)
         out.append((item.habit, KeptFigure(done, target, share(done, target))))
     return out

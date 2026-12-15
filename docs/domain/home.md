@@ -55,8 +55,8 @@ end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
 Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /views/habits/day`,
 `GET /freezes`, `GET /habits`, `GET /journal`, `GET /views/main-quests`, `GET /sleep/view`
 (`days` from the Monday four weeks before the *As of* week through the *As of* day, 29–35),
-`GET /screen/dashboard?period=day`, and `GET /screen/dashboard?period=week` five times (the
-*As of* week and the four before it, for the Screen time bars in both views), and the
+`GET /screen/dashboard?period=day`, and `GET /screen/daily` once (from the Monday four weeks
+before the *As of* week through the *As of* day, for the Screen time bars in both views), and the
 write endpoints of the controls it reuses (session, journal, and a habit's day and freezes).
 
 ## Screens
@@ -172,7 +172,7 @@ right. In reading order (the order on a phone):
    period figure ("1/2") and the streak ("12d", "4w", "2mo"; read out in full). They act as the
    Habits page's day bars do: the icon ticks a habit you tick (and unticks it), the name opens the row menu
    (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
-   change Home reloads; a failed write shows its message in the card. Empty: "No habits yet"
+   change Home reloads the cards habits move; a failed write shows its message in the card. Empty: "No habits yet"
    with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
    day." for another *As of* day).
 5. **To confirm** — only when there are unconfirmed sessions, full width, right after the
@@ -194,8 +194,9 @@ right. In reading order (the order on a phone):
    `PATCH /entries/{id}`) and shows "Saved". **Earlier notes** opens `/journal`
    ([journal](journal.md#screens)) (`NoteBlock.tsx`).
 
-Every change made from Home (a session answered, a habit ticked, a note saved) reloads Home, so
-the cards follow. A session's confirmation ("Session cancelled.") floats near the top of the
+Every change made from Home reloads what it can move, so the cards follow: a session answered or
+planned reloads every card; a habit ticked, frozen, or made reloads Habits, This week so far
+(Habits kept), and the Challenge card; a note saved reloads the note. A session's confirmation ("Session cancelled.") floats near the top of the
 window and fades after five seconds (`StatusToast`), so the cards never move for it. Old addresses: `/today` redirects to `/`.
 
 Route inventory with status: [navigation](../product/navigation.md).

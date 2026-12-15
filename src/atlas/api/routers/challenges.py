@@ -13,7 +13,7 @@ from atlas.api.challenge_schemas import (
     ChallengeUpdate,
     TierOut,
 )
-from atlas.api.deps import SessionDep
+from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.routers.habits import rule_from_body
 from atlas.domain.challenges import TIERS
 from atlas.services.challenges import (
@@ -95,7 +95,7 @@ def post_join(session: SessionDep, key: str, body: ChallengeJoin) -> ChallengeOu
     return ChallengeOut.model_validate(get_challenge(session, row.id or 0))
 
 
-@router.get("/views/challenges", response_model=ChallengesOut)
+@router.get("/views/challenges", response_model=ChallengesOut, dependencies=[ComputeTurn])
 def get_challenges_view(session: SessionDep, as_of: date | None = None) -> ChallengesOut:
     settle_challenges(session)
     return ChallengesOut.model_validate(challenges_view(session, as_of=as_of))

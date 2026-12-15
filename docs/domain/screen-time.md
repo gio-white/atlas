@@ -119,6 +119,16 @@ The current range is `bucket_for(as_of, period)` clipped so an in-progress week 
 
 `screen_view` (today) and budget status use the same session attribution. Budget member minutes are interval-clipped to the local day, or `occurred_on` for duration-only.
 
+### Reading only what counts
+
+Every figure above depends only on the sessions attributed to a few local days, so the services read those and no more; the answer is the same as over every stored session (`tests/services/test_screen.py` checks this against a full read).
+
+- **Window** — `screen_session_views(start, end)` returns the sessions that count toward a day from `start` to `end`: an interval that overlaps those local days (converted to UTC), or a duration-only session whose `occurred_on` falls in them. It reads plain rows, not ORM objects.
+- **Dashboard** — `dashboard_window(as_of, period)` is the current range, the previous range, and the trend's 8 weeks: from the earliest of their starts through `as_of`.
+- **Budgets** — a budget reads its current period and, for streaks and adherence, the periods from the one holding `active_from` (`scheduled_buckets`), so its sessions start at the earlier of those periods' starts. With no budgets nothing more is read.
+- **Review** — `screen_view` reads the `as_of` day, plus the budgets' window.
+- **Clipping** — `clip_interval_hours` is memoised on the two instants and the timezone, since the same stored intervals are clipped by every view.
+
 ## API
 
 Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions](../architecture/api-conventions.md).
@@ -127,6 +137,7 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 | -------- | ------------------------ | --------------------------------------------- | ----------- |
 | `GET`    | `/screen/view`           | Screen totals, sessions, and budget status    | implemented |
 | `GET`    | `/screen/dashboard`      | Period dashboard (`period`, `as_of`); includes `last_recorded_at` | implemented |
+| `GET`    | `/screen/daily`          | One bar per day from `start` to `end` (at most 366 days): useful / waste / neutral / total minutes, as the dashboard's daily series | implemented |
 | `GET`    | `/screen/categories`     | List screen categories                        | implemented |
 | `POST`   | `/screen/categories`     | Create a screen category                      | implemented |
 | `GET`    | `/screen/categories/{slug}` | Get one screen category                    | implemented |
@@ -160,7 +171,9 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `log_screen_session` / `list_screen_sessions` / `get_screen_session` / `update_screen_session` / `delete_screen_session` | Screen sessions. Provide `started_at`+`ended_at` or `minutes`. Interval minutes are derived; a client `minutes` must match within `0.01`. Dual-writes a backing entry. Amend/delete keep the pair in sync. |
 | `screen_view` | Review for `as_of`: minutes per app and category that day from sessions (interval-clipped), judgment totals, today's sessions, and each budget's current rollup, satisfaction, streak, and adherence over merged member-app session minutes (the period helpers in `src/atlas/domain/caps.py`, `ScreenBudgetSpec.as_cap()`). |
 | `screen_dashboard` | Period dashboard (`day` / `week` / `month`) from sessions: totals, score, apps, categories, devices, daily and comparison series, hour heatmap, 8-week trend, insights/prescriptions, budgets, and `last_recorded_at`. |
-| `screen_session_views` | Every session with its app, category, judgment, and device; the dashboard, the review, and data habits ([habits](habits.md#readings)) read it. |
+| `screen_daily` | The daily series (`daily_bars`) for any span of local days, `ValidationError` when `end < start` or the span is over 366 days. Home's Screen time card reads it. |
+| `screen_minutes` | The sessions that count toward a window, each as minutes by local day (`session_day_minutes`) with its app, category, and judgment: what data habits read, without building full views. |
+| `screen_session_views` | Sessions with their app, category, judgment, and device: every one, or with `start` / `end` only those that count toward those days ([Reading only what counts](#reading-only-what-counts)). The dashboard, the review, and data habits ([habits](habits.md#readings)) read it. |
 
 ## Screens
 
@@ -188,7 +201,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 ## Tests
 
 - `tests/domain/test_screen.py`
-- `tests/services/test_screen.py` (including a cap on all screen time)
+- `tests/services/test_screen.py` (including a cap on all screen time, and windowed reads matching a read of every session)
 - `tests/api/test_screen.py`
 - `web/src/lib/screenManage.test.ts`, `web/src/components/screen/Charts.test.ts`, `web/src/lib/freshness.test.ts`
 - `web/src/pages/displayOnly.test.tsx` (no capture controls or setup controls on the Screen time page, the link to Settings, empty state, distinct category colours; the Screen time setup and Devices pages hold the configuration)

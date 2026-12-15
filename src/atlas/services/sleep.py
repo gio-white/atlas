@@ -1,7 +1,8 @@
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from atlas.db.models import SleepSession, SleepSessionStage
 from atlas.domain import (
@@ -21,6 +22,7 @@ from atlas.services.lookups import require_sleep_session
 from atlas.settings import load_settings
 
 SLEEP_VIEW_MAX_DAYS = 366
+_SESSION_ORDER = (col(SleepSession.started_at), col(SleepSession.id))
 
 
 def log_sleep_session(
@@ -73,7 +75,7 @@ def list_sleep_sessions(
     *,
     occurred_on: date | None = None,
 ) -> list[SleepSession]:
-    statement = select(SleepSession).order_by(SleepSession.started_at, SleepSession.id)
+    statement = select(SleepSession).order_by(*_SESSION_ORDER)
     if occurred_on is not None:
         statement = statement.where(SleepSession.occurred_on == occurred_on)
     return list(session.exec(statement).all())
@@ -106,7 +108,7 @@ def sleep_view(
     as_of = resolve_today(as_of)
     if not 1 <= days <= SLEEP_VIEW_MAX_DAYS:
         raise ValidationError(f"days must be between 1 and {SLEEP_VIEW_MAX_DAYS}")
-    return sleep_week_math(_session_views(session), as_of, load_settings().timezone, days=days)
+    return _week_math(session, as_of, days)
 
 
 def sleep_nights(session: Session, start: date, end: date) -> dict[date, SleepNight]:
@@ -114,40 +116,70 @@ def sleep_nights(session: Session, start: date, end: date) -> dict[date, SleepNi
     that day, the longest when there are several (`sleep_week_math`)."""
     if end < start:
         return {}
-    days = (end - start).days + 1
-    math = sleep_week_math(_session_views(session), end, load_settings().timezone, days=days)
+    math = _week_math(session, end, (end - start).days + 1)
     return {day.date: day.night for day in math.days if day.night is not None}
 
 
-def _session_views(session: Session) -> list[SleepSessionView]:
-    rows = list_sleep_sessions(session)
-    ids = [row.id for row in rows]
-    stages_by_session: dict[int | None, list[SleepStageSpan]] = {}
-    if ids:
-        statement = (
-            select(SleepSessionStage)
-            .where(col(SleepSessionStage.session_id).in_(ids))
-            .order_by(SleepSessionStage.started_at)
+def _week_math(session: Session, as_of: date, days: int) -> SleepWeekMath:
+    """`sleep_week_math` over only the window's sessions: a night belongs to its
+    `occurred_on`, so older or newer ones cannot change it. `last_recorded_at` still spans
+    every session, as the domain defines it."""
+    start = as_of - timedelta(days=days - 1)
+    math = sleep_week_math(
+        _session_views(session, start, as_of), as_of, load_settings().timezone, days=days
+    )
+    latest = session.exec(select(func.max(col(SleepSession.created_at)))).one()
+    return replace(math, last_recorded_at=None if latest is None else _coerce_utc(latest))
+
+
+def _session_views(session: Session, start: date, end: date) -> list[SleepSessionView]:
+    # Plain rows, not ORM objects: a year of nights is thousands of stages, and data habits read
+    # every night since a habit's first day.
+    in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
+    rows = session.exec(
+        select(
+            SleepSession.id,
+            SleepSession.started_at,
+            SleepSession.ended_at,
+            SleepSession.occurred_on,
+            SleepSession.note,
+            SleepSession.created_at,
         )
-        for stage in session.exec(statement).all():
-            stages_by_session.setdefault(stage.session_id, []).append(
+        .where(*in_window)
+        .order_by(*_SESSION_ORDER)
+    ).all()
+    stages_by_session: dict[int | None, list[SleepStageSpan]] = {}
+    if rows:
+        statement = (
+            select(
+                SleepSessionStage.session_id,
+                SleepSessionStage.stage,
+                SleepSessionStage.started_at,
+                SleepSessionStage.ended_at,
+            )
+            .join(SleepSession, col(SleepSession.id) == col(SleepSessionStage.session_id))
+            .where(*in_window)
+            .order_by(col(SleepSessionStage.started_at))
+        )
+        for session_id, stage, started_at, ended_at in session.exec(statement).all():
+            stages_by_session.setdefault(session_id, []).append(
                 SleepStageSpan(
-                    stage=SleepStage(stage.stage),
-                    started_at=_coerce_utc(stage.started_at),
-                    ended_at=_coerce_utc(stage.ended_at),
+                    stage=SleepStage(stage),
+                    started_at=_coerce_utc(started_at),
+                    ended_at=_coerce_utc(ended_at),
                 )
             )
     return [
         SleepSessionView(
-            id=row.id,
-            started_at=_coerce_utc(row.started_at),
-            ended_at=_coerce_utc(row.ended_at),
-            occurred_on=row.occurred_on,
-            stages=tuple(stages_by_session.get(row.id, [])),
-            note=row.note,
-            created_at=_coerce_utc(row.created_at),
+            id=row_id,
+            started_at=_coerce_utc(started_at),
+            ended_at=_coerce_utc(ended_at),
+            occurred_on=occurred_on,
+            stages=tuple(stages_by_session.get(row_id, [])),
+            note=note,
+            created_at=_coerce_utc(created_at),
         )
-        for row in rows
+        for row_id, started_at, ended_at, occurred_on, note, created_at in rows
     ]
 
 

@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/lora": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "@fontsource/ubuntu": "^5.3.1",

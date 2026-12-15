@@ -2,7 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter
 
-from atlas.api.deps import SessionDep
+from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.schemas import HabitDetailOut, HabitsDayOut, HabitsSpanOut, ThisWeekOut, WeekSoFarOut
 from atlas.api.serialize import habit_detail_out, habits_day_out, habits_span_out
 from atlas.services import (
@@ -15,7 +15,7 @@ from atlas.services import (
 )
 from atlas.services.challenges import settle_challenges
 
-router = APIRouter(prefix="/views", tags=["views"])
+router = APIRouter(prefix="/views", tags=["views"], dependencies=[ComputeTurn])
 
 
 @router.get("/week-so-far", response_model=WeekSoFarOut)

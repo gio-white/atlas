@@ -1,9 +1,19 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
+import atlas.services.screen as screen_service
 from atlas.db import create_memory_engine, init_schema, make_session_factory
-from atlas.domain import Comparator, Direction, MetricOrigin, Period, ScreenJudgment, ValueType
+from atlas.domain import (
+    Comparator,
+    Direction,
+    MetricOrigin,
+    Period,
+    ScreenJudgment,
+    ValueType,
+    attributed_day_minutes,
+)
 from atlas.services import (
     AlreadyExistsError,
     NotFoundError,
@@ -27,6 +37,7 @@ from atlas.services import (
     update_screen_category,
     update_screen_session,
 )
+from atlas.services.screen import screen_session_views
 
 
 def _taxonomy(session):
@@ -302,3 +313,69 @@ def test_a_cap_on_all_screen_time_ignores_any_target_it_is_given(session):
         comparator=Comparator.AT_MOST,
     )
     assert budget.target_slug == "all"
+
+
+def _long_history(session):
+    """Sessions from June to September around a mid-August window: intervals across midnight,
+    one ending on a day's first instant, and minutes logged without an interval."""
+    _taxonomy(session)
+    for offset in range(100):
+        day = date(2026, 6, 1) + timedelta(days=offset)
+        start = datetime(day.year, day.month, day.day, 21, 40, tzinfo=UTC)
+        log_screen_session(
+            session, "instagram", started_at=start, ended_at=start + timedelta(minutes=50 + offset)
+        )
+        log_screen_session(session, "coding", minutes=float(offset % 7 + 1), occurred_on=day)
+    log_screen_session(
+        session,
+        "youtube",
+        started_at=datetime(2026, 8, 9, 21, 0, tzinfo=UTC),
+        ended_at=datetime(2026, 8, 9, 22, 0, tzinfo=UTC),
+    )
+
+
+def _every_session(monkeypatch):
+    """Make the service read every session again, as it did before it read windows."""
+    full = screen_service.screen_session_views
+
+    def unwindowed(session, *, start=None, end=None):
+        return full(session)
+
+    monkeypatch.setattr(screen_service, "screen_session_views", unwindowed)
+
+
+def test_screen_session_views_window_keeps_exactly_what_counts_toward_it(session, monkeypatch):
+    monkeypatch.setenv("ATLAS_TZ", "Europe/Rome")
+    _long_history(session)
+    start, end = date(2026, 7, 20), date(2026, 8, 10)
+
+    windowed = screen_session_views(session, start=start, end=end)
+
+    zone = ZoneInfo("Europe/Rome")
+    every = screen_session_views(session)
+    assert windowed == [
+        view
+        for view in every
+        if any(start <= day <= end for day in attributed_day_minutes(view, zone))
+    ]
+    assert 0 < len(windowed) < len(every)
+
+
+@pytest.mark.parametrize("period", [Period.DAY, Period.WEEK, Period.MONTH])
+@pytest.mark.parametrize("as_of", [date(2026, 8, 10), date(2026, 8, 31), date(2026, 7, 1)])
+def test_screen_dashboard_and_view_read_as_if_from_every_session(
+    session, monkeypatch, period, as_of
+):
+    monkeypatch.setenv("ATLAS_TZ", "Europe/Rome")
+    _long_history(session)
+    windowed = (
+        screen_dashboard(session, as_of=as_of, period=period),
+        screen_view(session, as_of=as_of),
+    )
+
+    _every_session(monkeypatch)
+
+    assert windowed == (
+        screen_dashboard(session, as_of=as_of, period=period),
+        screen_view(session, as_of=as_of),
+    )

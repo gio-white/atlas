@@ -22,6 +22,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/sleep/sessions",
         "/sleep/sessions/{session_id}",
         "/screen/dashboard",
+        "/screen/daily",
         "/screen/categories",
         "/screen/categories/{slug}",
         "/screen/apps",
@@ -146,3 +147,31 @@ def test_uvicorn_entrypoint_binds_localhost(monkeypatch):
 
     assert called["host"] == UVICORN_HOST == "127.0.0.1"
     assert called["port"] == 8000
+
+
+TAKES_TURNS = (
+    "/views/",
+    "/screen/view",
+    "/screen/dashboard",
+    "/screen/daily",
+    "/sleep/view",
+    "/library/dashboard",
+)
+
+
+def test_computed_views_take_turns_and_writes_never_wait():
+    from fastapi.routing import APIRoute
+
+    from atlas.api.app import create_app
+    from atlas.api.deps import compute_turn
+    from atlas.db import create_memory_engine, init_schema, make_session_factory
+
+    engine = create_memory_engine()
+    init_schema(engine)
+    app = create_app(session_factory=make_session_factory(engine))
+    for route in app.routes:
+        if not isinstance(route, APIRoute):
+            continue
+        waits = any(dep.call is compute_turn for dep in route.dependant.dependencies)
+        computed = route.methods == {"GET"} and route.path.startswith(TAKES_TURNS)
+        assert waits == computed, route.path

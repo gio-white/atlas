@@ -1,7 +1,8 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
-from sqlmodel import Session, col, func, select
+from sqlalchemy import ColumnElement
+from sqlmodel import Session, and_, col, func, not_, or_, select
 
 from atlas.db.models import (
     Entry,
@@ -15,6 +16,7 @@ from atlas.db.models import (
 from atlas.domain import (
     Aggregation,
     Comparator,
+    EntryView,
     MetricOrigin,
     Period,
     ScreenAppSpec,
@@ -52,6 +54,9 @@ from atlas.domain.screen import (
     ScreenInsight,
     ScreenLongestDay,
     ScreenTrendPoint,
+    daily_bars,
+    dashboard_window,
+    session_day_minutes,
 )
 from atlas.services.clock import resolve_today
 from atlas.services.entries import log_entry
@@ -609,7 +614,7 @@ def screen_view(session: Session, *, as_of: date | None = None) -> ScreenView:
     timezone = load_settings().timezone
     categories = list_screen_categories(session)
     apps = list_screen_apps(session)
-    views = screen_session_views(session)
+    views = screen_session_views(session, start=as_of, end=as_of)
     by_app: dict[str, float | None] = {app.slug: None for app in apps}
     for view in views:
         minutes = attributed_day_minutes(view, timezone).get(as_of)
@@ -663,7 +668,8 @@ def screen_view(session: Session, *, as_of: date | None = None) -> ScreenView:
         ScreenCategorySpec(slug=category.slug, judgment=ScreenJudgment(category.judgment))
         for category in categories
     ]
-    entries_by_metric = session_entry_views(views, timezone)
+    budget_rows = list_screen_budgets(session)
+    entries_by_metric = _budget_entries(session, budget_rows, as_of, timezone)
     return ScreenView(
         as_of=as_of,
         categories=category_rows,
@@ -678,7 +684,7 @@ def screen_view(session: Session, *, as_of: date | None = None) -> ScreenView:
         ),
         budgets=[
             _budget_status(budget, specs, category_specs, entries_by_metric, as_of)
-            for budget in list_screen_budgets(session)
+            for budget in budget_rows
         ],
     )
 
@@ -692,7 +698,8 @@ def screen_dashboard(
     as_of = resolve_today(as_of)
     period = Period(period)
     timezone = load_settings().timezone
-    views = screen_session_views(session)
+    window_start, window_end = dashboard_window(as_of, period)
+    views = screen_session_views(session, start=window_start, end=window_end)
     math = screen_dashboard_math(views, as_of=as_of, period=period, timezone=timezone)
     categories = list_screen_categories(session)
     apps = list_screen_apps(session)
@@ -702,10 +709,11 @@ def screen_dashboard(
         ScreenCategorySpec(slug=category.slug, judgment=ScreenJudgment(category.judgment))
         for category in categories
     ]
-    entries_by_metric = session_entry_views(views, timezone)
+    budget_rows = list_screen_budgets(session)
+    entries_by_metric = _budget_entries(session, budget_rows, as_of, timezone)
     budgets = [
         _budget_status(budget, specs, category_specs, entries_by_metric, as_of)
-        for budget in list_screen_budgets(session)
+        for budget in budget_rows
     ]
     insights = [*math.insights, *_budget_insights(budgets)]
     return ScreenDashboard(
@@ -739,6 +747,38 @@ def screen_dashboard(
         budgets=budgets,
         last_recorded_at=latest_screen_recorded_at(session),
     )
+
+
+def _budget_entries(
+    session: Session, budgets: list[ScreenBudget], as_of: date, timezone: tzinfo
+) -> dict[str, list[EntryView]]:
+    """Each app's minutes by day, as far back as `budgets` read: a budget reads its current
+    period and, for streaks and adherence, the periods from the one holding its first day
+    (`scheduled_buckets`). Earlier sessions cannot change any of them."""
+    if not budgets:
+        return {}
+    start = min(
+        min(
+            bucket_for(budget.active_from, Period(budget.period)).start,
+            bucket_for(as_of, Period(budget.period)).start,
+        )
+        for budget in budgets
+    )
+    return session_entry_views(screen_session_views(session, start=start, end=as_of), timezone)
+
+
+SCREEN_DAILY_MAX_DAYS = 366
+
+
+def screen_daily(session: Session, *, start: date, end: date) -> list[ScreenDayBar]:
+    """Each day's screen minutes from `start` to `end` (local dates), by judgment and in
+    total: the dashboard's daily bars for any span, in one read."""
+    if end < start:
+        raise ValidationError("end must be on or after start")
+    if (end - start).days + 1 > SCREEN_DAILY_MAX_DAYS:
+        raise ValidationError(f"a span is at most {SCREEN_DAILY_MAX_DAYS} days")
+    views = screen_session_views(session, start=start, end=end)
+    return list(daily_bars(views, start, end, load_settings().timezone))
 
 
 def latest_screen_recorded_at(session: Session) -> datetime | None:
@@ -787,15 +827,33 @@ def _app_spec(
     return ScreenAppSpec(slug=app.slug, category_slug=category.slug, metric_slug=metric.slug)
 
 
-def screen_session_views(session: Session) -> list[ScreenSessionView]:
-    """Every screen session with its app, category, judgment, and device."""
+def screen_session_views(
+    session: Session, *, start: date | None = None, end: date | None = None
+) -> list[ScreenSessionView]:
+    """Every screen session with its app, category, judgment, and device. With `start` and
+    `end` (local dates), only the sessions that count toward one of those days: an interval
+    that overlaps them, or a session without one whose `occurred_on` falls in them."""
     categories = {
         category.id: category for category in list_screen_categories(session, include_archived=True)
     }
     apps = {app.id: app for app in list_screen_apps(session, include_archived=True)}
     devices = {device.id: device for device in list_screen_devices(session, include_archived=True)}
+    # Plain rows, not ORM objects: a year of sessions is thousands of rows, and building an
+    # entity for each one cost more than the rest of a dashboard.
+    statement = select(
+        ScreenSession.id,
+        ScreenSession.app_id,
+        ScreenSession.device_id,
+        ScreenSession.minutes,
+        ScreenSession.occurred_on,
+        ScreenSession.started_at,
+        ScreenSession.ended_at,
+        ScreenSession.note,
+    ).order_by(col(ScreenSession.id))
+    if start is not None and end is not None:
+        statement = statement.where(_counts_toward(start, end))
     views: list[ScreenSessionView] = []
-    for row in list_screen_sessions(session):
+    for row in session.exec(statement).all():
         app = apps.get(row.app_id)
         if app is None:
             continue
@@ -819,6 +877,71 @@ def screen_session_views(session: Session) -> list[ScreenSessionView]:
             )
         )
     return views
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenMinutes:
+    """What a screen session adds to a day, by app, category, and judgment: the least the data
+    habits need, read without building a full session view."""
+
+    app_slug: str
+    category_slug: str
+    judgment: ScreenJudgment
+    by_day: dict[date, float]
+
+
+def screen_minutes(session: Session, *, start: date, end: date) -> list[ScreenMinutes]:
+    """The sessions that count toward a day from `start` to `end` (as `screen_session_views`
+    with a window), each as its minutes by local day."""
+    timezone = load_settings().timezone
+    statement = (
+        select(
+            ScreenApp.slug,
+            ScreenCategory.slug,
+            ScreenCategory.judgment,
+            ScreenSession.started_at,
+            ScreenSession.ended_at,
+            ScreenSession.occurred_on,
+            ScreenSession.minutes,
+        )
+        .join(ScreenApp, col(ScreenApp.id) == col(ScreenSession.app_id))
+        .join(ScreenCategory, col(ScreenCategory.id) == col(ScreenApp.category_id))
+        .where(_counts_toward(start, end))
+        .order_by(col(ScreenSession.id))
+    )
+    return [
+        ScreenMinutes(
+            app_slug=app_slug,
+            category_slug=category_slug,
+            judgment=ScreenJudgment(judgment),
+            by_day=session_day_minutes(started_at, ended_at, occurred_on, minutes, timezone),
+        )
+        for app_slug, category_slug, judgment, started_at, ended_at, occurred_on, minutes in (
+            session.exec(statement).all()
+        )
+    ]
+
+
+def _counts_toward(start: date, end: date) -> ColumnElement[bool]:
+    zone = load_settings().timezone
+    # Stored timestamps are naive UTC.
+    low = datetime.combine(start, time.min, tzinfo=zone).astimezone(UTC).replace(tzinfo=None)
+    high = (
+        datetime.combine(end + timedelta(days=1), time.min, tzinfo=zone)
+        .astimezone(UTC)
+        .replace(tzinfo=None)
+    )
+    has_interval = and_(
+        col(ScreenSession.started_at).is_not(None), col(ScreenSession.ended_at).is_not(None)
+    )
+    return or_(
+        and_(has_interval, col(ScreenSession.started_at) < high, col(ScreenSession.ended_at) > low),
+        and_(
+            not_(has_interval),
+            col(ScreenSession.occurred_on) >= start,
+            col(ScreenSession.occurred_on) <= end,
+        ),
+    )
 
 
 def _coerce_utc(value: datetime | None) -> datetime | None:

@@ -81,6 +81,17 @@ def test_sleep_view_reads_last_night_and_the_week(session):
     assert len(view.days) == 7
 
 
+def test_sleep_view_reads_only_its_window_but_freshness_from_every_night(session):
+    _night(session, 3)
+    later = _night(session, 28)
+
+    view = sleep_view(session, as_of=date(2026, 8, 13))
+
+    assert view.nights_logged == 0
+    assert view.night is None
+    assert view.last_recorded_at == later.created_at.replace(tzinfo=UTC)
+
+
 def test_delete_sleep_session_removes_its_stages(session):
     row = _night(session, 13)
     delete_sleep_session(session, row.id)

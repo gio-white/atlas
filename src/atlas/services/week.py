@@ -14,7 +14,8 @@ from atlas.db.models import Milestone, Task, TimeBlock
 from atlas.domain import Period, QuestStatus, TaskStatus
 from atlas.domain.quests import as_utc, sessions_kept
 from atlas.services.clock import resolve_today
-from atlas.services.habit_views import habits_kept, habits_kept_by_habit
+from atlas.services.habit_data import HabitData
+from atlas.services.habit_views import habits_kept, habits_kept_by_habit, load_habit_data
 from atlas.services.library import library_dashboard
 from atlas.services.quest_views import local_day_bounds
 from atlas.services.quests import block_view
@@ -91,7 +92,13 @@ class WeekSoFar:
     screen_score: int | None
 
 
-def week_numbers(session: Session, *, as_of: date, now: datetime | None = None) -> WeekNumbers:
+def week_numbers(
+    session: Session,
+    *,
+    as_of: date,
+    now: datetime | None = None,
+    habit_data: HabitData | None = None,
+) -> WeekNumbers:
     monday = as_of - timedelta(days=as_of.weekday())
     week_start, _ = local_day_bounds(monday)
     _, day_end = local_day_bounds(as_of)
@@ -124,7 +131,7 @@ def week_numbers(session: Session, *, as_of: date, now: datetime | None = None) 
         )
     ).one()
 
-    habits = habits_kept(session, monday, as_of, now=now)
+    habits = habits_kept(session, monday, as_of, now=now, data=habit_data)
     days = (as_of - monday).days + 1
     sleep = sleep_view(session, as_of=as_of, days=days)
     screen = screen_dashboard(session, as_of=as_of, period=Period.WEEK)
@@ -158,8 +165,11 @@ def this_week(
     session: Session, *, as_of: date | None = None, now: datetime | None = None
 ) -> ThisWeek:
     as_of = resolve_today(as_of)
-    current = week_numbers(session, as_of=as_of, now=now)
-    previous = week_numbers(session, as_of=as_of - timedelta(days=7), now=now)
+    habit_data = load_habit_data(session, as_of)
+    current = week_numbers(session, as_of=as_of, now=now, habit_data=habit_data)
+    previous = week_numbers(
+        session, as_of=as_of - timedelta(days=7), now=now, habit_data=habit_data
+    )
     week_end = current.week_start + timedelta(days=6)
     return ThisWeek(
         as_of=as_of,
@@ -170,7 +180,9 @@ def this_week(
         previous=previous,
         habits=[
             WeekHabit(slug=habit.slug, name=habit.name, done=figure.done, target=figure.target)
-            for habit, figure in habits_kept_by_habit(session, current.week_start, as_of, now=now)
+            for habit, figure in habits_kept_by_habit(
+                session, current.week_start, as_of, now=now, data=habit_data
+            )
         ],
     )
 

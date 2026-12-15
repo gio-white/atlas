@@ -719,6 +719,11 @@ export function getScreenDashboard(period: Period, asOf?: string): Promise<Scree
   return request(`/screen/dashboard${queryString({ period, as_of: asOf })}`)
 }
 
+/** Each day's screen time from `start` to `end`, the dashboard's daily bars for any span. */
+export function getScreenDaily(start: string, end: string): Promise<ScreenDashboard['daily']> {
+  return request(`/screen/daily${queryString({ start, end })}`)
+}
+
 export function listScreenCategories(includeArchived = false): Promise<ScreenCategory[]> {
   return request(
     `/screen/categories${queryString({ include_archived: includeArchived || undefined })}`,

@@ -75,6 +75,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/capture*.py` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
 | `src/atlas/services/notes.py` | `docs/domain/capture.md` |
 | `src/atlas/services/*` | `docs/architecture/overview.md` |
+| `src/atlas/api/deps.py` | `docs/architecture/api-conventions.md` |
 | `src/atlas/api/routers/entries.py` | `docs/domain/trackers-and-entries.md` |
 | `src/atlas/api/routers/metrics.py` | `docs/domain/trackers-and-entries.md` |
 | `src/atlas/api/routers/habits.py` | `docs/domain/habits.md` |
@@ -145,6 +146,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/homeWeeks.ts` | `docs/domain/home.md` |
 | `web/src/components/clock/*` | `docs/product/design-system.md`, `docs/domain/focus.md`, `docs/domain/home.md` |
 | `web/src/lib/clockStyle.ts` | `docs/product/design-system.md` |
+| `web/src/lib/cardSurface.ts` | `docs/product/design-system.md` |
 | `web/src/pages/ThisWeekPage.tsx` | `docs/domain/this-week.md` |
 | `web/src/lib/thisWeek.ts` | `docs/domain/this-week.md` |
 | `web/src/pages/settings/MetricsPage.tsx` | `docs/domain/trackers-and-entries.md` |

@@ -18,8 +18,7 @@ from atlas.domain.enums import HabitSource
 from atlas.domain.habit_sources import SourceFeed, source_spec
 from atlas.domain.habits import MINUTES_IN_DAY, NO_READING, Reading, RuleSpec
 from atlas.domain.quests import as_utc
-from atlas.domain.screen import attributed_day_minutes
-from atlas.services.screen import screen_session_views
+from atlas.services.screen import screen_minutes
 from atlas.services.sleep import sleep_nights
 from atlas.settings import load_settings
 
@@ -62,7 +61,7 @@ class HabitData:
             end=end,
             timezone=timezone,
             nights=sleep_nights(session, start, end),
-            screen=_screen_days(session, start, end, timezone),
+            screen=_screen_days(session, start, end),
             complete_through=tuple(
                 as_utc(device.complete_through)
                 for device in devices
@@ -71,6 +70,11 @@ class HabitData:
             devices=len(devices),
             planned=_planned(session, start, end, timezone),
         )
+
+    def covers(self, start: date, end: date) -> bool:
+        """Whether this load holds every day from `start` to `end`; a wider load answers those
+        days exactly as a load of just them would."""
+        return self.start <= start and end <= self.end
 
     def reading(self, rule: RuleSpec, day: date) -> Reading:
         if rule.source is None:
@@ -121,22 +125,20 @@ class HabitData:
         return Reading(value, complete=complete, received=True)
 
 
-def _screen_days(
-    session: Session, start: date, end: date, timezone: tzinfo
-) -> dict[date, ScreenDay]:
+def _screen_days(session: Session, start: date, end: date) -> dict[date, ScreenDay]:
     days: dict[date, ScreenDay] = defaultdict(ScreenDay)
-    for view in screen_session_views(session):
-        for day, minutes in attributed_day_minutes(view, timezone).items():
+    for item in screen_minutes(session, start=start, end=end):
+        for day, minutes in item.by_day.items():
             if not start <= day <= end:
                 continue
             totals = days[day]
             totals.total += minutes
-            if view.judgment is ScreenJudgment.WASTE:
+            if item.judgment is ScreenJudgment.WASTE:
                 totals.bad += minutes
-            totals.categories[view.category_slug] = (
-                totals.categories.get(view.category_slug, 0.0) + minutes
+            totals.categories[item.category_slug] = (
+                totals.categories.get(item.category_slug, 0.0) + minutes
             )
-            totals.apps[view.app_slug] = totals.apps.get(view.app_slug, 0.0) + minutes
+            totals.apps[item.app_slug] = totals.apps.get(item.app_slug, 0.0) + minutes
     return dict(days)
 
 

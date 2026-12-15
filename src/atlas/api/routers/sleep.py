@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from atlas.api.deps import SessionDep
+from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.schemas import SleepSessionCreate, SleepSessionOut, SleepViewOut
 from atlas.api.serialize import sleep_session_out
 from atlas.domain import SleepStageSpan, Source
@@ -18,7 +18,7 @@ from atlas.services import (
 router = APIRouter(prefix="/sleep", tags=["sleep"])
 
 
-@router.get("/view", response_model=SleepViewOut)
+@router.get("/view", response_model=SleepViewOut, dependencies=[ComputeTurn])
 def get_sleep_view(
     session: SessionDep,
     as_of: date | None = None,
