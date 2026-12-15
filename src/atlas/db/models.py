@@ -5,6 +5,8 @@ from sqlmodel import Field, SQLModel
 
 from atlas.domain import (
     Aggregation,
+    ChallengeDifficulty,
+    ChallengeTotalKind,
     Comparator,
     Direction,
     HabitCheck,
@@ -508,6 +510,105 @@ class TimeBlock(SQLModel, table=True):
     external_event_id: str | None = None
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class Challenge(SQLModel, table=True):
+    """One challenge you take part in, for a fixed window of days.
+
+    Joined from the catalog (`template` names the catalog entry) or made by you (`template`
+    empty). Joining copies the entry's title, tiers, habits, and totals here, so a later change to
+    the catalog never changes a challenge already under way. Progress, tier, and state are
+    computed on read.
+    """
+
+    __tablename__ = "challenge"
+    __table_args__ = (CheckConstraint("ends_on >= starts_on", name="ck_challenge_end_after_start"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    template: str | None = Field(default=None, index=True)
+    title: str
+    description: str | None = None
+    badge: str
+    """The emblem shown for the challenge, in the colour of the tier earned."""
+    difficulty: ChallengeDifficulty = ChallengeDifficulty.NORMAL
+    tiers: list[int] = Field(sa_column=Column(JSON, nullable=False))
+    """Thresholds in percent, ascending; the first is Bronze, then Silver, Gold, and so on."""
+    reward: str | None = None
+    starts_on: date
+    ends_on: date
+    abandoned_at: datetime | None = None
+    settled_at: datetime | None = None
+    """When the habits made for the challenge were archived, after it ended or was abandoned."""
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class ChallengeHabit(SQLModel, table=True):
+    """A habit a challenge counts. Its ticks are the habit's own: nothing is logged twice."""
+
+    __tablename__ = "challenge_habit"
+    __table_args__ = (Index("ux_challenge_habit", "challenge_id", "habit_id", unique=True),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    challenge_id: int = Field(foreign_key="challenge.id", ondelete="RESTRICT", index=True)
+    habit_id: int = Field(foreign_key="habit.id", ondelete="RESTRICT", index=True)
+    made_for_challenge: bool = False
+    """Created when you joined; archived when the challenge ends."""
+    position: int = 0
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class ChallengeTotal(SQLModel, table=True):
+    """A running total a challenge counts: session time, or the sum of one metric's entries.
+
+    A session total names at most one quest item (none counts every session); a metric total
+    names its metric.
+    """
+
+    __tablename__ = "challenge_total"
+    __table_args__ = (
+        CheckConstraint("target > 0", name="ck_challenge_total_target"),
+        CheckConstraint(
+            "(kind = 'METRIC_SUM' AND metric_id IS NOT NULL AND ambition_id IS NULL"
+            " AND goal_id IS NULL AND milestone_id IS NULL AND side_quest_id IS NULL"
+            " AND chapter_id IS NULL AND task_id IS NULL)"
+            " OR (kind = 'SESSION_MINUTES' AND metric_id IS NULL"
+            " AND (ambition_id IS NOT NULL) + (goal_id IS NOT NULL) + (milestone_id IS NOT NULL)"
+            " + (side_quest_id IS NOT NULL) + (chapter_id IS NOT NULL) + (task_id IS NOT NULL)"
+            " <= 1)",
+            name="ck_challenge_total_fields",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    challenge_id: int = Field(foreign_key="challenge.id", ondelete="RESTRICT", index=True)
+    kind: ChallengeTotalKind
+    label: str
+    target: float
+    """Minutes for session time; the metric's own unit otherwise."""
+    metric_id: int | None = Field(
+        default=None, foreign_key="metric.id", ondelete="RESTRICT", index=True
+    )
+    ambition_id: int | None = Field(
+        default=None, foreign_key="ambition.id", ondelete="RESTRICT", index=True
+    )
+    goal_id: int | None = Field(
+        default=None, foreign_key="goal.id", ondelete="RESTRICT", index=True
+    )
+    milestone_id: int | None = Field(
+        default=None, foreign_key="milestone.id", ondelete="RESTRICT", index=True
+    )
+    side_quest_id: int | None = Field(
+        default=None, foreign_key="side_quest.id", ondelete="RESTRICT", index=True
+    )
+    chapter_id: int | None = Field(
+        default=None, foreign_key="chapter.id", ondelete="RESTRICT", index=True
+    )
+    task_id: int | None = Field(
+        default=None, foreign_key="task.id", ondelete="RESTRICT", index=True
+    )
+    position: int = 0
+    created_at: datetime = Field(default_factory=_utcnow)
 
 
 class GoogleAccount(SQLModel, table=True):

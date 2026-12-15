@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 
 from atlas.db.models import (
     Ambition,
+    ChallengeTotal,
     Chapter,
     Goal,
     HabitSupport,
@@ -503,6 +504,7 @@ def delete_container(session: Session, kind: QuestKind, item_id: int) -> None:
             f"{_label(kind)} {item_id} still has {len(children)} item(s) under it; "
             "archive it instead or remove them first"
         )
+    _refuse_challenge_totals(session, kind, item_id)
     detach_supports(session, kind, item_id)
     session.delete(session.get(CONTAINER_MODELS[kind], item_id))
     session.commit()
@@ -685,6 +687,7 @@ def delete_task(session: Session, task_id: int) -> None:
         raise ConflictError("only an Inbox task can be deleted; archive it instead")
     if session.exec(select(TimeBlock).where(TimeBlock.task_id == task_id)).first() is not None:
         raise ConflictError("this task has time blocks; archive it instead")
+    _refuse_challenge_totals(session, QuestKind.TASK, task_id)
     detach_supports(session, QuestKind.TASK, task_id)
     session.delete(row)
     session.commit()
@@ -744,6 +747,7 @@ def promote_task(
         raise ValidationError("a task is already a task; organize it instead")
     fields: dict[str, Any] = {"title": row.title, "description": row.description}
     fields.update(_promote_parent_fields(kind, parent_kind, parent_id))
+    _refuse_challenge_totals(session, QuestKind.TASK, task_id)
     # Habits that supported the task support what it became.
     habit_ids = detach_supports(session, QuestKind.TASK, task_id)
     session.delete(row)
@@ -769,6 +773,16 @@ def detach_supports(session: Session, kind: QuestKind, item_id: int) -> list[int
         session.delete(link)
     session.flush()
     return [link.habit_id for link in rows]
+
+
+def _refuse_challenge_totals(session: Session, kind: QuestKind, item_id: int) -> None:
+    """A challenge that counts the sessions under an item keeps the item from being deleted."""
+    column = getattr(ChallengeTotal, SUPPORT_COLUMNS[kind])
+    if session.exec(select(ChallengeTotal).where(column == item_id)).first() is not None:
+        raise ConflictError(
+            f"a challenge counts the sessions under this {_label(kind)}; "
+            "remove it from the challenge or archive it instead"
+        )
 
 
 # --- Helpers ---------------------------------------------------------------------------------

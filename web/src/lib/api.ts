@@ -1526,6 +1526,185 @@ export function getThisWeek(asOf?: string): Promise<ThisWeek> {
   return request(`/views/this-week${queryString({ as_of: asOf })}`)
 }
 
+// --- Challenges (docs/domain/challenges.md) --------------------------------------------------
+
+export type ChallengeDifficulty = 'easy' | 'normal' | 'hard' | 'epic'
+export type ChallengeTier = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond'
+export type ChallengeState = 'upcoming' | 'running' | 'waiting' | 'finished' | 'abandoned'
+export type ChallengeTotalKind = 'session_minutes' | 'metric_sum'
+
+/** A tier's threshold in percent of completion. */
+export type TierStep = { tier: ChallengeTier; threshold: number }
+
+export type ChallengeHabit = {
+  slug: string
+  name: string
+  archived: boolean
+  made_for_challenge: boolean
+  done: number
+  target: number
+  expected: number
+  completion: number | null
+}
+
+export type ChallengeTotal = {
+  id: number
+  kind: ChallengeTotalKind
+  label: string
+  value: number
+  target: number
+  expected: number
+  completion: number | null
+  /** `min` for session time, else the metric's unit. */
+  unit: string | null
+  metric: string | null
+  item: ItemRef | null
+}
+
+/** One challenge, with everything computed for the As of day. */
+export type Challenge = {
+  id: number
+  template: string | null
+  /** Who set it: the catalog's author, or null for your own. */
+  author: string | null
+  title: string
+  description: string | null
+  badge: string
+  difficulty: ChallengeDifficulty
+  tiers: TierStep[]
+  reward: string | null
+  starts_on: string
+  ends_on: string
+  days: number
+  day: number
+  days_left: number
+  state: ChallengeState
+  completion: number | null
+  expected: number | null
+  pace: HabitPace | null
+  /** Finished: the tier earned. Running: the highest tier reached so far. */
+  tier: ChallengeTier | null
+  next_tier: TierStep | null
+  habits: ChallengeHabit[]
+  totals: ChallengeTotal[]
+  /** Started: only title, description, and reward can change. */
+  locked: boolean
+  abandoned_at: string | null
+  created_at: string
+}
+
+export type ChallengesView = { as_of: string; challenges: Challenge[] }
+
+export type CatalogHabit = {
+  key: string
+  name: string
+  frequency: HabitFrequency
+  check: HabitCheck
+  times: number | null
+  weekdays: number[] | null
+  source: HabitSource | null
+  threshold: HabitThreshold | null
+  value: number | null
+  time_of_day: TimeOfDay
+}
+
+export type CatalogTotal = {
+  key: string
+  kind: ChallengeTotalKind
+  label: string
+  target: number
+  metric: string | null
+  unit: string | null
+}
+
+export type CatalogEntry = {
+  key: string
+  title: string
+  description: string
+  author: string
+  badge: string
+  difficulty: ChallengeDifficulty
+  days: number
+  tiers: TierStep[]
+  habits: CatalogHabit[]
+  totals: CatalogTotal[]
+  /** Your upcoming or running challenge from this entry. */
+  joined: number | null
+}
+
+export function getChallengeCatalog(asOf?: string): Promise<CatalogEntry[]> {
+  return request(`/challenge-catalog${queryString({ as_of: asOf })}`)
+}
+
+export function getChallenges(asOf?: string): Promise<ChallengesView> {
+  return request(`/views/challenges${queryString({ as_of: asOf })}`)
+}
+
+/** Join a catalog challenge. `use_habits` maps a catalog habit to one of yours, so it counts
+ * instead of a new habit; `session_items` narrows a session total to one quest item. */
+export function joinChallenge(
+  key: string,
+  body: {
+    starts_on?: string
+    reward?: string | null
+    use_habits?: Record<string, string>
+    session_items?: Record<string, { kind: QuestKind; id: number }>
+  },
+): Promise<Challenge> {
+  return request(`/challenge-catalog/${encodeURIComponent(key)}/join`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export type ChallengeTotalInput = {
+  kind: ChallengeTotalKind
+  label: string
+  target: number
+  metric?: string | null
+  item?: { kind: QuestKind; id: number } | null
+}
+
+export function createChallenge(body: {
+  title: string
+  description?: string | null
+  reward?: string | null
+  badge: string
+  difficulty: ChallengeDifficulty
+  tiers: number[]
+  starts_on: string
+  ends_on: string
+  habits?: string[]
+  new_habits?: { name: string; time_of_day?: TimeOfDay; rule: HabitRuleInput }[]
+  totals?: ChallengeTotalInput[]
+}): Promise<Challenge> {
+  return request('/challenges', { method: 'POST', body: JSON.stringify(body) })
+}
+
+export function updateChallenge(
+  id: number,
+  body: Partial<{
+    title: string
+    description: string | null
+    reward: string | null
+    badge: string
+    difficulty: ChallengeDifficulty
+    tiers: number[]
+    starts_on: string
+    ends_on: string
+  }>,
+): Promise<Challenge> {
+  return request(`/challenges/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+
+export function abandonChallenge(id: number): Promise<Challenge> {
+  return request(`/challenges/${id}/abandon`, { method: 'POST' })
+}
+
+export function deleteChallenge(id: number): Promise<void> {
+  return request(`/challenges/${id}`, { method: 'DELETE' })
+}
+
 // --- Capture -----------------------------------------------------------------------------------
 
 export type CaptureStatus = 'recorded' | 'transcribing' | 'parsing' | 'ready' | 'failed'

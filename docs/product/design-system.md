@@ -45,6 +45,10 @@ icon or name (a `LevelTag` chip, an icon, a bar or ring of that level): `level-a
 (violet), `level-goal` (the accent), `level-milestone` (the blue tone), `level-chapter` (the cyan
 tone), `level-side-quest` (magenta), `level-task` (muted). Completed still reads `good`.
 
+Challenge tiers each have a metal, always beside the tier's name or on its badge: `tier-bronze`,
+`tier-silver`, `tier-gold`, `tier-platinum`, `tier-diamond` (lighter in dark mode). A badge not
+earned yet is a dashed outline in `muted` ([challenges](../domain/challenges.md#screens)).
+
 **Meaning colours** — used only for what they mean, and never alone: each sits next to an icon
 or a label that says the same thing.
 

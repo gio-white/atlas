@@ -199,8 +199,11 @@ and sorted.
   days it was archived: a freeze from the archived local date (not before `first_day`) to
   yesterday, reason "Archived" (`ARCHIVED_REASON`), so a restored habit does not come back with
   broken streaks. Restoring on the day it was archived adds none.
-- **Delete** removes the habit's rule versions, marks, own freezes, and quest links. Freezes for
-  every habit stay.
+- **Delete** removes the habit's rule versions, marks, own freezes, quest links, and its place in
+  [challenges](challenges.md) (the challenges stay). Freezes for every habit stay.
+- **Challenges** count habits over a fixed window and ignore their freezes; the habits made for a
+  challenge are archived when it ends ([challenges](challenges.md#rules-and-calculations)). The
+  Habits views settle ended challenges before they load.
 
 ### Day results, streaks, and Habits kept
 
@@ -399,6 +402,8 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 ## Screens
 
 Habits is one page, `/habits` ([decision 0013](../decisions/0013-habits-one-page-week-calendar.md));
+a centred glass switch at the top (`HabitsHeader`) leads to Habits → Challenges,
+`/habits/challenges` ([challenges](challenges.md#screens));
 each habit has its own page, `/habit/:slug`. Both follow the shell's *As of* date (`?on=`). The
 writes behind a day (ticking and the row menu) are shared (`useDayActions`, `DayMenu` in
 `web/src/components/habits/`): each writes through the API, then the screen reloads; a failed

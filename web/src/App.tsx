@@ -6,6 +6,7 @@ import { SectionLayout } from '@/components/shell/SectionLayout'
 import { FocusPage } from '@/pages/FocusPage'
 import { HealthPage } from '@/pages/HealthPage'
 import { HomePage } from '@/pages/HomePage'
+import { ChallengesPage } from '@/pages/habits/ChallengesPage'
 import { HabitPage } from '@/pages/habits/HabitPage'
 import { HabitsPage } from '@/pages/habits/HabitsPage'
 import { JournalPage } from '@/pages/JournalPage'
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="/quests/side-quests/:id" element={<SideQuestPage />} />
 
           <Route path="/habits" element={<HabitsPage />} />
+          <Route path="/habits/challenges" element={<ChallengesPage />} />
           <Route path="/habit/:slug" element={<HabitPage />} />
 
           <Route path="/stats" element={<Redirect to="/stats/week" />} />

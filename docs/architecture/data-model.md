@@ -91,3 +91,14 @@ erDiagram
   NOTE }o--o| TASK : "one of"
   NOTE }o--o| HABIT : "one of"
 ```
+
+A challenge counts habits and running totals over a fixed window ([challenges](../domain/challenges.md#data-model)). Joined from the catalog it keeps the entry's key in `template`; its tiers are a JSON list of thresholds. A session total names at most one quest item (none counts every session), a metric total its metric:
+
+```mermaid
+erDiagram
+  CHALLENGE ||--o{ CHALLENGE_HABIT : counts
+  CHALLENGE_HABIT }o--|| HABIT : "a habit"
+  CHALLENGE ||--o{ CHALLENGE_TOTAL : "adds up"
+  CHALLENGE_TOTAL }o--o| METRIC : "metric sum"
+  CHALLENGE_TOTAL }o--o| GOAL : "sessions under (or any one level)"
+```

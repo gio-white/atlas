@@ -30,6 +30,8 @@ const apiPrefixes = [
   '/export',
   '/import',
   '/calendars',
+  '/challenges',
+  '/challenge-catalog',
   '/captures',
   '/capture-items',
   '/notes',

@@ -35,7 +35,7 @@ from atlas.services import (
 router = APIRouter(prefix="/habits", tags=["habits"])
 
 
-def _rule(body: HabitRuleIn) -> RuleInput:
+def rule_from_body(body: HabitRuleIn) -> RuleInput:
     return RuleInput(
         frequency=body.frequency,
         check=body.check,
@@ -59,7 +59,7 @@ def post_habit(session: SessionDep, body: HabitCreate) -> HabitOut:
     habit = create_habit(
         session,
         body.name,
-        _rule(body.rule),
+        rule_from_body(body.rule),
         slug=body.slug,
         time_of_day=body.time_of_day,
         first_day=body.first_day,
@@ -126,7 +126,7 @@ def patch_habit(session: SessionDep, slug: str, body: HabitUpdate) -> HabitOut:
         slug,
         name=body.name,
         time_of_day=body.time_of_day,
-        rule=_rule(body.rule) if body.rule is not None else None,
+        rule=rule_from_body(body.rule) if body.rule is not None else None,
         apply=body.apply,
     )
     return habit_out(session, habit)

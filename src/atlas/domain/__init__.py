@@ -19,6 +19,10 @@ from atlas.domain.caps import (
 from atlas.domain.enums import (
     AUTOMATIC_METRIC_ORIGINS,
     Aggregation,
+    ChallengeDifficulty,
+    ChallengeState,
+    ChallengeTier,
+    ChallengeTotalKind,
     ChapterState,
     Comparator,
     Direction,
@@ -114,6 +118,10 @@ from atlas.domain.sleep import (
 )
 
 __all__ = [
+    "ChallengeDifficulty",
+    "ChallengeState",
+    "ChallengeTier",
+    "ChallengeTotalKind",
     "ChapterState",
     "ParentKind",
     "QuestStatus",
