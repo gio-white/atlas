@@ -10,6 +10,7 @@ from sqlmodel import Session
 from atlas.api.errors import register_exception_handlers
 from atlas.api.routers import (
     calendars_router,
+    captures_router,
     challenges_router,
     entries_router,
     freezes_router,
@@ -17,6 +18,7 @@ from atlas.api.routers import (
     journal_router,
     library_router,
     metrics_router,
+    notes_router,
     port_router,
     quest_views_router,
     quests_router,
@@ -69,6 +71,8 @@ def create_app(
     app.include_router(port_router)
     app.include_router(calendars_router)
     app.include_router(challenges_router)
+    app.include_router(captures_router)
+    app.include_router(notes_router)
     if spa_dir is not None:
         mount_spa(app, spa_dir)
     app.add_middleware(

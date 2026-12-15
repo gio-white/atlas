@@ -544,3 +544,38 @@ def test_import_of_an_export_before_schema_13_reads_the_entertainment_sections(s
     assert [(title["slug"], title["topics"]) for title in restored["library_titles"]] == [
         ("kind-of-blue", ["jazz"])
     ]
+
+
+def test_notes_round_trip_with_their_links_and_replace_clears_captures(session):
+    from sqlmodel import select
+
+    from atlas.db.models import Capture, Note
+    from atlas.domain.quests import QuestKind
+    from atlas.services.capture import create_capture
+    from atlas.services.notes import create_note, list_notes
+    from atlas.services.quests import create_container
+
+    seed_daily_pushups(session)
+    goal = create_container(session, QuestKind.GOAL, {"title": "Move to Copenhagen"})
+    create_note(
+        session, "Harbour flats", occurred_on=date(2026, 12, 9), link_kind="goal", link_id=goal.id
+    )
+    create_note(session, "Form check", occurred_on=date(2026, 12, 9), link_kind="habit", link_id=1)
+    create_note(session, "Loose thought", occurred_on=date(2026, 12, 10))
+    create_capture(session, "Buy milk", occurred_on=date(2026, 12, 10))
+    payload = export_all(session)
+    assert [note["link"] for note in payload["notes"]] == [
+        {"kind": "goal", "id": goal.id},
+        {"kind": "habit", "slug": "pushups-daily"},
+        None,
+    ]
+
+    import_all(session, payload, replace=True)
+    assert session.exec(select(Capture)).all() == []
+    notes = list_notes(session)
+    assert {(n.text, n.link.label if n.link else None) for n in notes} == {
+        ("Harbour flats", "Move to Copenhagen"),
+        ("Form check", "Morning pushups"),
+        ("Loose thought", None),
+    }
+    assert len(session.exec(select(Note)).all()) == 3

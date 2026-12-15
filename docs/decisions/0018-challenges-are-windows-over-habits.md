@@ -1,4 +1,4 @@
-# 0017 — Challenges are windows over habits, joined from a catalog
+# 0018 — Challenges are windows over habits, joined from a catalog
 
 Status: accepted (2026-12-15, Giorgio).
 
@@ -34,7 +34,7 @@ them and then refined them.
 
 ## Consequences
 
-- Schema 18 adds `challenge`, `challenge_habit`, `challenge_total`; exports carry them.
+- Schema 19 adds `challenge`, `challenge_habit`, `challenge_total`; exports carry them.
 - A quest item a challenge counts sessions under cannot be deleted until the challenge goes.
 - The Habits views settle ended challenges before they load, so made habits leave the list.
 

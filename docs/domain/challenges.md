@@ -7,7 +7,7 @@ days and earn a tier (Bronze, Silver, Gold, and up) and the challenge's badge. A
 **habits** you already tick (or that it makes for you) and **running totals** (session time,
 a metric's sum) over a fixed window. Nothing is logged twice: a challenge's habits are ordinary
 habits, ticked on the Habits page. Progress, pace, tier, and state are computed on read
-([decision 0017](../decisions/0017-challenges-are-windows-over-habits.md)). The analysis and the
+([decision 0018](../decisions/0018-challenges-are-windows-over-habits.md)). The analysis and the
 owner's answers (2026-12-15) are in the
 [challenges analysis](https://claude.ai/artifact/8e75bCyqLRXPbBdbCESDQd).
 
@@ -33,7 +33,7 @@ owner's answers (2026-12-15) are in the
 
 ## Data model
 
-Schema 18 ([migrations](../architecture/migrations.md)). Enum columns store member names.
+Schema 19 ([migrations](../architecture/migrations.md)). Enum columns store member names.
 
 ### `challenge`
 
