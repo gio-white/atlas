@@ -7,6 +7,7 @@
 @import "@fontsource/ubuntu/700.css";
 @import "@fontsource/space-mono/400.css";
 @import "@fontsource/space-mono/700.css";
+@import "@fontsource/lora/400.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 /* Screens with no hover (touch): show what hover would reveal. */
@@ -496,6 +497,13 @@ html body[data-scroll-locked] {
   --glass-tint-low: var(--glass-panel-tint-low);
   -webkit-backdrop-filter: blur(28px) saturate(170%);
   backdrop-filter: blur(28px) saturate(170%);
+}
+
+/* Solid cards (Settings > Appearance): the same tint, without blurring what is behind. The
+   blur is the heaviest work while scrolling, so this is the smoother choice. */
+:root[data-cards="solid"] .glass-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* The specular rim: a 1px gradient border, bright where light enters (top left) and leaves

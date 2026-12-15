@@ -251,10 +251,10 @@ def test_clip_interval_hours_splits_midnight():
         datetime(2026, 8, 15, 0, 45, tzinfo=UTC),
         UTC,
     )
-    assert slices == [
+    assert slices == (
         (date(2026, 8, 14), 23, 30.0),
         (date(2026, 8, 15), 0, 45.0),
-    ]
+    )
 
 
 def test_like_for_like_previous_week_and_month():

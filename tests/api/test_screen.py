@@ -129,6 +129,28 @@ def test_screen_dashboard_week(client):
     assert body["devices"][0]["slug"] == "unknown"
 
 
+def test_screen_daily_gives_one_bar_per_day_and_checks_the_span(client):
+    client.post("/screen/categories", json={"slug": "entertainment", "judgment": "waste"})
+    client.post("/screen/apps", json={"slug": "instagram", "category": "entertainment"})
+    client.post(
+        "/screen/sessions",
+        json={"app": "instagram", "minutes": 30, "occurred_on": "2026-08-12"},
+    )
+
+    response = client.get("/screen/daily", params={"start": "2026-08-11", "end": "2026-08-13"})
+
+    assert response.status_code == 200, response.text
+    assert [(bar["date"], bar["waste"], bar["total"]) for bar in response.json()] == [
+        ("2026-08-11", 0.0, 0.0),
+        ("2026-08-12", 30.0, 30.0),
+        ("2026-08-13", 0.0, 0.0),
+    ]
+    backwards = client.get("/screen/daily", params={"start": "2026-08-13", "end": "2026-08-11"})
+    assert backwards.status_code == 400
+    too_long = client.get("/screen/daily", params={"start": "2025-01-01", "end": "2026-08-11"})
+    assert too_long.status_code == 400
+
+
 def test_ingestion_door_accepts_sessions_and_dashboard_reports_freshness(client):
     client.post("/screen/categories", json={"slug": "entertainment", "judgment": "waste"})
     client.post("/screen/apps", json={"slug": "instagram", "category": "entertainment"})

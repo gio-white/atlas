@@ -59,6 +59,8 @@ The definitions live with each feature:
 - Sleep week: [sleep](../domain/sleep.md#rules-and-calculations)
 - Screen dashboard: [screen time](../domain/screen-time.md#rules-and-calculations)
 
+Computed on read does not mean read everything: a service loads only the facts a result can depend on (the days of a window, the periods a budget judges) and must answer exactly as over every stored fact. A year of history should cost a view no more than a month does. Examples: [screen time](../domain/screen-time.md#reading-only-what-counts), [sleep](../domain/sleep.md#rules-and-calculations).
+
 ## Services
 
 Implemented. Every use case takes an explicit `Session` as its first parameter, loads table rows, hands `EntryView` / `CapSpec` / `HabitFacts` / quest node values to `atlas.domain`, and commits its own transaction. Slugs are the lookup key except for entries, sessions, and quest entities (integer `id`). When `occurred_on` or `as_of` is omitted, the service uses `Settings.today()`.

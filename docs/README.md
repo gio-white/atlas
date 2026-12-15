@@ -145,6 +145,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/homeWeeks.ts` | `docs/domain/home.md` |
 | `web/src/components/clock/*` | `docs/product/design-system.md`, `docs/domain/focus.md`, `docs/domain/home.md` |
 | `web/src/lib/clockStyle.ts` | `docs/product/design-system.md` |
+| `web/src/lib/cardSurface.ts` | `docs/product/design-system.md` |
 | `web/src/pages/ThisWeekPage.tsx` | `docs/domain/this-week.md` |
 | `web/src/lib/thisWeek.ts` | `docs/domain/this-week.md` |
 | `web/src/pages/settings/MetricsPage.tsx` | `docs/domain/trackers-and-entries.md` |

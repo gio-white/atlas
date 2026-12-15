@@ -2,6 +2,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
+from functools import lru_cache
 
 from atlas.domain.buckets import bucket_for, previous_bucket
 from atlas.domain.enums import (
@@ -244,15 +245,18 @@ class ScreenDashboardMath:
     insights: tuple[ScreenInsight, ...]
 
 
+# Every dashboard and habit judgment clips the same stored intervals again and again; the result
+# depends only on the two instants and the zone, so it is safe to remember across calls.
+@lru_cache(maxsize=1 << 16)
 def clip_interval_hours(
     started_at: datetime,
     ended_at: datetime,
     timezone: tzinfo,
-) -> list[tuple[date, int, float]]:
+) -> tuple[tuple[date, int, float], ...]:
     start = _as_utc(started_at).astimezone(timezone)
     end = _as_utc(ended_at).astimezone(timezone)
     if end <= start:
-        return []
+        return ()
     cursor = start.replace(minute=0, second=0, microsecond=0)
     slices: list[tuple[date, int, float]] = []
     while cursor < end:
@@ -263,7 +267,7 @@ def clip_interval_hours(
             minutes = (overlap_end - overlap_start).total_seconds() / 60.0
             slices.append((cursor.date(), cursor.hour, minutes))
         cursor = hour_end
-    return slices
+    return tuple(slices)
 
 
 def attributed_day_minutes(
@@ -305,6 +309,16 @@ def previous_like_for_like(as_of: date, period: Period) -> tuple[date, date]:
     previous = previous_bucket(bucket_for(as_of, period))
     previous_end = min(previous.start + timedelta(days=elapsed - 1), previous.end)
     return previous.start, previous_end
+
+
+def dashboard_window(as_of: date, period: Period) -> tuple[date, date]:
+    """Every local day `screen_dashboard_math` reads for `as_of`: the period, the previous one,
+    and the trend's weeks. Sessions outside it do not change the result."""
+    period = Period(period)
+    range_start, _ = clipped_period_range(as_of, period)
+    previous_start, _ = previous_like_for_like(as_of, period)
+    trend_start = bucket_for(as_of, Period.WEEK).start - timedelta(weeks=TREND_WEEKS - 1)
+    return min(range_start, previous_start, trend_start), as_of
 
 
 def minutes_in_range(
@@ -353,7 +367,7 @@ def screen_dashboard_math(
     previous_total = minutes_in_range(views, previous_start, previous_end, timezone)
     elapsed = (range_end - range_start).days + 1
     daily_average = None if total is None else total / elapsed
-    daily = _daily_bars(views, range_start, range_end, timezone)
+    daily = daily_bars(views, range_start, range_end, timezone)
     longest = _longest_day(daily) if total is not None else None
     delta_minutes, delta_fraction = _delta(total, previous_total)
     useful, waste, neutral = _judgment_totals(daily, total)
@@ -409,12 +423,13 @@ def _days(start: date, end: date) -> list[date]:
     return [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
 
 
-def _daily_bars(
+def daily_bars(
     views: Sequence[ScreenSessionView],
     start: date,
     end: date,
     timezone: tzinfo,
 ) -> tuple[ScreenDayBar, ...]:
+    """One bar per local day from `start` to `end`: minutes by judgment and in total."""
     bars = {
         day: {ScreenJudgment.USEFUL: 0.0, ScreenJudgment.WASTE: 0.0, ScreenJudgment.NEUTRAL: 0.0}
         for day in _days(start, end)

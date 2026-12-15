@@ -21,6 +21,7 @@ import {
   getChallenges,
   getJournal,
   getMainQuests,
+  getScreenDaily,
   getScreenDashboard,
   getSleepView,
   getTodayQuests,
@@ -53,30 +54,39 @@ export type HomeData = {
   challenges: ChallengesView | null
 }
 
-/** The screen dashboard's daily bars for the Week view's weeks (Monday to Sunday), which also
- * hold the Day view's last seven days. Null when any week fails, so the bars never show a gap
- * that isn't there. */
-async function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily'] | null> {
-  const weeks = await Promise.all(
-    recentWeeks(asOf).map((monday) => getScreenDashboard('week', monday)),
-  )
-  return weeks.flatMap((week) => week.daily.filter((day) => day.date <= asOf))
+/** Daily screen time bars from the Week view's first Monday to the As of day, which also hold
+ * the Day view's last seven days: one request. */
+function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily']> {
+  return getScreenDaily(recentWeeks(asOf)[0], asOf)
 }
 
-export async function loadHome(asOf: string): Promise<HomeData> {
-  const [today, habits, journal, week, quests, sleep, screen, screenDays, challenges] =
-    await Promise.all([
-      getTodayQuests(asOf).catch(() => null),
-      loadHabitsToday(asOf).catch(() => null),
-      getJournal(asOf).catch(() => null),
-      getWeekSoFar(asOf).catch(() => null),
-      getMainQuests().catch(() => null),
-      getSleepView(asOf, sleepDaysToLoad(asOf)).catch(() => null),
-      getScreenDashboard('day', asOf).catch(() => null),
-      loadScreenDays(asOf).catch(() => null),
-      getChallenges(asOf).catch(() => null),
-    ])
-  return { today, habits, journal, week, quests, sleep, screen, screenDays, challenges }
+/** How each of Home's sources loads for the As of day. */
+const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullable<HomeData[K]>> } =
+  {
+    today: getTodayQuests,
+    habits: loadHabitsToday,
+    journal: getJournal,
+    week: getWeekSoFar,
+    quests: () => getMainQuests(),
+    sleep: (asOf) => getSleepView(asOf, sleepDaysToLoad(asOf)),
+    screen: (asOf) => getScreenDashboard('day', asOf),
+    screenDays: loadScreenDays,
+    challenges: getChallenges,
+  }
+
+const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
+
+/** What a habit change can move: the Habits block, Habits kept in This week so far, and the
+ * challenges, which are windows over habits. */
+const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
+
+/** Loads `keys` (every source by default); a source that fails is null. */
+export async function loadHome(
+  asOf: string,
+  keys: (keyof HomeData)[] = ALL_SOURCES,
+): Promise<Partial<HomeData>> {
+  const values = await Promise.all(keys.map((key) => homeSources[key](asOf).catch(() => null)))
+  return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
 }
 
 /**
@@ -94,14 +104,23 @@ export function HomePage() {
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
   const greeting = greetingForHour(new Date().getHours())
 
-  const refresh = useCallback(async () => {
-    setData(await loadHome(asOf))
-  }, [asOf])
+  // A change reloads only the sources it can move, so the rest of Home neither waits for nor
+  // repeats reads that cannot have changed.
+  const reload = useCallback(
+    async (keys: (keyof HomeData)[]) => {
+      const next = await loadHome(asOf, keys)
+      setData((current) => (current === null ? null : { ...current, ...next }))
+    },
+    [asOf],
+  )
+  const refresh = useCallback(() => reload(ALL_SOURCES), [reload])
+  const refreshHabits = useCallback(() => reload(HABIT_SOURCES), [reload])
+  const refreshJournal = useCallback(() => reload(['journal']), [reload])
 
   useEffect(() => {
     let cancelled = false
     void loadHome(asOf).then((next) => {
-      if (!cancelled) setData(next)
+      if (!cancelled) setData(next as HomeData)
     })
     return () => {
       cancelled = true
@@ -110,10 +129,10 @@ export function HomePage() {
 
   // A habit made from the Habits block's New habit button shows at once.
   useEffect(() => {
-    const reload = () => void refresh()
-    window.addEventListener(HABITS_CHANGED_EVENT, reload)
-    return () => window.removeEventListener(HABITS_CHANGED_EVENT, reload)
-  }, [refresh])
+    const onChange = () => void refreshHabits()
+    window.addEventListener(HABITS_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(HABITS_CHANGED_EVENT, onChange)
+  }, [refreshHabits])
 
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
@@ -153,7 +172,7 @@ export function HomePage() {
             <HabitsTodayBlock
               habits={data.habits}
               search={search}
-              onChanged={refresh}
+              onChanged={refreshHabits}
               className="fov-right md:col-span-2 lg:col-span-1 lg:h-0 lg:min-h-full"
             />
           </FieldOfView>
@@ -170,7 +189,7 @@ export function HomePage() {
               journal={data.journal}
               asOf={asOf}
               search={search}
-              onSaved={refresh}
+              onSaved={refreshJournal}
               className="md:col-span-2 lg:col-span-1"
             />
           </div>

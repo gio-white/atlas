@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useShell } from '@/lib/asOf'
+import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface'
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
 import { clockFace } from '@/lib/focus'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
@@ -19,7 +20,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 /**
- * Settings → Appearance: the theme, the clock style, and the name Atlas greets you with. All stay
+ * Settings → Appearance: the theme, the clock style, the cards' surface, and the name Atlas greets you with. All stay
  * on this device.
  */
 export function AppearancePage() {
@@ -69,6 +70,7 @@ export function AppearancePage() {
         </fieldset>
       </Card>
       <ClockStyleCard />
+      <CardSurfaceCard />
       <Card className="p-4">
         <form className="flex flex-col gap-3" onSubmit={onSubmit}>
           <div className="flex flex-col gap-1">
@@ -128,6 +130,46 @@ function ClockStyleCard() {
             </button>
           ))}
         </div>
+      </fieldset>
+    </Card>
+  )
+}
+
+/** Frosted cards blur the background behind them; Solid keeps the tint without the blur, which
+ * scrolls more smoothly. */
+function CardSurfaceCard() {
+  const current = useCardSurface()
+  return (
+    <Card className="p-4">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">Cards</legend>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-ink" aria-hidden>
+            Cards
+          </p>
+          <div className="inline-flex gap-1 rounded-lg bg-raised p-1">
+            {CARD_SURFACES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={current === option.id}
+                className={cn(
+                  'min-h-8 cursor-pointer rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                  current === option.id
+                    ? 'bg-surface text-ink shadow-sm'
+                    : 'text-muted hover:text-ink',
+                )}
+                onClick={() => setCardSurface(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          Frosted cards blur the background behind them. Solid cards keep their colour without the
+          blur, so pages scroll more smoothly.
+        </p>
       </fieldset>
     </Card>
   )

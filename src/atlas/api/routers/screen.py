@@ -14,6 +14,7 @@ from atlas.api.schemas import (
     ScreenCategoryOut,
     ScreenCategoryUpdate,
     ScreenDashboardOut,
+    ScreenDayBarOut,
     ScreenDeviceCreate,
     ScreenDeviceOut,
     ScreenDeviceUpdate,
@@ -47,6 +48,7 @@ from atlas.services import (
     list_screen_devices,
     list_screen_sessions,
     log_screen_session,
+    screen_daily,
     screen_dashboard,
     screen_view,
     update_screen_app,
@@ -71,6 +73,13 @@ def get_screen_dashboard(
     as_of: date | None = None,
 ) -> ScreenDashboardOut:
     return ScreenDashboardOut.model_validate(screen_dashboard(session, as_of=as_of, period=period))
+
+
+@router.get("/daily", response_model=list[ScreenDayBarOut])
+def get_screen_daily(session: SessionDep, start: date, end: date) -> list[ScreenDayBarOut]:
+    return [
+        ScreenDayBarOut.model_validate(bar) for bar in screen_daily(session, start=start, end=end)
+    ]
 
 
 @router.get("/categories", response_model=list[ScreenCategoryOut])

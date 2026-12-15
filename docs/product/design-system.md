@@ -11,8 +11,8 @@ Near-black canvas (`#10131a`) with cards one step darker (`#0b0e14`) and a thin 
 card corners, one orange accent, and two section tones (blue for sleep, cyan for screen time).
 Type is three self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and
 big figures (`font-display`; `h1`–`h3` use it by default), **Ubuntu** for body text
-(`font-sans`), and **Space Mono** for small figures and chips (`font-mono`). Lora stays for the
-goal page's success description only. Light mode uses the same palette's light values. Home's hero is the one
+(`font-sans`), and **Space Mono** for small figures and chips (`font-mono`). Lora (`@fontsource/lora`, 400) stays for the
+goal page's success description only; its file loads only on a page that uses it. Light mode uses the same palette's light values. Home's hero is the one
 place with a picture and a gradient. Theme is stored as `atlas-theme` and applied in
 `index.html` before paint; first visit follows `prefers-color-scheme`; it is changed in
 Settings → Appearance. Display name is local-only (`atlas-display-name`, default Alex) and
@@ -156,6 +156,13 @@ header there is clear (no bar, only a light blur). Back to front:
 - **Depth**: an inner shadow at the bottom edge, a hairline outer edge, and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
   near-solid surface.
+- **Solid cards**: **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
+  drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, rim, sheen, and
+  shadow; the background shows through sharp. Re-blurring what is behind every panel on each
+  frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
+  test), so Solid is the smoother choice. Controls (navigation, focus tools) stay frosted. A
+  device setting, `atlas-cards` (`web/src/lib/cardSurface.ts`), applied in `index.html` before
+  paint as `data-cards` on `<html>`.
 
 Inside a panel, solid surfaces of shared parts (`bg-surface`, `bg-raised`) turn translucent.
 The `touch` variant (`@media (hover: none)`) shows what hover would reveal, such as the focus

@@ -22,6 +22,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/sleep/sessions",
         "/sleep/sessions/{session_id}",
         "/screen/dashboard",
+        "/screen/daily",
         "/screen/categories",
         "/screen/categories/{slug}",
         "/screen/apps",

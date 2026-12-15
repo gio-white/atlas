@@ -125,7 +125,7 @@ def _screen_days(
     session: Session, start: date, end: date, timezone: tzinfo
 ) -> dict[date, ScreenDay]:
     days: dict[date, ScreenDay] = defaultdict(ScreenDay)
-    for view in screen_session_views(session):
+    for view in screen_session_views(session, start=start, end=end):
         for day, minutes in attributed_day_minutes(view, timezone).items():
             if not start <= day <= end:
                 continue
