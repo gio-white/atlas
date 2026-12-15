@@ -7,6 +7,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `Metric`, `Entry` | [trackers and entries](../domain/trackers-and-entries.md#data-model) |
 | `Ambition`, `Goal`, `Milestone`, `SideQuest`, `Chapter`, `Task` | [quests](../domain/quests.md#data-model) |
 | `TimeBlock` | [time blocks](../domain/time-blocks.md#data-model) |
+| `Capture`, `CaptureItem`, `Note` | [capture](../domain/capture.md#data-model) |
 | `GoogleAccount`, `CalendarSource` | [calendars](../domain/calendars.md#data-model) |
 | `Habit`, `HabitRule`, `HabitMark`, `HabitFreeze`, `HabitSupport` | [habits](../domain/habits.md#data-model) |
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
@@ -71,4 +72,22 @@ erDiagram
   HABIT_SUPPORT }o--o| SIDE_QUEST : "one of"
   HABIT_SUPPORT }o--o| CHAPTER : "one of"
   HABIT_SUPPORT }o--o| TASK : "one of"
+```
+
+Capture keeps what you typed or said and the items it proposed; a note hangs on at most one
+item ([capture](../domain/capture.md#data-model)). Items name what they became by kind and id
+(`result_kind`, `result_id`), not by foreign key, so filed items can be changed or deleted
+freely:
+
+```mermaid
+erDiagram
+  CAPTURE ||--o{ CAPTURE_ITEM : "split into"
+  CAPTURE_ITEM ||--o| NOTE : "filed as"
+  NOTE }o--o| AMBITION : "one of"
+  NOTE }o--o| GOAL : "one of"
+  NOTE }o--o| MILESTONE : "one of"
+  NOTE }o--o| SIDE_QUEST : "one of"
+  NOTE }o--o| CHAPTER : "one of"
+  NOTE }o--o| TASK : "one of"
+  NOTE }o--o| HABIT : "one of"
 ```

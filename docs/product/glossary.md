@@ -37,6 +37,9 @@ changes, change it here, in the UI, and in the API together.
 | Marked done while parts are still open | Completed with open items | `completed_with_open_items` | [quests](../domain/quests.md) |
 | Sorting an Inbox task into a quest (same task, new place) | Organize… / Move… | `POST /tasks/{id}/organize` | [quests](../domain/quests.md) |
 | Making an Inbox task into a new ambition, goal, side quest, milestone, or chapter | Turn into… | `POST /tasks/{id}/promote` | [quests](../domain/quests.md) |
+| Something you typed (or said) for Atlas to sort | Capture, Tell Atlas | `capture`, `POST /captures` | [capture](../domain/capture.md) |
+| One thing a capture became, waiting for you | Item, To review, Approve | `capture_item` (`proposed`) | [capture](../domain/capture.md) |
+| A thought kept with no item | Unlinked note | `note` with no link | [capture](../domain/capture.md) |
 | Empty / Not started / In progress / Completed | same | chapter `state`: `empty`, `not_started`, `in_progress`, `completed` | [quests](../domain/quests.md) |
 | The task to work on next | Next | `next_action` | [quests](../domain/quests.md) |
 | A planned session on Plan | Session (time block) | `TimeBlock`, `/time-blocks` | [time blocks](../domain/time-blocks.md) |

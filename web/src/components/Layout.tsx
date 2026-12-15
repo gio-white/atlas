@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 
+import { VoiceButton } from '@/components/capture/VoiceButton'
 import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
 import { AddMenu } from '@/components/shell/AddMenu'
@@ -50,7 +51,7 @@ function useInboxCount(): number {
 /**
  * The app shell: floating liquid glass navigation (a pill of destinations centred on the left
  * on wide screens, a tab bar at the bottom on narrow ones, Settings bottom left), and
- * a header with the date ("As of"), Style (Home only), Focus, and Add.
+ * a header with the date ("As of"), Style (Home only), Focus, Speak (voice capture), and Add.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -96,6 +97,7 @@ export function Layout() {
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {overHero && <StyleButton />}
             <FocusButton />
+            <VoiceButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
           </div>
         </header>
