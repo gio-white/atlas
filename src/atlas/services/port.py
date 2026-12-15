@@ -7,6 +7,9 @@ from sqlmodel import Session, select
 
 from atlas.db import CURRENT_SCHEMA_VERSION
 from atlas.db.models import (
+    Challenge,
+    ChallengeHabit,
+    ChallengeTotal,
     Entry,
     Habit,
     HabitFreeze,
@@ -27,6 +30,8 @@ from atlas.db.models import (
 )
 from atlas.domain import (
     Aggregation,
+    ChallengeDifficulty,
+    ChallengeTotalKind,
     Comparator,
     Direction,
     EntryView,
@@ -74,6 +79,7 @@ ORIGIN_SCHEMA_VERSION = 12
 LIBRARY_SCHEMA_VERSION = 13
 SUPPORTS_SCHEMA_VERSION = 14
 HABIT_RULES_SCHEMA_VERSION = 15
+CHALLENGES_SCHEMA_VERSION = 18
 AREAS_SECTION = "areas"
 
 # What an export older than schema 12 says about a metric through its area.
@@ -173,6 +179,7 @@ def export_all(session: Session) -> dict[str, Any]:
         ],
         **export_quests(session),
         "habit_supports": _export_habit_supports(session),
+        "challenges": _export_challenges(session),
         "entries": [_export_entry(entry, metric_by_id) for entry in entries],
     }
 
@@ -254,6 +261,10 @@ def import_all(
             if version >= SUPPORTS_SCHEMA_VERSION:
                 for raw in payload.get("habit_supports", []):
                     _import_habit_support(session, raw, quest_ids)
+            if version >= CHALLENGES_SCHEMA_VERSION:
+                session.flush()
+                for raw in payload.get("challenges", []):
+                    _import_challenge(session, raw, quest_ids)
         session.commit()
     except Exception:
         session.rollback()
@@ -262,6 +273,10 @@ def import_all(
 
 
 def _clear_user_data(session: Session) -> None:
+    for model in (ChallengeHabit, ChallengeTotal, Challenge):
+        for row in session.exec(select(model)).all():
+            session.delete(row)
+    session.flush()
     for link in session.exec(select(HabitSupport)).all():
         session.delete(link)
     session.flush()
@@ -344,6 +359,118 @@ def _import_habit_support(
                 **{SUPPORT_COLUMNS[QuestKind(kind)]: item_id},
             )
         )
+
+
+def _export_challenges(session: Session) -> list[dict[str, Any]]:
+    habit_slugs = {habit.id: habit.slug for habit in session.exec(select(Habit)).all()}
+    metric_slugs = {metric.id: metric.slug for metric in session.exec(select(Metric)).all()}
+    rows: list[dict[str, Any]] = []
+    for challenge in session.exec(select(Challenge).order_by(Challenge.id)).all():
+        links = session.exec(
+            select(ChallengeHabit)
+            .where(ChallengeHabit.challenge_id == challenge.id)
+            .order_by(ChallengeHabit.position, ChallengeHabit.id)
+        ).all()
+        totals = session.exec(
+            select(ChallengeTotal)
+            .where(ChallengeTotal.challenge_id == challenge.id)
+            .order_by(ChallengeTotal.position, ChallengeTotal.id)
+        ).all()
+        rows.append(
+            {
+                "template": challenge.template,
+                "title": challenge.title,
+                "description": challenge.description,
+                "badge": challenge.badge,
+                "difficulty": str(challenge.difficulty),
+                "tiers": list(challenge.tiers),
+                "reward": challenge.reward,
+                "starts_on": challenge.starts_on.isoformat(),
+                "ends_on": challenge.ends_on.isoformat(),
+                "abandoned_at": _iso_dt(challenge.abandoned_at),
+                "settled_at": _iso_dt(challenge.settled_at),
+                "created_at": _iso_dt(challenge.created_at),
+                "habits": [
+                    {
+                        "habit": habit_slugs[link.habit_id],
+                        "made_for_challenge": link.made_for_challenge,
+                    }
+                    for link in links
+                ],
+                "totals": [_export_challenge_total(total, metric_slugs) for total in totals],
+            }
+        )
+    return rows
+
+
+def _export_challenge_total(total: ChallengeTotal, metric_slugs: dict[Any, str]) -> dict[str, Any]:
+    item = next(
+        (
+            {"kind": kind.value, "id": getattr(total, column)}
+            for kind, column in SUPPORT_COLUMNS.items()
+            if getattr(total, column) is not None
+        ),
+        None,
+    )
+    return {
+        "kind": str(total.kind),
+        "label": total.label,
+        "target": total.target,
+        "metric": metric_slugs.get(total.metric_id) if total.metric_id is not None else None,
+        "item": item,
+    }
+
+
+def _import_challenge(
+    session: Session, raw: dict[str, Any], quest_ids: dict[str, dict[int, int]]
+) -> None:
+    challenge = Challenge(
+        template=raw.get("template"),
+        title=str(_require(raw, "title")),
+        description=raw.get("description"),
+        badge=str(_require(raw, "badge")),
+        difficulty=ChallengeDifficulty(raw.get("difficulty", ChallengeDifficulty.NORMAL)),
+        tiers=[int(value) for value in _require(raw, "tiers")],
+        reward=raw.get("reward"),
+        starts_on=_parse_date(_require(raw, "starts_on")),
+        ends_on=_parse_date(_require(raw, "ends_on")),
+        abandoned_at=_parse_datetime(raw.get("abandoned_at")),
+        settled_at=_parse_datetime(raw.get("settled_at")),
+        created_at=_parse_datetime(raw.get("created_at")) or datetime.now(UTC),
+    )
+    session.add(challenge)
+    session.flush()
+    for position, link in enumerate(raw.get("habits", [])):
+        habit = require_habit(session, normalize_slug(_require(link, "habit")))
+        session.add(
+            ChallengeHabit(
+                challenge_id=challenge.id,
+                habit_id=habit.id,
+                made_for_challenge=bool(link.get("made_for_challenge", False)),
+                position=position,
+            )
+        )
+    for position, total in enumerate(raw.get("totals", [])):
+        row = ChallengeTotal(
+            challenge_id=challenge.id or 0,
+            kind=ChallengeTotalKind(_require(total, "kind")),
+            label=str(_require(total, "label")),
+            target=float(_require(total, "target")),
+            position=position,
+        )
+        if total.get("metric") is not None:
+            row.metric_id = require_metric(session, normalize_slug(total["metric"])).id
+        item = total.get("item")
+        if item is not None:
+            kind = str(_require(item, "kind"))
+            section = _SUPPORT_SECTIONS.get(kind)
+            if section is None:
+                raise ValidationError(f"import challenge total kind {kind!r} is not a quest item")
+            item_id = quest_ids[section].get(int(_require(item, "id")))
+            if item_id is None:
+                raise ValidationError(f"import challenge total item is not in {section}")
+            setattr(row, SUPPORT_COLUMNS[QuestKind(kind)], item_id)
+        session.add(row)
 
 
 def _export_metric(metric: Metric) -> dict[str, Any]:

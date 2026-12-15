@@ -22,7 +22,8 @@ Home stores nothing on the server. On this device it keeps the hero background c
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
 `home`; `web/src/lib/focusImageStore.ts`). It reads sessions, tasks, habits, the journal, sleep, screen time, and the
-library through their own endpoints, plus `GET /views/week-so-far`.
+library and challenges through their own endpoints (`GET /views/challenges`), plus
+`GET /views/week-so-far`.
 
 ## Rules and calculations
 
@@ -92,7 +93,7 @@ Focus, Add) floats over the hero with no bar behind it.
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
   is shown goes back to Dusk.
 
-**Cards**, in a grid (`md`: two columns). From `lg`, the first cards form a **field of view** in three columns: Sleep over Screen time on the left, This week in the centre (a little wider), Habits on the right; then To confirm, then Quests and the note in a second grid. Each card is a pane of liquid glass
+**Cards**, in a grid (`md`: two columns). From `lg`, the first cards form a **field of view** in three columns: Sleep over Screen time on the left, This week in the centre (a little wider), Habits on the right; then To confirm, then the Challenge event card while one runs, then Quests and the note in a second grid. Each card is a pane of liquid glass
 over the background (`HomeBlock` with `Glass` `panel`, [design system](../product/design-system.md#liquid-glass));
 solid surfaces inside it, such as a session row, turn translucent. Every card has
 an icon and a title, which links into its section where there is one, and a small chip on the
@@ -177,6 +178,12 @@ right. In reading order (the order on a phone):
 5. **To confirm** — only when there are unconfirmed sessions, full width, right after the
    field so the field sits straight under the hero: "1 session to confirm" / "n sessions to
    confirm", each with **Session done** and **Didn't happen** (`QuestBlocks.tsx`).
+   **Challenge** (event card) — only while a challenge runs or waits for data, and for 3 days
+   after one ends (`homeChallenges`, `HOME_RESULT_DAYS`), full width with an accent ring
+   (`ChallengeBlock.tsx`): each challenge with its badge (in the tier's metal once earned), title,
+   day line, completion in percent with the pace or "Gold earned", the tier bar, "Bronze so far ·
+   Silver at 90%", and the reward ("You earned it: …" once earned). The heading ("Challenge" or
+   "Challenges") links to `/habits/challenges` ([challenges](challenges.md#screens)).
 6. **Quests** (chip "3 active") — active goals in the order of Main quests (each ambition's
    goals, then independent ones), at most four, each a link to its quest map with the goal
    icon, title, "Next: …" (or its milestone count), progress as a percentage and a bar. Empty:

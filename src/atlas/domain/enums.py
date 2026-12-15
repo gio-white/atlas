@@ -223,3 +223,40 @@ class ParentKind(StrEnum):
     MILESTONE = "milestone"
     CHAPTER = "chapter"
     SIDE_QUEST = "side_quest"
+
+
+class ChallengeDifficulty(StrEnum):
+    """A label you give a challenge. Nothing is computed from it."""
+
+    EASY = "easy"
+    NORMAL = "normal"
+    HARD = "hard"
+    EPIC = "epic"
+
+
+class ChallengeTier(StrEnum):
+    """The tier ladder, lowest first. A challenge uses the first N with its own thresholds."""
+
+    BRONZE = "bronze"
+    SILVER = "silver"
+    GOLD = "gold"
+    PLATINUM = "platinum"
+    DIAMOND = "diamond"
+
+
+class ChallengeTotalKind(StrEnum):
+    """What a running total adds up over a challenge's window."""
+
+    SESSION_MINUTES = "session_minutes"
+    """Minutes of sessions marked done on tasks at or under one quest item."""
+    METRIC_SUM = "metric_sum"
+    """The values of one metric's entries."""
+
+
+class ChallengeState(StrEnum):
+    UPCOMING = "upcoming"
+    RUNNING = "running"
+    WAITING = "waiting"
+    """The last day is over and a data habit's day is still waiting for data."""
+    FINISHED = "finished"
+    ABANDONED = "abandoned"

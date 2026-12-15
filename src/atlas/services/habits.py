@@ -14,7 +14,14 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlmodel import Session, col, or_, select
 
-from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitRule, HabitSupport
+from atlas.db.models import (
+    ChallengeHabit,
+    Habit,
+    HabitFreeze,
+    HabitMark,
+    HabitRule,
+    HabitSupport,
+)
 from atlas.domain import (
     HabitApply,
     HabitCheck,
@@ -202,9 +209,10 @@ def restore_habit(session: Session, slug: str, *, today: date | None = None) -> 
 
 
 def delete_habit(session: Session, slug: str) -> None:
-    """Delete a habit with its history: rule versions, answers, its own freezes, quest links."""
+    """Delete a habit with its history: rule versions, answers, its own freezes, quest links,
+    and its place in challenges (the challenges stay)."""
     habit = require_habit(session, normalize_slug(slug))
-    for model in (HabitRule, HabitMark, HabitFreeze, HabitSupport):
+    for model in (HabitRule, HabitMark, HabitFreeze, HabitSupport, ChallengeHabit):
         for row in session.exec(select(model).where(model.habit_id == habit.id)).all():
             session.delete(row)
     session.flush()

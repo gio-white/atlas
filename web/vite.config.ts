@@ -30,6 +30,8 @@ const apiPrefixes = [
   '/export',
   '/import',
   '/calendars',
+  '/challenges',
+  '/challenge-catalog',
 ]
 
 function headerValue(value: string | string[] | undefined): string {

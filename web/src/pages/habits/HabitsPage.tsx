@@ -7,6 +7,7 @@ import { HabitCalendar } from '@/components/habits/HabitCalendar'
 import { HabitListPanel } from '@/components/habits/HabitListPanel'
 import type { HabitMenuHandlers } from '@/components/habits/HabitMenu'
 import { HabitStats } from '@/components/habits/HabitStats'
+import { HabitsHeader } from '@/components/habits/HabitsHeader'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
@@ -230,12 +231,14 @@ export function HabitsPage() {
   return (
     <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
       <ChosenBackdrop />
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Habits</h1>
-        <div className="lg:hidden">
-          <NewHabitButton size="sm" />
-        </div>
-      </div>
+      <HabitsHeader
+        search={search}
+        action={
+          <div className="lg:hidden">
+            <NewHabitButton size="sm" />
+          </div>
+        }
+      />
       {body}
     </div>
   )

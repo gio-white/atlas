@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { ChallengeBlock } from '@/components/home/ChallengeBlock'
 import { FieldOfView } from '@/components/home/FieldOfView'
 import {
   type HabitsToday,
@@ -16,6 +17,8 @@ import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeB
 import { useSessionActions } from '@/components/quests/time/useSessionActions'
 import { StatusToast } from '@/components/ui/status-toast'
 import {
+  type ChallengesView,
+  getChallenges,
   getJournal,
   getMainQuests,
   getScreenDashboard,
@@ -30,6 +33,7 @@ import {
   type WeekSoFar,
 } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
+import { homeChallenges } from '@/lib/challenges'
 import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
@@ -45,6 +49,8 @@ export type HomeData = {
   screen: ScreenDashboard | null
   /** Daily screen time bars for the last five weeks (Monday to Sunday) up to the As of day. */
   screenDays: ScreenDashboard['daily'] | null
+  /** Your challenges, for the event card. */
+  challenges: ChallengesView | null
 }
 
 /** The screen dashboard's daily bars for the Week view's weeks (Monday to Sunday), which also
@@ -58,17 +64,19 @@ async function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily'] | 
 }
 
 export async function loadHome(asOf: string): Promise<HomeData> {
-  const [today, habits, journal, week, quests, sleep, screen, screenDays] = await Promise.all([
-    getTodayQuests(asOf).catch(() => null),
-    loadHabitsToday(asOf).catch(() => null),
-    getJournal(asOf).catch(() => null),
-    getWeekSoFar(asOf).catch(() => null),
-    getMainQuests().catch(() => null),
-    getSleepView(asOf, sleepDaysToLoad(asOf)).catch(() => null),
-    getScreenDashboard('day', asOf).catch(() => null),
-    loadScreenDays(asOf).catch(() => null),
-  ])
-  return { today, habits, journal, week, quests, sleep, screen, screenDays }
+  const [today, habits, journal, week, quests, sleep, screen, screenDays, challenges] =
+    await Promise.all([
+      getTodayQuests(asOf).catch(() => null),
+      loadHabitsToday(asOf).catch(() => null),
+      getJournal(asOf).catch(() => null),
+      getWeekSoFar(asOf).catch(() => null),
+      getMainQuests().catch(() => null),
+      getSleepView(asOf, sleepDaysToLoad(asOf)).catch(() => null),
+      getScreenDashboard('day', asOf).catch(() => null),
+      loadScreenDays(asOf).catch(() => null),
+      getChallenges(asOf).catch(() => null),
+    ])
+  return { today, habits, journal, week, quests, sleep, screen, screenDays, challenges }
 }
 
 /**
@@ -153,6 +161,9 @@ export function HomePage() {
           {/* Sessions waiting for an answer come right after the field, so the field sits
               straight under the hero. */}
           <ToConfirmBlock today={data.today} search={search} actions={actions} />
+          {data.challenges !== null && (
+            <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
+          )}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
             <NoteBlock

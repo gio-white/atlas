@@ -40,6 +40,12 @@
   --level-chapter: var(--cyan);
   --level-side-quest: #b0307a;
   --level-task: var(--muted);
+  /* Challenge tiers, one metal each, always beside the tier's name or its badge. */
+  --tier-bronze: #9a5a2b;
+  --tier-silver: #6b7280;
+  --tier-gold: #a87a00;
+  --tier-platinum: #3d8a8f;
+  --tier-diamond: #4f5bd5;
   /* Meaning colours: done or kept, needs attention, overdue or over a cap. Always with an icon or label. */
   --good: #16a34a;
   --warn: #d97706;
@@ -81,6 +87,11 @@
   --cyan-strong: #00c8e0;
   --level-ambition: #b3a9ff;
   --level-side-quest: #f4a3cf;
+  --tier-bronze: #e0a273;
+  --tier-silver: #cfd5dd;
+  --tier-gold: #f5c84c;
+  --tier-platinum: #9be3e0;
+  --tier-diamond: #b6bdff;
   --good: #86efac;
   --warn: #fcd34d;
   --bad: #ffb4ab;
@@ -133,6 +144,11 @@
   --color-level-chapter: var(--level-chapter);
   --color-level-side-quest: var(--level-side-quest);
   --color-level-task: var(--level-task);
+  --color-tier-bronze: var(--tier-bronze);
+  --color-tier-silver: var(--tier-silver);
+  --color-tier-gold: var(--tier-gold);
+  --color-tier-platinum: var(--tier-platinum);
+  --color-tier-diamond: var(--tier-diamond);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);

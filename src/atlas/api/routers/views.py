@@ -13,6 +13,7 @@ from atlas.services import (
     this_week,
     week_so_far,
 )
+from atlas.services.challenges import settle_challenges
 
 router = APIRouter(prefix="/views", tags=["views"])
 
@@ -29,16 +30,19 @@ def get_this_week(session: SessionDep, as_of: date | None = None) -> ThisWeekOut
 
 @router.get("/habits/day", response_model=HabitsDayOut)
 def get_habits_day(session: SessionDep, as_of: date | None = None) -> HabitsDayOut:
+    settle_challenges(session)
     return habits_day_out(habits_day(session, as_of=as_of))
 
 
 @router.get("/habits/week", response_model=HabitsSpanOut)
 def get_habits_week(session: SessionDep, as_of: date | None = None) -> HabitsSpanOut:
+    settle_challenges(session)
     return habits_span_out(habits_week(session, as_of=as_of))
 
 
 @router.get("/habits/month", response_model=HabitsSpanOut)
 def get_habits_month(session: SessionDep, as_of: date | None = None) -> HabitsSpanOut:
+    settle_challenges(session)
     return habits_span_out(habits_month(session, as_of=as_of))
 
 

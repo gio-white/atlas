@@ -108,6 +108,8 @@ Time blocks belong to tasks: [time blocks](time-blocks.md#data-model).
 
 **Deleting:** a container only when it has no children at all (archive it otherwise); a task
 only from the Inbox and only without time blocks. The RESTRICT foreign keys back this up.
+A quest item a [challenge](challenges.md) counts sessions under cannot be deleted (409), and an Inbox
+task a challenge counts cannot be promoted.
 
 ## Rules and calculations
 
