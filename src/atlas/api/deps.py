@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+import asyncio
+from collections.abc import AsyncIterator, Iterator
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -15,6 +16,20 @@ def get_session(request: Request) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+# Computed views are pure Python work, so under the GIL views run side by side only slow each
+# other down: Home's thirteen requests at once took ~2.5x their summed time. Taking turns, each
+# finishes sooner and the page fills faster. An asyncio lock, so a request waiting its turn
+# holds no worker thread; writes and calls to outside services never wait on it.
+_COMPUTE_TURN = asyncio.Lock()
+
+
+async def compute_turn() -> AsyncIterator[None]:
+    async with _COMPUTE_TURN:
+        yield
+
+
+ComputeTurn = Depends(compute_turn)
 
 
 def get_link_fetch() -> Fetch:

@@ -274,12 +274,26 @@ def attributed_day_minutes(
     view: ScreenSessionView,
     timezone: tzinfo,
 ) -> dict[date, float]:
-    if view.has_interval() and view.started_at is not None and view.ended_at is not None:
+    return session_day_minutes(
+        view.started_at, view.ended_at, view.occurred_on, view.minutes, timezone
+    )
+
+
+def session_day_minutes(
+    started_at: datetime | None,
+    ended_at: datetime | None,
+    occurred_on: date,
+    minutes: float,
+    timezone: tzinfo,
+) -> dict[date, float]:
+    """A session's minutes by local day: an interval clipped at each local midnight, or all of
+    `minutes` on `occurred_on` without one. Naive timestamps are UTC."""
+    if started_at is not None and ended_at is not None:
         by_day: dict[date, float] = {}
-        for day, _hour, minutes in clip_interval_hours(view.started_at, view.ended_at, timezone):
-            by_day[day] = by_day.get(day, 0.0) + minutes
+        for day, _hour, part in clip_interval_hours(started_at, ended_at, timezone):
+            by_day[day] = by_day.get(day, 0.0) + part
         return by_day
-    return {view.occurred_on: view.minutes}
+    return {occurred_on: minutes}
 
 
 def session_entry_views(

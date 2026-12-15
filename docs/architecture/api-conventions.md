@@ -22,6 +22,8 @@ Slugs are normalized to lowercase and must match `[a-z0-9]+(?:-[a-z0-9]+)*`. An 
 
 There is no authentication. The app binds to localhost only (`127.0.0.1`). CORS allows the Vite dev server origins so the SPA on `:5173` can call the API on `:8000`; production is same-origin and does not need CORS. Tests use FastAPI `TestClient` against `create_app(session_factory=...)` with in-memory SQLite; they never start a live server.
 
+**Computed views take turns.** The GET routes that compute an answer (`/views/…`, `/screen/view`, `/screen/dashboard`, `/screen/daily`, `/sleep/view`, `/library/dashboard`) depend on `ComputeTurn` (`src/atlas/api/deps.py`), an asyncio lock, so only one computes at a time. That work is pure Python under the GIL: Home's thirteen requests at once took about 2.5× their summed time side by side and about their summed time taking turns. A request waiting its turn holds no worker thread. Writes, lists, and anything that calls an outside service (Google Calendar, link lookups, speech) never wait on it (`tests/api/test_app.py`).
+
 ## Endpoint index
 
 | Prefix | Doc |

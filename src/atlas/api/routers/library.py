@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
-from atlas.api.deps import LinkFetchDep, SessionDep
+from atlas.api.deps import ComputeTurn, LinkFetchDep, SessionDep
 from atlas.api.schemas import (
     LibraryDashboardOut,
     LibraryLinkLookupIn,
@@ -43,7 +43,7 @@ from atlas.services import (
 router = APIRouter(prefix="/library", tags=["library"])
 
 
-@router.get("/dashboard", response_model=LibraryDashboardOut)
+@router.get("/dashboard", response_model=LibraryDashboardOut, dependencies=[ComputeTurn])
 def get_library_dashboard(
     session: SessionDep,
     period: Period = Period.WEEK,

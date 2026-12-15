@@ -396,7 +396,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `set_habit_day` / `clear_habit_day` / `habit_marks` | Answers for a day. |
 | `set_habit_flag` | Flag a habit, or clear the flag with `None`. |
 | `add_freeze` / `list_freezes` / `delete_freeze` / `freeze_habit_slug` | Freezes. |
-| `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). |
+| `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). `load_habit_data(last)` reads the feeds once for every active data habit; `habit_results`, `habits_kept`, and `habits_kept_by_habit` take it as `data` and use it whenever it covers the days they judge (`HabitData.covers`), so the Week and Month views and This week read the feeds once per answer, not once per figure. Screen time reaches habits as `screen_minutes` (minutes by day per app, category, and judgment) and sleep as plain rows, never ORM objects. |
 | `list_habit_supports` / `add_habit_support` / `remove_habit_support` / `habits_supporting` | Quest links (`src/atlas/services/habit_supports.py`), see [Quest links](#quest-links). |
 
 ## Screens

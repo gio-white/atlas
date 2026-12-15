@@ -133,38 +133,53 @@ def _week_math(session: Session, as_of: date, days: int) -> SleepWeekMath:
 
 
 def _session_views(session: Session, start: date, end: date) -> list[SleepSessionView]:
+    # Plain rows, not ORM objects: a year of nights is thousands of stages, and data habits read
+    # every night since a habit's first day.
+    in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
     rows = session.exec(
-        select(SleepSession)
-        .where(col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
+        select(
+            SleepSession.id,
+            SleepSession.started_at,
+            SleepSession.ended_at,
+            SleepSession.occurred_on,
+            SleepSession.note,
+            SleepSession.created_at,
+        )
+        .where(*in_window)
         .order_by(*_SESSION_ORDER)
     ).all()
-    ids = [row.id for row in rows]
     stages_by_session: dict[int | None, list[SleepStageSpan]] = {}
-    if ids:
+    if rows:
         statement = (
-            select(SleepSessionStage)
-            .where(col(SleepSessionStage.session_id).in_(ids))
-            .order_by(SleepSessionStage.started_at)
+            select(
+                SleepSessionStage.session_id,
+                SleepSessionStage.stage,
+                SleepSessionStage.started_at,
+                SleepSessionStage.ended_at,
+            )
+            .join(SleepSession, col(SleepSession.id) == col(SleepSessionStage.session_id))
+            .where(*in_window)
+            .order_by(col(SleepSessionStage.started_at))
         )
-        for stage in session.exec(statement).all():
-            stages_by_session.setdefault(stage.session_id, []).append(
+        for session_id, stage, started_at, ended_at in session.exec(statement).all():
+            stages_by_session.setdefault(session_id, []).append(
                 SleepStageSpan(
-                    stage=SleepStage(stage.stage),
-                    started_at=_coerce_utc(stage.started_at),
-                    ended_at=_coerce_utc(stage.ended_at),
+                    stage=SleepStage(stage),
+                    started_at=_coerce_utc(started_at),
+                    ended_at=_coerce_utc(ended_at),
                 )
             )
     return [
         SleepSessionView(
-            id=row.id,
-            started_at=_coerce_utc(row.started_at),
-            ended_at=_coerce_utc(row.ended_at),
-            occurred_on=row.occurred_on,
-            stages=tuple(stages_by_session.get(row.id, [])),
-            note=row.note,
-            created_at=_coerce_utc(row.created_at),
+            id=row_id,
+            started_at=_coerce_utc(started_at),
+            ended_at=_coerce_utc(ended_at),
+            occurred_on=occurred_on,
+            stages=tuple(stages_by_session.get(row_id, [])),
+            note=note,
+            created_at=_coerce_utc(created_at),
         )
-        for row in rows
+        for row_id, started_at, ended_at, occurred_on, note, created_at in rows
     ]
 
 

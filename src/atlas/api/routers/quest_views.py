@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from fastapi import APIRouter
 
-from atlas.api.deps import SessionDep
+from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.quest_schemas import (
     AmbitionSectionOut,
     GoalTreeOut,
@@ -24,7 +24,7 @@ from atlas.services.quest_views import (
     today_view,
 )
 
-router = APIRouter(prefix="/views", tags=["quest views"])
+router = APIRouter(prefix="/views", tags=["quest views"], dependencies=[ComputeTurn])
 
 
 @router.get("/main-quests", response_model=MainQuestsOut)

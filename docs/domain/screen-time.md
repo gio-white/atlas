@@ -172,6 +172,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `screen_view` | Review for `as_of`: minutes per app and category that day from sessions (interval-clipped), judgment totals, today's sessions, and each budget's current rollup, satisfaction, streak, and adherence over merged member-app session minutes (the period helpers in `src/atlas/domain/caps.py`, `ScreenBudgetSpec.as_cap()`). |
 | `screen_dashboard` | Period dashboard (`day` / `week` / `month`) from sessions: totals, score, apps, categories, devices, daily and comparison series, hour heatmap, 8-week trend, insights/prescriptions, budgets, and `last_recorded_at`. |
 | `screen_daily` | The daily series (`daily_bars`) for any span of local days, `ValidationError` when `end < start` or the span is over 366 days. Home's Screen time card reads it. |
+| `screen_minutes` | The sessions that count toward a window, each as minutes by local day (`session_day_minutes`) with its app, category, and judgment: what data habits read, without building full views. |
 | `screen_session_views` | Sessions with their app, category, judgment, and device: every one, or with `start` / `end` only those that count toward those days ([Reading only what counts](#reading-only-what-counts)). The dashboard, the review, and data habits ([habits](habits.md#readings)) read it. |
 
 ## Screens

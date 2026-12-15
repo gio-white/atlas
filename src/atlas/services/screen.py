@@ -56,6 +56,7 @@ from atlas.domain.screen import (
     ScreenTrendPoint,
     daily_bars,
     dashboard_window,
+    session_day_minutes,
 )
 from atlas.services.clock import resolve_today
 from atlas.services.entries import log_entry
@@ -876,6 +877,49 @@ def screen_session_views(
             )
         )
     return views
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenMinutes:
+    """What a screen session adds to a day, by app, category, and judgment: the least the data
+    habits need, read without building a full session view."""
+
+    app_slug: str
+    category_slug: str
+    judgment: ScreenJudgment
+    by_day: dict[date, float]
+
+
+def screen_minutes(session: Session, *, start: date, end: date) -> list[ScreenMinutes]:
+    """The sessions that count toward a day from `start` to `end` (as `screen_session_views`
+    with a window), each as its minutes by local day."""
+    timezone = load_settings().timezone
+    statement = (
+        select(
+            ScreenApp.slug,
+            ScreenCategory.slug,
+            ScreenCategory.judgment,
+            ScreenSession.started_at,
+            ScreenSession.ended_at,
+            ScreenSession.occurred_on,
+            ScreenSession.minutes,
+        )
+        .join(ScreenApp, col(ScreenApp.id) == col(ScreenSession.app_id))
+        .join(ScreenCategory, col(ScreenCategory.id) == col(ScreenApp.category_id))
+        .where(_counts_toward(start, end))
+        .order_by(col(ScreenSession.id))
+    )
+    return [
+        ScreenMinutes(
+            app_slug=app_slug,
+            category_slug=category_slug,
+            judgment=ScreenJudgment(judgment),
+            by_day=session_day_minutes(started_at, ended_at, occurred_on, minutes, timezone),
+        )
+        for app_slug, category_slug, judgment, started_at, ended_at, occurred_on, minutes in (
+            session.exec(statement).all()
+        )
+    ]
 
 
 def _counts_toward(start: date, end: date) -> ColumnElement[bool]:
