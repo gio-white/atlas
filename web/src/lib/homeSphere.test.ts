@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  bandsFrom,
+  BandSprings,
   DEFAULT_SPHERE,
   dockProgress,
-  normalise,
   parseSphereSettings,
-  SILENCE,
-  settle,
+  REACH,
+  SpectrumFollower,
   sphereMotion,
   sphereTones,
 } from './homeSphere'
@@ -28,56 +27,55 @@ describe('parseSphereSettings', () => {
   })
 })
 
-describe('bandsFrom', () => {
-  it('is silent for an empty spectrum', () => {
-    expect(bandsFrom(new Uint8Array(512), 46.875)).toEqual(SILENCE)
+describe('SpectrumFollower', () => {
+  it('lets a quiet source move the sphere', () => {
+    const follower = new SpectrumFollower(2)
+    const out = follower.follow(new Float32Array([0.1, 0.1]), 16)
+    expect(out[0]).toBeGreaterThan(0.5)
   })
 
-  it('puts a low hum in the bass only', () => {
-    const bins = new Uint8Array(512)
-    for (let i = 1; i < 5; i++) bins[i] = 255 // up to ~234 Hz at 46.875 Hz a bin
-    const bands = bandsFrom(bins, 46.875)
-    expect(bands.bass).toBeGreaterThan(0.9)
-    expect(bands.mid).toBe(0)
-    expect(bands.high).toBe(0)
-    expect(bands.level).toBeCloseTo(bands.bass * 0.5)
-  })
-})
-
-describe('normalise', () => {
-  it('lets a quiet source move the sphere as much as a loud one', () => {
-    const peaks = { ...SILENCE }
-    const quiet = { level: 0.1, bass: 0.1, mid: 0.1, high: 0.1 }
-    expect(normalise(quiet, peaks, 16).bass).toBe(1)
+  it('hums for a steady sound and rises on a change', () => {
+    const follower = new SpectrumFollower(1)
+    let out = follower.out
+    for (let i = 0; i < 1000; i++) out = follower.follow(new Float32Array([0.5]), 16)
+    expect(out[0]).toBeCloseTo(0.3, 1)
+    expect(follower.follow(new Float32Array([0.9]), 16)[0]).toBeGreaterThan(0.9)
   })
 
-  it('remembers a loud moment for a while, so what follows looks quieter', () => {
-    const peaks = { ...SILENCE }
-    normalise({ level: 1, bass: 1, mid: 1, high: 1 }, peaks, 16)
-    const after = normalise({ level: 0.4, bass: 0.4, mid: 0.4, high: 0.4 }, peaks, 1000)
-    expect(after.bass).toBeGreaterThan(0.4)
-    expect(after.bass).toBeLessThan(0.6)
+  it('contracts a little when a band falls quieter than usual', () => {
+    const follower = new SpectrumFollower(1)
+    for (let i = 0; i < 1000; i++) follower.follow(new Float32Array([0.6]), 16)
+    expect(follower.follow(new Float32Array([0]), 16)[0]).toBeCloseTo(-0.3)
   })
 })
 
-describe('normalise with means', () => {
-  it('hums for a steady sound and pops on a change', () => {
-    const peaks = { ...SILENCE }
-    const means = { ...SILENCE }
-    const steady = { level: 0.5, bass: 0.5, mid: 0.5, high: 0.5 }
-    let out = SILENCE
-    for (let i = 0; i < 1000; i++) out = normalise(steady, peaks, 16, means)
-    expect(out.bass).toBeCloseTo(0.4, 1)
-    const beat = normalise({ level: 0.9, bass: 0.9, mid: 0.9, high: 0.9 }, peaks, 16, means)
-    expect(beat.bass).toBeGreaterThan(0.9)
+describe('BandSprings', () => {
+  it('eases toward its target, overshoots a little, and settles', () => {
+    const springs = new BandSprings(1)
+    const at = (ms: number) => {
+      springs.step([1], ms)
+      return springs.offsets[0]
+    }
+    const early = at(50)
+    expect(early).toBeGreaterThan(0)
+    expect(early).toBeLessThan(REACH * 0.5) // no jump
+    let peak = 0
+    for (let i = 0; i < 120; i++) peak = Math.max(peak, at(16))
+    expect(peak).toBeGreaterThan(REACH)
+    expect(peak).toBeLessThan(REACH * 1.2) // a small overshoot only
+    expect(springs.offsets[0]).toBeCloseTo(REACH, 3)
   })
-})
 
-describe('settle', () => {
-  it('rises faster than it falls', () => {
-    const up = settle(0, 1, 50)
-    const down = 1 - settle(1, 0, 50)
-    expect(up).toBeGreaterThan(down)
+  it('stays stable through a very slow frame', () => {
+    const springs = new BandSprings(1)
+    springs.step([1], 5000)
+    expect(Math.abs(springs.offsets[0])).toBeLessThan(REACH * 1.5)
+  })
+
+  it('moves half as far with less strength', () => {
+    const springs = new BandSprings(1)
+    for (let i = 0; i < 300; i++) springs.step([1], 16, 0.5)
+    expect(springs.offsets[0]).toBeCloseTo(REACH / 2, 3)
   })
 })
 

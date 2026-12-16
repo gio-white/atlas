@@ -84,14 +84,13 @@ Focus, Add) floats over the hero with no bar behind it.
   (`aria-current="date"`).
 - **Sphere** (`HeroSphere.tsx`, drawing in `PointSphere.tsx`), on the right from lg, centred
   under the clock below lg (260px on phones, 340px from md, 440px from lg); off when Settings →
-  Appearance → **Home sphere** is Off, and then the clock is centred as before. Points on 54
-  aligned rings of latitude (36 in a box under 520px), evenly spaced along each ring, up to 170
-  on the widest (110), fewer toward the poles, neighbouring rings staggered (`ringPoints`);
-  drawn with three.js on a transparent canvas in its own chunk, loaded after the page; no WebGL,
-  no sphere. It is tilted toward you so the rings read as ellipses, near points are larger and
-  brighter than far ones, and it turns once in about 18 s (about 30 s in Voice). Each ring moves
-  in and out on its own beat: a wave running from pole to pole plus a slower one the other way,
-  so neighbouring rings never move together.
+  Appearance → **Home sphere** is Off, and then the clock is centred as before. About 5,200
+  points (2,600 in a box under 520px) spread evenly over a sphere (a Fibonacci lattice,
+  `spherePoints`), drawn with three.js on a transparent canvas in its own chunk, loaded after
+  the page; no WebGL, no sphere. Near points are larger and brighter than far ones. It tumbles
+  gently in 3D: one turn in about 20 s around its upright axis (about 30 s in Voice, faster
+  while Atlas thinks), while its tilt and roll sway slowly at their own paces. At rest it only
+  breathes, under 1%.
   - Under it, a **Music / Voice** switch, then one fixed-width slot (it never moves the switch):
     - *Music* (accent colours): a play / stop button and the sound's name, which opens a menu:
       the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus → Music,
@@ -107,17 +106,21 @@ Focus, Add) floats over the hero with no bar behind it.
       the slot follows the capture: "Tap the sphere to talk", "Listening… tap to send",
       "Working on it…", then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t
       work" for the six seconds the header shows its result.
-  - How it moves (`homeSphere.ts`): Music splits the sound into bass (to 250 Hz), mid (to
-    2 kHz) and high (to 8 kHz) (`bandsFrom`), each divided by its own recent peak, which halves
-    in about 4 s, so quiet and loud sources both move it (`normalise`); shown values rise in
-    ~60ms and fall in ~320ms (`settle`). 60% of each band is how far it sits above its average
-    of the last ~1.5 s, so a beat pops while a steady sound such as rain only hums. Bass swells
-    the rings round the equator, highs the rings toward the poles and make points shimmer and
-    grow; a loud moment draws it in a little and spins it faster. Voice waits calmer (slower
-    turn, softer breathing); while listening it ripples with the microphone level; while Atlas
-    works it swirls, each ring turning at its own speed so they slide past each other, in violet (`--sphere-think`); then its
-    core turns green, amber or red with the result, and cyan again after. Colours glide over
-    ~0.4 s (`sphereTones`, `sphereMotion`).
+  - How it reacts (`spectrum.ts`, `homeSphere.ts`): the sound is split into 24 bands spaced
+    evenly on a log scale from 60 Hz to 8 kHz (`spectrumBands`). Each band belongs to a band of
+    the sphere: lows at the equator, highs at the poles (both hemispheres), blended between
+    neighbours, with a soft weight around the sphere so a band swells in gentle lobes rather
+    than a hard ring. Each band's push (`SpectrumFollower`) is 30% its loudness against its own
+    recent peak (halving in ~4 s) and 70% how far it sits above its average of the last ~1.5 s,
+    from −0.3 (quieter than usual: the band draws in a little) to 1 (a clear rise). Each band is
+    a spring with a damper (`BandSprings`: stiffness 28, damping 7.5, so it eases out with a small
+    overshoot and settles), tied to its neighbours by a softer spring (coupling 22) like a
+    membrane; at full push it moves its points out 11% of the radius. The whole sphere also
+    swells by the bands' average. Voice: while you speak, your microphone is split the same way
+    (`voiceSpectrum`), so mostly the middle latitudes move. Voice waits calmer (slower turn);
+    while Atlas works it turns faster in violet (`--sphere-think`); then its core turns green,
+    amber or red with the result, and cyan again after. Colours glide over ~0.4 s
+    (`sphereTones`, `sphereMotion`).
   - **Scrolling**, from lg: the sphere is fixed behind the cards (above the background). Over
     the first 420px it glides (eased at both ends, `dockProgress`) to its dock: 75% of its
     size, centred 120px plus half its docked width in from the right edge (clear of the focus
@@ -126,7 +129,7 @@ Focus, Add) floats over the hero with no bar behind it.
     lg it scrolls with the page.
   - **Cost**: it draws nothing while the tab is hidden or, below lg, while it is off screen;
     docked with nothing to react to it draws 30 frames a second. With reduce motion (on Windows,
-    Animation effects off) it keeps moving and reacting at half the pace and half the strength,
+    Animation effects off) it keeps turning and reacting at half the pace and half the reach,
     since a frozen sphere has no purpose (Settings → Appearance → Home sphere turns it off), and
     it jumps to its dock halfway instead of gliding.
 - **Scrolled down**: once the time has scrolled off the top of the screen, a compact glass bar
@@ -271,8 +274,9 @@ Route inventory with status: [navigation](../product/navigation.md).
   empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
   write, then amend; grows when focused)
 - `web/src/lib/homeSphere.test.ts` — sphere settings and their defaults, sound bands,
-  normalising (steady sound hums, a change pops), settling, colours and motion by mode and phase, docking progress.
-- `web/src/components/home/PointSphere.test.ts` — points on aligned rings, more on wide rings, fewer on small boxes.
+  the spectrum follower (quiet sources move, steady sound hums, a drop contracts), the band springs (ease out, small overshoot, stable on slow frames, half reach), colours and motion by mode and phase, docking progress.
+- `web/src/components/home/PointSphere.test.ts` — points on the unit sphere, lows at the equator and highs at the poles, fewer on small boxes.
+- `web/src/lib/spectrum.test.ts` — log-spaced bands, every band at least one bin.
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today marked.
 - `web/src/components/home/HomeHero.test.tsx` — the sphere's Music / Voice switch and its Off
   setting; the greeting, the focus tool glass tiles and

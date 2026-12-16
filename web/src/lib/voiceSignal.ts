@@ -14,6 +14,7 @@ export const VOICE_TOGGLE_EVENT = 'atlas:voice-toggle'
 
 let phase: VoicePhase = 'idle'
 let levelSource: () => number = () => 0
+let spectrumSource: ((into: Float32Array) => void) | null = null
 const listeners = new Set<() => void>()
 
 export function voicePhase(): VoicePhase {
@@ -33,6 +34,17 @@ export function voiceLevel(): number {
 
 export function setVoiceLevelSource(source: (() => number) | null): void {
   levelSource = source ?? (() => 0)
+}
+
+/** Fills `into` with your voice's bands while listening; false (and `into` untouched) otherwise. */
+export function voiceSpectrum(into: Float32Array): boolean {
+  if (phase !== 'listening' || spectrumSource === null) return false
+  spectrumSource(into)
+  return true
+}
+
+export function setVoiceSpectrumSource(source: ((into: Float32Array) => void) | null): void {
+  spectrumSource = source
 }
 
 export function subscribeVoice(onChange: () => void): () => void {
