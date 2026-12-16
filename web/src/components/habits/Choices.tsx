@@ -132,7 +132,7 @@ export function Stepper({
         aria-label="Fewer"
         disabled={value <= 1}
         onClick={() => onChange(Math.max(1, value - 1))}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="squircle inline-flex size-11 items-center justify-center border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         <Minus className="size-4" aria-hidden />
       </button>
@@ -147,7 +147,7 @@ export function Stepper({
         aria-label="More"
         disabled={value >= most}
         onClick={() => onChange(Math.min(most, value + 1))}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="squircle inline-flex size-11 items-center justify-center border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         <Plus className="size-4" aria-hidden />
       </button>

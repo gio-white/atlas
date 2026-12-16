@@ -319,7 +319,7 @@ export function HeroSphere() {
               type="button"
               onClick={toggle}
               aria-label={playing ? 'Stop' : `Play ${nowLabel}`}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              className="squircle inline-flex size-8 shrink-0 items-center justify-center bg-accent text-on-accent hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             >
               {playing ? (
                 <Pause className="size-3.5 fill-current" aria-hidden />

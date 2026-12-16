@@ -314,7 +314,7 @@ function RoundButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-9 place-items-center rounded-full text-muted ring-1 ring-line ring-inset motion-safe:transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+      className="squircle grid size-9 place-items-center text-muted ring-1 ring-line ring-inset motion-safe:transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
     >
       {children}
     </button>

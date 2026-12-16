@@ -168,7 +168,7 @@ export function CornerAdd({ label, onClick }: { label: string; onClick: () => vo
       type="button"
       aria-label={label}
       title={label}
-      className="glass absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-full text-muted transition-[color,transform] duration-200 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="glass absolute top-3 right-3 z-10 squircle inline-flex size-9 items-center justify-center text-muted transition-[color,transform] duration-200 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       onClick={(event: MouseEvent) => {
         event.preventDefault()
         onClick()

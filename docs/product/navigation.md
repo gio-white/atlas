@@ -1,6 +1,6 @@
 # Navigation
 
-The rail, the tabs inside each destination, every SPA route, and the redirects from old
+The dock, the tabs inside each destination, every SPA route, and the redirects from old
 addresses. Each route path in `web/src/App.tsx` must appear in a table below;
 `web/src/docs-drift.test.ts` fails otherwise. Home, the Habits pages, and a few small pages are in the main
 bundle; every other page is loaded on first visit (`React.lazy`), which keeps the main bundle
@@ -9,7 +9,7 @@ Page behaviour is described in each feature's doc under [domain/](../domain/) (s
 **Screens**).
 
 The structure comes from the [redesign brief](../plans/redesign-brief.md) and
-[decision 0007](../decisions/0007-five-destinations-on-a-rail.md). The brief lands in phases;
+[decision 0007](../decisions/0007-five-destinations-on-a-rail.md); the dock that replaced the rail is [decision 0021](../decisions/0021-bottom-dock-navigation.md). The brief lands in phases;
 this page describes what is built now. **Phases 1 (the shell), 2 (Settings), 3 (Home), 4 (Stats), 5 (Library and Plan names, Not scheduled yet), and 7 (the visual pass: one accent, [design system](design-system.md#colour)) are built; phase 6 (habit links) has its API but no screen yet.** Other
 pages keep their earlier content; the notes marked *until phase N* say what is still temporary.
 
@@ -37,19 +37,34 @@ and `/week` redirect to `/habits`.
 
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
-- **Rail** (screens 768px and wider): no bar. A floating liquid glass pill, centred on the left
-  edge over the page, holds one round icon per destination, Home, Quests, Habits, Stats,
-  Library. Settings is its own small glass button in the bottom-left corner. There is no logo.
-  The label is each icon's accessible name and its hover tooltip; the Inbox count is a small
-  badge on the Quests icon. The active item sits on a brighter lens inside the glass, its icon
-  in the accent, and carries `aria-current="page"`. Pages leave a 96px gutter on the left for it. Icons are house,
-  map, repeat arrows, bar chart, and books; none is a quest level icon (compass, flag, diamond,
-  bookmark, scroll).
-- **Bottom tab bar** (narrower screens): the same five destinations, icon over label, in a
-  floating liquid glass bar near the bottom edge (above the safe area), with the round glass
-  Settings button beside it on the left. The header has no Settings button.
+- **Dock** (every screen size): no rail and no tab bar. A liquid glass pane at the bottom
+  centre, floating over the page above the safe area, holds one icon per destination, Home,
+  Quests, Habits, Stats, Library, then a thin divider and Settings. There is no logo. Each icon
+  sits on a rounded square tile (`squircle`, [design system](design-system.md#shell)); the
+  active one sits on a brighter lens inside the glass, its icon in the accent, and carries
+  `aria-current="page"`. The label is each icon's accessible name; with a mouse, pointing at an
+  icon magnifies it (up to 1.4×, its neighbours a little less, growing upward from the bottom
+  edge so nothing else moves) and shows its name in a small glass label above it. Phones and
+  touch screens get no magnification or label. Icons are house, map, repeat arrows, bar chart,
+  books, and a gear; none is a quest level icon (compass, flag, diamond, bookmark, scroll).
+  Pages use the full width: 16px gutters on phones, 24px from 768px (on Home from 1024px the
+  right keeps 96px for the docked focus tools), and 112px at the bottom so a page's end can
+  scroll clear of the dock.
+- **Hiding the dock** (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
+  Appearance → **Dock** is **Hide until needed** (the default) or **Always show**. Hidden, the
+  dock slides down out of view and leaves a small glass handle at the bottom centre.
+  - With a mouse it shows for 1.8 s when Atlas opens, then hides. It comes back when the
+    pointer moves within 64px of the bottom, no further sideways than the dock plus 120px
+    (or onto the bottom 6px anywhere), and hides 0.7 s after the pointer leaves that zone
+    (which grows to 120px while shown, to cover the magnified icons).
+  - On a touch screen it shows until you scroll down (past the first 80px), and comes back
+    when you scroll up or reach the end of the page.
+  - Anywhere, pressing the handle shows it, and tabbing into the dock shows it and keeps it
+    while focus is inside. The hidden dock stays in the tab order and in the accessibility
+    tree; the handle is for pointers only.
+  - Reduce motion: it shows and hides without sliding, and icons do not magnify.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
-  on the Quests item (rail and bottom bar) and on the Inbox tab. It refreshes on every
+  on the Quests icon in the dock and on the Inbox tab. It refreshes on every
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
@@ -82,8 +97,8 @@ and `/week` redirect to `/habits`.
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
-- There is no profile dialog, avatar, logo, or "Home" link above page titles: the rail is always
-  there. The display name, theme, clock style, cards (Frosted or Solid), and the Home sphere (On or Off) are in Settings → Appearance.
+- There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
+  a reach away. The display name, theme, clock style, cards (Frosted or Solid), the Home sphere (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
@@ -91,7 +106,7 @@ and `/week` redirect to `/habits`.
 | ---- | ---- | ------ |
 | `/` | Home: a hero (time, line of the day, focus tools) over a full-screen background you pick, then glass cards: To confirm, Sleep, Screen time, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), This week, Quests, Note for today ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first, reached from Home's Note for today ([journal](../domain/journal.md#screens)) | implemented |
-| `/focus` | Focus: a full-screen space outside the shell (no rail, tab bar, or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
+| `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
 | `/quests/side-quests` | Quests → Side quests: side quest cards with progress and standalone tasks; new side quest | implemented |
 | `/quests/inbox` | Quests → Inbox: always-focused capture (Enter adds a title); each item can be edited, organized into any ambition, goal, milestone, chapter, or side quest (search picker), made standalone, turned into a new item, or archived ([quests](../domain/quests.md#screens)) | implemented |
@@ -109,7 +124,7 @@ and `/week` redirect to `/habits`.
 | `/library` | Library: category icons, add from link, Everything / Insights dock ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
 | `/library/insights` | Period dashboard: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home sphere (On or Off), and your name, all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home sphere (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |

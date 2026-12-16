@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { useShell } from '@/lib/asOf'
 import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface'
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
+import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
 import { useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
@@ -21,7 +22,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 /**
- * Settings → Appearance: the theme, the clock style, the cards' surface, the Home sphere, and the name Atlas greets you with. All stay
+ * Settings → Appearance: the theme, the clock style, the cards' surface, the Home sphere, the dock, and the name Atlas greets you with. All stay
  * on this device.
  */
 export function AppearancePage() {
@@ -73,6 +74,7 @@ export function AppearancePage() {
       <ClockStyleCard />
       <CardSurfaceCard />
       <SphereCard />
+      <DockCard />
       <Card className="p-4">
         <form className="flex flex-col gap-3" onSubmit={onSubmit}>
           <div className="flex flex-col gap-1">
@@ -211,6 +213,46 @@ function SphereCard() {
         </div>
         <p className="text-sm text-muted">
           The sphere of points beside the clock on Home, which moves with music and your voice.
+        </p>
+      </fieldset>
+    </Card>
+  )
+}
+
+/** Whether the navigation dock hides until you reach for it or always shows. */
+function DockCard() {
+  const current = useDockMode()
+  return (
+    <Card className="p-4">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">Dock</legend>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-ink" aria-hidden>
+            Dock
+          </p>
+          <div className="inline-flex gap-1 rounded-lg bg-raised p-1">
+            {DOCK_MODES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={current === option.id}
+                className={cn(
+                  'min-h-8 cursor-pointer rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                  current === option.id
+                    ? 'bg-surface text-ink shadow-sm'
+                    : 'text-muted hover:text-ink',
+                )}
+                onClick={() => setDockMode(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          The dock at the bottom holds Home, Quests, Habits, Stats, Library and Settings. Hidden, it
+          waits as a small bar: move the pointer to the bottom of the screen, tap the bar, or scroll
+          up on a phone to bring it back.
         </p>
       </fieldset>
     </Card>

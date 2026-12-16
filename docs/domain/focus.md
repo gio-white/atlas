@@ -8,7 +8,7 @@ is a tool, not a tracker: nothing about a focus session is saved.
 
 ## Concepts
 
-- **Focus space**: the shared full-screen shell. It hides the rail, the tab bar, the header, and
+- **Focus space**: the shared full-screen shell. It hides the dock, the header, and
   every badge, keeps the screen on, and has one way out.
 - **Mode** (shown as a "tool"): what fills the space: **Clock**, **Timer** (Pomodoro or a plain
   countdown), **Music** (ambient sounds), or **Image** (a calm picture). A tool stays mounted once

@@ -146,7 +146,7 @@ export function HomePage() {
       {data === null ? (
         <PageLoading />
       ) : (
-        <div className="mx-auto flex w-full max-w-[1352px] flex-col gap-5 px-4 py-5 md:gap-6 md:py-6 md:pr-6 md:pl-24 lg:px-24">
+        <div className="mx-auto flex w-full max-w-[1352px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
           <StatusToast message={status} />
           {error !== null && <PageError message={error} />}
 

@@ -132,7 +132,7 @@ export function WeekCard({
                   type="button"
                   aria-label="Previous week"
                   onClick={() => moveWeek(-1)}
-                  className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  className="squircle flex size-7 items-center justify-center border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                 >
                   <ChevronLeft className="size-4" aria-hidden />
                 </button>
@@ -140,7 +140,7 @@ export function WeekCard({
                   type="button"
                   aria-label="Next week"
                   onClick={() => moveWeek(1)}
-                  className="flex size-7 items-center justify-center rounded-full border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  className="squircle flex size-7 items-center justify-center border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                 >
                   <ChevronRight className="size-4" aria-hidden />
                 </button>
@@ -249,7 +249,7 @@ function SessionLine({ item, actions }: { item: ScheduledBlock; actions: Session
           onClick={() => actions.onSessionDone(item)}
           aria-label={`Session done: ${task.title}`}
           title="Session done"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
         >
           <CalendarCheck className="size-4" aria-hidden />
         </button>
@@ -260,7 +260,7 @@ function SessionLine({ item, actions }: { item: ScheduledBlock; actions: Session
             type="button"
             disabled={actions.busy}
             aria-label={`More for ${task.title}`}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+            className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
           >
             <MoreHorizontal className="size-4" aria-hidden />
           </button>

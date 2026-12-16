@@ -1,6 +1,6 @@
 # 0012 — Liquid glass for the navigation and Home
 
-Status: accepted (2026-12-07, Giorgio).
+Status: accepted (2026-12-07, Giorgio). Its navigation (the left pill, Settings bottom left, the phone tab bar) is replaced by [decision 0021](0021-bottom-dock-navigation.md); the glass and Home parts stand.
 
 ## Context
 

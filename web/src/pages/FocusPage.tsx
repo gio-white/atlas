@@ -41,7 +41,7 @@ function keyboardFocus(target: EventTarget): boolean {
 }
 
 const controlButton =
-  'inline-flex size-11 items-center justify-center rounded-full bg-surface/60 text-muted backdrop-blur-md hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+  'squircle inline-flex size-11 items-center justify-center bg-surface/60 text-muted backdrop-blur-md hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
 /**
  * Focus: one full-screen space over the whole app, with no rail, tab bar, header, or badges.
