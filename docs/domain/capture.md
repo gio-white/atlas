@@ -248,6 +248,12 @@ Inbox** (not on the Inbox) for six seconds. The panel floats, so nothing on the 
 Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
 through `tailscale serve`); elsewhere the panel says so (`lib/voice.ts`).
 
+The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal.ts`): a phase,
+`listening` (starting or recording), `thinking` (sending or working), then the result's tone
+`good` / `warn` / `bad` while it shows, else `idle` (`signalFor`), and the live input level while
+it listens. Anything may start or send a recording by dispatching `atlas:voice-toggle`
+(`toggleVoice`); Home's sphere in Voice does this when tapped ([home](home.md)).
+
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`; [quests](quests.md#screens)) is the capture
 point, one column of sections:
 
