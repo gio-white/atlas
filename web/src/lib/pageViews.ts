@@ -1,0 +1,93 @@
+import {
+  type CatalogEntry,
+  type ChallengesView,
+  getChallengeCatalog,
+  getChallenges,
+  getHabitsSpan,
+  getInbox,
+  getMainQuests,
+  getPlan,
+  getScreenDashboard,
+  getSideQuestsView,
+  getSleepView,
+  getThisWeek,
+  type Habit,
+  type HabitFreeze,
+  type HabitSpan,
+  type HabitsSpanView,
+  listFreezes,
+  listHabits,
+} from '@/lib/api'
+import { rangeDays, type SleepRange } from '@/lib/sleep'
+import { weekRangeUtc, weekStart } from '@/lib/timeBlocks'
+import { keepView, peekView } from '@/lib/viewCache'
+
+/**
+ * The keys pages remember their views under (`useRememberedView`), and the reads behind the pages
+ * that `preloadPageViews` warms, in one place so a page and the preload can never disagree.
+ */
+export const viewKey = {
+  home: (asOf: string) => `home:${asOf}`,
+  habits: (span: HabitSpan, asOf: string) => `habits:${span}:${asOf}`,
+  habit: (slug: string, asOf: string) => `habit:${slug}:${asOf}`,
+  challenges: (asOf: string) => `challenges:${asOf}`,
+  plan: (monday: string) => `plan:${monday}`,
+  week: (asOf: string) => `week:${asOf}`,
+  sleep: (range: SleepRange, asOf: string) => `sleep:${range}:${asOf}`,
+  screen: (period: string, asOf: string) => `screen:${period}:${asOf}`,
+  library: (period: string, asOf: string) => `library:${period}:${asOf}`,
+  quest: (name: string) => `quest:${name}`,
+}
+
+export type HabitsLoaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] }
+
+export async function loadHabitsPage(day: string, span: HabitSpan): Promise<HabitsLoaded> {
+  const [view, freezes, habits] = await Promise.all([
+    getHabitsSpan(span, day),
+    listFreezes(),
+    listHabits(),
+  ])
+  return { view, freezes, archived: habits.filter((habit) => habit.archived_at !== null) }
+}
+
+export type ChallengesLoaded = { view: ChallengesView; catalog: CatalogEntry[] }
+
+export async function loadChallengesPage(asOf: string): Promise<ChallengesLoaded> {
+  const [view, catalog] = await Promise.all([getChallenges(asOf), getChallengeCatalog(asOf)])
+  return { view, catalog }
+}
+
+export function loadPlanPage(monday: string) {
+  const range = weekRangeUtc(monday)
+  return getPlan(range.start, range.end)
+}
+
+/**
+ * Read the main pages' views as each page opens by default (Quests, Side quests, Inbox, Plan,
+ * Habits, Challenges, This week, Sleep, Screen time) for `asOf`, one after another, and remember
+ * each, so the first visit to a page shows content at once. A view already remembered is skipped;
+ * a failed read is left to the page, which reads again when it opens.
+ */
+export async function preloadPageViews(asOf: string): Promise<void> {
+  const monday = weekStart(asOf)
+  const reads: [string, () => Promise<unknown>][] = [
+    [viewKey.quest('main-quests'), getMainQuests],
+    [viewKey.habits('week', asOf), () => loadHabitsPage(asOf, 'week')],
+    [viewKey.plan(monday), () => loadPlanPage(monday)],
+    [viewKey.quest('side-quests'), getSideQuestsView],
+    [viewKey.quest('inbox'), getInbox],
+    [viewKey.week(asOf), () => getThisWeek(asOf)],
+    [viewKey.sleep('week', asOf), () => getSleepView(asOf, rangeDays('week'))],
+    [viewKey.screen('week', asOf), () => getScreenDashboard('week', asOf)],
+    [viewKey.challenges(asOf), () => loadChallengesPage(asOf)],
+  ]
+  for (const [key, read] of reads) {
+    if (peekView(key) !== null) continue
+    try {
+      const value = await read()
+      if (value != null && peekView(key) === null) keepView(key, value)
+    } catch {
+      // The page reads again when it opens and shows its own error.
+    }
+  }
+}

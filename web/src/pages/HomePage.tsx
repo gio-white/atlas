@@ -38,6 +38,7 @@ import { homeChallenges } from '@/lib/challenges'
 import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
+import { viewKey } from '@/lib/pageViews'
 import { useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
@@ -101,7 +102,7 @@ export function HomePage() {
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [data, setData] = useRememberedView<HomeData>(`home:${asOf}`)
+  const [data, setData] = useRememberedView<HomeData>(viewKey.home(asOf))
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
   const greeting = greetingForHour(new Date().getHours())
 

@@ -13,6 +13,7 @@ import { ApiError, getLibraryDashboard, type LibraryDashboard, type Period } fro
 import { useAsOf } from '@/lib/asOf'
 import { shiftPeriodDate, shortDateLabel } from '@/lib/dates'
 import { KIND_LABEL, STATUS_LABEL } from '@/lib/library'
+import { viewKey } from '@/lib/pageViews'
 import { todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -47,7 +48,7 @@ function InsightsBody({ titleCount }: { titleCount: number }) {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
-  const [dash, setDash] = useRememberedView<LibraryDashboard>(`library:${period}:${asOf}`)
+  const [dash, setDash] = useRememberedView<LibraryDashboard>(viewKey.library(period, asOf))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

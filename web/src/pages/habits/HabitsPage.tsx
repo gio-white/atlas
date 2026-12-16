@@ -11,19 +11,7 @@ import { HabitsHeader } from '@/components/habits/HabitsHeader'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
-import {
-  ApiError,
-  archiveHabit,
-  getHabitsSpan,
-  type Habit,
-  type HabitFlag,
-  type HabitFreeze,
-  type HabitSpan,
-  type HabitsSpanView,
-  listFreezes,
-  listHabits,
-  setHabitFlag,
-} from '@/lib/api'
+import { ApiError, archiveHabit, type HabitFlag, type HabitSpan, setHabitFlag } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { priorityFirst } from '@/lib/habitFlags'
 import { HABITS_CHANGED_EVENT, mondayOf } from '@/lib/habits'
@@ -34,11 +22,12 @@ import {
   monthSteps,
   parseSpan,
 } from '@/lib/habitsPage'
+import { type HabitsLoaded, loadHabitsPage, viewKey } from '@/lib/pageViews'
 import { weekSteps } from '@/lib/thisWeek'
 import { cn, todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
-type Loaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] }
+type Loaded = HabitsLoaded
 
 /**
  * Habits: one page over the background you chose for Home. On the left, a glass panel lists the
@@ -54,17 +43,13 @@ export function HabitsPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const span = parseSpan(params.get(HABIT_SPAN_PARAM))
-  const [loaded, setLoaded] = useRememberedView<Loaded>(`habits:${span}:${asOf}`)
+  const [loaded, setLoaded] = useRememberedView<Loaded>(viewKey.habits(span, asOf))
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (day: string, which: HabitSpan): Promise<Loaded> => {
-    const [view, freezes, habits] = await Promise.all([
-      getHabitsSpan(which, day),
-      listFreezes(),
-      listHabits(),
-    ])
-    return { view, freezes, archived: habits.filter((habit) => habit.archived_at !== null) }
-  }, [])
+  const load = useCallback(
+    (day: string, which: HabitSpan): Promise<Loaded> => loadHabitsPage(day, which),
+    [],
+  )
 
   useEffect(() => {
     let cancelled = false

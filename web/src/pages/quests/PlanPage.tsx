@@ -20,7 +20,6 @@ import {
   disconnectGoogle,
   getCalendarEvents,
   getCalendars,
-  getPlan,
   missTimeBlock,
   type Plan,
   type QuestTask,
@@ -31,6 +30,7 @@ import {
   updateTimeBlock,
 } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
+import { loadPlanPage, viewKey } from '@/lib/pageViews'
 import {
   type DragItem,
   moveWindow,
@@ -82,7 +82,7 @@ export function PlanPage() {
   const monday = weekStart(asOf)
   const today = todayIso()
   const thisWeek = monday === weekStart(today)
-  const [plan, setPlan] = useRememberedView<Plan>(`plan:${monday}`)
+  const [plan, setPlan] = useRememberedView<Plan>(viewKey.plan(monday))
   const [error, setError] = useState<string | null>(null)
   const [showCancelled, setShowCancelled] = useState(false)
   const [dialog, setDialog] = useState<DialogState | null>(null)
@@ -100,12 +100,12 @@ export function PlanPage() {
 
   const load = useCallback(async () => {
     try {
-      setPlan(await getPlan(range.start, range.end))
+      setPlan(await loadPlanPage(monday))
       setError(null)
     } catch (err) {
       setError(errorText(err, 'Couldn’t load your plan.'))
     }
-  }, [range, setPlan])
+  }, [monday, setPlan])
 
   useEffect(() => {
     void load()

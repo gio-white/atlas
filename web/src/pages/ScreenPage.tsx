@@ -23,6 +23,7 @@ import { useAsOf } from '@/lib/asOf'
 import { shiftPeriodDate, shortDateLabel } from '@/lib/dates'
 import { formatDeltaFraction, formatMinutes, formatPercent } from '@/lib/format'
 import { lastUpdatedLabel } from '@/lib/freshness'
+import { viewKey } from '@/lib/pageViews'
 import { cn, todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -46,7 +47,7 @@ export function ScreenPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
-  const [dash, setDash] = useRememberedView<ScreenDashboard>(`screen:${period}:${asOf}`)
+  const [dash, setDash] = useRememberedView<ScreenDashboard>(viewKey.screen(period, asOf))
   const [error, setError] = useState<string | null>(null)
   const [breakdown, setBreakdown] = useState(true)
 

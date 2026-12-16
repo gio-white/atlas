@@ -1,4 +1,4 @@
-import { type ComponentType, type LazyExoticComponent, lazy } from 'react'
+import { type ComponentType, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
 import { Redirect } from '@/components/shell/Redirect'
@@ -12,16 +12,29 @@ import { HabitsPage } from '@/pages/habits/HabitsPage'
 import { JournalPage } from '@/pages/JournalPage'
 import { AppearancePage } from '@/pages/settings/AppearancePage'
 
-// Home, Habits, and a few small pages are in the main bundle; every other page loads on first
-// visit, in its own chunk (Layout and SectionLayout wrap pages in Suspense).
-/** A page in its own chunk; its loader is kept so the chunk can be fetched ahead of time. */
+// Home, Habits, and a few small pages are in the main bundle; every other page is in its own
+// chunk (Layout and SectionLayout wrap pages in Suspense). Chunks are fetched ahead of time when
+// the browser is idle; a page whose chunk has arrived renders straight away, without suspending
+// (React.lazy would still suspend for a moment on its first render, flashing the skeleton).
 const pageLoaders: (() => Promise<unknown>)[] = []
 function lazyPage<K extends string>(
   load: () => Promise<Record<K, ComponentType>>,
   name: K,
-): LazyExoticComponent<ComponentType> {
-  pageLoaders.push(load)
-  return lazy(() => load().then((m) => ({ default: m[name] })))
+): ComponentType {
+  let ready: ComponentType | null = null
+  const fetchPage = () =>
+    load().then((m) => {
+      ready = m[name] as ComponentType
+      return m
+    })
+  pageLoaders.push(fetchPage)
+  const Lazy = lazy(() => fetchPage().then((m) => ({ default: m[name] as ComponentType })))
+  function Page() {
+    const Ready: ComponentType | null = ready
+    return Ready === null ? <Lazy /> : <Ready />
+  }
+  Page.displayName = name
+  return Page
 }
 
 const DevicesPage = lazyPage(() => import('@/pages/settings/DevicesPage'), 'DevicesPage')

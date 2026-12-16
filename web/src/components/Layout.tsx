@@ -13,6 +13,7 @@ import { StyleButton } from '@/components/shell/StyleButton'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
 import { activeDestination } from '@/lib/nav'
+import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
 import { cn, todayIso } from '@/lib/utils'
@@ -49,6 +50,29 @@ function useInboxCount(): number {
 }
 
 /**
+ * About a second after the shell first shows a date, once the browser is idle, read the main
+ * pages' views for that date in the background (`preloadPageViews`), so the first visit to each
+ * page opens on content instead of the loading skeleton.
+ */
+function usePreloadPageViews(asOf: string) {
+  useEffect(() => {
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      const run = () => {
+        if (!cancelled) void preloadPageViews(asOf)
+      }
+      if (typeof window.requestIdleCallback === 'function')
+        window.requestIdleCallback(run, { timeout: 1000 })
+      else run()
+    }, 1000)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [asOf])
+}
+
+/**
  * The app shell: floating liquid glass navigation (a pill of destinations centred on the left
  * on wide screens, a tab bar at the bottom on narrow ones, Settings bottom left), and
  * a header with the date ("As of"), Style (Home only), Focus, Speak (voice capture), and Add.
@@ -58,6 +82,7 @@ export function Layout() {
   const [searchParams, setSearchParams] = useSearchParams()
   const on = searchParams.get('on')
   const asOf = on ?? todayIso()
+  usePreloadPageViews(asOf)
   // Only the "As of" date follows you between destinations; a page's own filters stay behind.
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [displayName, setDisplayNameState] = useState(readDisplayName)
