@@ -134,6 +134,23 @@ tools on Home or Focus in the header) keeps a fixed radius of about 22% of its h
 (`rounded-lg` at 36px, 11px at 48px). Circles stay only where the circle carries meaning: a
 task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
 
+**Concentric corners** (the owner's rule, December 2026): when a surface holds tiles, buttons or
+any rounded inner element, the padding between them is the same on every side, and the outer
+radius equals the inner radius plus that padding (inner radius = outer radius − padding). The two
+curves then run parallel with an even gap all round. Use the `squircle-shell` utility: set
+`--tile` (the inner element's side) and `--pad` on the surface, and it sets the padding and the
+radius, with matching continuous corners where `corner-shape` is supported. The dock (`--tile`
+48px, `--pad` 8px from 768px; 44px and 6px below) and Home's compact clock bar (36px, 6px) use
+it. A pill holding pills (the glass segmented controls) already satisfies the rule. Check new
+work against it: a container whose corners look tighter or looser than its contents is a defect.
+
+**Dock motion**: the magnification is a spring stepped once per animation frame (time constant
+55ms, frame-rate independent), not a CSS transition, which would restart on every pointer move
+and stutter. Tile centres are measured once when the pointer enters, so moving it reads no
+layout; the loop stops when every tile has settled. The pane slides in on a decelerating curve
+(420ms, `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), moving
+as one composited layer.
+
 Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). A section over the chosen background
 (Quests, `glass`) shows its tabs instead as a centred glass segmented control

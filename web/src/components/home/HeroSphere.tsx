@@ -23,6 +23,7 @@ import {
   DOCK_SCALE,
   dockProgress,
   inputAudio,
+  SpectrumFollower,
   SphereListener,
   type SphereMode,
   type SphereSource,
@@ -32,12 +33,15 @@ import {
   useSphereSettings,
   writeSphereSettings,
 } from '@/lib/homeSphere'
+import { SPECTRUM_BANDS } from '@/lib/spectrum'
 import { cn } from '@/lib/utils'
-import { useVoicePhase, type VoicePhase, voiceLevel } from '@/lib/voiceSignal'
+import { useVoicePhase, type VoicePhase, voiceSpectrum } from '@/lib/voiceSignal'
 
 /** The three.js drawing loads after the page, in its own chunk. */
 const PointSphere = lazy(() => import('@/components/home/PointSphere'))
 
+/** No sound: every band at rest. */
+const quiet = new Float32Array(SPECTRUM_BANDS)
 /** Wide screens: the sphere floats behind the cards as you scroll. Narrower: it scrolls away. */
 const FLOAT_QUERY = '(min-width: 64rem)'
 /** Docked, the sphere keeps this far from the right edge, clear of the focus tools. */
@@ -118,6 +122,9 @@ export function HeroSphere() {
   const layer = useRef<HTMLDivElement>(null)
   const listener = useRef<SphereListener | null>(null)
   const docked = useRef(false)
+  const voiceRaw = useRef(new Float32Array(SPECTRUM_BANDS))
+  const voiceFollower = useRef(new SpectrumFollower())
+  const voiceLast = useRef(0)
   const [inView, setInView] = useState(true)
   const [playing, setPlaying] = useState(false)
   const [sound, setSound] = useState(storedSound)
@@ -205,15 +212,20 @@ export function HeroSphere() {
     (now: number): SphereFrame => {
       const [core, edge] = sphereTones(mode, phase)
       const motion = sphereMotion(mode, phase)
-      let bands = { level: 0, bass: 0, mid: 0, high: 0 }
-      if (mode === 'music') bands = listener.current?.read(now) ?? bands
-      else if (phase === 'listening') {
-        const level = voiceLevel()
-        bands = { level, bass: level * 0.8, mid: level, high: level * 0.5 }
+      let spectrum: ArrayLike<number> = quiet
+      if (mode === 'music') spectrum = listener.current?.read(now) ?? quiet
+      else if (voiceSpectrum(voiceRaw.current)) {
+        const elapsed = voiceLast.current === 0 ? 16 : Math.min(100, now - voiceLast.current)
+        voiceLast.current = now
+        spectrum = voiceFollower.current.follow(voiceRaw.current, elapsed)
+      } else {
+        voiceLast.current = 0
+        voiceFollower.current.reset()
       }
-      const reacting = bands.level > 0.01 || motion.swirl > 0
+      let reacting = motion.swirl > 0
+      for (let i = 0; i < spectrum.length && !reacting; i++) reacting = spectrum[i] > 0.02
       return {
-        bands,
+        spectrum,
         tones: [token(core), token(edge)],
         ...motion,
         slow: docked.current && !reacting,
@@ -283,13 +295,13 @@ export function HeroSphere() {
           )}
         >
           <Suspense fallback={null}>
-            <PointSphere read={read} paused={paused} still={still} className="size-full" />
+            <PointSphere read={read} paused={paused} gentle={still} className="size-full" />
           </Suspense>
         </div>
 
         {/* The player hugs the sphere's lower edge. While Speak is on it says what Atlas is
             doing instead. It keeps one width, so nothing around it moves. */}
-        <div className="absolute top-[88%] left-1/2 flex h-10 -translate-x-1/2 items-center gap-1 rounded-full bg-raised/70 p-1 pr-2 shadow-sm backdrop-blur-md">
+        <div className="squircle-shell absolute top-[88%] left-1/2 flex -translate-x-1/2 items-center gap-1 bg-raised/70 shadow-sm backdrop-blur-md [--pad:0.25rem] [--tile:2rem]">
           {mode === 'music' ? (
             <>
               <button
@@ -309,7 +321,7 @@ export function HeroSphere() {
                   <button
                     type="button"
                     aria-label={`Sound: ${nowLabel}`}
-                    className="inline-flex h-8 w-8 min-w-0 items-center justify-center gap-1 rounded-full text-sm text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:w-32 md:justify-between md:px-2"
+                    className="squircle inline-flex h-8 w-8 min-w-0 items-center justify-center gap-1 text-sm text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:w-32 md:justify-between md:px-2"
                   >
                     <AudioLines className="size-3.5 shrink-0 md:hidden" aria-hidden />
                     <span className="hidden truncate md:inline">{nowLabel}</span>
