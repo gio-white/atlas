@@ -36,6 +36,9 @@ const ICONS: Record<DestinationId, LucideIcon> = {
 /** How long the dock stays after the pointer leaves it, and after Atlas opens. */
 const HIDE_DELAY_MS = 700
 const FIRST_LOOK_MS = 1800
+/** The pane's corner radius on wide screens (48px tiles, 8px padding: 48 × 0.225 + 8), for the
+ * refraction map; `squircle-shell` draws the corner itself. */
+const DOCK_RADIUS = 19
 
 type DockProps = {
   active: DestinationId
@@ -155,38 +158,80 @@ function useDockReveal(dockRef: RefObject<HTMLElement | null>) {
   }
 }
 
+/** How quickly a tile follows the pointer: the time constant of the spring, in milliseconds. */
+const MAGNIFY_LAG_MS = 55
+
+type Tile = { el: HTMLElement; centre: number; scale: number }
+
 /**
  * Hover magnification: the icon under the pointer grows and its neighbours a little less, from
- * their bottom edge, as in a desktop dock. Only transforms change, so nothing around moves; each
- * icon's centre is read from its layout box (`offsetLeft`), which a transform does not shift.
+ * their bottom edge, as in a desktop dock. Each tile eases toward its target scale on a spring
+ * stepped once per frame (frame-rate independent), and the loop stops once every tile has
+ * settled. Centres are measured once when the pointer enters (`offsetLeft`, which transforms do
+ * not shift), so moving the pointer never reads layout. Only transforms change, so nothing
+ * around moves. Off with reduced motion.
  */
 function useMagnify() {
   const listRef = useRef<HTMLUListElement>(null)
+  const tiles = useRef<Tile[]>([])
+  const pointer = useRef<number | null>(null)
+  const listLeft = useRef(0)
   const frame = useRef(0)
+  const last = useRef(0)
 
-  const set = (x: number | null) => {
-    const list = listRef.current
-    if (list === null) return
-    for (const item of list.querySelectorAll<HTMLElement>('[data-dock-item]')) {
-      const centre = item.offsetLeft + item.offsetWidth / 2
-      const scale = x === null ? 1 : dockScale(x - centre)
-      item.style.setProperty('--dock-scale', scale.toFixed(3))
+  const tick = useCallback((now: number) => {
+    const dt = last.current === 0 ? 16 : Math.min(48, now - last.current)
+    last.current = now
+    const follow = 1 - Math.exp(-dt / MAGNIFY_LAG_MS)
+    const x = pointer.current
+    let moving = false
+    for (const tile of tiles.current) {
+      const target = x === null ? 1 : dockScale(x - tile.centre)
+      const next = tile.scale + (target - tile.scale) * follow
+      tile.scale = Math.abs(target - next) < 0.0015 ? target : next
+      if (tile.scale !== target) moving = true
+      tile.el.style.transform = tile.scale === 1 ? '' : `scale(${tile.scale.toFixed(4)})`
     }
+    if (moving) frame.current = requestAnimationFrame(tick)
+    else {
+      frame.current = 0
+      last.current = 0
+    }
+  }, [])
+
+  const kick = useCallback(() => {
+    if (frame.current === 0) frame.current = requestAnimationFrame(tick)
+  }, [tick])
+
+  const measure = (list: HTMLUListElement) => {
+    listLeft.current = list.getBoundingClientRect().left
+    const known = new Map(tiles.current.map((tile) => [tile.el, tile.scale]))
+    tiles.current = Array.from(list.querySelectorAll<HTMLElement>('[data-dock-item]')).map(
+      (item) => {
+        const el = item.querySelector<HTMLElement>('.dock-tile') ?? item
+        return { el, centre: item.offsetLeft + item.offsetWidth / 2, scale: known.get(el) ?? 1 }
+      },
+    )
   }
 
+  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+
+  const onPointerEnter = (event: ReactPointerEvent<HTMLUListElement>) => {
+    if (event.pointerType !== 'mouse' || reduced()) return
+    measure(event.currentTarget)
+  }
   const onPointerMove = (event: ReactPointerEvent<HTMLUListElement>) => {
-    if (event.pointerType !== 'mouse') return
-    const list = event.currentTarget
-    const x = event.clientX - list.getBoundingClientRect().left
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => set(x))
+    if (event.pointerType !== 'mouse' || reduced()) return
+    if (tiles.current.length === 0) measure(event.currentTarget)
+    pointer.current = event.clientX - listLeft.current
+    kick()
   }
   const onPointerLeave = () => {
-    cancelAnimationFrame(frame.current)
-    set(null)
+    pointer.current = null
+    kick()
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
-  return { listRef, onPointerMove, onPointerLeave }
+  return { listRef, onPointerEnter, onPointerMove, onPointerLeave }
 }
 
 /** The Inbox count on the Quests icon. */
@@ -226,7 +271,7 @@ function DockItem({
         to={{ pathname: destination.to, search }}
         aria-current={current ? 'page' : undefined}
         className={cn(
-          'dock-tile glass-item squircle relative flex size-11 items-center justify-center focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:size-12',
+          'dock-tile glass-item squircle relative flex items-center justify-center focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
           current ? 'text-accent' : 'text-muted hover:text-ink',
         )}
       >
@@ -273,9 +318,9 @@ export function Dock(props: DockProps) {
       </button>
       <div
         ref={dockRef}
+        data-shown={shown}
         className={cn(
-          'fixed left-1/2 z-30 -translate-x-1/2',
-          'motion-safe:transition-[translate,opacity] motion-safe:duration-300 motion-safe:ease-soft',
+          'dock-slide fixed left-1/2 z-30 -translate-x-1/2',
           bottom,
           shown ? 'opacity-100' : 'pointer-events-none translate-y-[calc(100%+1.5rem)] opacity-0',
         )}
@@ -283,13 +328,14 @@ export function Dock(props: DockProps) {
         <Glass
           as="nav"
           aria-label="Primary"
-          radius={22}
+          radius={DOCK_RADIUS}
           onFocus={onFocus}
           onBlur={onBlur}
-          className="relative rounded-[22px] px-2 py-1.5 md:px-2.5 md:py-2"
+          className="squircle-shell relative [--pad:0.375rem] [--tile:2.75rem] md:[--pad:0.5rem] md:[--tile:3rem]"
         >
           <ul
             ref={magnify.listRef}
+            onPointerEnter={magnify.onPointerEnter}
             onPointerMove={magnify.onPointerMove}
             onPointerLeave={magnify.onPointerLeave}
             className="relative flex items-end gap-1.5 md:gap-3.5"

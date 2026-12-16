@@ -572,16 +572,52 @@ html body[data-scroll-locked] {
   }
 }
 
-/* The navigation dock (`components/shell/Dock.tsx`): tiles grow from their bottom edge by
-   `--dock-scale`, set while the pointer moves over the dock. Transforms only, so nothing moves. */
+/* Concentric corners (design rule, December 2026): a surface that holds icon tiles has the same
+   padding on every side, and its radius is the tile's radius plus that padding, so the gap
+   between the two curves is even all round. Set `--tile` (the tile's side) and `--pad` on the
+   surface; this utility sets both its padding and its radius from them. */
+@utility squircle-shell {
+  padding: var(--pad);
+  border-radius: calc(var(--tile) * 0.225 + var(--pad));
+  @supports (corner-shape: squircle) {
+    border-radius: calc(var(--tile) * 0.32 + var(--pad));
+    corner-shape: squircle;
+  }
+}
+
+/* The navigation dock (`components/shell/Dock.tsx`). Tiles are scaled from their bottom edge by
+   a frame-synced spring in script (`useMagnify`), not by a CSS transition: a transition restarts
+   on every pointer move and stutters. Only colours transition here. */
 .dock-tile {
-  transform: scale(var(--dock-scale, 1));
+  width: var(--tile);
+  height: var(--tile);
   transform-origin: 50% 100%;
   transition:
-    transform 140ms var(--ease-soft),
     background-color 150ms var(--ease-soft),
     color 150ms var(--ease-soft);
   will-change: transform;
+}
+
+/* Sliding in decelerates on a long curve; sliding out is quicker and accelerates away. The pane
+   moves as one composited layer. */
+.dock-slide {
+  will-change: translate, opacity;
+  transition:
+    translate 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms var(--ease-soft);
+}
+
+.dock-slide[data-shown="false"] {
+  transition:
+    translate 280ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 220ms cubic-bezier(0.4, 0, 1, 1) 60ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-slide,
+  .dock-slide[data-shown="false"] {
+    transition: opacity 150ms linear;
+  }
 }
 
 .dock-label {

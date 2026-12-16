@@ -284,7 +284,10 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
           !compact && 'motion-safe:-translate-y-3',
         )}
       >
-        <Glass radius={999} className="flex items-center gap-2 rounded-full py-1.5 pr-2 pl-4">
+        <Glass
+          radius={14}
+          className="squircle-shell flex items-center gap-2 [--pad:0.375rem] [--tile:2.25rem]"
+        >
           <ClockDigits
             value={face.time}
             suffix={face.period}
