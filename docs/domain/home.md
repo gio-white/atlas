@@ -11,8 +11,12 @@ tools, then a bento grid of cards, each a doorway into its section.
 
 - **Block** — one self-contained part of Home. Each reads its own source and fails on its own:
   a block whose request fails says "Couldn't load this right now." and the rest still show.
-- **Hero** — the top of Home: the time, the date, a line for the day, the focus tools, over a
-  background you choose. Its settings stay on this device.
+- **Hero** — the top of Home: the time, the date, a line for the day and the month on the left,
+  the point sphere on the right, the focus tools, over a background you choose. Its settings stay
+  on this device.
+- **Sphere** — a sphere of points beside the clock that moves with sound: in **Music** with a
+  sound you pick, in **Voice** with the header's voice capture. Sound is only measured as levels
+  in the browser; nothing is recorded, kept, or sent.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
   computed when Home loads and never stored.
 
@@ -21,7 +25,9 @@ tools, then a bento grid of cards, each a doorway into its section.
 Home stores nothing on the server. On this device it keeps the hero background choice
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
-`home`; `web/src/lib/focusImageStore.ts`). It reads sessions, tasks, habits, the journal, sleep, screen time, and the
+`home`; `web/src/lib/focusImageStore.ts`), and the sphere's settings (`atlas-sphere`, JSON:
+`on` (default true), `mode` `music` | `voice` (default music), `source` `atlas` | `input` |
+`share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`). It reads sessions, tasks, habits, the journal, sleep, screen time, and the
 library and challenges through their own endpoints (`GET /views/challenges`), plus
 `GET /views/week-so-far`.
 
@@ -68,12 +74,54 @@ Focus, Add) floats over the hero with no bar behind it.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- In the middle: "Good evening, Alex" (the page's `h1`), the time, large (68px on phones, 96px from md,
-  112px from lg), on the shared clock face (flip cards by default, [design system](../product/design-system.md#clock-face); the device’s 12- or 24-hour style,
+- On the left from lg (centred above the sphere below lg): "Good evening, Alex" (the page's `h1`), the time, large (68px on phones, 96px from md;
+  112px from lg when the sphere is off), on the shared clock face (flip cards by default, [design system](../product/design-system.md#clock-face); the device’s 12- or 24-hour style,
   turning over each minute), the date ("Monday, December 7"), a
   short rule, and the line of the day: one of a fixed list of short lines, the same all day and
   the next one tomorrow (`lineOfTheDay`). The time and date are always now, also on another
-  *As of* day.
+  *As of* day. Under them, from md, the month (`MiniMonth.tsx`): its name, then Monday-first
+  weeks, always six rows so it keeps one height, today in a filled accent circle
+  (`aria-current="date"`).
+- **Sphere** (`HeroSphere.tsx`, drawing in `PointSphere.tsx`), on the right from lg, centred
+  under the clock below lg (260px on phones, 340px from md, 440px from lg); off when Settings →
+  Appearance → **Home sphere** is Off, and then the clock is centred as before. About 6,400
+  points (3,200 in a box under 520px) spread evenly over a sphere with a little jitter, drawn
+  with three.js on a transparent canvas in its own chunk, loaded after the page; no WebGL, no
+  sphere. It turns slowly and breathes; a slow noise moves the points in and out.
+  - Under it, a **Music / Voice** switch, then one fixed-width slot (it never moves the switch):
+    - *Music* (accent colours): a play / stop button and the sound's name, which opens a menu:
+      the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus → Music,
+      sharing its last sound and volume), **An input…** and **A tab or screen…**. Picking one
+      starts it. An input opens **Follow an input**, the list of audio inputs (names show once
+      one is allowed), with a note to pick a loopback (Stereo Mix on Windows, "Monitor of …" on
+      Linux, a virtual cable on a Mac) to follow what the computer plays. A tab or screen asks
+      the browser to share one with its audio; the picture is dropped at once, and with no audio
+      it says "Nothing to hear: turn on “Share audio” when you pick." A refused permission says
+      "Couldn’t get that sound. Check the browser’s permission." Ending the share stops it.
+      Inputs and shares are only measured, never played back; Atlas sounds play to the speakers.
+    - *Voice* (cyan): tapping the sphere does what **Speak** does (start, or stop and send) and
+      the slot follows the capture: "Tap the sphere to talk", "Listening… tap to send",
+      "Working on it…", then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t
+      work" for the six seconds the header shows its result.
+  - How it moves (`homeSphere.ts`): Music splits the sound into bass (to 250 Hz), mid (to
+    2 kHz) and high (to 8 kHz) (`bandsFrom`), each divided by its own recent peak, which halves
+    in about 4 s, so quiet and loud sources both move it (`normalise`); shown values rise in
+    ~60ms and fall in ~320ms (`settle`). Bass swells the points, highs make them shimmer and
+    grow, a loud moment draws it in a little and spins it faster. Voice waits calmer (slower
+    turn, softer breathing); while listening it ripples with the microphone level; while Atlas
+    works it swirls, points streaming around its axis, in violet (`--sphere-think`); then its
+    core turns green, amber or red with the result, and cyan again after. Colours glide over
+    ~0.4 s (`sphereTones`, `sphereMotion`).
+  - **Scrolling**, from lg: the sphere is fixed behind the cards (above the background). Over
+    the first 420px it glides (eased at both ends, `dockProgress`) to its dock: 75% of its
+    size, centred 120px plus half its docked width in from the right edge (clear of the focus
+    tools), at the middle of the screen, a little faded; the cards scroll up over it. Transform
+    only, written at most once a frame; the switch below it scrolls away with the hero. Below
+    lg it scrolls with the page.
+  - **Cost**: it draws nothing while the tab is hidden or, below lg, while it is off screen;
+    docked with nothing to react to it draws 30 frames a second. With reduce motion it doesn't
+    turn, breathe or react: one still sphere that changes colour, and it jumps to its dock
+    halfway instead of gliding.
 - **Scrolled down**: once the time has scrolled off the top of the screen, a compact glass bar
   stays at the top centre with the time (28px); below lg the focus tools sit in it as icons,
   beside the time. The bar fades (and slides) in and out (`useScrolledPast`, an
@@ -215,7 +263,12 @@ Route inventory with status: [navigation](../product/navigation.md).
   remembered Week view averaging days with screen time,
   empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
   write, then amend; grows when focused)
-- `web/src/components/home/HomeHero.test.tsx` — the greeting, the focus tool glass tiles and
+- `web/src/lib/homeSphere.test.ts` — sphere settings and their defaults, sound bands,
+  normalising, settling, colours and motion by mode and phase, docking progress.
+- `web/src/components/home/PointSphere.test.ts` — points on the sphere, fewer on small boxes.
+- `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today marked.
+- `web/src/components/home/HomeHero.test.tsx` — the sphere's Music / Voice switch and its Off
+  setting; the greeting, the focus tool glass tiles and
   their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/FieldOfView.test.tsx` — the tilt from the top to flat, its easing
   and scroll range, tilted-then-flat with less motion; tilting only on wide screens
@@ -235,4 +288,4 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Status
 
-Implemented (redesign brief phase 3; Cadence layout December 2026).
+Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026).

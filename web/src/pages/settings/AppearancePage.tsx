@@ -12,6 +12,7 @@ import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
 import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
+import { useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +22,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 /**
- * Settings → Appearance: the theme, the clock style, the cards' surface, the dock, and the name Atlas greets you with. All stay
+ * Settings → Appearance: the theme, the clock style, the cards' surface, the Home sphere, the dock, and the name Atlas greets you with. All stay
  * on this device.
  */
 export function AppearancePage() {
@@ -72,6 +73,7 @@ export function AppearancePage() {
       </Card>
       <ClockStyleCard />
       <CardSurfaceCard />
+      <SphereCard />
       <DockCard />
       <Card className="p-4">
         <form className="flex flex-col gap-3" onSubmit={onSubmit}>
@@ -171,6 +173,46 @@ function CardSurfaceCard() {
         <p className="text-sm text-muted">
           Frosted cards blur the background behind them. Solid cards keep their colour without the
           blur, so pages scroll more smoothly.
+        </p>
+      </fieldset>
+    </Card>
+  )
+}
+
+/** The point sphere beside Home's clock: on, or off for a quieter, lighter Home. */
+function SphereCard() {
+  const { on } = useSphereSettings()
+  const options = [
+    { id: true, label: 'On' },
+    { id: false, label: 'Off' },
+  ]
+  return (
+    <Card className="p-4">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">Home sphere</legend>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-ink" aria-hidden>
+            Home sphere
+          </p>
+          <div className="inline-flex gap-1 rounded-lg bg-raised p-1">
+            {options.map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={on === option.id}
+                className={cn(
+                  'min-h-8 cursor-pointer rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                  on === option.id ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+                )}
+                onClick={() => writeSphereSettings({ on: option.id })}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-sm text-muted">
+          The sphere of points beside the clock on Home, which moves with music and your voice.
         </p>
       </fieldset>
     </Card>

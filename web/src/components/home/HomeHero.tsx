@@ -16,6 +16,8 @@ import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
 import { enterFullscreen } from '@/components/focus/useFocusShell'
 import { Glass } from '@/components/glass/Glass'
+import { HeroSphere } from '@/components/home/HeroSphere'
+import { MiniMonth } from '@/components/home/MiniMonth'
 import {
   Dialog,
   DialogContent,
@@ -40,6 +42,7 @@ import {
   readHeroBackground,
   shownBackground,
 } from '@/lib/homeHero'
+import { useSphereSettings } from '@/lib/homeSphere'
 import { cn, todayIso } from '@/lib/utils'
 
 const MODE_ICONS: Record<FocusModeId, LucideIcon> = {
@@ -172,12 +175,15 @@ function FocusToolButton({
 }
 
 /**
- * Home's hero: the time, large, with today's date and a short line under it, over a background
- * you choose (a built-in scene, your own photo, or Plain) that fills the whole screen behind
- * Home. On the right, one glass tile per focus tool opens the focus space in that tool.
+ * Home's hero: the time, large, with today's date, a short line and the month under it, over a
+ * background you choose (a built-in scene, your own photo, or Plain) that fills the whole screen
+ * behind Home. Beside it, the point sphere that follows music or your voice (`HeroSphere`).
+ * At the right edge, one glass tile per focus tool opens the focus space in that tool.
  */
 export function HomeHero({ displayName, greeting }: { displayName: string; greeting: string }) {
   const face = clockFace(useMinute())
+  const today = todayIso()
+  const sphere = useSphereSettings()
   const { pathname, search } = useLocation()
   const [choice, setChoice] = useState<HeroBackground>(readHeroBackground)
   const [picking, setPicking] = useState(false)
@@ -215,8 +221,15 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         aria-hidden
       />
       <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:px-6 md:pt-24 md:pb-10 lg:grid-cols-12 lg:px-24">
-        <div className="hidden lg:col-span-3 lg:block" />
-        <div ref={clockRef} className="flex flex-col items-center gap-2 text-center lg:col-span-6">
+        <div
+          ref={clockRef}
+          className={cn(
+            'flex flex-col items-center gap-2 text-center',
+            sphere.on
+              ? 'lg:col-span-5 lg:items-start lg:text-left'
+              : 'lg:col-span-6 lg:col-start-4',
+          )}
+        >
           <h1 id="home-greeting" className="text-sm font-medium text-muted">
             Good {greeting}, {displayName}
           </h1>
@@ -224,14 +237,25 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
             as="time"
             value={face.time}
             suffix={face.period}
-            className="my-2 text-ink text-[68px] md:text-[96px] lg:text-[112px]"
+            className={cn(
+              'my-2 text-ink text-[68px] md:text-[96px]',
+              sphere.on ? 'lg:text-[96px]' : 'lg:text-[112px]',
+            )}
           />
           <p className="text-sm text-muted">{face.date}</p>
           <span className="my-1 h-px w-10 bg-line" aria-hidden />
           <p className="max-w-md font-display text-lg font-semibold text-balance text-ink">
-            {lineOfTheDay(todayIso())}
+            {lineOfTheDay(today)}
           </p>
+          <MiniMonth today={today} className="mt-4 hidden md:flex" />
         </div>
+        {/* The point sphere: under the clock on narrower screens, on the right from lg, where it
+            stays behind the cards as you scroll (Settings → Appearance turns it off). */}
+        {sphere.on && (
+          <div className="lg:col-span-7">
+            <HeroSphere />
+          </div>
+        )}
         {/* The focus tools: a row under the time on narrower screens; from lg, docked at the
             right edge, vertically centred, where they stay put however far you scroll. */}
         <nav
