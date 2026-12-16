@@ -19,7 +19,7 @@ from atlas.services.habit_views import habits_kept, habits_kept_by_habit, load_h
 from atlas.services.library import library_dashboard
 from atlas.services.quest_views import local_day_bounds
 from atlas.services.quests import block_view
-from atlas.services.screen import screen_dashboard
+from atlas.services.screen import screen_period_math
 from atlas.services.sleep import sleep_view
 
 
@@ -134,7 +134,7 @@ def week_numbers(
     habits = habits_kept(session, monday, as_of, now=now, data=habit_data)
     days = (as_of - monday).days + 1
     sleep = sleep_view(session, as_of=as_of, days=days)
-    screen = screen_dashboard(session, as_of=as_of, period=Period.WEEK)
+    screen = screen_period_math(session, as_of=as_of, period=Period.WEEK)
     library = library_dashboard(session, as_of=as_of, period=Period.WEEK)
     return WeekNumbers(
         as_of=as_of,
@@ -154,9 +154,9 @@ def week_numbers(
         screen_total=screen.total,
         screen_daily_average=screen.daily_average,
         screen_score=screen.score,
-        screen_good=screen.judgments.useful,
-        screen_neutral=screen.judgments.neutral,
-        screen_bad=screen.judgments.waste,
+        screen_good=screen.useful,
+        screen_neutral=screen.neutral,
+        screen_bad=screen.waste,
         titles_finished=library.finished_in_range,
     )
 
@@ -165,7 +165,9 @@ def this_week(
     session: Session, *, as_of: date | None = None, now: datetime | None = None
 ) -> ThisWeek:
     as_of = resolve_today(as_of)
-    habit_data = load_habit_data(session, as_of)
+    # Both weeks' Habits kept read only from the Monday a week before.
+    previous_monday = as_of - timedelta(days=as_of.weekday() + 7)
+    habit_data = load_habit_data(session, as_of, since=previous_monday)
     current = week_numbers(session, as_of=as_of, now=now, habit_data=habit_data)
     previous = week_numbers(
         session, as_of=as_of - timedelta(days=7), now=now, habit_data=habit_data

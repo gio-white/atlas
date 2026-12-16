@@ -467,3 +467,39 @@ def test_a_week_across_two_months_counts_in_the_month_it_ends_in():
     assert target is not None
     # Weeks ending 1, 8, 15, 22, and 29 Nov: the week of 26 Oct ends in November.
     assert target.target == 2 * 5
+
+
+# Recent periods only (`since`).
+
+
+def test_since_keeps_exactly_the_full_list_s_periods_that_end_on_or_after_it():
+    daily = _manual(starts_on=_day(-60))
+    weekly = _manual(starts_on=_day(-30), frequency=HabitFrequency.TIMES_A_WEEK, times=3)
+    monthly = _manual(starts_on=_day(-10), frequency=HabitFrequency.TIMES_A_MONTH, times=4)
+    marks = {_day(offset): DONE for offset in range(-60, 5) if offset % 3}
+    freezes = ((_day(-25), _day(-22)),)
+    clock = Clock(SAT)
+    for rules in ((daily,), (daily, weekly), (daily, weekly, monthly), (weekly,), (monthly,)):
+        facts = _facts(*rules, first_day=_day(-60), marks=marks, freezes=freezes)
+        full = periods(facts, _day(6), clock)
+        for since in (_day(-61), _day(-45), _day(-28), _day(-24), _day(-12), _day(-3), SAT):
+            assert periods(facts, _day(6), clock, since) == [
+                result for result in full if result.end >= since
+            ]
+
+
+def test_a_rule_reads_its_stored_strings_as_members():
+    rule = RuleSpec(
+        starts_on=MON,
+        frequency="times_a_week",
+        check="data",
+        source="wake_time",
+        threshold="before",
+        value=420,
+        times=3,
+    )
+    assert rule.frequency is HabitFrequency.TIMES_A_WEEK
+    assert rule.check is HabitCheck.DATA
+    assert rule.source is HabitSource.WAKE_TIME
+    assert rule.threshold is HabitThreshold.BEFORE
+    assert rule.period is Period.WEEK

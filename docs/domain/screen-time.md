@@ -125,7 +125,8 @@ Every figure above depends only on the sessions attributed to a few local days, 
 
 - **Window** — `screen_session_views(start, end)` returns the sessions that count toward a day from `start` to `end`: an interval that overlaps those local days (converted to UTC), or a duration-only session whose `occurred_on` falls in them. It reads plain rows, not ORM objects.
 - **Dashboard** — `dashboard_window(as_of, period)` is the current range, the previous range, and the trend's 8 weeks: from the earliest of their starts through `as_of`.
-- **Budgets** — a budget reads its current period and, for streaks and adherence, the periods from the one holding `active_from` (`scheduled_buckets`), so its sessions start at the earlier of those periods' starts. With no budgets nothing more is read.
+- **Budgets** — a budget reads its current period and, for streaks and adherence, the periods from the one holding `active_from` (`scheduled_buckets`), so its sessions start at the earlier of those periods' starts. They are read as lean rows (`screen_minutes`), and each budget's current streak, longest streak, and adherence come from one pass over its periods (`cap_figures`). With no budgets nothing more is read.
+- **This week** — `screen_period_math` is the dashboard's totals, score, and charts without budgets: This week and Home's week so far read only the dashboard window.
 - **Review** — `screen_view` reads the `as_of` day, plus the budgets' window.
 - **Clipping** — `clip_interval_hours` is memoised on the two instants and the timezone, since the same stored intervals are clipped by every view.
 
@@ -172,6 +173,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `screen_view` | Review for `as_of`: minutes per app and category that day from sessions (interval-clipped), judgment totals, today's sessions, and each budget's current rollup, satisfaction, streak, and adherence over merged member-app session minutes (the period helpers in `src/atlas/domain/caps.py`, `ScreenBudgetSpec.as_cap()`). |
 | `screen_dashboard` | Period dashboard (`day` / `week` / `month`) from sessions: totals, score, apps, categories, devices, daily and comparison series, hour heatmap, 8-week trend, insights/prescriptions, budgets, and `last_recorded_at`. |
 | `screen_daily` | The daily series (`daily_bars`) for any span of local days, `ValidationError` when `end < start` or the span is over 366 days. Home's Screen time card reads it. |
+| `screen_period_math` | `screen_dashboard_math` over the dashboard window for `as_of` and `period`, without budgets or insights about them: what This week compares. |
 | `screen_minutes` | The sessions that count toward a window, each as minutes by local day (`session_day_minutes`) with its app, category, and judgment: what data habits read, without building full views. |
 | `screen_session_views` | Sessions with their app, category, judgment, and device: every one, or with `start` / `end` only those that count toward those days ([Reading only what counts](#reading-only-what-counts)). The dashboard, the review, and data habits ([habits](habits.md#readings)) read it. |
 

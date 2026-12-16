@@ -4,9 +4,11 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from atlas.domain import (
+    NightSession,
     SleepSessionView,
     SleepStage,
     SleepStageSpan,
+    night_readings,
     resolve_sleep_session,
     sleep_week_math,
 )
@@ -184,3 +186,41 @@ def test_sleep_week_math_spread_needs_two_nights():
     assert week.last_recorded_at is None
     with pytest.raises(ValueError):
         sleep_week_math([], date(2026, 8, 13), UTC_ZONE, days=0)
+
+
+def test_night_readings_give_the_sleep_page_s_nights():
+    zone = ZoneInfo("Europe/Rome")
+    staged = (
+        _span(SleepStage.LIGHT, _at(11, 23), _at(12, 1)),
+        _span(SleepStage.AWAKE, _at(12, 1), _at(12, 1, 20)),
+        _span(SleepStage.DEEP, _at(12, 1, 20), _at(12, 3)),
+        _span(SleepStage.REM, _at(12, 3), _at(12, 6, 40)),
+    )
+    views = [
+        SleepSessionView(1, _at(11, 23), _at(12, 7), date(2026, 8, 12), staged),
+        SleepSessionView(2, _at(12, 14), _at(12, 14, 30), date(2026, 8, 12), ()),
+        SleepSessionView(3, _at(12, 22), _at(13, 6), date(2026, 8, 13), ()),
+        SleepSessionView(4, _at(13, 13), _at(13, 21), date(2026, 8, 13), ()),
+    ]
+    week = sleep_week_math(views, date(2026, 8, 13), zone, days=3)
+    readings = night_readings(
+        [
+            NightSession(
+                view.started_at,
+                view.ended_at,
+                view.occurred_on,
+                tuple((span.stage, span.started_at, span.ended_at) for span in view.stages),
+            )
+            for view in views
+        ],
+        zone,
+    )
+    nights = {day.date: day.night for day in week.days if day.night is not None}
+    assert readings.keys() == nights.keys()
+    for day, night in nights.items():
+        reading = readings[day]
+        assert (reading.bed_offset, reading.wake_offset, reading.asleep_minutes) == (
+            night.bed_offset,
+            night.wake_offset,
+            night.asleep_minutes,
+        )

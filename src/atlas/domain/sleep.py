@@ -164,6 +164,57 @@ def sleep_night(view: SleepSessionView, timezone: tzinfo) -> SleepNight:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class NightReading:
+    """What data habits read from a night: `sleep_night`'s bedtime, wake time, and time asleep,
+    without its stage breakdown."""
+
+    bed_offset: float
+    wake_offset: float
+    asleep_minutes: float
+
+
+@dataclass(frozen=True, slots=True)
+class NightSession:
+    """One stored night as `night_readings` needs it: its interval, its local date, and its
+    stages in start order."""
+
+    started_at: datetime
+    ended_at: datetime
+    occurred_on: date
+    stages: tuple[tuple[SleepStage, datetime, datetime], ...]
+
+
+def night_readings(sessions: Sequence[NightSession], timezone: tzinfo) -> dict[date, NightReading]:
+    """Each day's night, as `sleep_week_math` picks it (the longest session of the day, the
+    earliest on a tie) and `sleep_night` measures it, with the same arithmetic in the same
+    order, so a habit judges the very value the sleep page shows. `sessions` come in start
+    order."""
+    main: dict[date, NightSession] = {}
+    for item in sessions:
+        current = main.get(item.occurred_on)
+        if current is None or _minutes(item.started_at, item.ended_at) > _minutes(
+            current.started_at, current.ended_at
+        ):
+            main[item.occurred_on] = item
+    out: dict[date, NightReading] = {}
+    for day, item in main.items():
+        midnight = datetime.combine(day, time(0), tzinfo=timezone)
+        if item.stages:
+            totals = dict.fromkeys(SleepStage, 0.0)
+            for stage, started_at, ended_at in item.stages:
+                totals[stage] += _minutes(started_at, ended_at)
+            asleep = totals[SleepStage.REM] + totals[SleepStage.LIGHT] + totals[SleepStage.DEEP]
+        else:
+            asleep = _minutes(item.started_at, item.ended_at)
+        out[day] = NightReading(
+            bed_offset=_minutes(midnight, item.started_at),
+            wake_offset=_minutes(midnight, item.ended_at),
+            asleep_minutes=asleep,
+        )
+    return out
+
+
 def sleep_week_math(
     sessions: Sequence[SleepSessionView],
     as_of: date,

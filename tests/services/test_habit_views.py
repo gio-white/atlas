@@ -6,6 +6,7 @@ import pytest
 
 from atlas.domain import HabitFrequency, HabitMarkResult, ScreenJudgment, TimeOfDay
 from atlas.domain.enums import HabitCheck, HabitSource, HabitThreshold, Period
+from atlas.domain.habit_sources import SourceFeed
 from atlas.domain.habits import DayReason, DayStatus, Pace, PeriodState, RuleSpec
 from atlas.services import (
     RuleInput,
@@ -380,3 +381,32 @@ def test_the_habit_page_has_streaks_kept_history_recent_days_and_freezes(session
     assert detail.recent[0].status is DayStatus.FROZEN
     assert [freeze.reason for freeze in detail.freezes] == ["Ill"]
     assert detail.history[-1].state is PeriodState.FROZEN
+
+
+# Recent periods only: a long history gives the same answers.
+
+
+def test_a_streak_longer_than_the_recent_weeks_is_still_counted_from_its_start(session):
+    first = MON - timedelta(weeks=20)
+    habit = _manual(session, "Read", first_day=first)
+    set_habit_day(session, habit.slug, first, HabitMarkResult.NOT_DONE)
+    day = first + timedelta(days=1)
+    while day < SAT:
+        set_habit_day(session, habit.slug, day, HabitMarkResult.DONE)
+        day += timedelta(days=1)
+    row = _row(habits_day(session, now=NOON_SAT), habit.slug)
+    assert row.streak.count == (SAT - first).days - 1
+    assert habit_detail(session, habit.slug, now=NOON_SAT).current_streak.count == (
+        row.streak.count
+    )
+
+
+def test_a_habit_page_reads_only_its_own_feed(session):
+    habit = _data(session, "Wake", HabitSource.WAKE_TIME, HabitThreshold.BEFORE, 7 * 60)
+    log_sleep_session(session, started_at=_at(MON, 0), ended_at=_at(MON, 6, 30))
+    data = HabitData.load(session, MON, SAT, frozenset({SourceFeed.SLEEP}))
+    assert data.screen == {} and data.planned == {}
+    assert data.covers(MON, SAT, frozenset({SourceFeed.SLEEP}))
+    assert not data.covers(MON, SAT)
+    detail = habit_detail(session, habit.slug, as_of=MON)
+    assert detail.recent[0].status is DayStatus.DONE

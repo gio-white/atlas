@@ -7,9 +7,11 @@ from atlas.domain.buckets import (
 )
 from atlas.domain.caps import (
     BucketOutcome,
+    CapFigures,
     adherence,
     adherence_counts,
     bucket_outcome,
+    cap_figures,
     current_streak,
     is_satisfied,
     is_scheduled,
@@ -104,6 +106,8 @@ from atlas.domain.screen import (
 )
 from atlas.domain.sleep import (
     SLEEP_WINDOW_DAYS,
+    NightReading,
+    NightSession,
     SleepDay,
     SleepNight,
     SleepSegment,
@@ -112,6 +116,7 @@ from atlas.domain.sleep import (
     SleepStageMinutes,
     SleepStageSpan,
     SleepWeekMath,
+    night_readings,
     resolve_sleep_session,
     sleep_night,
     sleep_week_math,
@@ -162,6 +167,8 @@ __all__ = [
     "HabitFlag",
     "TimeOfDay",
     "adherence_counts",
+    "CapFigures",
+    "cap_figures",
     "bucket_outcome",
     "Period",
     "ScreenAppSpec",
@@ -209,6 +216,8 @@ __all__ = [
     "scheduled_buckets",
     "SLEEP_WINDOW_DAYS",
     "SleepDay",
+    "NightReading",
+    "NightSession",
     "SleepNight",
     "SleepSegment",
     "SleepSessionSpec",
@@ -219,5 +228,6 @@ __all__ = [
     "SleepWeekMath",
     "resolve_sleep_session",
     "sleep_night",
+    "night_readings",
     "sleep_week_math",
 ]

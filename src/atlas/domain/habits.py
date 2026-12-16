@@ -99,14 +99,21 @@ class RuleSpec:
     """The screen category or app slug a source reads, when it needs one."""
     threshold: HabitThreshold | None = None
     value: float | None = None
+    period: Period = field(init=False, repr=False, compare=False)
+    """Day, week, or month, from the frequency (`period_of`)."""
 
     def __post_init__(self) -> None:
+        # Plain strings from the database become members once here, so the per-day
+        # calculations compare members instead of converting on every day.
+        object.__setattr__(self, "frequency", HabitFrequency(self.frequency))
+        object.__setattr__(self, "check", HabitCheck(self.check))
+        if self.source is not None:
+            object.__setattr__(self, "source", HabitSource(self.source))
+        if self.threshold is not None:
+            object.__setattr__(self, "threshold", HabitThreshold(self.threshold))
         if self.weekdays is not None and not isinstance(self.weekdays, frozenset):
             object.__setattr__(self, "weekdays", frozenset(self.weekdays))
-
-    @property
-    def period(self) -> Period:
-        return period_of(self.frequency)
+        object.__setattr__(self, "period", period_of(self.frequency))
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,12 +143,19 @@ class HabitFacts:
     marks: Mapping[date, HabitMarkResult] = field(default_factory=dict)
     freezes: tuple[tuple[date, date], ...] = ()
     readings: Mapping[date, Reading] = field(default_factory=dict)
+    frozen_days: frozenset[date] = field(init=False, repr=False, compare=False)
+    """Every day inside a freeze, so a day's lookup does not scan the freezes."""
 
     def __post_init__(self) -> None:
         if not self.rules:
             raise ValueError("a habit needs at least one rule version")
         object.__setattr__(self, "rules", tuple(sorted(self.rules, key=lambda r: r.starts_on)))
         object.__setattr__(self, "freezes", tuple(self.freezes))
+        object.__setattr__(
+            self,
+            "frozen_days",
+            frozenset(day for start, end in self.freezes for day in _days(start, end)),
+        )
 
     def rule_on(self, day: date) -> RuleSpec:
         """The version in force on `day`; before the first version, the first one."""
@@ -152,7 +166,7 @@ class HabitFacts:
         return current
 
     def frozen_on(self, day: date) -> bool:
-        return any(start <= day <= end for start, end in self.freezes)
+        return day in self.frozen_days
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,7 +228,7 @@ def period_of(frequency: HabitFrequency) -> Period:
 def is_due(rule: RuleSpec, day: date) -> bool:
     """Whether the rule asks anything of `day`. A weekly or monthly habit counts every day of its
     period (owner, 2026-11-14)."""
-    if HabitFrequency(rule.frequency) is HabitFrequency.SPECIFIC_DAYS:
+    if rule.frequency is HabitFrequency.SPECIFIC_DAYS:
         return rule.weekdays is not None and day.isoweekday() in rule.weekdays
     return True
 
@@ -256,9 +270,15 @@ def day_result(facts: HabitFacts, day: date, clock: Clock) -> DayResult:
     return result
 
 
-def periods(facts: HabitFacts, last: date, clock: Clock) -> list[PeriodResult]:
+def periods(
+    facts: HabitFacts, last: date, clock: Clock, since: date | None = None
+) -> list[PeriodResult]:
     """Every period from the habit's first day that starts by `last`, oldest first. A period
     that runs past `last` is whole: its later days are upcoming.
+
+    `since` leaves out the periods that end before it. Each period depends only on its own
+    days, so the ones kept are exactly those of the full list; a caller that needs only recent
+    periods (Habits kept for a week, a streak that broke recently) skips the years before.
 
     Consecutive rule versions with the same kind of period (day, week, or month) share their
     periods; a weekly or monthly period takes its count from the version in force on its last
@@ -272,6 +292,12 @@ def periods(facts: HabitFacts, last: date, clock: Clock) -> list[PeriodResult]:
     """
     out: list[PeriodResult] = []
     for kind, start, rule_end in _segments(facts, last):
+        if since is not None:
+            if rule_end is not None and rule_end < since:
+                continue
+            # Later periods of a stretch start on a bucket boundary, so the one holding `since`
+            # starts on its bucket's first day, or on the stretch's first day inside it.
+            start = max(start, since if kind is Period.DAY else bucket_for(since, kind).start)
         if kind is Period.DAY:
             for day in _days(start, min(rule_end or last, last)):
                 result = day_result(facts, day, clock)
@@ -436,7 +462,7 @@ def share(done: int, target: int) -> float | None:
 
 def _answer(facts: HabitFacts, rule: RuleSpec, day: date, clock: Clock) -> DayResult:
     mark = facts.marks.get(day)
-    manual = HabitCheck(rule.check) is HabitCheck.MANUAL
+    manual = rule.check is HabitCheck.MANUAL
     if mark is not None:
         status = DayStatus.DONE if mark is HabitMarkResult.DONE else DayStatus.NOT_DONE
         if manual:
@@ -458,7 +484,7 @@ def _judge(rule: RuleSpec, reading: Reading, day: date, clock: Clock) -> DayResu
     if rule.source is None or rule.threshold is None or rule.value is None:
         raise ValueError("a data rule needs a source, a threshold, and a value")
     spec = source_spec(rule.source)
-    threshold = HabitThreshold(rule.threshold)
+    threshold = rule.threshold
     value = reading.value
     today = day == clock.today
     if spec.feed is SourceFeed.SESSIONS:
