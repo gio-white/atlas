@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ApiError } from '@/lib/api'
+import { viewKey } from '@/lib/pageViews'
 import { useRememberedView } from '@/lib/viewCache'
 
 export function errorMessage(caught: unknown, fallback: string): string {
@@ -14,7 +15,7 @@ export function errorMessage(caught: unknown, fallback: string): string {
  * remembered under `cacheKey` (such as `goal:7`), so coming back to the page shows it at once.
  */
 export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, cacheKey: string) {
-  const [data, setData] = useRememberedView<T>(`quest:${cacheKey}`)
+  const [data, setData] = useRememberedView<T>(viewKey.quest(cacheKey))
   const [error, setError] = useState<string | null>(null)
   const loadRef = useRef(load)
   loadRef.current = load

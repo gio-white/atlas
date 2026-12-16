@@ -16,6 +16,7 @@ import { useAsOf } from '@/lib/asOf'
 import { longDateLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { lastUpdatedLabel } from '@/lib/freshness'
+import { viewKey } from '@/lib/pageViews'
 import {
   consistencyLabel,
   daysNewestFirst,
@@ -35,7 +36,7 @@ export function SleepPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const range = parseSleepRange(params.get('range'))
-  const [view, setView] = useRememberedView<SleepView>(`sleep:${range}:${asOf}`)
+  const [view, setView] = useRememberedView<SleepView>(viewKey.sleep(range, asOf))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

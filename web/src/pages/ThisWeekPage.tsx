@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError, getThisWeek, type ThisWeek, type WeekNumbers } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
 import { formatMinutes, formatPercent } from '@/lib/format'
+import { viewKey } from '@/lib/pageViews'
 import { formatClock } from '@/lib/sleep'
 import {
   clockChange,
@@ -28,7 +29,7 @@ import { useRememberedView } from '@/lib/viewCache'
 export function ThisWeekPage() {
   const { asOf } = useShell()
   const [params, setParams] = useSearchParams()
-  const [week, setWeek] = useRememberedView<ThisWeek>(`week:${asOf}`)
+  const [week, setWeek] = useRememberedView<ThisWeek>(viewKey.week(asOf))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

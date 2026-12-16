@@ -16,17 +16,15 @@ import {
   abandonChallenge,
   type CatalogEntry,
   type Challenge,
-  type ChallengesView,
   deleteChallenge,
-  getChallengeCatalog,
-  getChallenges,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { TIER_LABEL } from '@/lib/challenges'
 import { notifyHabitsChanged } from '@/lib/habits'
+import { type ChallengesLoaded, loadChallengesPage, viewKey } from '@/lib/pageViews'
 import { useRememberedView } from '@/lib/viewCache'
 
-type Loaded = { view: ChallengesView; catalog: CatalogEntry[] }
+type Loaded = ChallengesLoaded
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -48,17 +46,14 @@ export function ChallengesPage() {
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [loaded, setLoaded] = useRememberedView<Loaded>(`challenges:${asOf}`)
+  const [loaded, setLoaded] = useRememberedView<Loaded>(viewKey.challenges(asOf))
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [joining, setJoining] = useState<CatalogEntry | null>(null)
   const [making, setMaking] = useState(false)
   const [editing, setEditing] = useState<Challenge | null>(null)
 
-  const load = useCallback(async (): Promise<Loaded> => {
-    const [view, catalog] = await Promise.all([getChallenges(asOf), getChallengeCatalog(asOf)])
-    return { view, catalog }
-  }, [asOf])
+  const load = useCallback((): Promise<Loaded> => loadChallengesPage(asOf), [asOf])
 
   useEffect(() => {
     let cancelled = false

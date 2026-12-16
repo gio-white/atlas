@@ -42,6 +42,7 @@ import {
   splitFreezes,
   streakFigure,
 } from '@/lib/habits'
+import { viewKey } from '@/lib/pageViews'
 import { useRememberedView } from '@/lib/viewCache'
 
 function message(caught: unknown, fallback: string): string {
@@ -58,7 +59,7 @@ export function HabitPage() {
   const asOf = useAsOf()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const [detail, setDetail] = useRememberedView<HabitDetail>(`habit:${slug}:${asOf}`)
+  const [detail, setDetail] = useRememberedView<HabitDetail>(viewKey.habit(slug, asOf))
   const [error, setError] = useState<string | null>(null)
   const [pageError, setPageError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

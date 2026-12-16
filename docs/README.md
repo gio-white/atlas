@@ -165,6 +165,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/library.ts` | `docs/domain/library.md` |
 | `web/src/lib/api.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/viewCache.ts` | `docs/architecture/frontend.md` |
+| `web/src/lib/pageViews.ts` | `docs/architecture/frontend.md` |
 | `web/src/test/*` | `docs/architecture/frontend.md` |
 | `web/src/*` | `docs/architecture/frontend.md`, `docs/product/ux-writing.md` (any user-facing text) |
 | `src/*` | `docs/architecture/overview.md` |
