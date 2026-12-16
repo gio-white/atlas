@@ -19,6 +19,7 @@ import {
 import {
   setVoiceLevelSource,
   setVoicePhase,
+  setVoiceSpectrumSource,
   VOICE_TOGGLE_EVENT,
   type VoicePhase,
 } from '@/lib/voiceSignal'
@@ -176,8 +177,10 @@ export function VoiceButton() {
   }, [panel])
   useEffect(() => {
     setVoiceLevelSource(() => recording.current?.level() ?? 0)
+    setVoiceSpectrumSource((into) => recording.current?.spectrum(into))
     return () => {
       setVoiceLevelSource(null)
+      setVoiceSpectrumSource(null)
       setVoicePhase('idle')
     }
   }, [])

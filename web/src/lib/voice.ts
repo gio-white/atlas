@@ -4,6 +4,8 @@
  * conversion here keeps the laptop free of ffmpeg and makes the upload small (32 kB a second).
  */
 
+import { spectrumBands } from '@/lib/spectrum'
+
 export const SPEECH_RATE = 16000
 /** A capture is a thought, not a meeting: recording stops by itself after five minutes. */
 export const MAX_RECORDING_MS = 5 * 60 * 1000
@@ -110,6 +112,7 @@ export class VoiceRecording {
   private chunks: Blob[] = []
   private analyser: AnalyserNode
   private levels: Uint8Array<ArrayBuffer>
+  private bins: Uint8Array<ArrayBuffer>
   private stream: MediaStream
   private recorder: MediaRecorder
   private context: AudioContext
@@ -118,8 +121,10 @@ export class VoiceRecording {
     this.recorder = recorder
     this.context = context
     this.analyser = context.createAnalyser()
-    this.analyser.fftSize = 512
+    this.analyser.fftSize = 2048
+    this.analyser.smoothingTimeConstant = 0.7
     this.levels = new Uint8Array(new ArrayBuffer(this.analyser.fftSize))
+    this.bins = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))
     context.createMediaStreamSource(stream).connect(this.analyser)
     recorder.addEventListener('dataavailable', (event) => {
       if (event.data.size > 0) this.chunks.push(event.data)
@@ -141,6 +146,12 @@ export class VoiceRecording {
     let peak = 0
     for (const value of this.levels) peak = Math.max(peak, Math.abs(value - 128))
     return Math.min(1, peak / 64)
+  }
+
+  /** Your voice now in `into.length` bands (`spectrumBands`), each 0 to 1. */
+  spectrum(into: Float32Array): void {
+    this.analyser.getByteFrequencyData(this.bins)
+    spectrumBands(this.bins, this.context.sampleRate / this.analyser.fftSize, into)
   }
 
   stop(): Promise<Blob> {

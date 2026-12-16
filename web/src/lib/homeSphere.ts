@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { AmbientPlayer, type AmbientSound, audio } from '@/lib/focusAudio'
+import { SPECTRUM_BANDS, spectrumBands } from '@/lib/spectrum'
 import type { VoicePhase } from '@/lib/voiceSignal'
 
 /** Music follows a sound; Voice follows the header's voice capture. */
@@ -104,54 +105,89 @@ export function useSphereSettings(): SphereSettings {
   return useSyncExternalStore(subscribe, readSphereSettings, () => DEFAULT_SPHERE)
 }
 
-/** Loudness in three bands and overall, each 0 to 1. */
-export interface Bands {
-  level: number
-  bass: number
-  mid: number
-  high: number
+/**
+ * Turns raw band loudness into how much each band should move: divided by the band's own
+ * recent peak (falling to half in about 4 s) so quiet and loud sources both show, and mostly
+ * (70%) how far the band sits above its average of the last ~1.5 s, so a change shows and a
+ * steady sound such as rain only hums. Results are −0.3 (quieter than usual: contract a little)
+ * to 1 (a clear rise: expand).
+ */
+export class SpectrumFollower {
+  private peaks: Float32Array
+  private means: Float32Array
+  readonly out: Float32Array
+  constructor(count = SPECTRUM_BANDS) {
+    this.peaks = new Float32Array(count).fill(0.08)
+    this.means = new Float32Array(count)
+    this.out = new Float32Array(count)
+  }
+
+  follow(raw: Float32Array, elapsedMs: number): Float32Array {
+    const fall = 0.5 ** (elapsedMs / 4000)
+    const keep = 1 - Math.exp(-elapsedMs / 1500)
+    for (let i = 0; i < raw.length; i++) {
+      this.peaks[i] = Math.max(raw[i], this.peaks[i] * fall, 0.08)
+      this.means[i] += (raw[i] - this.means[i]) * keep
+      const steady = Math.min(1, raw[i] / this.peaks[i])
+      const change = (raw[i] - this.means[i]) / Math.max(0.04, this.peaks[i] * 0.4)
+      this.out[i] = Math.max(-0.3, Math.min(1, steady * 0.3 + change * 0.7))
+    }
+    return this.out
+  }
+
+  reset(): void {
+    this.means.fill(0)
+    this.out.fill(0)
+  }
 }
 
-export const SILENCE: Bands = { level: 0, bass: 0, mid: 0, high: 0 }
+/** How stiff each band's spring is, and how much it is damped: soft, with a small overshoot. */
+export const SPRING = { stiffness: 28, damping: 7.5, coupling: 22 }
+/** How far a band pushes its points out at full strength, as a share of the radius. */
+export const REACH = 0.11
 
 /**
- * The average of `bins` (an analyser's byte spectrum, 0–255) in three bands: bass up to 250 Hz,
- * mid to 2 kHz, high to 8 kHz. `binHz` is the width of one bin (sample rate / fft size).
+ * One spring and damper per band: each band's offset is pulled toward its target and slowed by
+ * damping, so points ease out and settle back instead of jumping. Neighbouring bands are tied
+ * by a softer spring (`coupling`), like a membrane, so a single note lifts a broad, smooth
+ * swell rather than one thin ring. Steps in at most 1/60 s
+ * slices so a slow frame never makes it unstable. `offsets` are shares of the radius.
  */
-export function bandsFrom(bins: ArrayLike<number>, binHz: number): Bands {
-  const band = (from: number, to: number) => {
-    const start = Math.max(1, Math.floor(from / binHz))
-    const end = Math.min(bins.length, Math.floor(to / binHz))
-    if (end <= start) return 0
+export class BandSprings {
+  readonly offsets: Float32Array
+  private speeds: Float32Array
+  constructor(count = SPECTRUM_BANDS) {
+    this.offsets = new Float32Array(count)
+    this.speeds = new Float32Array(count)
+  }
+
+  step(targets: ArrayLike<number>, elapsedMs: number, strength = 1): Float32Array {
+    let remaining = Math.min(elapsedMs, 100) / 1000
+    while (remaining > 0) {
+      const dt = Math.min(remaining, 1 / 60)
+      remaining -= dt
+      for (let i = 0; i < this.offsets.length; i++) {
+        const target = (targets[i] ?? 0) * REACH * strength
+        const n = this.offsets.length
+        const left = this.offsets[Math.max(0, i - 1)]
+        const right = this.offsets[Math.min(n - 1, i + 1)]
+        const force =
+          SPRING.stiffness * (target - this.offsets[i]) +
+          SPRING.coupling * ((left + right) / 2 - this.offsets[i]) -
+          SPRING.damping * this.speeds[i]
+        this.speeds[i] += force * dt
+        this.offsets[i] += this.speeds[i] * dt
+      }
+    }
+    return this.offsets
+  }
+
+  /** The bands' average offset: the whole sphere swells a little with the overall sound. */
+  swell(): number {
     let sum = 0
-    for (let i = start; i < end; i++) sum += bins[i]
-    return sum / (end - start) / 255
+    for (const offset of this.offsets) sum += offset
+    return sum / this.offsets.length
   }
-  const bass = band(20, 250)
-  const mid = band(250, 2000)
-  const high = band(2000, 8000)
-  return { level: Math.min(1, bass * 0.5 + mid * 0.35 + high * 0.15), bass, mid, high }
-}
-
-/**
- * Keeps a quiet source and a loud one both moving the sphere: each band is divided by its own
- * recent peak, which falls slowly (about 4 s to half) so a quiet passage after a loud one still
- * shows. `peaks` is updated in place.
- */
-export function normalise(bands: Bands, peaks: Bands, elapsedMs: number): Bands {
-  const fall = 0.5 ** (elapsedMs / 4000)
-  const out = { ...SILENCE }
-  for (const key of ['level', 'bass', 'mid', 'high'] as const) {
-    peaks[key] = Math.max(bands[key], peaks[key] * fall, 0.08)
-    out[key] = Math.min(1, bands[key] / peaks[key])
-  }
-  return out
-}
-
-/** Moves `shown` toward `target`: quickly when it rises (a beat), slowly when it falls. */
-export function settle(shown: number, target: number, elapsedMs: number): number {
-  const ms = target > shown ? 60 : 320
-  return shown + (target - shown) * (1 - Math.exp(-elapsedMs / ms))
 }
 
 /** The sphere's colours as `[core, edge]` CSS variable names, by mode and voice phase. */
@@ -201,7 +237,8 @@ export class SphereListener {
   private stream: MediaStream | null = null
   private streamNode: MediaStreamAudioSourceNode | null = null
   private player: AmbientPlayer | null = null
-  private peaks: Bands = { level: 0.08, bass: 0.08, mid: 0.08, high: 0.08 }
+  private raw = new Float32Array(SPECTRUM_BANDS)
+  private follower = new SpectrumFollower()
   private last = 0
   /** Called when a shared tab or input stops on its own (you ended sharing). */
   onEnded: (() => void) | null = null
@@ -215,8 +252,8 @@ export class SphereListener {
     if (ctx === null) return null
     if (this.analyser === null) {
       this.analyser = ctx.createAnalyser()
-      this.analyser.fftSize = 1024
-      this.analyser.smoothingTimeConstant = 0.6
+      this.analyser.fftSize = 4096 // ~12 Hz bins, so even the low bands have their own
+      this.analyser.smoothingTimeConstant = 0.7
       this.bins = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))
     }
     return this.analyser
@@ -250,13 +287,18 @@ export class SphereListener {
     }
   }
 
-  read(now: number): Bands {
-    if (!this.active || this.analyser === null || this.bins === null) return SILENCE
+  /** How much each band should move now (see `SpectrumFollower`); all 0 when nothing plays. */
+  read(now: number): Float32Array {
+    if (!this.active || this.analyser === null || this.bins === null) {
+      this.follower.reset()
+      return this.follower.out
+    }
     this.analyser.getByteFrequencyData(this.bins)
     const binHz = this.analyser.context.sampleRate / this.analyser.fftSize
     const elapsed = this.last === 0 ? 16 : Math.min(100, now - this.last)
     this.last = now
-    return normalise(bandsFrom(this.bins, binHz), this.peaks, elapsed)
+    spectrumBands(this.bins, binHz, this.raw)
+    return this.follower.follow(this.raw, elapsed)
   }
 
   stop(): void {
