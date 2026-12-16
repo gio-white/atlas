@@ -64,7 +64,7 @@ export function HomeBlock({
       <div className="flex items-center justify-between gap-3">
         <h2
           id={headingId}
-          className="flex min-w-0 items-center gap-2 text-base font-semibold text-ink"
+          className="flex min-w-0 items-center gap-2 text-base font-semibold whitespace-nowrap text-ink"
         >
           {Icon !== undefined && (
             <Icon className={cn('size-5 shrink-0', TONE_TEXT[tone])} aria-hidden />

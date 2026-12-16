@@ -164,18 +164,21 @@ header there is clear (no bar, only a light blur). Back to front:
   (dimmed in dark mode), so colour from the background glows through.
 - **Refraction** (controls only, Chromium only): `useGlassRefraction` draws a displacement map
   for the element's own size and shape (`web/src/lib/glassMap.ts`) and runs it as an SVG filter
-  on the backdrop, so the rim bends what is behind it like the edge of a lens. Other browsers
+  on the backdrop, so the edge bends what is behind it like the edge of a lens. Other browsers
   get the blur alone. Panels skip it so text behind them never warps.
 - **Tint**: a top-to-bottom gradient of white (light) or white at a few percent (dark); panels
   use a denser tint (white in light, the canvas colour in dark) so their text keeps contrast.
-- **Specular rim**: a 1px gradient border (`::before`) bright at the top-left and bottom-right
-  corners, almost clear on the sides; plus a 1px inner highlight along the top.
+- **No drawn edge** ([decision 0022](../decisions/0022-glass-without-edges.md)): no rim, no
+  outline, no hairline. A pane parts from what is behind it by its tint, sheen, and shadow alone,
+  and rows, chips, and tiles inside a glass panel keep their soft fill but lose their
+  `border-line` outline (form fields keep theirs). A selected item or segment is a fill with a
+  soft shadow, not a ring.
 - **Sheen**: a soft radial highlight across the upper part (`::after`).
-- **Depth**: an inner shadow at the bottom edge, a hairline outer edge, and a soft drop shadow.
+- **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
   near-solid surface.
 - **Solid cards**: **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
-  drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, rim, sheen, and
+  drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, sheen, and
   shadow; the background shows through sharp. Re-blurring what is behind every panel on each
   frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
   test), so Solid is the smoother choice. Controls (navigation, focus tools) stay frosted. A
@@ -232,7 +235,7 @@ a badge, or text that changes length never moves the elements around it. The too
   (150ms). Use it for any toggle whose views differ in height.
 - **Reserved slots.** Something that comes and goes keeps its space: a line shown only sometimes
   is `invisible` rather than removed (Stats → This week's "Compared with the same days last
-  week."), a row of actions keeps one button's height (Home's note), a count badge keeps a
+  week."), a row of actions keeps one button's height, a count badge keeps a
   two-digit slot while it loads or reads 0 (the Quests tabs' Inbox count), and a header that
   can gain a small button has that button's height (`min-h-7`, Habits' **Show all**).
 - **Fixed-size cards with scrolling content.** A card whose list varies keeps one height and

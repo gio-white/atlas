@@ -81,14 +81,27 @@ export function HabitDayRow({
         >
           {compact ? (
             <>
-              <span className="min-w-0 flex-1 truncate text-ink">{habit.name}</span>
-              {progress !== null && progress.period !== 'day' && (
-                <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-                  {progress.done}/{progress.target}
-                </span>
-              )}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-ink">{habit.name}</span>
+                {progressText !== null && (
+                  <span className="truncate text-xs text-muted tabular-nums">{progressText}</span>
+                )}
+              </span>
+              {/* Grey once it's safe for the day; orange while today could still break it. */}
               {streakText !== null && (
-                <span className="shrink-0 font-mono text-xs text-accent tabular-nums">
+                <span
+                  className={cn(
+                    'shrink-0 font-mono text-xs tabular-nums',
+                    result.status === 'done' || result.status === 'frozen'
+                      ? 'text-muted'
+                      : 'text-accent',
+                  )}
+                  title={
+                    result.status === 'done' || result.status === 'frozen'
+                      ? undefined
+                      : 'Streak at stake today'
+                  }
+                >
                   <span aria-hidden>{shortStreak(streak)}</span>
                   <span className="sr-only">{streakText}</span>
                 </span>

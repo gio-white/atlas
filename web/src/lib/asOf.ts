@@ -8,6 +8,8 @@ export type ShellContext = {
   /** Tasks in the Inbox still to sort, for the Inbox tab's badge. */
   inboxCount: number
   openLog: () => void
+  /** Shows another day (`YYYY-MM-DD`), or today again with `''`. */
+  setAsOf: (value: string) => void
 }
 
 export function useShell(): ShellContext {

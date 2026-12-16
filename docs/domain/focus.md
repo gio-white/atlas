@@ -99,7 +99,8 @@ None. Focus reads and writes nothing on the server.
 - Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, controls on top, and a
   picker row at the bottom: Dusk · Sea · Night · Yours, Use your own / Replace, remove, Show the
   time. The time over a picture uses the clock face’s `image` tone: dark glass cards, white digits.
-- Entry: the **Focus** button in the header on every page ([navigation](../product/navigation.md#shell)).
+- Entry: the **Focus** button in the header on every page but Home, and on Home the hero's focus
+  tiles, one per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
   It is an icon on phones and icon plus label on wider screens.
 - Colours come from the theme tokens only (`canvas`, `ink`, `muted`, `surface`, `line`, `accent`),
   so the space follows the active theme and style.

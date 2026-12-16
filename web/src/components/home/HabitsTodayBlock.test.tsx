@@ -111,7 +111,7 @@ describe('HabitsTodayBlock', () => {
     expect(api.getHabitsDay).toHaveBeenCalledWith('2026-11-14')
   })
 
-  it('shows the count beside a heading that opens the Day tab, the ring, and the Day tab’s groups', () => {
+  it('shows one count beside a heading that opens the Day tab, and the Day tab’s groups', () => {
     renderBlock(LOADED)
     const block = screen.getByRole('region', { name: 'Habits' })
     expect(within(block).getByRole('link', { name: 'Habits' })).toHaveAttribute(
@@ -119,8 +119,9 @@ describe('HabitsTodayBlock', () => {
       '/habits?on=2026-11-14',
     )
     expect(within(block).getByText('2 of 3 done')).toBeVisible()
-    expect(within(block).getByText('67%')).toBeVisible()
-    expect(within(block).getByText('1 still to go.')).toBeVisible()
+    // The count beside the heading is the card's only total: no ring, no "still to go".
+    expect(within(block).queryByText('67%')).toBeNull()
+    expect(within(block).queryByText('1 still to go.')).toBeNull()
     expect(
       within(block)
         .getAllByRole('region')
@@ -135,7 +136,7 @@ describe('HabitsTodayBlock', () => {
     expect(within(morning).getByText('12d')).toBeVisible()
     expect(within(morning).getByText('12 days')).toHaveClass('sr-only')
     const anyTime = within(block).getByRole('region', { name: 'Any time' })
-    expect(within(anyTime).getByText('2/4')).toBeVisible()
+    expect(within(anyTime).getByText('2 of 4 this week')).toBeVisible()
     expect(within(anyTime).getByText('3w')).toBeVisible()
   })
 

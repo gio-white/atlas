@@ -6,17 +6,22 @@ import { dayLabel, longDateLabel } from '@/lib/dates'
 import { cn, todayIso } from '@/lib/utils'
 
 /**
- * The header's date. It is also the "As of" control: pressing it opens the date picker, and
- * while a past or future date is chosen it reads "As of …" with a way back to today.
+ * The date, which is also the "As of" control: pressing it opens the date picker, and while a
+ * past or future date is chosen it reads "As of …" with a way back to today. Every page has it in
+ * the header; on Home it sits under the hero's clock instead (`variant="hero"`), so the date shows
+ * once.
  */
 export function AsOfControl({
   asOf,
   onChange,
+  variant = 'header',
 }: {
   asOf: string
   /** Called with a `YYYY-MM-DD` date, or `''` for today. */
   onChange: (value: string) => void
+  variant?: 'header' | 'hero'
 }) {
+  const hero = variant === 'hero'
   const inputRef = useRef<HTMLInputElement>(null)
   const elsewhere = asOf !== todayIso()
 
@@ -45,12 +50,16 @@ export function AsOfControl({
             'inline-flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
             elsewhere
               ? 'border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
-              : 'text-muted hover:bg-raised hover:text-ink',
+              : hero
+                ? 'font-normal text-ink/75 hover:bg-ink/10 hover:text-ink'
+                : 'text-muted hover:bg-raised hover:text-ink',
           )}
         >
-          <CalendarDays className="size-4 shrink-0" aria-hidden />
+          {!hero && <CalendarDays className="size-4 shrink-0" aria-hidden />}
           {elsewhere ? (
             <span className="truncate">As of {dayLabel(asOf)}</span>
+          ) : hero ? (
+            <span className="truncate">{longDateLabel(asOf)}</span>
           ) : (
             <>
               <span className="truncate sm:hidden">{dayLabel(asOf)}</span>

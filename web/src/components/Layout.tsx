@@ -75,7 +75,8 @@ function usePreloadPageViews(asOf: string) {
 /**
  * The app shell: the navigation dock (a liquid glass pane at the bottom centre that hides until
  * you reach for it, `Dock`), and
- * a header with the date ("As of"), Style (Home only), Focus, Speak (voice capture), and Add.
+ * a header with the date ("As of"), Focus, Speak (voice capture), and Add. On Home the date moves
+ * under the hero's clock and Focus gives way to the hero's tiles; Style takes their place.
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -117,10 +118,12 @@ export function Layout() {
                 : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
           )}
         >
-          <AsOfControl asOf={asOf} onChange={onDateChange} />
+          {/* On Home the date sits under the clock and the focus tools have their own tiles, so
+              the header there keeps only Style, Speak and Add. */}
+          {!overHero && <AsOfControl asOf={asOf} onChange={onDateChange} />}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {overHero && <StyleButton />}
-            <FocusButton />
+            {!overHero && <FocusButton />}
             <VoiceButton />
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
           </div>
@@ -135,6 +138,7 @@ export function Layout() {
                   setDisplayName: (name) => setDisplayNameState(persistDisplayName(name)),
                   inboxCount,
                   openLog: () => setLogOpen(true),
+                  setAsOf: onDateChange,
                 } satisfies ShellContext
               }
             />

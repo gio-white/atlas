@@ -43,6 +43,21 @@ export function sessionsOn(blocks: ScheduledBlock[], day: string): ScheduledBloc
     .sort((a, b) => a.block.start_at.localeCompare(b.block.start_at))
 }
 
+/** Hours of sessions a day that fill a day's planned bar. */
+const FULL_DAY_MINUTES = 4 * 60
+
+/** Minutes of sessions planned on each local day, from the week's sessions. */
+export function plannedMinutesByDay(blocks: ScheduledBlock[]): Map<string, number> {
+  const minutes = new Map<string, number>()
+  for (const { block } of blocks) {
+    if (block.status === 'cancelled') continue
+    const day = utcToLocal(block.start_at).date
+    const length = (Date.parse(block.end_at) - Date.parse(block.start_at)) / 60000
+    minutes.set(day, (minutes.get(day) ?? 0) + Math.max(0, length))
+  }
+  return minutes
+}
+
 /** The week's sessions for the shown week, read again whenever Home reloads (`today` changes). */
 function useWeekPlan(monday: string, reloadKey: unknown) {
   const [blocks, setBlocks] = useState<ScheduledBlock[] | null>(null)
@@ -65,8 +80,9 @@ function useWeekPlan(monday: string, reloadKey: unknown) {
 }
 
 /**
- * This week: the seven days Monday to Sunday, a dot on each day that has sessions, and the chosen
- * day's sessions underneath (the As of day to start with), each with Session done and a menu for
+ * This week: the seven days Monday to Sunday, each with two thin bars (green: the share of that
+ * day's habits done, for the As of week; orange: hours of sessions planned, full at 4h), and the
+ * chosen day's sessions underneath (the As of day to start with), each with Session done and a menu for
  * the rest. The arrows move a week at a time.
  */
 export function WeekCard({
@@ -76,6 +92,7 @@ export function WeekCard({
   search,
   actions,
   onPlan,
+  habitsWeek = null,
   className,
 }: {
   today: TodayQuests | null
@@ -84,6 +101,8 @@ export function WeekCard({
   search: string
   actions: SessionActions
   onPlan: () => void
+  /** The As of week's habits, day by day (from Home's Habits read). */
+  habitsWeek?: { day: string; done: number; total: number }[] | null
   className?: string
 }) {
   const [selected, setSelected] = useState(asOf)
@@ -97,6 +116,8 @@ export function WeekCard({
     today !== null && selected === today.date ? today.blocks : sessionsOn(plan ?? [], selected)
   const busyDays = new Set((plan ?? []).map((item) => utcToLocal(item.block.start_at).date))
   if (today !== null && today.blocks.length > 0) busyDays.add(today.date)
+  const planned = plannedMinutesByDay(plan ?? today?.blocks ?? [])
+  const habitsOn = new Map((habitsWeek ?? []).map((day) => [day.day, day]))
 
   function moveWeek(delta: number) {
     const next = addDays(monday, delta * 7)
@@ -114,7 +135,7 @@ export function WeekCard({
       search={search}
       aside={
         current && week !== null && week.sessions_total > 0
-          ? `${week.sessions_kept} of ${week.sessions_total} kept`
+          ? `${week.sessions_kept} of ${week.sessions_total} sessions kept`
           : undefined
       }
       unavailable={today === null}
@@ -169,12 +190,7 @@ export function WeekCard({
                     <span className="font-display text-[15px] font-medium text-ink tabular-nums">
                       {parseIsoDate(day).getDate()}
                     </span>
-                    <span
-                      className={cn(
-                        'size-1.5 rounded-full',
-                        busyDays.has(day) ? 'bg-accent-strong' : 'bg-transparent',
-                      )}
-                    />
+                    <DayBars habits={habitsOn.get(day) ?? null} minutes={planned.get(day) ?? 0} />
                     {busyDays.has(day) && <span className="sr-only">, has sessions</span>}
                   </button>
                 )
@@ -191,7 +207,7 @@ export function WeekCard({
                 Plan a session
               </Button>
             </div>
-            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4">
+            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4 xl:h-32">
               {sessions.length === 0 ? (
                 <BlockEmpty>
                   {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
@@ -208,6 +224,34 @@ export function WeekCard({
         </div>
       </div>
     </HomeBlock>
+  )
+}
+
+/** A day tile's two thin bars: habits done (green) over hours planned (orange). */
+function DayBars({
+  habits,
+  minutes,
+}: {
+  habits: { done: number; total: number } | null
+  minutes: number
+}) {
+  const habitShare = habits === null || habits.total === 0 ? 0 : habits.done / habits.total
+  const planShare = Math.min(1, minutes / FULL_DAY_MINUTES)
+  return (
+    <span className="flex w-7 flex-col gap-0.5" aria-hidden>
+      <span className="h-1 overflow-hidden rounded-full bg-ink/10">
+        <span
+          className="block h-full rounded-full bg-data-good"
+          style={{ width: `${habitShare * 100}%` }}
+        />
+      </span>
+      <span className="h-1 overflow-hidden rounded-full bg-ink/10">
+        <span
+          className="block h-full rounded-full bg-accent-strong"
+          style={{ width: `${planShare * 100}%` }}
+        />
+      </span>
+    </span>
   )
 }
 

@@ -5,7 +5,6 @@ import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError } from '@/components/PageState'
 import { getHabitsDay, type HabitFreeze, type HabitsDay, listFreezes, listHabits } from '@/lib/api'
-import { formatPercent } from '@/lib/format'
 import { dayCountLabel } from '@/lib/habits'
 import { todayIso } from '@/lib/utils'
 
@@ -24,40 +23,11 @@ export async function loadHabitsToday(day: string): Promise<HabitsToday> {
   return { view, freezes, hasHabits: habits.some((habit) => habit.archived_at === null) }
 }
 
-/** The day's share done as a large ring with the percentage inside. */
-function DayRing({ done, total }: { done: number; total: number }) {
-  const share = total === 0 ? 0 : done / total
-  const radius = 15
-  const circumference = 2 * Math.PI * radius
-  return (
-    <div className="relative flex size-24 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 36 36" className="size-24 -rotate-90" aria-hidden="true">
-        <circle cx="18" cy="18" r={radius} fill="none" strokeWidth="3" className="stroke-raised" />
-        {share > 0 && (
-          <circle
-            cx="18"
-            cy="18"
-            r={radius}
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray={`${share * circumference} ${circumference}`}
-            className="stroke-accent-strong"
-          />
-        )}
-      </svg>
-      <span className="absolute font-display text-lg font-semibold text-ink tabular-nums">
-        {formatPercent(share)}
-      </span>
-    </div>
-  )
-}
-
 /**
  * Home's Habits block (habits brief §10): the "As of" day's scheduled habits in the Day tab's
  * groups and order, with "3 of 6 done" beside the heading, which opens Habits → Day. Rows act as
- * on the Day tab: the icon ticks a habit you tick, the name opens the row menu. A ring beside the
- * list shows the share done. After a change
+ * on the Day tab: the icon ticks a habit you tick, the name opens the row menu. The count beside the
+ * heading is the card's only total. A streak is orange while today could still break it. After a change
  * `onChanged` reloads Home, so Habits kept in This week so far follows.
  */
 export function HabitsTodayBlock({
@@ -101,14 +71,6 @@ export function HabitsTodayBlock({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {actions.error !== null && <PageError message={actions.error} />}
-          <div className="flex items-center gap-4">
-            <DayRing done={view.done} total={view.total} />
-            <p className="text-sm text-muted">
-              {view.done === view.total
-                ? 'All done for the day.'
-                : `${view.total - view.done} still to go.`}
-            </p>
-          </div>
           {/* Where Home gives the card a fixed height (the field of view), the list scrolls
               inside it instead of stretching the card. */}
           <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6">

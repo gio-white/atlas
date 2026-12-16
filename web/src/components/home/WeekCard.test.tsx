@@ -14,7 +14,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getPlan: vi.fn(),
 }))
 
-import { sessionsOn, WeekCard } from './WeekCard'
+import { plannedMinutesByDay, sessionsOn, WeekCard } from './WeekCard'
 
 // Thursday 12 Nov 2026; its week runs Monday 9 to Sunday 15.
 const AS_OF = '2026-11-12'
@@ -91,6 +91,21 @@ describe('sessionsOn', () => {
       session(4, '2026-11-13', '08:00', 'C'),
     ]
     expect(sessionsOn(blocks, '2026-11-14').map((item) => item.task.title)).toEqual(['A', 'B'])
+  })
+})
+
+describe('plannedMinutesByDay', () => {
+  it('adds up each day’s session minutes, leaving out cancelled ones', () => {
+    const cancelled = session(5, '2026-11-14', '20:00', 'D')
+    cancelled.block.status = 'cancelled'
+    const minutes = plannedMinutesByDay([
+      session(2, '2026-11-14', '22:00', 'A'),
+      session(3, '2026-11-14', '21:30', 'B'),
+      session(4, '2026-11-13', '22:30', 'C'),
+      cancelled,
+    ])
+    expect(minutes.get('2026-11-14')).toBe(150)
+    expect(minutes.get('2026-11-13')).toBe(30)
   })
 })
 
