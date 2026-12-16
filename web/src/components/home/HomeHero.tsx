@@ -118,7 +118,7 @@ function CompactToolLink({
       onClick={enterFullscreen}
       aria-label={mode.label}
       className={cn(
-        'inline-flex size-9 items-center justify-center rounded-full hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+        'squircle inline-flex size-9 items-center justify-center hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
         last ? 'text-accent' : 'text-muted hover:text-ink',
       )}
     >
@@ -146,13 +146,13 @@ function FocusToolButton({
     <div className="flex flex-col items-center gap-1.5">
       <Glass
         as={Link}
-        radius={16}
+        radius={11}
         to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
         state={{ from } satisfies FocusEntryState}
         onClick={enterFullscreen}
         aria-label={mode.label}
         className={cn(
-          'group relative inline-flex h-12 items-center rounded-2xl px-3.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+          'group relative inline-flex h-12 items-center rounded-[11px] px-3.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
           last ? 'text-ink' : 'text-muted hover:text-ink focus-visible:text-ink',
         )}
       >
@@ -214,7 +214,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:pt-24 md:pr-6 md:pl-24 md:pb-10 lg:grid-cols-12 lg:px-24">
+      <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:px-6 md:pt-24 md:pb-10 lg:grid-cols-12 lg:px-24">
         <div className="hidden lg:col-span-3 lg:block" />
         <div ref={clockRef} className="flex flex-col items-center gap-2 text-center lg:col-span-6">
           <h1 id="home-greeting" className="text-sm font-medium text-muted">
@@ -256,7 +256,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         inert={!compact}
         className={cn(
           docked,
-          'inset-x-0 top-3 flex justify-center px-4 md:pr-6 md:pl-24',
+          'inset-x-0 top-3 flex justify-center px-4 md:px-6',
           !compact && 'motion-safe:-translate-y-3',
         )}
       >

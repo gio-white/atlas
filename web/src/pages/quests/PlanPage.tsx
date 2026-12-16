@@ -470,7 +470,7 @@ export function PlanPage() {
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:text-ink"
+            className="squircle inline-flex size-8 items-center justify-center text-muted hover:text-ink"
             aria-label="Dismiss"
           >
             <X className="size-4" aria-hidden />
@@ -531,7 +531,7 @@ function WeekButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="squircle inline-flex size-8 items-center justify-center text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {children}
     </button>

@@ -421,8 +421,8 @@ view. **Overview** is the page as described below. **Tree** (kept in the address
   zero / Everything is sorted. What you capture above lands here first."
 - **Inbox count:** every screen calls `notifyInboxChanged()` after a change that can touch the
   Inbox; `Layout` listens for the `atlas:inbox-changed` window event and refetches
-  `GET /views/inbox`, besides refreshing on navigation. The count shows on the Quests item of
-  the rail and on the Inbox tab ([navigation](../product/navigation.md#shell)).
+  `GET /views/inbox`, besides refreshing on navigation. The count shows on the Quests icon of
+  the dock and on the Inbox tab ([navigation](../product/navigation.md#shell)).
 - **Add → Task** in the header (`components/shell/QuickTaskDialog.tsx`) captures a title from
   any page with the same `POST /tasks` call. The Inbox page listens for the same event, so a
   task added that way appears in the list at once.

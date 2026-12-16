@@ -6,7 +6,7 @@ import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
 import { AddMenu } from '@/components/shell/AddMenu'
 import { AsOfControl } from '@/components/shell/AsOfControl'
-import { BottomBar, Rail } from '@/components/shell/DestinationNav'
+import { Dock } from '@/components/shell/Dock'
 import { FocusButton } from '@/components/shell/FocusButton'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
 import { StyleButton } from '@/components/shell/StyleButton'
@@ -73,8 +73,8 @@ function usePreloadPageViews(asOf: string) {
 }
 
 /**
- * The app shell: floating liquid glass navigation (a pill of destinations centred on the left
- * on wide screens, a tab bar at the bottom on narrow ones, Settings bottom left), and
+ * The app shell: the navigation dock (a liquid glass pane at the bottom centre that hides until
+ * you reach for it, `Dock`), and
  * a header with the date ("As of"), Style (Home only), Focus, Speak (voice capture), and Add.
  */
 export function Layout() {
@@ -106,11 +106,10 @@ export function Layout() {
 
   return (
     <div className="relative min-h-svh bg-canvas">
-      <Rail {...nav} />
       <div>
         <header
           className={cn(
-            'z-20 flex items-center gap-2 px-4 py-3 md:pr-6 md:pl-24',
+            'z-20 flex items-center gap-2 px-4 py-3 md:px-6',
             overHero
               ? 'absolute inset-x-0 top-0'
               : overBackdrop
@@ -126,7 +125,7 @@ export function Layout() {
             <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
           </div>
         </header>
-        <main className={cn('pb-24 md:pb-8', !overHero && 'px-4 pt-5 md:pr-6 md:pl-24')}>
+        <main className={cn('pb-28', !overHero && 'px-4 pt-5 md:px-6')}>
           <Suspense fallback={<PageLoading />}>
             <Outlet
               context={
@@ -142,7 +141,7 @@ export function Layout() {
           </Suspense>
         </main>
       </div>
-      <BottomBar {...nav} />
+      <Dock {...nav} />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />
       <QuickTaskDialog open={taskOpen} onOpenChange={setTaskOpen} />
     </div>

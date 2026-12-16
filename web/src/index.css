@@ -558,6 +558,51 @@ html body[data-scroll-locked] {
   background: var(--glass-fill-hover);
 }
 
+/* Icon tiles (design rule, December 2026): icons sit on squares with rounded corners in the
+   proportion of an Apple app icon (radius about 22% of the side), not in circles. Square
+   elements only; where the browser draws continuous corners (`corner-shape`), the radius grows
+   to match the same silhouette. */
+@utility squircle {
+  border-radius: 22.5%;
+  @supports (corner-shape: squircle) {
+    border-radius: 32%;
+    corner-shape: squircle;
+  }
+}
+
+/* The navigation dock (`components/shell/Dock.tsx`): tiles grow from their bottom edge by
+   `--dock-scale`, set while the pointer moves over the dock. Transforms only, so nothing moves. */
+.dock-tile {
+  transform: scale(var(--dock-scale, 1));
+  transform-origin: 50% 100%;
+  transition:
+    transform 140ms var(--ease-soft),
+    background-color 150ms var(--ease-soft),
+    color 150ms var(--ease-soft);
+  will-change: transform;
+}
+
+.dock-label {
+  background: var(--glass-panel-tint);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    0 0 0 0.5px var(--glass-edge),
+    var(--glass-shadow);
+}
+
+@media (hover: none) {
+  .dock-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-tile {
+    transform: none;
+  }
+}
+
 /* The sliding selection of a glass segmented control: the same lens as a selected item, moved
    under the chosen segment. */
 .glass-thumb {

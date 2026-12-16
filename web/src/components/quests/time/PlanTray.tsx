@@ -106,7 +106,7 @@ export function PlanTray({
             aria-expanded={open}
             aria-controls="plan-tray-body"
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            className="squircle inline-flex size-8 items-center justify-center text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
           >
             <ChevronDown
               className={cn('size-4 transition-transform', !open && '-rotate-90')}

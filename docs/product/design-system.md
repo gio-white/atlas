@@ -30,8 +30,8 @@ or a hex value.
 
 **One accent** — `accent` (orange: `#994200` light, `#ffb68f` dark) with `on-accent` for text
 on it, and `accent-strong` (`#c05500` / `#ea6c10`) for fills: progress bars and rings, the
-selected day, the active rail tile's tint and outline, badges with a count. It marks what you
-can act on or where you are: primary buttons, links, the active rail item and tab, selection,
+selected day, the active dock tile's tint and outline, badges with a count. It marks what you
+can act on or where you are: primary buttons, links, the active dock item and tab, selection,
 focus rings (`:focus-visible` and `ring-accent`), progress, the now line, rating stars. It is the
 only accent outside charts.
 
@@ -112,11 +112,25 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation floats in liquid glass: on screens 768px and wider a pill of the five
-destinations centred on the left edge, on narrower ones a tab bar near the bottom, and Settings
-as its own round glass button bottom left (`web/src/components/shell/DestinationNav.tsx`). A
-rail item is an icon whose label is its tooltip and accessible name; the active one sits on a
-brighter lens (`glass-item`), its icon in the accent. Destinations with sub-pages show a row of text tabs under the destination title, the
+The shell's navigation is a dock in liquid glass: a pane at the bottom centre with the five
+destinations, a divider, and Settings, on every screen size
+(`web/src/components/shell/Dock.tsx`). A dock item is an icon on a rounded square tile whose
+label is its accessible name; with a mouse, pointing at it magnifies it and its neighbours
+(`--dock-scale`, transforms only) and shows the name in a small glass label above. The active
+one sits on a brighter lens (`glass-item`), its icon in the accent. Unless Settings →
+Appearance → Dock is Always show, the dock hides to a small glass handle until you reach for it
+([navigation](navigation.md#shell) has the exact rules).
+
+**Icon tiles** (the owner's rule, December 2026): an icon you can press, or a highlight behind
+one, sits on a square with rounded corners in the proportion of an Apple app icon, not in a
+circle. Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
+the side, and where the browser supports `corner-shape` it becomes a continuous (squircle)
+corner at 32%. A tile that is not square (an icon with a label beside it, such as the focus
+tools on Home or Focus in the header) keeps a fixed radius of about 22% of its height
+(`rounded-lg` at 36px, 11px at 48px). Circles stay only where the circle carries meaning: a
+task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
+
+Destinations with sub-pages show a row of text tabs under the destination title, the
 active tab underlined in the accent (`SectionLayout.tsx`). A section over the chosen background
 (Quests, `glass`) shows its tabs instead as a centred glass segmented control
 (`web/src/components/glass/SegmentedNav.tsx`): one pill, a segment per tab, and a lens
