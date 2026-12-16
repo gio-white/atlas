@@ -20,7 +20,7 @@ vi.mock('@/lib/voice', async (importOriginal) => {
 })
 
 import { capture } from './testFixtures'
-import { VoiceButton } from './VoiceButton'
+import { signalFor, VoiceButton } from './VoiceButton'
 
 function renderButton() {
   render(
@@ -71,5 +71,16 @@ describe('VoiceButton', () => {
       timeout: 3000,
     })
     expect(screen.getByRole('link', { name: 'Review in Inbox' })).toBeTruthy()
+  })
+})
+
+describe('signalFor', () => {
+  it("tells Home's sphere what the voice capture is doing", () => {
+    expect(signalFor({ phase: 'idle' })).toBe('idle')
+    expect(signalFor({ phase: 'starting' })).toBe('listening')
+    expect(signalFor({ phase: 'recording', started: 0 })).toBe('listening')
+    expect(signalFor({ phase: 'sending' })).toBe('thinking')
+    expect(signalFor({ phase: 'done', text: 'Filed', tone: 'good' })).toBe('good')
+    expect(signalFor({ phase: 'done', text: 'Oops', tone: 'bad' })).toBe('bad')
   })
 })
