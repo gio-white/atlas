@@ -47,6 +47,7 @@ import {
   weekStart,
 } from '@/lib/timeBlocks'
 import { todayIso } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 type DialogState =
   | { kind: 'new'; date: string; start: string }
@@ -81,7 +82,7 @@ export function PlanPage() {
   const monday = weekStart(asOf)
   const today = todayIso()
   const thisWeek = monday === weekStart(today)
-  const [plan, setPlan] = useState<Plan | null>(null)
+  const [plan, setPlan] = useRememberedView<Plan>(`plan:${monday}`)
   const [error, setError] = useState<string | null>(null)
   const [showCancelled, setShowCancelled] = useState(false)
   const [dialog, setDialog] = useState<DialogState | null>(null)
@@ -104,7 +105,7 @@ export function PlanPage() {
     } catch (err) {
       setError(errorText(err, 'Couldn’t load your plan.'))
     }
-  }, [range])
+  }, [range, setPlan])
 
   useEffect(() => {
     void load()

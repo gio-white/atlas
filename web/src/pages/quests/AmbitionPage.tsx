@@ -19,7 +19,11 @@ import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 export function AmbitionPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getAmbitionView(id), [id])
-  const { data, error, reload } = useQuestView(load, "Couldn't load this ambition.")
+  const { data, error, reload } = useQuestView(
+    load,
+    "Couldn't load this ambition.",
+    `ambition:${id}`,
+  )
   const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const [addingGoal, setAddingGoal] = useState(false)

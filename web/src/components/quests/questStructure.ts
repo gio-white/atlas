@@ -15,6 +15,7 @@ import {
   questKey,
   type StructureNode,
 } from '@/lib/quests'
+import { peekView, useRememberedView } from '@/lib/viewCache'
 
 import { errorMessage } from './useQuestView'
 
@@ -32,6 +33,15 @@ export async function loadQuestStructure(): Promise<ProjectStructure> {
   return buildStructure(main, goalTrees, sideTrees, side.standalone_tasks)
 }
 
+/** Resolves when the browser is idle (or after a moment where it cannot say). */
+function idle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window.requestIdleCallback === 'function')
+      window.requestIdleCallback(() => resolve())
+    else window.setTimeout(resolve, 300)
+  })
+}
+
 function findNode(nodes: StructureNode[], key: string): StructureNode | null {
   for (const item of nodes) {
     if (item.key === key) return item
@@ -42,34 +52,37 @@ function findNode(nodes: StructureNode[], key: string): StructureNode | null {
 }
 
 /**
- * One item and everything under it, for the Tree view. Loads only while `enabled`, and again
- * when `version` (the page's data) changes, so the tree follows edits on the page.
+ * One item and everything under it, for the Tree view. Loads while `enabled`, and again when
+ * `version` (the page's data) changes, so the tree follows edits on the page. While the Tree view
+ * is closed, the tree is read once when the browser is idle after the page has loaded, so opening
+ * the Tree view shows it at once instead of a loading state.
  */
 export function useQuestSubtree(
   item: { kind: QuestKind; id: number },
   version: unknown,
   enabled: boolean,
 ): { node: StructureNode | null; error: string | null } {
-  const [node, setNode] = useState<StructureNode | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const key = questKey(item)
+  const [node, setNode] = useRememberedView<StructureNode>(`tree:${key}`)
+  const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    void version
-    if (!enabled) return
+    if (!enabled && (version === null || peekView(`tree:${key}`) !== null)) return
     let cancelled = false
-    loadQuestStructure()
+    const ready = enabled ? Promise.resolve() : idle()
+    ready
+      .then(() => (cancelled ? null : loadQuestStructure()))
       .then((structure) => {
-        if (cancelled) return
+        if (structure === null || cancelled) return
         setNode(findNode([...structure.main, ...structure.side], key))
         setError(null)
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setError(errorMessage(caught, "Couldn't load the tree."))
+        if (!cancelled && enabled) setError(errorMessage(caught, "Couldn't load the tree."))
       })
     return () => {
       cancelled = true
     }
-  }, [key, version, enabled])
+  }, [key, version, enabled, setNode])
   return { node, error }
 }
 

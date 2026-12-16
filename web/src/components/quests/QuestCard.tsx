@@ -130,7 +130,7 @@ function CardShell({
     </>
   )
   const shell =
-    'group/card relative flex flex-col gap-3 overflow-hidden p-4 pt-5 transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-0.5'
+    'group/card relative flex flex-col gap-3 overflow-hidden p-4 pt-5 transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5'
   if (surface === 'inset') {
     return (
       <article
@@ -168,7 +168,7 @@ export function CornerAdd({ label, onClick }: { label: string; onClick: () => vo
       type="button"
       aria-label={label}
       title={label}
-      className="glass absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-full text-muted transition-[color,transform] duration-300 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="glass absolute top-3 right-3 z-10 inline-flex size-9 items-center justify-center rounded-full text-muted transition-[color,transform] duration-200 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       onClick={(event: MouseEvent) => {
         event.preventDefault()
         onClick()

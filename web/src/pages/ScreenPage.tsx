@@ -24,6 +24,7 @@ import { shiftPeriodDate, shortDateLabel } from '@/lib/dates'
 import { formatDeltaFraction, formatMinutes, formatPercent } from '@/lib/format'
 import { lastUpdatedLabel } from '@/lib/freshness'
 import { cn, todayIso } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: 'day', label: 'Day' },
@@ -45,13 +46,13 @@ export function ScreenPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
-  const [dash, setDash] = useState<ScreenDashboard | null>(null)
+  const [dash, setDash] = useRememberedView<ScreenDashboard>(`screen:${period}:${asOf}`)
   const [error, setError] = useState<string | null>(null)
   const [breakdown, setBreakdown] = useState(true)
 
   const refresh = useCallback(async () => {
     setDash(await getScreenDashboard(period, asOf))
-  }, [asOf, period])
+  }, [asOf, period, setDash])
 
   useEffect(() => {
     let cancelled = false
@@ -65,7 +66,7 @@ export function ScreenPage() {
     return () => {
       cancelled = true
     }
-  }, [refresh])
+  }, [refresh, setDash])
 
   function setPeriod(next: Period) {
     const copy = new URLSearchParams(params)

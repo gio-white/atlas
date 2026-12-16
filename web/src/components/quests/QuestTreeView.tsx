@@ -93,7 +93,7 @@ export function QuestTreeView({ root }: { root: StructureNode }) {
       </>
     )
     const nodeClass = cn(
-      'flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl ring-1 ring-inset transition-[background-color,box-shadow,transform] duration-300 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+      'flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl ring-1 ring-inset transition-[background-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
       isTask ? 'min-h-10 px-2 py-1.5' : 'px-3 py-2.5',
       current
         ? cn('glass-thumb', tone.ring, 'ring-2')
@@ -132,12 +132,12 @@ export function QuestTreeView({ root }: { root: StructureNode }) {
               aria-expanded={open}
               aria-label={`${open ? 'Fold' : 'Open'} ${item.title}`}
               tabIndex={visible ? undefined : -1}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors duration-300 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors duration-200 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               onClick={() => setToggled((now) => new Map(now).set(item.key, !open))}
             >
               <ChevronRight
                 className={cn(
-                  'size-4 transition-transform duration-500 ease-soft',
+                  'size-4 transition-transform duration-200 ease-soft',
                   open && 'rotate-90',
                 )}
                 aria-hidden
@@ -165,14 +165,14 @@ export function QuestTreeView({ root }: { root: StructureNode }) {
       <div className="flex justify-end gap-1 text-xs">
         <button
           type="button"
-          className="rounded-full px-2.5 py-1 text-muted transition-colors duration-300 hover:bg-[var(--glass-fill-hover)] hover:text-ink"
+          className="rounded-full px-2.5 py-1 text-muted transition-colors duration-200 hover:bg-[var(--glass-fill-hover)] hover:text-ink"
           onClick={() => setEvery(true)}
         >
           Open all
         </button>
         <button
           type="button"
-          className="rounded-full px-2.5 py-1 text-muted transition-colors duration-300 hover:bg-[var(--glass-fill-hover)] hover:text-ink"
+          className="rounded-full px-2.5 py-1 text-muted transition-colors duration-200 hover:bg-[var(--glass-fill-hover)] hover:text-ink"
           onClick={() => setEvery(false)}
         >
           Fold all

@@ -270,7 +270,7 @@ function SpanSwitch({ span, onSpan }: { span: HabitSpan; onSpan: (span: HabitSpa
       <span
         aria-hidden
         className={cn(
-          'absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-accent-strong/20 ring-1 ring-accent-strong/50 ring-inset motion-safe:transition-transform motion-safe:duration-500',
+          'absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-accent-strong/20 ring-1 ring-accent-strong/50 ring-inset motion-safe:transition-transform motion-safe:duration-200',
           span === 'month' && 'translate-x-full',
         )}
       />
@@ -278,7 +278,7 @@ function SpanSwitch({ span, onSpan }: { span: HabitSpan; onSpan: (span: HabitSpa
         <label
           key={option}
           className={cn(
-            'relative z-10 flex cursor-pointer items-center justify-center rounded-full px-3.5 text-xs font-semibold motion-safe:transition-colors motion-safe:duration-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent',
+            'relative z-10 flex cursor-pointer items-center justify-center rounded-full px-3.5 text-xs font-semibold motion-safe:transition-colors motion-safe:duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent',
             span === option ? 'text-accent' : 'text-muted hover:text-ink',
           )}
         >
@@ -396,7 +396,7 @@ function CalendarRow({
     <li
       aria-label={habit.name}
       className={cn(
-        'flex flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-2.5 ring-1 ring-line/70 ring-inset motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500 sm:gap-y-0 sm:px-3 sm:py-1.5',
+        'flex flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-2.5 ring-1 ring-line/70 ring-inset motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200 sm:gap-y-0 sm:px-3 sm:py-1.5',
         COLUMNS[span],
         habit.flag && FLAG_LOOK[habit.flag].wash,
       )}
@@ -492,7 +492,7 @@ function TargetCell({
   const pill = (
     <span
       className={cn(
-        'rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset motion-safe:transition-colors motion-safe:duration-500',
+        'rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset motion-safe:transition-colors motion-safe:duration-200',
         PACE_TONE[target.pace],
       )}
     >
@@ -528,7 +528,7 @@ function TargetCell({
         <span className="relative h-1 min-w-6 flex-1 rounded-full bg-line">
           <span
             className={cn(
-              'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-700',
+              'absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-300',
               PACE_BAR[target.pace],
             )}
             style={{ width: `${filled * 100}%` }}
@@ -575,7 +575,7 @@ function Cell({
   }`
   const bar = <DayBar tone={BAR_TONE[result.status]} share={share} size={month ? 'slim' : 'md'} />
   const box = cn(
-    'flex w-full items-center motion-safe:transition-[filter,opacity] motion-safe:duration-300',
+    'flex w-full items-center motion-safe:transition-[filter,opacity] motion-safe:duration-200',
     month ? 'h-10 px-[3px] py-1 sm:h-10 sm:px-[1.5px]' : 'h-11 rounded-xl px-0.5 sm:h-10',
     band,
     busy && 'animate-pulse opacity-60',

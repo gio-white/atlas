@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 export function GoalPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getGoalTree(id), [id])
-  const { data, error, reload } = useQuestView(load, "Couldn't load this goal.")
+  const { data, error, reload } = useQuestView(load, "Couldn't load this goal.", `goal:${id}`)
   const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const [addingMilestone, setAddingMilestone] = useState(false)

@@ -29,12 +29,13 @@ import {
   stageShares,
 } from '@/lib/sleep'
 import { cn } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 export function SleepPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const range = parseSleepRange(params.get('range'))
-  const [view, setView] = useState<SleepView | null>(null)
+  const [view, setView] = useRememberedView<SleepView>(`sleep:${range}:${asOf}`)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function SleepPage() {
     return () => {
       cancelled = true
     }
-  }, [asOf, range])
+  }, [asOf, range, setView])
 
   function setRange(next: SleepRange) {
     const copy = new URLSearchParams(params)

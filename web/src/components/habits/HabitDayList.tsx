@@ -35,7 +35,7 @@ export function HabitDayList({
         {group.rows.map((row) => (
           <HabitDayRow
             key={row.habit.slug}
-            row={row}
+            row={{ ...row, result: actions.shown(row.habit.slug, row.result) }}
             compact={compact}
             busy={actions.isBusy(row.habit.slug, view.day)}
             canUnfreeze={ownDayFreeze(freezes, row.habit.slug, view.day) !== undefined}

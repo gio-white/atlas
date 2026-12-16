@@ -14,6 +14,7 @@ import { useAsOf } from '@/lib/asOf'
 import { shiftPeriodDate, shortDateLabel } from '@/lib/dates'
 import { KIND_LABEL, STATUS_LABEL } from '@/lib/library'
 import { todayIso } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 const PERIODS: { id: Period; label: string }[] = [
   { id: 'day', label: 'Day' },
@@ -46,7 +47,7 @@ function InsightsBody({ titleCount }: { titleCount: number }) {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
   const period = parsePeriod(params.get('period'))
-  const [dash, setDash] = useState<LibraryDashboard | null>(null)
+  const [dash, setDash] = useRememberedView<LibraryDashboard>(`library:${period}:${asOf}`)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -64,7 +65,7 @@ function InsightsBody({ titleCount }: { titleCount: number }) {
     return () => {
       cancelled = true
     }
-  }, [asOf, period])
+  }, [asOf, period, setDash])
 
   function setPeriod(next: Period) {
     const copy = new URLSearchParams(params)

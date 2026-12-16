@@ -16,7 +16,11 @@ import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 export function SideQuestPage() {
   const id = Number(useParams().id)
   const load = useCallback(() => getSideQuestTree(id), [id])
-  const { data, error, reload } = useQuestView(load, "Couldn't load this side quest.")
+  const { data, error, reload } = useQuestView(
+    load,
+    "Couldn't load this side quest.",
+    `side-quest:${id}`,
+  )
   const [view, setView] = useDetailView()
   const [editing, setEditing] = useState(false)
   const refresh = useCallback(() => void reload(), [reload])

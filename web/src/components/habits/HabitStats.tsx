@@ -132,7 +132,7 @@ export function HabitStats({
 
       <div
         className={cn(
-          'grid gap-3 motion-safe:transition-[grid-template-columns] motion-safe:duration-500',
+          'grid gap-3 motion-safe:transition-[grid-template-columns] motion-safe:duration-200',
           month ? 'md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]' : 'md:grid-cols-2',
         )}
       >
@@ -302,7 +302,7 @@ function Chart({
             <span aria-hidden className="relative flex w-full flex-1 items-end">
               <span
                 className={cn(
-                  'w-full motion-safe:transition-[height] motion-safe:duration-700',
+                  'w-full motion-safe:transition-[height] motion-safe:duration-300',
                   dense ? 'rounded-sm' : 'rounded-md',
                   bar.tone ??
                     (bar.strong

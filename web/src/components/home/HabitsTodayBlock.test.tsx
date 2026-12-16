@@ -149,6 +149,19 @@ describe('HabitsTodayBlock', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(2))
   })
 
+  it('shows a tick as Done at once, before the save answers', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    api.setHabitDay.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderBlock(LOADED)
+    const tick = screen.getByRole('button', { name: 'Done: Read 30 minutes' })
+    expect(tick).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(tick)
+    expect(tick).toHaveAttribute('aria-pressed', 'true')
+    expect(tick).toBeEnabled()
+    answer({ day: '2026-11-14', result: 'done' })
+    await waitFor(() => expect(tick).toHaveAttribute('aria-pressed', 'false'))
+  })
+
   it('opens the row menu from the name, with Open habit keeping the As of date', async () => {
     renderBlock(LOADED)
     const name = screen.getByRole('button', { name: 'Read 30 minutes, Not done yet' })

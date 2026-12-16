@@ -38,6 +38,7 @@ import { homeChallenges } from '@/lib/challenges'
 import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
+import { useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
 export type HomeData = {
@@ -100,7 +101,7 @@ export function HomePage() {
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [data, setData] = useState<HomeData | null>(null)
+  const [data, setData] = useRememberedView<HomeData>(`home:${asOf}`)
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
   const greeting = greetingForHour(new Date().getHours())
 
@@ -111,7 +112,7 @@ export function HomePage() {
       const next = await loadHome(asOf, keys)
       setData((current) => (current === null ? null : { ...current, ...next }))
     },
-    [asOf],
+    [asOf, setData],
   )
   const refresh = useCallback(() => reload(ALL_SOURCES), [reload])
   const refreshHabits = useCallback(() => reload(HABIT_SOURCES), [reload])
@@ -125,7 +126,7 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [asOf])
+  }, [asOf, setData])
 
   // A habit made from the Habits block's New habit button shows at once.
   useEffect(() => {

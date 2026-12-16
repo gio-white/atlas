@@ -44,7 +44,7 @@ function noticeFor(outcome: InboxOutcome): Notice | null {
 }
 
 export function InboxPage() {
-  const { data, error, reload } = useQuestView(getInbox, "Couldn't load your Inbox.")
+  const { data, error, reload } = useQuestView(getInbox, "Couldn't load your Inbox.", 'inbox')
   const [captures, setCaptures] = useState<Capture[]>([])
   const [notes, setNotes] = useState<Note[]>([])
   const [captureError, setCaptureError] = useState<string | null>(null)

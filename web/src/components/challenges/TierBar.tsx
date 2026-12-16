@@ -29,7 +29,7 @@ export function TierBar({
         className="relative h-2.5 rounded-full bg-line/70"
       >
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-soft"
+          className="absolute inset-y-0 left-0 rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft"
           style={{ width: `${Math.min(share, 1) * 100}%` }}
         />
         {expected !== null && expected > 0 && expected < 1 && (

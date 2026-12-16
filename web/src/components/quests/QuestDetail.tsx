@@ -52,7 +52,7 @@ export function ViewSwitch({
       <span
         aria-hidden
         className={cn(
-          'glass-thumb absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-soft',
+          'glass-thumb absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-soft',
           view === 'tree' && 'translate-x-full',
         )}
       />
@@ -62,7 +62,7 @@ export function ViewSwitch({
           type="button"
           aria-pressed={view === option.id}
           className={cn(
-            'relative z-10 inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+            'relative z-10 inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
             view === option.id ? 'text-ink' : 'text-muted hover:text-ink',
           )}
           onClick={() => onChange(option.id)}

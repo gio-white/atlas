@@ -33,7 +33,11 @@ const GOAL_PREVIEW = 3
  * tasks, as an overview or a tree), then the goals under no ambition.
  */
 export function MainQuestsPage() {
-  const { data, error, reload } = useQuestView(getMainQuests, "Couldn't load your main quests.")
+  const { data, error, reload } = useQuestView(
+    getMainQuests,
+    "Couldn't load your main quests.",
+    'main-quests',
+  )
   const [creating, setCreating] = useState<Creating>(null)
   const refresh = useCallback(() => void reload(), [reload])
 
@@ -174,7 +178,7 @@ function AmbitionCard({ section, onAddGoal }: { section: AmbitionSection; onAddG
       variant="panel"
       radius={24}
       aria-labelledby={`ambition-${ambition.id}`}
-      className="group/card relative flex w-full flex-col gap-4 overflow-hidden rounded-[24px] p-5 pl-6 transition-transform duration-300 hover:-translate-y-0.5"
+      className="group/card relative flex w-full flex-col gap-4 overflow-hidden rounded-[24px] p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-level-ambition/70" />
       <CornerAdd label={`Add a goal to ${ambition.title}`} onClick={onAddGoal} />
@@ -243,7 +247,7 @@ function AmbitionCard({ section, onAddGoal }: { section: AmbitionSection; onAddG
       <span className="mt-auto inline-flex items-center gap-1.5 self-end text-sm font-medium text-accent">
         Open
         <ArrowRight
-          className="size-4 transition-transform duration-300 group-hover/card:translate-x-0.5"
+          className="size-4 transition-transform duration-200 group-hover/card:translate-x-0.5"
           aria-hidden
         />
       </span>

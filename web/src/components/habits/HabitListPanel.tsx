@@ -158,7 +158,7 @@ function HabitButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'relative flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left select-none [-webkit-touch-callout:none] motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-500 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:bg-[var(--glass-fill-active)]',
+        'relative flex min-h-11 w-full items-center gap-3 rounded-2xl border px-2.5 py-2 text-left select-none [-webkit-touch-callout:none] motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:bg-[var(--glass-fill-active)]',
         active
           ? 'border-accent/70 bg-accent/12 shadow-[0_0_0_1px_var(--accent),0_8px_24px_-12px_var(--accent-strong)]'
           : cn(
@@ -208,7 +208,7 @@ export function FlagBadge({ flag }: { flag: Habit['flag'] }) {
   return (
     <span
       className={cn(
-        'absolute -top-1 -right-1 grid size-4 place-items-center rounded-full ring-2 ring-[var(--glass-solid)] motion-safe:transition-[opacity,transform] motion-safe:duration-500',
+        'absolute -top-1 -right-1 grid size-4 place-items-center rounded-full ring-2 ring-[var(--glass-solid)] motion-safe:transition-[opacity,transform] motion-safe:duration-200',
         look ? cn(look.badge, 'scale-100 opacity-100') : 'scale-50 opacity-0',
       )}
     >
