@@ -15,13 +15,19 @@ vi.mock('@/lib/focusImageStore', () => ({
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
 import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
+import { todayIso } from '@/lib/utils'
 
 import { HomeHero } from './HomeHero'
 
 function renderHero() {
   return render(
     <MemoryRouter initialEntries={['/?on=2026-12-01']}>
-      <HomeHero displayName="Giorgio" greeting="evening" />
+      <HomeHero
+        displayName="Giorgio"
+        greeting="evening"
+        asOf={todayIso()}
+        onAsOfChange={() => {}}
+      />
     </MemoryRouter>,
   )
 }
@@ -36,16 +42,22 @@ describe('HomeHero', () => {
     expect(document.querySelector('time')).not.toBeNull()
   })
 
-  it('shows the sphere beside the clock with its Music and Voice switch, unless it is off', () => {
+  it('shows the sphere beside the clock with its player, and no switch of its own for voice', () => {
     renderHero()
-    expect(screen.getByRole('button', { name: 'Music' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Voice' }))
-    expect(screen.getByRole('button', { name: 'Speak to Atlas' })).toBeInTheDocument()
-    expect(screen.getByText('Tap the sphere to talk')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play Rain' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sound: Rain' })).toBeInTheDocument()
+    // Talking starts from the header's Speak only.
+    expect(screen.queryByRole('button', { name: 'Voice' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Speak to Atlas' })).toBeNull()
     cleanup()
     window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ on: false }))
     renderHero()
-    expect(screen.queryByRole('button', { name: 'Voice' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Play Rain' })).toBeNull()
+  })
+
+  it('shows the date under the clock as the As of picker', () => {
+    renderHero()
+    expect(screen.getByRole('button', { name: /View another date/ })).toBeInTheDocument()
   })
 
   it('opens each focus tool from an icon-only glass tile, marking the one used last', () => {

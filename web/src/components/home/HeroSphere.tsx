@@ -35,7 +35,7 @@ import {
 } from '@/lib/homeSphere'
 import { SPECTRUM_BANDS } from '@/lib/spectrum'
 import { cn } from '@/lib/utils'
-import { toggleVoice, useVoicePhase, type VoicePhase, voiceSpectrum } from '@/lib/voiceSignal'
+import { useVoicePhase, type VoicePhase, voiceSpectrum } from '@/lib/voiceSignal'
 
 /** The three.js drawing loads after the page, in its own chunk. */
 const PointSphere = lazy(() => import('@/components/home/PointSphere'))
@@ -48,7 +48,7 @@ const FLOAT_QUERY = '(min-width: 64rem)'
 const DOCK_RIGHT = 120
 
 const PHASE_TEXT: Record<VoicePhase, string> = {
-  idle: 'Tap the sphere to talk',
+  idle: 'Press Speak to talk',
   listening: 'Listening… tap to send',
   thinking: 'Working on it…',
   good: 'Done. It’s in the Inbox',
@@ -131,7 +131,9 @@ export function HeroSphere() {
   const [sourceName, setSourceName] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const mode = settings.mode
+  // One way to talk: the header's Speak. While it listens or answers, the sphere takes its
+  // voice look; the rest of the time it follows music.
+  const mode: SphereMode = phase === 'idle' ? 'music' : 'voice'
 
   listener.current ??= new SphereListener()
   useEffect(() => {
@@ -232,10 +234,6 @@ export function HeroSphere() {
     [mode, phase, token],
   )
 
-  function chooseMode(next: SphereMode) {
-    writeSphereSettings({ mode: next })
-  }
-
   function playAtlas(next: AmbientSound) {
     const volume = Number(readFocusPref('volume')) || 0.5
     listener.current?.playAtlas(next, volume)
@@ -283,10 +281,10 @@ export function HeroSphere() {
     settings.source === 'atlas' ? soundLabel : (sourceName ?? sourceLabel(settings.source))
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center">
       <div
         ref={slot}
-        className="relative aspect-square w-full max-w-[260px] md:max-w-[340px] lg:max-w-[440px]"
+        className="relative aspect-square w-[120px] md:w-[200px] lg:w-full lg:max-w-[340px]"
       >
         <div
           ref={layer}
@@ -300,76 +298,62 @@ export function HeroSphere() {
             <PointSphere read={read} paused={paused} gentle={still} className="size-full" />
           </Suspense>
         </div>
-        {mode === 'voice' && (
-          <button
-            type="button"
-            onClick={toggleVoice}
-            disabled={phase === 'thinking'}
-            aria-label={phase === 'listening' ? 'Stop and send' : 'Speak to Atlas'}
-            className="absolute inset-[12%] rounded-full focus-visible:ring-2 focus-visible:ring-voice focus-visible:outline-none"
-          />
-        )}
-      </div>
 
-      <div className="flex h-10 items-center gap-2">
-        <fieldset className="inline-flex gap-1 rounded-full bg-raised/70 p-1">
-          <legend className="sr-only">Sphere follows</legend>
-          <ModeButton
-            active={mode === 'music'}
-            onClick={() => chooseMode('music')}
-            icon={AudioLines}
-          >
-            Music
-          </ModeButton>
-          <ModeButton active={mode === 'voice'} onClick={() => chooseMode('voice')} icon={Mic}>
-            Voice
-          </ModeButton>
-        </fieldset>
-        {mode === 'music' ? (
-          <div className="flex w-36 items-center gap-1 sm:w-52">
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={playing ? 'Stop' : `Play ${nowLabel}`}
-              className="squircle inline-flex size-8 shrink-0 items-center justify-center bg-accent text-on-accent hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-            >
-              {playing ? (
-                <Pause className="size-3.5 fill-current" aria-hidden />
-              ) : (
-                <Play className="size-3.5 fill-current" aria-hidden />
-              )}
-            </button>
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex h-8 min-w-0 flex-1 items-center gap-1 rounded-full px-2 text-sm text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  <span className="truncate">{nowLabel}</span>
-                  <ChevronDown className="size-3.5 shrink-0" aria-hidden />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {AMBIENT_SOUNDS.map((option) => (
-                  <DropdownMenuItem key={option.id} onSelect={() => playAtlas(option.id)}>
-                    {option.label}
+        {/* The player hugs the sphere's lower edge. While Speak is on it says what Atlas is
+            doing instead. It keeps one width, so nothing around it moves. */}
+        <div className="squircle-shell absolute top-[88%] left-1/2 flex -translate-x-1/2 items-center gap-1 bg-raised/70 shadow-sm backdrop-blur-md [--pad:0.25rem] [--tile:2rem]">
+          {mode === 'music' ? (
+            <>
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={playing ? 'Stop' : `Play ${nowLabel}`}
+                className="squircle inline-flex size-8 shrink-0 items-center justify-center bg-accent text-on-accent hover:brightness-110 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                {playing ? (
+                  <Pause className="size-3.5 fill-current" aria-hidden />
+                ) : (
+                  <Play className="size-3.5 fill-current" aria-hidden />
+                )}
+              </button>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={`Sound: ${nowLabel}`}
+                    className="squircle inline-flex h-8 w-8 min-w-0 items-center justify-center gap-1 text-sm text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:w-32 md:justify-between md:px-2"
+                  >
+                    <AudioLines className="size-3.5 shrink-0 md:hidden" aria-hidden />
+                    <span className="hidden truncate md:inline">{nowLabel}</span>
+                    <ChevronDown className="hidden size-3.5 shrink-0 md:block" aria-hidden />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {AMBIENT_SOUNDS.map((option) => (
+                    <DropdownMenuItem key={option.id} onSelect={() => playAtlas(option.id)}>
+                      {option.label}
+                    </DropdownMenuItem>
+                  ))}
+                  <div className="my-1 h-px bg-line" />
+                  <DropdownMenuItem onSelect={() => setPicking(true)}>An input…</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void follow('share')}>
+                    A tab or screen…
                   </DropdownMenuItem>
-                ))}
-                <div className="my-1 h-px bg-line" />
-                <DropdownMenuItem onSelect={() => setPicking(true)}>An input…</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void follow('share')}>
-                  A tab or screen…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ) : (
-          <p className="w-36 truncate text-sm text-muted sm:w-52" aria-live="polite">
-            {PHASE_TEXT[phase]}
-          </p>
-        )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <p
+              className="flex h-8 w-[4.5rem] items-center gap-1.5 truncate px-2 text-sm text-voice md:w-40"
+              aria-live="polite"
+            >
+              <Mic className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{PHASE_TEXT[phase]}</span>
+            </p>
+          )}
+        </div>
       </div>
-      <p role="status" className="h-5 text-xs text-bad">
+      <p role="status" className="mt-3 h-5 text-xs text-bad">
         {problem}
       </p>
       <InputDialog
@@ -386,33 +370,6 @@ export function HeroSphere() {
 
 function sourceLabel(source: SphereSource): string {
   return source === 'share' ? 'A tab or screen' : 'An input'
-}
-
-function ModeButton({
-  active,
-  onClick,
-  icon: Icon,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  icon: typeof Mic
-  children: string
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-        active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
-      )}
-    >
-      <Icon className="size-3.5" aria-hidden />
-      {children}
-    </button>
-  )
 }
 
 /** Pick which input the sphere follows: a microphone, or a loopback of what the computer plays. */

@@ -78,7 +78,9 @@ and `/week` redirect to `/habits`.
   Quests (`glass`) sits over the background chosen for Home and shows its tabs as a centred
   glass segmented control (`SegmentedNav`) with a lens sliding under the active tab; on a phone
   the control sits under the title and scrolls sideways if it must. Its Inbox tab keeps the count.
-- **Header**: the date, which is also the **As of** control, **Style** (Home only), **Focus**, **Speak**, and **Add**. It sticks
+- **Header**: the date, which is also the **As of** control, **Focus**, **Speak**, and **Add**. On Home the date moves under the
+  clock (still the **As of** control) and the hero's focus tiles stand in for **Focus**, so Home's header holds
+  **Style**, **Speak**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it. On
   Habits, which sits over Home's chosen background, it sticks with no bar or line, only a light
   blur.
@@ -104,8 +106,8 @@ and `/week` redirect to `/habits`.
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: a hero (time, line of the day, focus tools) over a full-screen background you pick, then glass cards: To confirm, Sleep, Screen time, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), This week, Quests, Note for today ([home](../domain/home.md)) | implemented |
-| `/journal` | Earlier notes: the journal notes before today, newest first, reached from Home's Note for today ([journal](../domain/journal.md#screens)) | implemented |
+| `/` | Home: a short hero (time, the date as the As of picker, line of the day, month, sphere, focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
+| `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
 | `/quests/side-quests` | Quests → Side quests: side quest cards with progress and standalone tasks; new side quest | implemented |

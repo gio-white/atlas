@@ -7,7 +7,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
-  JournalDay,
   MainQuests,
   QuestGoal,
   ScreenBudgetStatus,
@@ -16,21 +15,25 @@ import type {
   SleepView,
 } from '@/lib/api'
 
-const api = vi.hoisted(() => ({ logJournal: vi.fn(), amendEntry: vi.fn() }))
+const api = vi.hoisted(() => ({ updateQuestTask: vi.fn() }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   ...api,
 }))
 
-import { NoteBlock } from './NoteBlock'
+import type { HabitsToday } from './HabitsTodayBlock'
 import {
   activeGoals,
+  DEFAULT_SLEEP_GOAL,
   dailyTotalCap,
   deltaLabel,
   lastSevenDays,
   QuestsCard,
   ScreenCard,
   SleepCard,
+  screenLimit,
+  sleepGoal,
+  topAppLabel,
 } from './StatusBlocks'
 
 function renderBlock(node: ReactNode) {
@@ -310,7 +313,8 @@ describe('Quests', () => {
       'href',
       '/quests/goals/4?on=2026-11-12',
     )
-    expect(screen.getByText('Next: Book a viewing trip')).toBeInTheDocument()
+    expect(screen.getByText('Book a viewing trip')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done: Book a viewing trip' })).toBeInTheDocument()
     expect(screen.getByText('65%')).toBeInTheDocument()
     expect(screen.getByText('3 milestones')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Quests' })).toHaveAttribute(
@@ -326,51 +330,74 @@ describe('Quests', () => {
   })
 })
 
-describe('Note for today', () => {
-  const empty: JournalDay = { as_of: '2026-11-12', text: null, entry_id: null }
+describe('Goal and limit lines', () => {
+  const habitsWith = (rules: object[]): HabitsToday =>
+    ({
+      view: { rows: rules.map((rule) => ({ habit: { rule } })) },
+      freezes: [],
+      hasHabits: true,
+    }) as unknown as HabitsToday
 
-  it('writes today’s note the first time, then amends it', async () => {
-    api.logJournal.mockResolvedValue({})
-    api.amendEntry.mockResolvedValue({})
-    const onSaved = vi.fn(async () => {})
-    const { rerender } = renderBlock(
-      <NoteBlock journal={empty} asOf="2026-11-12" search="" onSaved={onSaved} />,
-    )
-
-    const field = screen.getByRole('textbox', { name: 'Note for today' })
-    expect(field).toHaveAttribute('rows', '4')
-    expect(screen.queryByRole('button', { name: 'Save note' })).not.toBeInTheDocument()
-    fireEvent.change(field, { target: { value: '  A quiet day. ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
-
-    await waitFor(() =>
-      expect(api.logJournal).toHaveBeenCalledWith({
-        text: 'A quiet day.',
-        occurred_on: '2026-11-12',
-      }),
-    )
-    expect(onSaved).toHaveBeenCalled()
-
-    rerender(
-      <MemoryRouter>
-        <NoteBlock
-          journal={{ ...empty, text: 'A quiet day.', entry_id: 31 }}
-          asOf="2026-11-12"
-          search=""
-          onSaved={onSaved}
-        />
-      </MemoryRouter>,
-    )
-    const again = screen.getByRole('textbox', { name: 'Note for today' })
-    fireEvent.change(again, { target: { value: 'A quiet day. Long walk.' } })
-    fireEvent.keyDown(again, { key: 'Enter', ctrlKey: true })
-    await waitFor(() =>
-      expect(api.amendEntry).toHaveBeenCalledWith(31, { value: 'A quiet day. Long walk.' }),
-    )
+  it('takes the sleep goal from a "time asleep, at least" habit, else 7h', () => {
+    expect(sleepGoal(null)).toBe(DEFAULT_SLEEP_GOAL)
+    expect(
+      sleepGoal(habitsWith([{ source: 'time_asleep', threshold: 'at_least', value: 480 }])),
+    ).toBe(480)
+    expect(
+      sleepGoal(habitsWith([{ source: 'time_asleep', threshold: 'at_most', value: 600 }])),
+    ).toBe(DEFAULT_SLEEP_GOAL)
   })
 
-  it('links to the earlier notes', () => {
-    renderBlock(<NoteBlock journal={empty} asOf="2026-11-12" search="" onSaved={async () => {}} />)
-    expect(screen.getByRole('link', { name: 'Earlier notes' })).toHaveAttribute('href', '/journal')
+  it('takes the screen limit from a daily cap, else a "screen time, at most" habit', () => {
+    const habits = habitsWith([{ source: 'screen_total', threshold: 'at_most', value: 180 }])
+    expect(screenLimit(null, null)).toBeNull()
+    expect(screenLimit(null, habits)).toBe(180)
+    const capped = {
+      budgets: [{ target_kind: 'total', period: 'day', scheduled: true, target_value: 120 }],
+    } as unknown as ScreenDashboard
+    expect(screenLimit(capped, habits)).toBe(120)
+  })
+
+  it('names the app used most today', () => {
+    const screen = {
+      apps: [
+        { name: 'Mail', minutes: 12 },
+        { name: 'Instagram', minutes: 48 },
+      ],
+    } as unknown as ScreenDashboard
+    expect(topAppLabel(screen)).toBe('Instagram 48m')
+    expect(topAppLabel(null)).toBeNull()
+  })
+
+  it('draws the sleep goal across the bars and marks a missing night', () => {
+    const sleep = {
+      night: night(AS_OF, 380),
+      days: [{ date: AS_OF, night: night(AS_OF, 380) }],
+    } as SleepView
+    renderBlock(<SleepCard sleep={sleep} goal={420} asOf={AS_OF} search="" />)
+    // Day and Week views both draw it (one is hidden by the swap).
+    expect(screen.getAllByTestId('bar-line')[0]).toHaveTextContent('7h goal')
+    expect(screen.getByText('Sun: no data')).toBeInTheDocument()
+  })
+})
+
+describe('Quests next step', () => {
+  it('ticks the next step off from Home and reloads', async () => {
+    api.updateQuestTask.mockResolvedValue({})
+    const onChanged = vi.fn(async () => {})
+    const quests: MainQuests = {
+      ambitions: [],
+      independent_goals: [
+        goal(4, {
+          next_action: { id: 9, title: 'Book a viewing trip' } as QuestGoal['next_action'],
+        }),
+      ],
+    }
+    renderBlock(<QuestsCard quests={quests} search="" onChanged={onChanged} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Done: Book a viewing trip' }))
+    await waitFor(() =>
+      expect(api.updateQuestTask).toHaveBeenCalledWith(9, { status: 'completed' }),
+    )
+    expect(onChanged).toHaveBeenCalled()
   })
 })

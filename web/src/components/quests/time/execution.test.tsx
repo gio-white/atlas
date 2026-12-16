@@ -197,7 +197,7 @@ describe('Home: today’s sessions', () => {
     fireEvent.click(within(section).getByRole('button', { name: /Didn’t happen/ }))
     await waitFor(() => expect(api.missTimeBlock).toHaveBeenCalledWith(3))
     expect(api.cancelTimeBlock).not.toHaveBeenCalled()
-    fireEvent.click(within(section).getByRole('button', { name: /Session done/ }))
+    fireEvent.click(within(section).getByRole('button', { name: /^Done/ }))
     await waitFor(() => expect(api.completeTimeBlock).toHaveBeenCalledWith(3))
     expect(api.updateQuestTask).not.toHaveBeenCalled()
   })

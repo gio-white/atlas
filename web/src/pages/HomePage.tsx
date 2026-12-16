@@ -8,9 +8,15 @@ import {
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
-import { NoteBlock } from '@/components/home/NoteBlock'
 import { ToConfirmBlock } from '@/components/home/QuestBlocks'
-import { QuestsCard, ScreenCard, SleepCard, sleepDaysToLoad } from '@/components/home/StatusBlocks'
+import {
+  QuestsCard,
+  ScreenCard,
+  SleepCard,
+  screenLimit,
+  sleepDaysToLoad,
+  sleepGoal,
+} from '@/components/home/StatusBlocks'
 import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
@@ -19,14 +25,12 @@ import { StatusToast } from '@/components/ui/status-toast'
 import {
   type ChallengesView,
   getChallenges,
-  getJournal,
   getMainQuests,
   getScreenDaily,
   getScreenDashboard,
   getSleepView,
   getTodayQuests,
   getWeekSoFar,
-  type JournalDay,
   type MainQuests,
   type ScreenDashboard,
   type SleepView,
@@ -45,7 +49,6 @@ import { useRememberedView } from '@/lib/viewCache'
 export type HomeData = {
   today: TodayQuests | null
   habits: HabitsToday | null
-  journal: JournalDay | null
   week: WeekSoFar | null
   quests: MainQuests | null
   sleep: SleepView | null
@@ -67,7 +70,6 @@ const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullabl
   {
     today: getTodayQuests,
     habits: loadHabitsToday,
-    journal: getJournal,
     week: getWeekSoFar,
     quests: () => getMainQuests(),
     sleep: (asOf) => getSleepView(asOf, sleepDaysToLoad(asOf)),
@@ -92,13 +94,13 @@ export async function loadHome(
 }
 
 /**
- * Home: the single daily entry point. A hero with the time, a line for the day, and the focus
- * tools over a background you choose; then where you stand today (Sleep, Screen time, Habits),
- * your quests and this week's sessions, and a note for the day. Each card is a doorway into its
+ * Home: the single daily entry point. A short hero with the time, the date, a line for the day,
+ * and the focus tools over a background you choose; then your day at a glance (Sleep, Screen
+ * time, This week, Habits), sessions to confirm, and your quests. Each card is a doorway into its
  * section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
-  const { asOf, displayName } = useShell()
+  const { asOf, displayName, setAsOf } = useShell()
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
@@ -117,7 +119,7 @@ export function HomePage() {
   )
   const refresh = useCallback(() => reload(ALL_SOURCES), [reload])
   const refreshHabits = useCallback(() => reload(HABIT_SOURCES), [reload])
-  const refreshJournal = useCallback(() => reload(['journal']), [reload])
+  const refreshQuests = useCallback(() => reload(['quests', 'today']), [reload])
 
   useEffect(() => {
     let cancelled = false
@@ -142,26 +144,35 @@ export function HomePage() {
 
   return (
     <div className="relative isolate flex flex-col">
-      <HomeHero displayName={displayName} greeting={greeting} />
+      <HomeHero displayName={displayName} greeting={greeting} asOf={asOf} onAsOfChange={setAsOf} />
       {data === null ? (
         <PageLoading />
       ) : (
-        <div className="mx-auto flex w-full max-w-[1352px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
+        <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
           <StatusToast message={status} />
           {error !== null && <PageError message={error} />}
 
-          {/* On a phone, one column in reading order; from md, two. From lg, a field of view
-              in three columns: Sleep over Screen time on the left, This week in the centre,
-              Habits on the right. At the top of Home the side columns turn inward and flatten
-              as you scroll (`FieldOfView`). Sleep and Screen time keep their own height and set
-              the row's; This week fills it, and Habits takes exactly that height (`h-0
-              min-h-full` never lets it push the row) and scrolls inside. Then Quests and the
-              note. */}
-          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="fov-left contents lg:flex lg:flex-col lg:gap-6 lg:self-start">
-              <SleepCard sleep={data.sleep} asOf={asOf} search={search} />
-              <ScreenCard today={data.screen} days={data.screenDays} asOf={asOf} search={search} />
-            </div>
+          {/* Your day at a glance: Sleep, Screen time, This week, and Habits. One column on a
+              phone, two by two from md, and four across from xl, where they form a field of
+              view: the outer two turn gently inward at the top of Home and flatten as you
+              scroll (`FieldOfView`). There the row has one fixed height and every card fills
+              it: lists scroll inside, so no card grows, shrinks, or pushes another. */}
+          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-rows-[25rem]">
+            <SleepCard
+              sleep={data.sleep}
+              goal={sleepGoal(data.habits)}
+              asOf={asOf}
+              search={search}
+              className="fov-left xl:h-full"
+            />
+            <ScreenCard
+              today={data.screen}
+              days={data.screenDays}
+              limit={screenLimit(data.screen, data.habits)}
+              asOf={asOf}
+              search={search}
+              className="fov-centre xl:h-full"
+            />
             <WeekCard
               today={data.today}
               week={data.week}
@@ -169,32 +180,23 @@ export function HomePage() {
               search={search}
               actions={actions}
               onPlan={() => schedule(null)}
-              className="fov-centre md:col-span-2 lg:col-span-1"
+              habitsWeek={data.habits?.view.week ?? null}
+              className="fov-centre xl:h-full"
             />
             <HabitsTodayBlock
               habits={data.habits}
               search={search}
               onChanged={refreshHabits}
-              className="fov-right md:col-span-2 lg:col-span-1 lg:h-0 lg:min-h-full"
+              className="fov-right xl:h-full"
             />
           </FieldOfView>
 
-          {/* Sessions waiting for an answer come right after the field, so the field sits
-              straight under the hero. */}
+          {/* Sessions waiting for an answer come right after the field, as compact rows. */}
           <ToConfirmBlock today={data.today} search={search} actions={actions} />
           {data.challenges !== null && (
             <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
           )}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-            <QuestsCard quests={data.quests} search={search} className="md:col-span-2" />
-            <NoteBlock
-              journal={data.journal}
-              asOf={asOf}
-              search={search}
-              onSaved={refreshJournal}
-              className="md:col-span-2 lg:col-span-1"
-            />
-          </div>
+          <QuestsCard quests={data.quests} search={search} onChanged={refreshQuests} />
         </div>
       )}
 

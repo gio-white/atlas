@@ -17,7 +17,8 @@ one full-screen background with the features floating on top.
 - Home's chosen background fills the whole screen behind Home; Home's cards are glass panels
   over it, and the focus tools are icon-only glass tiles that show their name on hover (under
   the tile on touch screens).
-- One shared treatment (`.glass`, `Glass`): blur and saturation, a specular gradient rim, a
+- One shared treatment (`.glass`, `Glass`): blur and saturation, a specular gradient rim (dropped
+  by [decision 0022](0022-glass-without-edges.md)), a
   sheen, an inner shadow, and, in Chromium, a real refraction of the backdrop at the rim from a
   displacement map drawn for each element's size. Panels never refract, so text behind them is
   not warped. Without backdrop blur, or with Reduce transparency, it falls back to a solid surface.

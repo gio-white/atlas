@@ -2,8 +2,8 @@ import { type ReactNode, useEffect, useRef } from 'react'
 
 import { cn } from '@/lib/utils'
 
-/** Where the field of view applies: wide screens (lg), where Home has its three columns. */
-export const FIELD_OF_VIEW_QUERY = '(min-width: 64rem)'
+/** Where the field of view applies: wide screens (xl), where Home has its four cards across. */
+export const FIELD_OF_VIEW_QUERY = '(min-width: 80rem)'
 /** With less motion asked for, the panels don't turn as you scroll: tilted, then flat. */
 export const LESS_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
@@ -38,8 +38,8 @@ export function followTilt(shown: number, target: number, elapsedMs: number): nu
 }
 
 /**
- * Home's first cards as a field of view: on a wide screen, at the top of Home, the left and
- * right columns turn inward around the centre one like the screens of a cockpit. As you scroll
+ * Home's first cards as a field of view: on a wide screen, at the top of Home, the outer
+ * two cards turn gently inward (8°) around the middle two like the screens of a cockpit. As you scroll
  * down they turn flat into the ordinary dashboard grid. It writes one number, `--fov`, on scroll
  * (at most once a frame) and the panels follow it in CSS with transforms only (`.fov-*` in
  * `index.css`). Phones get the flat grid. If you ask for less motion the panels are tilted at

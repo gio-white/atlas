@@ -1,8 +1,8 @@
-import { CircleAlert } from 'lucide-react'
+import { Ban, CalendarCheck, CircleAlert, Pencil } from 'lucide-react'
 
 import type { SessionActions } from '@/components/quests/time/SessionRow'
-import { SessionRow } from '@/components/quests/time/SessionRow'
-import type { TodayQuests } from '@/lib/api'
+import type { ScheduledBlock, TodayQuests } from '@/lib/api'
+import { formatBlockDay, utcToLocal } from '@/lib/timeBlocks'
 
 import { HomeBlock } from './HomeBlock'
 
@@ -12,7 +12,10 @@ type QuestBlockProps = {
   className?: string
 }
 
-/** Sessions whose time has passed without an answer. Shown only when there are some. */
+/**
+ * Sessions whose time has passed without an answer, one compact line each: when, what, and
+ * Done / Didn't happen / Edit. Shown only when there are some.
+ */
 export function ToConfirmBlock({
   today,
   search,
@@ -27,17 +30,66 @@ export function ToConfirmBlock({
       title="To confirm"
       icon={CircleAlert}
       tone="accent"
+      aside={count === 1 ? '1 session' : `${count} sessions`}
       search={search}
-      className={`border-warn/40 ${className ?? ''}`}
+      className={className}
     >
-      <p className="text-sm text-muted">
-        {count === 1 ? '1 session to confirm' : `${count} sessions to confirm`}
-      </p>
-      <ol className="flex flex-col gap-3">
+      <ol className="grid grid-cols-1 gap-1.5 lg:grid-cols-2 2xl:grid-cols-3">
         {today.unconfirmed.map((item) => (
-          <SessionRow key={item.block.id} item={item} actions={actions} showDay unconfirmed />
+          <ConfirmLine key={item.block.id} item={item} actions={actions} />
         ))}
       </ol>
     </HomeBlock>
+  )
+}
+
+function ConfirmLine({ item, actions }: { item: ScheduledBlock; actions: SessionActions }) {
+  const { block, task } = item
+  return (
+    <li
+      data-testid={`confirm-${block.id}`}
+      className="flex min-h-11 items-center gap-3 rounded-lg bg-raised py-1 pr-1 pl-3"
+    >
+      <span className="w-[5.5rem] shrink-0 text-xs text-muted">
+        <span className="block">{formatBlockDay(block.start_at)}</span>
+        <span className="font-mono text-ink tabular-nums">
+          {utcToLocal(block.start_at).time}–{utcToLocal(block.end_at).time}
+        </span>
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm text-ink" title={task.title}>
+        {task.title}
+      </span>
+      <button
+        type="button"
+        disabled={actions.busy}
+        onClick={() => actions.onSessionDone(item)}
+        aria-label={`Done: ${task.title}`}
+        title="Session done"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink hover:bg-surface hover:text-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        <CalendarCheck className="size-4 text-good" aria-hidden />
+        <span className="hidden sm:inline">Done</span>
+      </button>
+      <button
+        type="button"
+        disabled={actions.busy}
+        onClick={() => actions.onMissed(item)}
+        aria-label={`Didn’t happen: ${task.title}`}
+        title="Didn’t happen"
+        className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        <Ban className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
+        disabled={actions.busy}
+        onClick={() => actions.onEdit(item)}
+        aria-label={`Edit session: ${task.title}`}
+        title="Edit session"
+        className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      >
+        <Pencil className="size-4" aria-hidden />
+      </button>
+    </li>
   )
 }

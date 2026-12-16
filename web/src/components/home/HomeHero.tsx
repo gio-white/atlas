@@ -18,6 +18,7 @@ import { enterFullscreen } from '@/components/focus/useFocusShell'
 import { Glass } from '@/components/glass/Glass'
 import { HeroSphere } from '@/components/home/HeroSphere'
 import { MiniMonth } from '@/components/home/MiniMonth'
+import { AsOfControl } from '@/components/shell/AsOfControl'
 import {
   Dialog,
   DialogContent,
@@ -175,12 +176,24 @@ function FocusToolButton({
 }
 
 /**
- * Home's hero: the time, large, with today's date, a short line and the month under it, over a
+ * Home's hero: the time, large, with the date (the "As of" picker) and a short line under it and
+ * the month beside it, over a
  * background you choose (a built-in scene, your own photo, or Plain) that fills the whole screen
  * behind Home. Beside it, the point sphere that follows music or your voice (`HeroSphere`).
  * At the right edge, one glass tile per focus tool opens the focus space in that tool.
  */
-export function HomeHero({ displayName, greeting }: { displayName: string; greeting: string }) {
+export function HomeHero({
+  displayName,
+  greeting,
+  asOf,
+  onAsOfChange,
+}: {
+  displayName: string
+  greeting: string
+  /** The day Home shows, and how to show another (`''` for today): the date under the clock. */
+  asOf: string
+  onAsOfChange: (value: string) => void
+}) {
   const face = clockFace(useMinute())
   const today = todayIso()
   const sphere = useSphereSettings()
@@ -193,10 +206,11 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
   const from = `${pathname}${search}`
   const clockRef = useRef<HTMLDivElement>(null)
   const compact = useScrolledPast(clockRef)
-  const docked = cn(
-    'fixed z-30 motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:ease-soft',
+  const fade = cn(
+    'motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:ease-soft',
     compact ? 'opacity-100' : 'pointer-events-none opacity-0',
   )
+  const docked = cn('fixed z-30', fade)
 
   // The header's Style button opens the picker.
   useEffect(() => {
@@ -220,17 +234,25 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      <div className="mx-auto grid w-full max-w-[1352px] grid-cols-1 items-center gap-6 px-4 pt-20 pb-10 md:px-6 md:pt-24 md:pb-10 lg:grid-cols-12 lg:px-24">
+      {/* A short hero, so the cards' figures show on the first screen. From lg: the clock on the
+          left, the month beside it, the sphere on the right. Narrower: the clock with a small
+          sphere beside it, and the focus tools in a row under them. */}
+      <div
+        className={cn(
+          'mx-auto grid w-full max-w-[1480px] items-center gap-x-4 gap-y-4 px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:grid-cols-12 lg:gap-6 lg:px-24 lg:pb-4',
+          sphere.on ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1',
+        )}
+      >
         <div
           ref={clockRef}
           className={cn(
-            'flex flex-col items-center gap-2 text-center',
+            'flex flex-col gap-1.5',
             sphere.on
-              ? 'lg:col-span-5 lg:items-start lg:text-left'
-              : 'lg:col-span-6 lg:col-start-4',
+              ? 'items-start text-left lg:col-span-5'
+              : 'items-center text-center lg:col-span-6 lg:col-start-4',
           )}
         >
-          <h1 id="home-greeting" className="text-sm font-medium text-muted">
+          <h1 id="home-greeting" className="text-sm font-medium text-ink/75">
             Good {greeting}, {displayName}
           </h1>
           <ClockDigits
@@ -238,30 +260,51 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
             value={face.time}
             suffix={face.period}
             className={cn(
-              'my-2 text-ink text-[68px] md:text-[96px]',
-              sphere.on ? 'lg:text-[96px]' : 'lg:text-[112px]',
+              'my-1 text-ink',
+              sphere.on
+                ? 'text-[48px] md:text-[80px] lg:text-[88px]'
+                : 'text-[64px] md:text-[96px]',
             )}
           />
-          <p className="text-sm text-muted">{face.date}</p>
-          <span className="my-1 h-px w-10 bg-line" aria-hidden />
-          <p className="max-w-md font-display text-lg font-semibold text-balance text-ink">
+          {/* The date is also the "As of" picker on Home (the header has none here). */}
+          <div className="-ml-2">
+            <AsOfControl asOf={asOf} onChange={onAsOfChange} variant="hero" />
+          </div>
+          <p className="max-w-md font-display text-base font-semibold text-balance text-ink md:text-lg">
             {lineOfTheDay(today)}
           </p>
-          <MiniMonth today={today} className="mt-4 hidden md:flex" />
         </div>
-        {/* The point sphere: under the clock on narrower screens, on the right from lg, where it
+        {sphere.on && (
+          <MiniMonth
+            today={today}
+            className="hidden lg:col-span-3 lg:flex lg:justify-self-center"
+          />
+        )}
+        {/* The point sphere: beside the clock on narrower screens, on the right from lg, where it
             stays behind the cards as you scroll (Settings → Appearance turns it off). */}
         {sphere.on && (
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-4">
             <HeroSphere />
           </div>
         )}
         {/* The focus tools: a row under the time on narrower screens; from lg, docked at the
-            right edge, vertically centred, where they stay put however far you scroll. */}
+            right edge, vertically centred, where they stay put however far you scroll. Once you
+            scroll past the clock, a small clock joins them above (it never covers the cards). */}
         <nav
           aria-label="Focus tools"
-          className="flex justify-center gap-3 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
+          className="col-span-full flex justify-center gap-3 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
         >
+          <div
+            aria-hidden={!compact}
+            className={cn('absolute right-0 bottom-full mb-3 hidden lg:block', fade)}
+          >
+            <Glass
+              radius={11}
+              className="flex h-12 w-12 items-center justify-center rounded-[11px] font-mono text-[13px] font-semibold text-ink tabular-nums"
+            >
+              <time>{face.time}</time>
+            </Glass>
+          </div>
           {FOCUS_MODES.map((mode) => (
             <FocusToolButton
               key={mode.id}
@@ -280,7 +323,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
         inert={!compact}
         className={cn(
           docked,
-          'inset-x-0 top-3 flex justify-center px-4 md:px-6',
+          'inset-x-0 top-3 flex justify-center px-4 md:px-6 lg:hidden',
           !compact && 'motion-safe:-translate-y-3',
         )}
       >
@@ -293,7 +336,7 @@ export function HomeHero({ displayName, greeting }: { displayName: string; greet
             suffix={face.period}
             className={cn('text-ink text-[28px]', face.period !== null && 'mr-4')}
           />
-          <nav aria-label="Quick focus tools" className="flex items-center gap-0.5 lg:hidden">
+          <nav aria-label="Quick focus tools" className="flex items-center gap-0.5">
             <span className="mx-1 h-6 w-px bg-line" aria-hidden />
             {FOCUS_MODES.map((mode) => (
               <CompactToolLink
