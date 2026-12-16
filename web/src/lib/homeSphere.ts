@@ -134,16 +134,25 @@ export function bandsFrom(bins: ArrayLike<number>, binHz: number): Bands {
 }
 
 /**
- * Keeps a quiet source and a loud one both moving the sphere: each band is divided by its own
- * recent peak, which falls slowly (about 4 s to half) so a quiet passage after a loud one still
- * shows. `peaks` is updated in place.
+ * Keeps a quiet source and a loud one both moving the sphere, and makes it answer changes more
+ * than a steady sound: each band is divided by its own recent peak, which falls slowly (about
+ * 4 s to half), and 60% of the result is how far the band sits above its recent average (about
+ * 1.5 s), so a beat pops while steady rain only hums. `peaks` and `means` are updated in place.
  */
-export function normalise(bands: Bands, peaks: Bands, elapsedMs: number): Bands {
+export function normalise(bands: Bands, peaks: Bands, elapsedMs: number, means?: Bands): Bands {
   const fall = 0.5 ** (elapsedMs / 4000)
+  const follow = 1 - Math.exp(-elapsedMs / 1500)
   const out = { ...SILENCE }
   for (const key of ['level', 'bass', 'mid', 'high'] as const) {
     peaks[key] = Math.max(bands[key], peaks[key] * fall, 0.08)
-    out[key] = Math.min(1, bands[key] / peaks[key])
+    const steady = Math.min(1, bands[key] / peaks[key])
+    if (means === undefined) {
+      out[key] = steady
+      continue
+    }
+    means[key] += (bands[key] - means[key]) * follow
+    const lift = Math.max(0, bands[key] - means[key]) / Math.max(0.04, peaks[key] * 0.4)
+    out[key] = Math.min(1, steady * 0.4 + Math.min(1, lift) * 0.6)
   }
   return out
 }
@@ -202,6 +211,7 @@ export class SphereListener {
   private streamNode: MediaStreamAudioSourceNode | null = null
   private player: AmbientPlayer | null = null
   private peaks: Bands = { level: 0.08, bass: 0.08, mid: 0.08, high: 0.08 }
+  private means: Bands = { ...SILENCE }
   private last = 0
   /** Called when a shared tab or input stops on its own (you ended sharing). */
   onEnded: (() => void) | null = null
@@ -256,7 +266,7 @@ export class SphereListener {
     const binHz = this.analyser.context.sampleRate / this.analyser.fftSize
     const elapsed = this.last === 0 ? 16 : Math.min(100, now - this.last)
     this.last = now
-    return normalise(bandsFrom(this.bins, binHz), this.peaks, elapsed)
+    return normalise(bandsFrom(this.bins, binHz), this.peaks, elapsed, this.means)
   }
 
   stop(): void {

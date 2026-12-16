@@ -19,7 +19,7 @@ asked for.
 - Sound is measured with the Web Audio API (`AnalyserNode`) only. Inputs and shared tabs are
   never played back, recorded, kept or sent.
 - It stops drawing when hidden or off screen, slows to 30 frames a second when docked with
-  nothing to react to, stays still with reduce motion, and can be turned off in Settings →
+  nothing to react to, moves at half pace with reduce motion (it was frozen at first, which on Windows with Animation effects off left Giorgio with a sphere that did nothing), and can be turned off in Settings →
   Appearance.
 
 ## Consequences

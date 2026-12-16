@@ -60,6 +60,19 @@ describe('normalise', () => {
   })
 })
 
+describe('normalise with means', () => {
+  it('hums for a steady sound and pops on a change', () => {
+    const peaks = { ...SILENCE }
+    const means = { ...SILENCE }
+    const steady = { level: 0.5, bass: 0.5, mid: 0.5, high: 0.5 }
+    let out = SILENCE
+    for (let i = 0; i < 1000; i++) out = normalise(steady, peaks, 16, means)
+    expect(out.bass).toBeCloseTo(0.4, 1)
+    const beat = normalise({ level: 0.9, bass: 0.9, mid: 0.9, high: 0.9 }, peaks, 16, means)
+    expect(beat.bass).toBeGreaterThan(0.9)
+  })
+})
+
 describe('settle', () => {
   it('rises faster than it falls', () => {
     const up = settle(0, 1, 50)

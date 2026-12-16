@@ -84,10 +84,14 @@ Focus, Add) floats over the hero with no bar behind it.
   (`aria-current="date"`).
 - **Sphere** (`HeroSphere.tsx`, drawing in `PointSphere.tsx`), on the right from lg, centred
   under the clock below lg (260px on phones, 340px from md, 440px from lg); off when Settings →
-  Appearance → **Home sphere** is Off, and then the clock is centred as before. About 6,400
-  points (3,200 in a box under 520px) spread evenly over a sphere with a little jitter, drawn
-  with three.js on a transparent canvas in its own chunk, loaded after the page; no WebGL, no
-  sphere. It turns slowly and breathes; a slow noise moves the points in and out.
+  Appearance → **Home sphere** is Off, and then the clock is centred as before. Points on 54
+  aligned rings of latitude (36 in a box under 520px), evenly spaced along each ring, up to 170
+  on the widest (110), fewer toward the poles, neighbouring rings staggered (`ringPoints`);
+  drawn with three.js on a transparent canvas in its own chunk, loaded after the page; no WebGL,
+  no sphere. It is tilted toward you so the rings read as ellipses, near points are larger and
+  brighter than far ones, and it turns once in about 18 s (about 30 s in Voice). Each ring moves
+  in and out on its own beat: a wave running from pole to pole plus a slower one the other way,
+  so neighbouring rings never move together.
   - Under it, a **Music / Voice** switch, then one fixed-width slot (it never moves the switch):
     - *Music* (accent colours): a play / stop button and the sound's name, which opens a menu:
       the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus → Music,
@@ -106,10 +110,12 @@ Focus, Add) floats over the hero with no bar behind it.
   - How it moves (`homeSphere.ts`): Music splits the sound into bass (to 250 Hz), mid (to
     2 kHz) and high (to 8 kHz) (`bandsFrom`), each divided by its own recent peak, which halves
     in about 4 s, so quiet and loud sources both move it (`normalise`); shown values rise in
-    ~60ms and fall in ~320ms (`settle`). Bass swells the points, highs make them shimmer and
-    grow, a loud moment draws it in a little and spins it faster. Voice waits calmer (slower
+    ~60ms and fall in ~320ms (`settle`). 60% of each band is how far it sits above its average
+    of the last ~1.5 s, so a beat pops while a steady sound such as rain only hums. Bass swells
+    the rings round the equator, highs the rings toward the poles and make points shimmer and
+    grow; a loud moment draws it in a little and spins it faster. Voice waits calmer (slower
     turn, softer breathing); while listening it ripples with the microphone level; while Atlas
-    works it swirls, points streaming around its axis, in violet (`--sphere-think`); then its
+    works it swirls, each ring turning at its own speed so they slide past each other, in violet (`--sphere-think`); then its
     core turns green, amber or red with the result, and cyan again after. Colours glide over
     ~0.4 s (`sphereTones`, `sphereMotion`).
   - **Scrolling**, from lg: the sphere is fixed behind the cards (above the background). Over
@@ -119,9 +125,10 @@ Focus, Add) floats over the hero with no bar behind it.
     only, written at most once a frame; the switch below it scrolls away with the hero. Below
     lg it scrolls with the page.
   - **Cost**: it draws nothing while the tab is hidden or, below lg, while it is off screen;
-    docked with nothing to react to it draws 30 frames a second. With reduce motion it doesn't
-    turn, breathe or react: one still sphere that changes colour, and it jumps to its dock
-    halfway instead of gliding.
+    docked with nothing to react to it draws 30 frames a second. With reduce motion (on Windows,
+    Animation effects off) it keeps moving and reacting at half the pace and half the strength,
+    since a frozen sphere has no purpose (Settings → Appearance → Home sphere turns it off), and
+    it jumps to its dock halfway instead of gliding.
 - **Scrolled down**: once the time has scrolled off the top of the screen, a compact glass bar
   stays at the top centre with the time (28px); below lg the focus tools sit in it as icons,
   beside the time. The bar fades (and slides) in and out (`useScrolledPast`, an
@@ -264,8 +271,8 @@ Route inventory with status: [navigation](../product/navigation.md).
   empty); Quests (order, limit, count, progress, next action, empty); Note for today (first
   write, then amend; grows when focused)
 - `web/src/lib/homeSphere.test.ts` — sphere settings and their defaults, sound bands,
-  normalising, settling, colours and motion by mode and phase, docking progress.
-- `web/src/components/home/PointSphere.test.ts` — points on the sphere, fewer on small boxes.
+  normalising (steady sound hums, a change pops), settling, colours and motion by mode and phase, docking progress.
+- `web/src/components/home/PointSphere.test.ts` — points on aligned rings, more on wide rings, fewer on small boxes.
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today marked.
 - `web/src/components/home/HomeHero.test.tsx` — the sphere's Music / Voice switch and its Off
   setting; the greeting, the focus tool glass tiles and

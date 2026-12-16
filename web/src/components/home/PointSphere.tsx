@@ -25,28 +25,45 @@ export interface SphereFrame {
   slow?: boolean
 }
 
-/** Points on the sphere: fewer on small screens, where the sphere is smaller too. */
-export function pointCount(width: number): number {
-  return width < 520 ? 3200 : 6400
+/** Rings of latitude, and points on the widest one: fewer on small screens. */
+export function ringLayout(width: number): { rings: number; widest: number } {
+  return width < 520 ? { rings: 36, widest: 110 } : { rings: 54, widest: 170 }
 }
 
-/** Points spread evenly over a unit sphere (a Fibonacci lattice), with one random number each. */
-export function spherePoints(count: number): { positions: Float32Array; seeds: Float32Array } {
-  const positions = new Float32Array(count * 3)
-  const seeds = new Float32Array(count)
-  const golden = Math.PI * (3 - Math.sqrt(5))
-  for (let i = 0; i < count; i++) {
-    // A little jitter and a thin shell, so the lattice doesn't read as a grid or bunch at the poles.
-    const y = Math.max(-1, Math.min(1, 1 - ((i + (Math.random() - 0.5) * 0.4) / (count - 1)) * 2))
-    const shell = 1 + (Math.random() - 0.5) * 0.05
-    const r = Math.sqrt(1 - y * y) * shell
-    const theta = golden * i + (Math.random() - 0.5) * 0.08
-    positions[i * 3] = Math.cos(theta) * r
-    positions[i * 3 + 1] = y * shell
-    positions[i * 3 + 2] = Math.sin(theta) * r
-    seeds[i] = Math.random()
+/**
+ * Points on aligned rings of latitude, evenly spaced along each ring (fewer on the small rings
+ * near the poles), with each point's ring (0 at the top, 1 at the bottom) and a random number.
+ */
+export function ringPoints(
+  rings: number,
+  widest: number,
+): { positions: Float32Array; ringOf: Float32Array; seeds: Float32Array } {
+  const counts: number[] = []
+  for (let ring = 0; ring < rings; ring++) {
+    const phi = (Math.PI * (ring + 0.5)) / rings
+    counts.push(Math.max(6, Math.round(widest * Math.sin(phi))))
   }
-  return { positions, seeds }
+  const total = counts.reduce((sum, n) => sum + n, 0)
+  const positions = new Float32Array(total * 3)
+  const ringOf = new Float32Array(total)
+  const seeds = new Float32Array(total)
+  let i = 0
+  counts.forEach((count, ring) => {
+    const phi = (Math.PI * (ring + 0.5)) / rings
+    const y = Math.cos(phi)
+    const r = Math.sin(phi)
+    const offset = ring % 2 === 0 ? 0 : Math.PI / count // stagger neighbours
+    for (let k = 0; k < count; k++) {
+      const theta = (2 * Math.PI * k) / count + offset
+      positions[i * 3] = Math.cos(theta) * r
+      positions[i * 3 + 1] = y
+      positions[i * 3 + 2] = Math.sin(theta) * r
+      ringOf[i] = rings === 1 ? 0 : ring / (rings - 1)
+      seeds[i] = Math.random()
+      i++
+    }
+  })
+  return { positions, ringOf, seeds }
 }
 
 const VERTEX = /* glsl */ `
@@ -58,47 +75,37 @@ uniform float uHigh;
 uniform float uCalm;
 uniform float uSwirl;
 uniform float uSize;
+attribute float aRing;
 attribute float aSeed;
 varying float vDepth;
 varying float vMix;
 
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float noise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-    f.z);
-}
-
 void main() {
   vec3 p = position;
-  // Thinking: bands of points stream around the axis, faster near the equator.
-  float turn = uSwirl * (uTime * 1.4 + (1.0 - abs(p.y)) * 2.2);
+  float equator = 1.0 - abs(p.y);
+  // Thinking: each ring turns at its own speed, so the rings slide past each other.
+  float turn = uSwirl * uTime * (0.6 + 2.4 * fract(aRing * 7.31));
   float c = cos(turn);
   float s = sin(turn);
   p.xz = mat2(c, -s, s, c) * p.xz;
 
-  float pace = mix(0.35, 0.15, uCalm);
-  float n = noise(p * 1.7 + vec3(0.0, uTime * pace, uTime * pace * 0.6)) - 0.5;
-  float breathe = sin(uTime * mix(1.1, 0.6, uCalm)) * mix(0.035, 0.018, uCalm);
-  float ripple = sin(aSeed * 40.0 + uTime * 7.0) * uHigh * 0.05;
-  float push = breathe + n * (0.08 + uBass * 0.5 + uMid * 0.18) + ripple;
-  // A loud moment draws the sphere in a little before it swells.
-  p *= 1.0 + push - uLevel * 0.05;
+  // Each ring moves in and out on its own beat: a wave that runs from pole to pole, plus a
+  // second slower one the other way, so neighbouring rings never move together.
+  float pace = mix(1.7, 0.9, uCalm);
+  float waveA = sin(uTime * pace - aRing * 14.0);
+  float waveB = sin(uTime * pace * 0.63 + aRing * 9.0 + 1.7);
+  float band = uBass * equator + uHigh * (1.0 - equator) + uMid * 0.5;
+  float amp = mix(0.04, 0.025, uCalm) + band * 0.16 + uLevel * 0.06;
+  float push = (waveA * 0.65 + waveB * 0.35) * amp;
+  float shimmer = sin(aSeed * 40.0 + uTime * 9.0) * uHigh * 0.035;
+  p *= 1.0 + push + shimmer - uLevel * 0.04;
 
   vec4 view = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   vDepth = clamp((-view.z - 3.4) / 2.0, 0.0, 1.0);
-  vMix = clamp(n * 1.6 + 0.5 + uBass * 0.3, 0.0, 1.0);
-  gl_PointSize = uSize * (0.55 + aSeed * 0.7) * (1.0 + uHigh * 0.5) / -view.z;
+  vMix = clamp(0.5 + waveA * 0.35 + band * 0.4, 0.0, 1.0);
+  float near = mix(1.35, 0.55, vDepth);
+  gl_PointSize = uSize * near * (0.8 + aSeed * 0.35) * (1.0 + uHigh * 0.4) / -view.z;
 }
 `
 
@@ -113,7 +120,7 @@ void main() {
   float r = length(d);
   if (r > 0.5) discard;
   float soft = smoothstep(0.5, 0.1, r);
-  float alpha = soft * mix(0.95, 0.22, vDepth);
+  float alpha = soft * mix(1.0, 0.16, vDepth);
   gl_FragColor = vec4(mix(uCore, uEdge, vMix), alpha);
 }
 `
@@ -134,8 +141,7 @@ function cssColour(value: string, into: Color): void {
 /**
  * The point sphere, drawn with three.js on a transparent canvas that fills its box. It reads
  * `read()` once a frame and eases toward it, so sound and colour changes glide. It draws nothing
- * while `paused`; with `still` (Reduce motion) it neither turns nor breathes and only redraws
- * when colours change.
+ * while `paused`; with `still` (Reduce motion) it turns, moves and reacts at half the pace.
  */
 export default function PointSphere({
   read,
@@ -178,9 +184,11 @@ export default function PointSphere({
     const camera = new PerspectiveCamera(35, 1, 0.1, 20)
     camera.position.z = 4.4
 
-    const { positions, seeds } = spherePoints(pointCount(element.clientWidth))
+    const layout = ringLayout(element.clientWidth)
+    const { positions, ringOf, seeds } = ringPoints(layout.rings, layout.widest)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geometry.setAttribute('aRing', new Float32BufferAttribute(ringOf, 1))
     geometry.setAttribute('aSeed', new Float32BufferAttribute(seeds, 1))
     const uniforms = {
       uTime: { value: 0 },
@@ -202,7 +210,8 @@ export default function PointSphere({
       depthWrite: false,
     })
     const points = new Points(geometry, material)
-    points.rotation.x = 0.35
+    points.rotation.x = 0.42
+    points.rotation.z = -0.12
     scene.add(points)
 
     const target = { core: new Color(), edge: new Color() }
@@ -232,15 +241,13 @@ export default function PointSphere({
       const elapsed = last === 0 ? 16 : Math.min(100, now - last)
       last = now
       const next = readRef.current(now)
-      const still = stillRef.current
+      // Reduce motion: the same sphere, slower and gentler, never frozen (it can be turned off
+      // in Settings → Appearance instead).
+      const gentle = stillRef.current ? 0.5 : 1
       if (next.tones[0] !== tones[0] || next.tones[1] !== tones[1]) {
         tones = next.tones
         cssColour(tones[0], target.core)
         cssColour(tones[1], target.edge)
-        if (still) {
-          uniforms.uCore.value.copy(target.core)
-          uniforms.uEdge.value.copy(target.edge)
-        }
         force = true
       }
       const k = 1 - Math.exp(-elapsed / 400)
@@ -250,33 +257,23 @@ export default function PointSphere({
         last = now - elapsed // keep the clock running on frames we skip
         return
       }
-      if (still) {
-        // Reduce motion: one still sphere, redrawn only when something changes.
-        if (!force && now - lastDraw < 250) return
-        uniforms.uTime.value = 0
-        uniforms.uLevel.value = 0
-        uniforms.uBass.value = 0
-        uniforms.uMid.value = 0
-        uniforms.uHigh.value = 0
-        uniforms.uSwirl.value = 0
-      } else {
-        clock += elapsed / 1000
-        shown = {
-          level: settle(shown.level, next.bands.level, elapsed),
-          bass: settle(shown.bass, next.bands.bass, elapsed),
-          mid: settle(shown.mid, next.bands.mid, elapsed),
-          high: settle(shown.high, next.bands.high, elapsed),
-        }
-        uniforms.uTime.value = clock
-        uniforms.uLevel.value = shown.level
-        uniforms.uBass.value = shown.bass
-        uniforms.uMid.value = shown.mid
-        uniforms.uHigh.value = shown.high
-        uniforms.uCalm.value += (next.calm - uniforms.uCalm.value) * k
-        uniforms.uSwirl.value += (next.swirl - uniforms.uSwirl.value) * k
-        const spin = (0.12 - 0.07 * uniforms.uCalm.value + shown.level * 0.25) * (elapsed / 1000)
-        points.rotation.y += spin
+      clock += (elapsed / 1000) * gentle
+      shown = {
+        level: settle(shown.level, next.bands.level * gentle, elapsed),
+        bass: settle(shown.bass, next.bands.bass * gentle, elapsed),
+        mid: settle(shown.mid, next.bands.mid * gentle, elapsed),
+        high: settle(shown.high, next.bands.high * gentle, elapsed),
       }
+      uniforms.uTime.value = clock
+      uniforms.uLevel.value = shown.level
+      uniforms.uBass.value = shown.bass
+      uniforms.uMid.value = shown.mid
+      uniforms.uHigh.value = shown.high
+      uniforms.uCalm.value += (next.calm - uniforms.uCalm.value) * k
+      uniforms.uSwirl.value += (next.swirl - uniforms.uSwirl.value) * k
+      // One turn in about 18 s at rest (30 s in Voice), faster with the sound.
+      const spin = (0.35 - 0.14 * uniforms.uCalm.value + shown.level * 0.6) * gentle
+      points.rotation.y += spin * (elapsed / 1000)
       lastDraw = now
       renderer.render(scene, camera)
     }
