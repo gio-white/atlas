@@ -14,6 +14,7 @@ vi.mock('@/lib/focusImageStore', () => ({
 
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
 import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
+import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
 
 import { HomeHero } from './HomeHero'
 
@@ -33,6 +34,18 @@ describe('HomeHero', () => {
     renderHero()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good evening, Giorgio')
     expect(document.querySelector('time')).not.toBeNull()
+  })
+
+  it('shows the sphere beside the clock with its Music and Voice switch, unless it is off', () => {
+    renderHero()
+    expect(screen.getByRole('button', { name: 'Music' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Voice' }))
+    expect(screen.getByRole('button', { name: 'Speak to Atlas' })).toBeInTheDocument()
+    expect(screen.getByText('Tap the sphere to talk')).toBeInTheDocument()
+    cleanup()
+    window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ on: false }))
+    renderHero()
+    expect(screen.queryByRole('button', { name: 'Voice' })).toBeNull()
   })
 
   it('opens each focus tool from an icon-only glass tile, marking the one used last', () => {
