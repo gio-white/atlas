@@ -37,6 +37,8 @@
      to talk to Atlas stands out from the orange Add beside it, in both themes. */
   --voice: var(--cyan-strong);
   --on-voice: #00262c;
+  /* Home's sphere while Atlas works on what you said: the violet of Ambition. */
+  --sphere-think: var(--level-ambition);
   /* Quest levels, one tone each, always beside the level's icon or name: Ambition violet, Goal
      the accent, Milestone blue, Chapter cyan, Side quest magenta. Tasks stay neutral. */
   --level-ambition: #5b45d0;

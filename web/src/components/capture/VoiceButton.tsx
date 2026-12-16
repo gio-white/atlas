@@ -16,6 +16,12 @@ import {
   VoiceRecording,
   voiceBlocker,
 } from '@/lib/voice'
+import {
+  setVoiceLevelSource,
+  setVoicePhase,
+  VOICE_TOGGLE_EVENT,
+  type VoicePhase,
+} from '@/lib/voiceSignal'
 
 const INBOX_PATH = '/quests/inbox'
 const WATCH_MS = 1500
@@ -23,13 +29,21 @@ const WATCH_MS = 1500
 const WATCH_LIMIT_MS = 3 * 60 * 1000
 const SHOWN_MS = 6000
 
-type Panel =
+export type Panel =
   | { phase: 'idle' }
   | { phase: 'starting' }
   | { phase: 'recording'; started: number }
   | { phase: 'sending' }
   | { phase: 'working'; capture: Capture }
   | { phase: 'done'; text: string; tone: 'good' | 'warn' | 'bad' }
+
+/** The panel's phase as others follow it (`voiceSignal`): Home's sphere listens to this. */
+export function signalFor(panel: Panel): VoicePhase {
+  if (panel.phase === 'starting' || panel.phase === 'recording') return 'listening'
+  if (panel.phase === 'sending' || panel.phase === 'working') return 'thinking'
+  if (panel.phase === 'done') return panel.tone
+  return 'idle'
+}
 
 /**
  * The header's mic, on every page: tap to start, tap again to send (Esc cancels). The recording
@@ -155,6 +169,25 @@ export function VoiceButton() {
   }, [panel])
 
   useEffect(() => () => recording.current?.cancel(), [])
+
+  // Let the rest of the page follow along, and start or send from elsewhere (Home's sphere).
+  useEffect(() => {
+    setVoicePhase(signalFor(panel))
+  }, [panel])
+  useEffect(() => {
+    setVoiceLevelSource(() => recording.current?.level() ?? 0)
+    return () => {
+      setVoiceLevelSource(null)
+      setVoicePhase('idle')
+    }
+  }, [])
+  const onMicRef = useRef(onMic)
+  onMicRef.current = onMic
+  useEffect(() => {
+    const toggle = () => onMicRef.current()
+    window.addEventListener(VOICE_TOGGLE_EVENT, toggle)
+    return () => window.removeEventListener(VOICE_TOGGLE_EVENT, toggle)
+  }, [])
 
   const listening = panel.phase === 'recording'
   const busy = panel.phase === 'starting' || panel.phase === 'sending'

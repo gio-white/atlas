@@ -122,6 +122,18 @@ export class AmbientPlayer {
   private master: GainNode | null = null
   private nodes: AudioScheduledSourceNode[] = []
   private buffers = new Map<NoiseColour, AudioBuffer>()
+  private tap: AudioNode | null = null
+
+  /** Also send the sound to `node` (an analyser), on top of the speakers. */
+  setTap(node: AudioNode | null): void {
+    if (this.master !== null && this.tap !== null) this.master.disconnect(this.tap)
+    this.tap = node
+    if (this.master !== null && node !== null) this.master.connect(node)
+  }
+
+  get playing(): boolean {
+    return this.master !== null
+  }
 
   play(sound: AmbientSound, volume: number): void {
     const ctx = audio()
@@ -131,6 +143,7 @@ export class AmbientPlayer {
     master.gain.setValueAtTime(0, ctx.currentTime)
     master.gain.setTargetAtTime(volume, ctx.currentTime, 0.4)
     master.connect(ctx.destination)
+    if (this.tap !== null) master.connect(this.tap)
     this.master = master
 
     const colour = SOUND_COLOUR[sound]
