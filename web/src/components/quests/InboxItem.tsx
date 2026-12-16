@@ -89,7 +89,7 @@ export function InboxItem({
 
   return (
     <li
-      className="glass glass-panel relative flex flex-col gap-3 rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-px"
+      className="glass glass-panel relative flex flex-col gap-3 rounded-2xl p-4 transition-transform duration-200 hover:-translate-y-px"
       aria-label={task.title}
     >
       {editing ? (
@@ -235,7 +235,7 @@ function IconAction({
       aria-label={label}
       title={label}
       disabled={disabled}
-      className="inline-flex size-9 items-center justify-center rounded-xl text-muted transition-colors duration-300 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+      className="inline-flex size-9 items-center justify-center rounded-xl text-muted transition-colors duration-200 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
       onClick={onClick}
     >
       {children}

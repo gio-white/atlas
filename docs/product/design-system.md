@@ -177,19 +177,23 @@ item; a radio item shows an accent tick. First used for the Habits page's habit 
 
 ## Motion
 
-Transitions are soft, never snappy (Giorgio's design rule, December 2026,
-[decision 0014](../decisions/0014-soft-motion.md)). In `web/src/index.css` a transition with no
-duration of its own takes **300ms** on a long ease-out, `cubic-bezier(0.22, 1, 0.36, 1)`
-(`--default-transition-duration`, `--default-transition-timing-function`), and the `ease-out`
-utility is the same curve. Bigger changes take longer: colour and fill changes on the Habits
-page 500ms, bars and charts that grow 700ms, and a week or month that comes in fades and rises
-over 450ms (`.habits-enter`). A menu grows out of where it was opened over 260ms and fades
-away over 160ms (`.menu-pop`). Layout changes ease too where the browser can (the Habits page's
-panel width and chart columns, `transition-[grid-template-columns]`). Scroll-linked motion follows the scroll softly rather than 1:1 (Home's field of view,
-[home](../domain/home.md)); Home's compact clock bar and focus tool names use 500ms on
-`ease-soft` (the same curve, as a token). The flip clock's flap keeps its quick 280ms. With *reduce motion* the
-entrance is off and `motion-safe:` transitions do not run. Exceptions are made only when
-Giorgio asks for one.
+Motion is soft but short, so the app answers at once (Giorgio, December 2026: long transitions
+made toggles feel slow; [decision 0019](../decisions/0019-quick-soft-motion.md), which replaces
+the timings of [decision 0014](../decisions/0014-soft-motion.md)). In `web/src/index.css` a
+transition with no duration of its own takes **150ms** on a long ease-out,
+`cubic-bezier(0.22, 1, 0.36, 1)` (`--default-transition-duration`,
+`--default-transition-timing-function`), and the `ease-out` and `ease-soft` utilities are the
+same curve. The answer to a tap takes at most **200ms**: a switch's sliding thumb, colour and
+fill changes, a chevron turning, a folding branch (`.fold`, rows 220ms and fade 180ms), the
+outline on a quest picked in the tree, and a week or month coming in (`.habits-enter`, a 4px rise
+over 200ms). Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
+where it was opened over 160ms and fades away over 160ms (`.menu-pop`). Layout changes ease too
+where the browser can (the Habits page's panel width and chart columns,
+`transition-[grid-template-columns]`). Scroll-linked motion follows the scroll softly rather than
+1:1 (Home's field of view, [home](../domain/home.md)). Kept longer on purpose: the flip clock's
+flap (280ms) and the Focus screen's controls fading in and out (500ms), which follow time or the
+pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
+transitions do not run.
 
 ## Layout stability
 
@@ -207,7 +211,7 @@ a badge, or text that changes length never moves the elements around it. The too
 - **Views swap in place** (`StableSwap`). Views a switch chooses between (Home's Sleep and Screen
   time *Day / Week*) share one grid cell: the box is as big as the largest view, the others stay
   laid out but invisible, inert, and hidden from screen readers, and the chosen one fades in
-  (300ms). Use it for any toggle whose views differ in height.
+  (150ms). Use it for any toggle whose views differ in height.
 - **Reserved slots.** Something that comes and goes keeps its space: a line shown only sometimes
   is `invisible` rather than removed (Stats → This week's "Compared with the same days last
   week."), a row of actions keeps one button's height (Home's note), a count badge keeps a

@@ -42,6 +42,7 @@ import {
   splitFreezes,
   streakFigure,
 } from '@/lib/habits'
+import { useRememberedView } from '@/lib/viewCache'
 
 function message(caught: unknown, fallback: string): string {
   return caught instanceof ApiError ? caught.message : fallback
@@ -57,7 +58,7 @@ export function HabitPage() {
   const asOf = useAsOf()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const [detail, setDetail] = useState<HabitDetail | null>(null)
+  const [detail, setDetail] = useRememberedView<HabitDetail>(`habit:${slug}:${asOf}`)
   const [error, setError] = useState<string | null>(null)
   const [pageError, setPageError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -91,7 +92,7 @@ export function HabitPage() {
     return () => {
       cancelled = true
     }
-  }, [load])
+  }, [load, setDetail])
 
   const actions = useDayActions(async () => {
     setDetail(await load())

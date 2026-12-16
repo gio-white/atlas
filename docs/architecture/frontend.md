@@ -19,6 +19,23 @@ Shared code worth knowing: `web/src/components/settings/` holds configuration pa
 
 ## Tooling
 
-Home (with the session controls it shares with Plan), the Habits pages, and a few small pages (Earlier notes, Health, Appearance) are in the main bundle. Every other page (the quest pages, This week, Sleep, Screen time, the Library pages, and every Settings page except Appearance) is a `React.lazy` route in `App.tsx`, so it loads in its own chunk on first visit; `Layout` and `SectionLayout` wrap the page outlet in `Suspense` with the `PageLoading` skeleton. The main bundle is about 325 kB.
+Home (with the session controls it shares with Plan), the Habits pages, and a few small pages (Earlier notes, Health, Appearance) are in the main bundle. Every other page (the quest pages, This week, Sleep, Screen time, the Library pages, and every Settings page except Appearance) is a `React.lazy` route in `App.tsx`, so it loads in its own chunk; `Layout` and `SectionLayout` wrap the page outlet in `Suspense` with the `PageLoading` skeleton. Once the first screen is up and the browser is idle, `App.tsx` fetches every page chunk ahead of time (`lazyPage` keeps each loader; `requestIdleCallback`), so opening a page or switching a tab does not wait for its code. The main bundle is about 325 kB.
 
 Package manager is pnpm (`web/pnpm-lock.yaml`, `packageManager` in `web/package.json`). Biome is the only linter and formatter (`web/biome.json`). Never npm, yarn, ESLint, Prettier, or oxlint. Dev: `cd web && pnpm install && pnpm dev` on `:5173`; Vite proxies API prefixes to `127.0.0.1:8000`. Document navigations (`Accept: text/html` or `Sec-Fetch-Dest: document`) to paths under an API prefix (`/journal`, and the old addresses `/screen`, `/sleep`, `/library`, `/side-quests`, which the SPA then redirects) still get the SPA; the proxy also forwards the quest API prefixes (`/ambitions`, `/goals`, `/milestones`, `/side-quests`, `/chapters`, `/tasks`, `/time-blocks`) the capture ones (`/captures`, `/capture-items`, `/notes`), and the challenge ones (`/challenges`, `/challenge-catalog`). If the API is down, the proxy returns JSON `{detail}` instead of an HTML 502, and review pages keep their chrome with that message. Prod: `cd web && pnpm build` then `atlas serve` serves API and `web/dist` together. Frontend gates: `pnpm lint`, `pnpm test`, `pnpm build`. Vitest runs in Node by default; a component test that renders React opts into the DOM with a `// @vitest-environment jsdom` comment at the top of its file (for example `web/src/pages/displayOnly.test.tsx`).
+
+## Remembered views
+
+Opening a page, going back to one, or flipping a toggle never drops back to the loading skeleton
+once the page has been shown in this tab. `web/src/lib/viewCache.ts` keeps the last answer of
+each read view in memory, by a key made of the view and what picks it (`sleep:week:2026-12-16`,
+`screen:day:2026-12-16`, `habits:week:…`, `home:…`, `plan:<monday>`, `quest:goal:7`,
+`tree:goal-7`; at most 64, the oldest dropped first). `useRememberedView(key)` is the page's
+`useState` for its view: it opens on the remembered answer, and when the key changes (a new
+period, range, date, or item) it shows the remembered answer for the new key or, when there is
+none yet, keeps the last value on screen until the fresh one arrives. The page still asks the
+server every time and replaces what it shows with the answer, so nothing computed is kept or
+judged in the browser, and a reload of the tab starts empty. Pages that use it: Home, Habits, a
+habit's page, Challenges, Plan, This week, Sleep, Screen time, Library insights, and the quest
+pages through `useQuestView(load, message, cacheKey)`. Vitest clears the views after each test
+(`web/src/test/setup.ts`).
+

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ApiError } from '@/lib/api'
+import { useRememberedView } from '@/lib/viewCache'
 
 export function errorMessage(caught: unknown, fallback: string): string {
   if (caught instanceof ApiError && caught.status === 0) return caught.message
@@ -9,10 +10,11 @@ export function errorMessage(caught: unknown, fallback: string): string {
 
 /**
  * Load a quest read model and reload it after any change. `reload` keeps the current data on
- * screen while it refetches, so edits do not flash the loading skeleton.
+ * screen while it refetches, so edits do not flash the loading skeleton. The last answer is
+ * remembered under `cacheKey` (such as `goal:7`), so coming back to the page shows it at once.
  */
-export function useQuestView<T>(load: () => Promise<T>, fallbackError: string) {
-  const [data, setData] = useState<T | null>(null)
+export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, cacheKey: string) {
+  const [data, setData] = useRememberedView<T>(`quest:${cacheKey}`)
   const [error, setError] = useState<string | null>(null)
   const loadRef = useRef(load)
   loadRef.current = load
@@ -35,7 +37,7 @@ export function useQuestView<T>(load: () => Promise<T>, fallbackError: string) {
         )
       }
     }
-  }, [fallbackError])
+  }, [fallbackError, setData])
 
   return { data, error, reload, setData }
 }

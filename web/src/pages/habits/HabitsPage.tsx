@@ -36,6 +36,7 @@ import {
 } from '@/lib/habitsPage'
 import { weekSteps } from '@/lib/thisWeek'
 import { cn, todayIso } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 type Loaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] }
 
@@ -52,9 +53,9 @@ type Loaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] 
 export function HabitsPage() {
   const asOf = useAsOf()
   const [params, setParams] = useSearchParams()
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const span = parseSpan(params.get(HABIT_SPAN_PARAM))
+  const [loaded, setLoaded] = useRememberedView<Loaded>(`habits:${span}:${asOf}`)
+  const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async (day: string, which: HabitSpan): Promise<Loaded> => {
     const [view, freezes, habits] = await Promise.all([
@@ -82,7 +83,7 @@ export function HabitsPage() {
     return () => {
       cancelled = true
     }
-  }, [asOf, span, load])
+  }, [asOf, span, load, setLoaded])
 
   useEffect(() => {
     function refresh() {
@@ -92,7 +93,7 @@ export function HabitsPage() {
     }
     window.addEventListener(HABITS_CHANGED_EVENT, refresh)
     return () => window.removeEventListener(HABITS_CHANGED_EVENT, refresh)
-  }, [asOf, span, load])
+  }, [asOf, span, load, setLoaded])
 
   const actions = useDayActions(async () => {
     setLoaded(await load(asOf, span))
@@ -171,7 +172,7 @@ export function HabitsPage() {
     body = (
       <div
         className={cn(
-          'grid grid-cols-[minmax(0,1fr)] gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-500',
+          'grid grid-cols-[minmax(0,1fr)] gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-200',
           month
             ? 'lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]'
             : 'lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)]',
@@ -208,7 +209,10 @@ export function HabitsPage() {
                 start={view.start}
                 end={view.end}
                 today={view.as_of}
-                rows={filtered === null ? view.rows : [filtered]}
+                rows={(filtered === null ? view.rows : [filtered]).map((row) => ({
+                  ...row,
+                  days: row.days.map((result) => actions.shown(row.habit.slug, result)),
+                }))}
                 freezes={freezes}
                 search={search}
                 filtered={filtered}

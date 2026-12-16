@@ -19,6 +19,7 @@ import {
   weekTitle,
 } from '@/lib/thisWeek'
 import { cn, todayIso } from '@/lib/utils'
+import { useRememberedView } from '@/lib/viewCache'
 
 /**
  * Stats → This week: one Monday–Sunday week in five blocks, each compared with the same days of
@@ -27,7 +28,7 @@ import { cn, todayIso } from '@/lib/utils'
 export function ThisWeekPage() {
   const { asOf } = useShell()
   const [params, setParams] = useSearchParams()
-  const [week, setWeek] = useState<ThisWeek | null>(null)
+  const [week, setWeek] = useRememberedView<ThisWeek>(`week:${asOf}`)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ThisWeekPage() {
     return () => {
       cancelled = true
     }
-  }, [asOf])
+  }, [asOf, setWeek])
 
   if (error !== null) return <PageError message={error} />
   if (week === null) return <PageLoading />

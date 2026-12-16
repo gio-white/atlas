@@ -13,7 +13,11 @@ import { Button } from '@/components/ui/button'
 import { getSideQuestsView } from '@/lib/api'
 
 export function SideQuestsPage() {
-  const { data, error, reload } = useQuestView(getSideQuestsView, "Couldn't load your side quests.")
+  const { data, error, reload } = useQuestView(
+    getSideQuestsView,
+    "Couldn't load your side quests.",
+    'side-quests',
+  )
   const [creating, setCreating] = useState(false)
   const [addingChapterTo, setAddingChapterTo] = useState<number | null>(null)
   const refresh = useCallback(() => void reload(), [reload])

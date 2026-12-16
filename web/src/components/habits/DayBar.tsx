@@ -41,7 +41,7 @@ export function DayBar({
     <span
       aria-hidden
       className={cn(
-        'relative block overflow-hidden motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500',
+        'relative block overflow-hidden motion-safe:transition-[background-color,box-shadow] motion-safe:duration-200',
         box,
         tone === 'done' &&
           'bg-data-good shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_0_14px_-4px_var(--data-good)]',
@@ -57,7 +57,7 @@ export function DayBar({
     >
       {tone === 'partial' && (
         <span
-          className="absolute inset-y-0 left-0 bg-accent-strong motion-safe:transition-[width] motion-safe:duration-700"
+          className="absolute inset-y-0 left-0 bg-accent-strong motion-safe:transition-[width] motion-safe:duration-300"
           style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
         />
       )}

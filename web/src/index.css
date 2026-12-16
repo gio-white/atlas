@@ -121,10 +121,11 @@
   --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Motion (design rule, December 2026): transitions are soft, never snappy. A transition with
-     no duration of its own takes 300ms on a long ease-out; `ease-out` and `ease-soft` are the
-     same curve. */
-  --default-transition-duration: 300ms;
+  /* Motion (design rule, December 2026): soft curves, short times, so the app answers at once.
+     A transition with no duration of its own takes 150ms on a long ease-out; answers to a tap
+     (toggles, thumbs, folds) take at most 200ms and growing bars 300ms. `ease-out` and
+     `ease-soft` are the same curve. */
+  --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -572,7 +573,7 @@ html body[data-scroll-locked] {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 14px;
-  transition: outline-color 600ms var(--ease-soft);
+  transition: outline-color 200ms var(--ease-soft);
 }
 
 /* A branch that folds and opens softly: the rows animate from 0fr to 1fr. */
@@ -581,8 +582,8 @@ html body[data-scroll-locked] {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 450ms var(--ease-soft),
-    opacity 350ms var(--ease-soft);
+    grid-template-rows 220ms var(--ease-soft),
+    opacity 180ms var(--ease-soft);
 }
 
 .fold[data-open="true"] {
@@ -666,7 +667,7 @@ html body[data-scroll-locked] {
 }
 
 .habits-enter {
-  animation: habits-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: habits-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -697,7 +698,7 @@ html body[data-scroll-locked] {
 
 .menu-pop {
   transform-origin: var(--radix-context-menu-content-transform-origin, top left);
-  animation: menu-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .menu-pop[data-state="closed"] {

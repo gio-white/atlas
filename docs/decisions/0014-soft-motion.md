@@ -1,6 +1,7 @@
 # 0014 — Soft motion by default
 
-Status: accepted (2026-12-08, Giorgio).
+Status: timings superseded by [decision 0019](0019-quick-soft-motion.md) (2026-12-16); the soft
+curve stays. Accepted 2026-12-08, Giorgio.
 
 ## Context
 

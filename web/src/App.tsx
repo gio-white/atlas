@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { type ComponentType, type LazyExoticComponent, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
 import { Redirect } from '@/components/shell/Redirect'
@@ -14,59 +14,53 @@ import { AppearancePage } from '@/pages/settings/AppearancePage'
 
 // Home, Habits, and a few small pages are in the main bundle; every other page loads on first
 // visit, in its own chunk (Layout and SectionLayout wrap pages in Suspense).
-const DevicesPage = lazy(() =>
-  import('@/pages/settings/DevicesPage').then((m) => ({ default: m.DevicesPage })),
+/** A page in its own chunk; its loader is kept so the chunk can be fetched ahead of time. */
+const pageLoaders: (() => Promise<unknown>)[] = []
+function lazyPage<K extends string>(
+  load: () => Promise<Record<K, ComponentType>>,
+  name: K,
+): LazyExoticComponent<ComponentType> {
+  pageLoaders.push(load)
+  return lazy(() => load().then((m) => ({ default: m[name] })))
+}
+
+const DevicesPage = lazyPage(() => import('@/pages/settings/DevicesPage'), 'DevicesPage')
+const MetricsPage = lazyPage(() => import('@/pages/settings/MetricsPage'), 'MetricsPage')
+const ScreenTimeSetupPage = lazyPage(
+  () => import('@/pages/settings/ScreenTimeSetupPage'),
+  'ScreenTimeSetupPage',
 )
-const MetricsPage = lazy(() =>
-  import('@/pages/settings/MetricsPage').then((m) => ({ default: m.MetricsPage })),
+const LibraryCategoryPage = lazyPage(
+  () => import('@/pages/LibraryCategoryPage'),
+  'LibraryCategoryPage',
 )
-const ScreenTimeSetupPage = lazy(() =>
-  import('@/pages/settings/ScreenTimeSetupPage').then((m) => ({
-    default: m.ScreenTimeSetupPage,
-  })),
+const LibraryInsightsPage = lazyPage(
+  () => import('@/pages/LibraryInsightsPage'),
+  'LibraryInsightsPage',
 )
-const LibraryCategoryPage = lazy(() =>
-  import('@/pages/LibraryCategoryPage').then((m) => ({
-    default: m.LibraryCategoryPage,
-  })),
-)
-const LibraryInsightsPage = lazy(() =>
-  import('@/pages/LibraryInsightsPage').then((m) => ({
-    default: m.LibraryInsightsPage,
-  })),
-)
-const LibraryPage = lazy(() =>
-  import('@/pages/LibraryPage').then((m) => ({ default: m.LibraryPage })),
-)
-const EntriesPage = lazy(() =>
-  import('@/pages/EntriesPage').then((m) => ({ default: m.EntriesPage })),
-)
-const ScreenPage = lazy(() => import('@/pages/ScreenPage').then((m) => ({ default: m.ScreenPage })))
-const ThisWeekPage = lazy(() =>
-  import('@/pages/ThisWeekPage').then((m) => ({ default: m.ThisWeekPage })),
-)
-const SleepPage = lazy(() => import('@/pages/SleepPage').then((m) => ({ default: m.SleepPage })))
-const AmbitionPage = lazy(() =>
-  import('@/pages/quests/AmbitionPage').then((m) => ({ default: m.AmbitionPage })),
-)
-const PlanPage = lazy(() =>
-  import('@/pages/quests/PlanPage').then((m) => ({ default: m.PlanPage })),
-)
-const GoalPage = lazy(() =>
-  import('@/pages/quests/GoalPage').then((m) => ({ default: m.GoalPage })),
-)
-const InboxPage = lazy(() =>
-  import('@/pages/quests/InboxPage').then((m) => ({ default: m.InboxPage })),
-)
-const MainQuestsPage = lazy(() =>
-  import('@/pages/quests/MainQuestsPage').then((m) => ({ default: m.MainQuestsPage })),
-)
-const SideQuestPage = lazy(() =>
-  import('@/pages/quests/SideQuestPage').then((m) => ({ default: m.SideQuestPage })),
-)
-const SideQuestsPage = lazy(() =>
-  import('@/pages/quests/SideQuestsPage').then((m) => ({ default: m.SideQuestsPage })),
-)
+const LibraryPage = lazyPage(() => import('@/pages/LibraryPage'), 'LibraryPage')
+const EntriesPage = lazyPage(() => import('@/pages/EntriesPage'), 'EntriesPage')
+const ScreenPage = lazyPage(() => import('@/pages/ScreenPage'), 'ScreenPage')
+const ThisWeekPage = lazyPage(() => import('@/pages/ThisWeekPage'), 'ThisWeekPage')
+const SleepPage = lazyPage(() => import('@/pages/SleepPage'), 'SleepPage')
+const AmbitionPage = lazyPage(() => import('@/pages/quests/AmbitionPage'), 'AmbitionPage')
+const PlanPage = lazyPage(() => import('@/pages/quests/PlanPage'), 'PlanPage')
+const GoalPage = lazyPage(() => import('@/pages/quests/GoalPage'), 'GoalPage')
+const InboxPage = lazyPage(() => import('@/pages/quests/InboxPage'), 'InboxPage')
+const MainQuestsPage = lazyPage(() => import('@/pages/quests/MainQuestsPage'), 'MainQuestsPage')
+const SideQuestPage = lazyPage(() => import('@/pages/quests/SideQuestPage'), 'SideQuestPage')
+const SideQuestsPage = lazyPage(() => import('@/pages/quests/SideQuestsPage'), 'SideQuestsPage')
+
+// Once the first screen is up and the browser is idle, fetch every page chunk, so opening a page
+// or switching a tab never waits for its code.
+function prefetchPages() {
+  for (const load of pageLoaders) void load().catch(() => undefined)
+}
+if (typeof window !== 'undefined') {
+  const whenIdle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500))
+  if (document.readyState === 'complete') whenIdle(prefetchPages)
+  else window.addEventListener('load', () => whenIdle(prefetchPages), { once: true })
+}
 
 // Paths are written in full, also inside a section, so each one reads as the address it is
 // and the docs drift test can match it against docs/product/navigation.md.

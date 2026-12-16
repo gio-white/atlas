@@ -407,7 +407,10 @@ a centred glass switch at the top (`HabitsHeader`) leads to Habits → Challenge
 each habit has its own page, `/habit/:slug`. Both follow the shell's *As of* date (`?on=`). The
 writes behind a day (ticking and the row menu) are shared (`useDayActions`, `DayMenu` in
 `web/src/components/habits/`): each writes through the API, then the screen reloads; a failed
-write shows its error above the calendar and leaves the screen as it was.
+write shows its error above the calendar and leaves the screen as it was. Ticking a day Done
+shows Done at once (`shown`), and the streak, progress, and counts follow when the server
+answers; it is the one answer known before the server judges the day. Unticking and the menu's
+actions dim the day until the server answers.
 
 **Habits** (`/habits`, `web/src/pages/habits/HabitsPage.tsx`), on `GET /views/habits/week` for
 the Monday–Sunday week holding the *As of* date, or `GET /views/habits/month` for its month,

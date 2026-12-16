@@ -24,6 +24,7 @@ import {
 import { useAsOf } from '@/lib/asOf'
 import { TIER_LABEL } from '@/lib/challenges'
 import { notifyHabitsChanged } from '@/lib/habits'
+import { useRememberedView } from '@/lib/viewCache'
 
 type Loaded = { view: ChallengesView; catalog: CatalogEntry[] }
 
@@ -47,7 +48,7 @@ export function ChallengesPage() {
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [loaded, setLoaded] = useRememberedView<Loaded>(`challenges:${asOf}`)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [joining, setJoining] = useState<CatalogEntry | null>(null)
@@ -76,7 +77,7 @@ export function ChallengesPage() {
     return () => {
       cancelled = true
     }
-  }, [load])
+  }, [load, setLoaded])
 
   async function reload() {
     setLoaded(await load())
