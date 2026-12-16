@@ -56,3 +56,11 @@ All three must pass:
 3. `pnpm build`
 
 A finding is work. If Biome marks it fixable, run `pnpm format` then `pnpm lint` again; inspect the rest and edit to match nearby code. See `.claude/rules/checks.md`. Do not commit with a known failure.
+
+## Shape rules (owner's, December 2026)
+
+- Pressable icons sit on rounded squares (`squircle`), not circles. Circles only where the
+  circle means something (done check, date, day letters, badge).
+- Concentric corners: a surface that holds rounded elements has even padding on every side, and
+  its radius is the inner radius plus that padding. Use `squircle-shell` with `--tile` and `--pad`.
+- Details: `docs/product/design-system.md#shell`.
