@@ -13,6 +13,7 @@ from atlas.domain import (
     adherence_counts,
     bucket_for,
     bucket_outcome,
+    cap_figures,
     current_streak,
     is_satisfied,
     longest_streak,
@@ -223,3 +224,15 @@ def test_a_zero_cap_streak_counts_clean_days_and_resets_on_use():
     assert current_streak(quit, slips, date(2026, 8, 9)) == 4
     assert longest_streak(quit, slips, date(2026, 8, 9)) == 4
     assert current_streak(quit, [*slips, _entry(date(2026, 8, 9))], date(2026, 8, 9)) == 0
+
+
+def test_cap_figures_match_the_streaks_and_adherence_one_by_one():
+    entries = [_entry(date(2026, 8, day), 1.0 if day % 4 else 0.0) for day in range(1, 29)]
+    for comparator in (Comparator.AT_LEAST, Comparator.AT_MOST):
+        for period in (Period.DAY, Period.WEEK):
+            cap = _daily(comparator=comparator, period=period)
+            for as_of in (date(2026, 8, 3), date(2026, 8, 17), date(2026, 8, 31)):
+                figures = cap_figures(cap, entries, as_of)
+                assert figures.current_streak == current_streak(cap, entries, as_of)
+                assert figures.longest_streak == longest_streak(cap, entries, as_of)
+                assert figures.adherence == adherence(cap, entries, cap.active_from, as_of)

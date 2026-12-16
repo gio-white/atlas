@@ -136,10 +136,14 @@ day's reading.
 `HabitData` (`src/atlas/services/habit_data.py`) reads each feed once for a range of days and
 answers one rule and day with a `Reading`: `value` (minutes, or a time of day in minutes after
 midnight; None when nothing arrived), `complete` (the day's data is final), and `received` (some
-data for the day arrived). It only reads; nothing in Atlas is written.
+data for the day arrived). It only reads; nothing in Atlas is written. A load names the feeds it
+reads (`HabitData.load(start, end, feeds)`, all by default): `habit_results` reads only the feeds
+its habits' data rules use, so a wake-time habit's page never reads screen time, and a shared load
+is reused only when it holds those feeds for those days (`HabitData.covers`).
 
 - **Sleep** (`wake_time`, `bedtime`, `time_asleep`): the night that ends on the day, the longest
-  when there are several (`sleep_nights`, as on Stats → Sleep). Wake time and bedtime are the local
+  when there are several (`sleep_night_readings`, the night `sleep_week_math` picks on Stats →
+  Sleep, measured by `night_readings` with the same arithmetic). Wake time and bedtime are the local
   times of its end and start; time asleep is the staged sleep (REM, light, deep), or the whole
   night without stages. A night that arrived is complete; no night is "No data received".
 - **Screen time** (`screen_bad_apps`, `screen_category`, `screen_app`, `screen_total`): minutes on
@@ -261,6 +265,16 @@ rule is partial. A period always runs to its natural end; days after today are u
 and Running periods, stopping at the first Missed; the running period adds 1 once kept and never
 breaks it. `best_streak`: the longest run of kept periods, Missed resets it. The unit is the
 period of the rule in force today ("12 days", "3 weeks", "2 months").
+
+**Recent periods only.** `periods(facts, last, clock, since)` leaves out the periods that end before
+`since`; each period depends only on its own days, so the rest are exactly those of the full list
+(the first one kept starts on its week's Monday or month's first day, or on its rule stretch's
+first day inside it). Habits kept (`habits_kept`, `habits_kept_by_habit`: This week, Home, the
+Week and Month views' "before" figure) and challenges read only from the period holding their first
+day, with marks and readings from that period's start (`_reach`). The Day tab reads the last 8
+weeks (`STREAK_WEEKS`); a habit whose streak has no Missed period in them is worked out again from
+its first day (`HabitResults.streak_settled`, `_settle_streaks`), so streaks stay exact. The Week
+and Month views and the habit page still read from the first day, for the best streak.
 
 **Kept, last 4 weeks** (`kept_last_4_weeks`): kept ÷ judged periods among those that ended in the
 28 days before today; Frozen, Running, and Waiting periods are not judged. None when nothing was
@@ -396,7 +410,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 | `set_habit_day` / `clear_habit_day` / `habit_marks` | Answers for a day. |
 | `set_habit_flag` | Flag a habit, or clear the flag with `None`. |
 | `add_freeze` / `list_freezes` / `delete_freeze` / `freeze_habit_slug` | Freezes. |
-| `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). `load_habit_data(last)` reads the feeds once for every active data habit; `habit_results`, `habits_kept`, and `habits_kept_by_habit` take it as `data` and use it whenever it covers the days they judge (`HabitData.covers`), so the Week and Month views and This week read the feeds once per answer, not once per figure. Screen time reaches habits as `screen_minutes` (minutes by day per app, category, and judgment) and sleep as plain rows, never ORM objects. |
+| `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). `load_habit_data(last, since)` reads the feeds once for every active data habit (from `since`'s period when given, as This week does); `habit_results`, `habits_kept`, and `habits_kept_by_habit` take it as `data` and use it whenever it covers the days they judge (`HabitData.covers`), so the Week and Month views and This week read the feeds once per answer, not once per figure. Screen time reaches habits as `screen_minutes` (minutes by day per app, category, and judgment) and sleep as plain rows, never ORM objects. |
 | `list_habit_supports` / `add_habit_support` / `remove_habit_support` / `habits_supporting` | Quest links (`src/atlas/services/habit_supports.py`), see [Quest links](#quest-links). |
 
 ## Screens
@@ -631,12 +645,14 @@ Route inventory with status: [navigation](../product/navigation.md).
   freeze; the proportional weekly target; a habit created mid-week; a bedtime after midnight; the
   Sessions planned cut-off; plus Blank days, monthly periods, streaks, Kept last 4 weeks,
   Habits kept, and the target and pace (on track, behind, a weekly share, kept, missed,
-  specific days, a frozen week, a week across two months)
+  specific days, a frozen week, a week across two months); `since` keeping exactly the full
+  list's recent periods across rule changes and freezes; stored strings read as members
 - `tests/services/test_habit_views.py` — the clock; each feed's reading (the longest night, device
   completeness, archived devices, cancelled and day-before sessions); the day view (order, count,
   strip, As of), the week view (targets and pace, day counts, the 8-week trend), the month view (every day, month targets with a week counted in the month it ends in, 6 months), the habit page;
-  Habits kept agreeing on Home, This week, and the week view
-- `tests/domain/test_caps.py` — the screen-cap period helpers
+  Habits kept agreeing on Home, This week, and the week view; a streak longer than the Day tab's
+  recent weeks counted from its start; a habit page reading only its own feed
+- `tests/domain/test_caps.py` — the screen-cap period helpers, and `cap_figures` matching them one by one
 - `tests/domain/test_habit_migration.py` — every conversion case for a schema 14 habit
 - `tests/db/test_habit_migration.py` — the schema 15 migration of a schema 14 database, once
 - `tests/db/test_schema.py`, `tests/db/test_quest_schema.py` — rule constraints, JSON weekdays,

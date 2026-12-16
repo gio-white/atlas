@@ -13,13 +13,13 @@ from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from sqlmodel import Session, col, select
 
 from atlas.db.models import ScreenDevice, TimeBlock
-from atlas.domain import ScreenJudgment, SleepNight, TimeBlockStatus
+from atlas.domain import NightReading, ScreenJudgment, TimeBlockStatus
 from atlas.domain.enums import HabitSource
 from atlas.domain.habit_sources import SourceFeed, source_spec
 from atlas.domain.habits import MINUTES_IN_DAY, NO_READING, Reading, RuleSpec
 from atlas.domain.quests import as_utc
 from atlas.services.screen import screen_minutes
-from atlas.services.sleep import sleep_nights
+from atlas.services.sleep import sleep_night_readings
 from atlas.settings import load_settings
 
 
@@ -40,7 +40,7 @@ class HabitData:
     start: date
     end: date
     timezone: tzinfo
-    nights: dict[date, SleepNight]
+    nights: dict[date, NightReading]
     screen: dict[date, ScreenDay]
     complete_through: tuple[datetime, ...]
     """Each active device's "complete up to" time; a device that never reported is not there."""
@@ -49,9 +49,19 @@ class HabitData:
     planned: dict[date, float]
     """The earliest a session on that day was created, in minutes after its local midnight
     (negative when created on an earlier day)."""
+    feeds: frozenset[SourceFeed] = frozenset(SourceFeed)
+    """The feeds read; the others are left empty."""
 
     @classmethod
-    def load(cls, session: Session, start: date, end: date) -> "HabitData":
+    def load(
+        cls,
+        session: Session,
+        start: date,
+        end: date,
+        feeds: frozenset[SourceFeed] = frozenset(SourceFeed),
+    ) -> "HabitData":
+        """Read `feeds` (all of them by default) for `start`–`end`. A habit page reads only its
+        own source: years of sleep stages cost nothing to a screen-time habit."""
         timezone = load_settings().timezone
         devices = session.exec(
             select(ScreenDevice).where(col(ScreenDevice.archived_at).is_(None))
@@ -60,21 +70,24 @@ class HabitData:
             start=start,
             end=end,
             timezone=timezone,
-            nights=sleep_nights(session, start, end),
-            screen=_screen_days(session, start, end),
+            nights=sleep_night_readings(session, start, end) if SourceFeed.SLEEP in feeds else {},
+            screen=_screen_days(session, start, end) if SourceFeed.SCREEN in feeds else {},
             complete_through=tuple(
                 as_utc(device.complete_through)
                 for device in devices
                 if device.complete_through is not None
             ),
             devices=len(devices),
-            planned=_planned(session, start, end, timezone),
+            planned=_planned(session, start, end, timezone) if SourceFeed.SESSIONS in feeds else {},
+            feeds=feeds,
         )
 
-    def covers(self, start: date, end: date) -> bool:
-        """Whether this load holds every day from `start` to `end`; a wider load answers those
-        days exactly as a load of just them would."""
-        return self.start <= start and end <= self.end
+    def covers(
+        self, start: date, end: date, feeds: frozenset[SourceFeed] = frozenset(SourceFeed)
+    ) -> bool:
+        """Whether this load holds every day from `start` to `end` of `feeds`; a wider load
+        answers those days exactly as a load of just them would."""
+        return self.start <= start and end <= self.end and feeds <= self.feeds
 
     def reading(self, rule: RuleSpec, day: date) -> Reading:
         if rule.source is None:

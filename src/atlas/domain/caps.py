@@ -7,6 +7,7 @@ habits rebuild; they now have their own calculations in `domain/habits.py`.
 
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
@@ -61,9 +62,34 @@ def scheduled_buckets(cap: CapSpec, as_of: date) -> list[Bucket]:
     return buckets
 
 
+@dataclass(frozen=True, slots=True)
+class CapFigures:
+    """A cap's streaks and adherence, as `current_streak`, `longest_streak`, and `adherence`
+    from its first day give them."""
+
+    current_streak: int
+    longest_streak: int
+    adherence: float | None
+
+
+def cap_figures(cap: CapSpec, entries: Sequence[EntryView], as_of: date) -> CapFigures:
+    """All three figures from one pass over the cap's periods since `cap.active_from`."""
+    outcomes = _outcomes(cap, entries, as_of)
+    satisfied, judged = _adherence_counts(outcomes, cap.active_from, as_of)
+    return CapFigures(
+        current_streak=_current_streak(cap, outcomes, as_of),
+        longest_streak=_longest_streak(cap, outcomes, as_of),
+        adherence=None if judged == 0 else satisfied / judged,
+    )
+
+
 def current_streak(cap: CapSpec, entries: Sequence[EntryView], as_of: date) -> int:
+    return _current_streak(cap, _outcomes(cap, entries, as_of), as_of)
+
+
+def _current_streak(cap: CapSpec, outcomes: list[tuple[Bucket, BucketOutcome]], as_of: date) -> int:
     streak = 0
-    for bucket, outcome in reversed(_outcomes(cap, entries, as_of)):
+    for bucket, outcome in reversed(outcomes):
         if outcome is BucketOutcome.SATISFIED:
             streak += 1
             continue
@@ -74,9 +100,13 @@ def current_streak(cap: CapSpec, entries: Sequence[EntryView], as_of: date) -> i
 
 
 def longest_streak(cap: CapSpec, entries: Sequence[EntryView], as_of: date) -> int:
+    return _longest_streak(cap, _outcomes(cap, entries, as_of), as_of)
+
+
+def _longest_streak(cap: CapSpec, outcomes: list[tuple[Bucket, BucketOutcome]], as_of: date) -> int:
     best = 0
     run = 0
-    for bucket, outcome in _outcomes(cap, entries, as_of):
+    for bucket, outcome in outcomes:
         if outcome is BucketOutcome.SATISFIED:
             run += 1
             best = max(best, run)
@@ -94,9 +124,17 @@ def adherence_counts(
     """(satisfied, judged) over complete scheduled periods in the range."""
     if from_date > to_date:
         return 0, 0
+    return _adherence_counts(_outcomes(cap, entries, to_date), from_date, to_date)
+
+
+def _adherence_counts(
+    outcomes: list[tuple[Bucket, BucketOutcome]], from_date: date, to_date: date
+) -> tuple[int, int]:
+    if from_date > to_date:
+        return 0, 0
     satisfied = 0
     judged = 0
-    for bucket, outcome in _outcomes(cap, entries, to_date):
+    for bucket, outcome in outcomes:
         if not bucket.is_complete(to_date):
             continue
         if not ranges_intersect(bucket.start, bucket.end, from_date, to_date):

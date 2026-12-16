@@ -529,7 +529,11 @@ def _view(
     results = {
         item.habit.id: item
         for item in habit_results(
-            session, [habit for habit in habits if habit is not None], row.ends_on, clock
+            session,
+            [habit for habit in habits if habit is not None],
+            row.ends_on,
+            clock,
+            since=row.starts_on,
         )
     }
     habit_views: list[ChallengeHabitView] = []

@@ -7,12 +7,14 @@ from sqlmodel import Session, col, func, select
 from atlas.db.models import SleepSession, SleepSessionStage
 from atlas.domain import (
     SLEEP_WINDOW_DAYS,
-    SleepNight,
+    NightReading,
+    NightSession,
     SleepSessionView,
     SleepStage,
     SleepStageSpan,
     SleepWeekMath,
     Source,
+    night_readings,
     resolve_sleep_session,
     sleep_week_math,
 )
@@ -111,13 +113,51 @@ def sleep_view(
     return _week_math(session, as_of, days)
 
 
-def sleep_nights(session: Session, start: date, end: date) -> dict[date, SleepNight]:
-    """The night of each day from `start` to `end` that has one: the night you woke up from
-    that day, the longest when there are several (`sleep_week_math`)."""
+def sleep_night_readings(session: Session, start: date, end: date) -> dict[date, NightReading]:
+    """Each day's night from `start` to `end`: the night you woke up from that day, the longest
+    when there are several (`sleep_week_math`), reduced to what data habits read. Habits read
+    every night since their first day, so this skips the stage breakdown and the averages the
+    sleep page needs."""
     if end < start:
         return {}
-    math = _week_math(session, end, (end - start).days + 1)
-    return {day.date: day.night for day in math.days if day.night is not None}
+    in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
+    rows = session.exec(
+        select(
+            SleepSession.id,
+            SleepSession.started_at,
+            SleepSession.ended_at,
+            SleepSession.occurred_on,
+        )
+        .where(*in_window)
+        .order_by(*_SESSION_ORDER)
+    ).all()
+    stages: dict[int | None, list[tuple[SleepStage, datetime, datetime]]] = {}
+    if rows:
+        statement = (
+            select(
+                SleepSessionStage.session_id,
+                SleepSessionStage.stage,
+                SleepSessionStage.started_at,
+                SleepSessionStage.ended_at,
+            )
+            .join(SleepSession, col(SleepSession.id) == col(SleepSessionStage.session_id))
+            .where(*in_window)
+            .order_by(col(SleepSessionStage.started_at))
+        )
+        for session_id, stage, started_at, ended_at in session.exec(statement).all():
+            stages.setdefault(session_id, []).append(
+                (SleepStage(stage), _coerce_utc(started_at), _coerce_utc(ended_at))
+            )
+    sessions = [
+        NightSession(
+            started_at=_coerce_utc(started_at),
+            ended_at=_coerce_utc(ended_at),
+            occurred_on=occurred_on,
+            stages=tuple(stages.get(row_id, ())),
+        )
+        for row_id, started_at, ended_at, occurred_on in rows
+    ]
+    return night_readings(sessions, load_settings().timezone)
 
 
 def _week_math(session: Session, as_of: date, days: int) -> SleepWeekMath:

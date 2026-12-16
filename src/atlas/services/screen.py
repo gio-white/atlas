@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import ColumnElement
 from sqlmodel import Session, and_, col, func, not_, or_, select
@@ -30,25 +30,23 @@ from atlas.domain import (
     Source,
     ValueType,
     add_minutes,
-    adherence,
     attributed_day_minutes,
     bucket_for,
-    current_streak,
+    cap_figures,
     direction_for_judgment,
     is_satisfied,
     is_scheduled,
-    longest_streak,
     member_apps,
     minutes_in_range,
     resolve_screen_session,
     rollup,
     screen_dashboard_math,
-    session_entry_views,
 )
 from atlas.domain.screen import (
     ScreenAppShare,
     ScreenCategoryShare,
     ScreenComparisonPoint,
+    ScreenDashboardMath,
     ScreenDayBar,
     ScreenDeviceShare,
     ScreenInsight,
@@ -669,7 +667,7 @@ def screen_view(session: Session, *, as_of: date | None = None) -> ScreenView:
         for category in categories
     ]
     budget_rows = list_screen_budgets(session)
-    entries_by_metric = _budget_entries(session, budget_rows, as_of, timezone)
+    entries_by_metric = _budget_entries(session, budget_rows, as_of)
     return ScreenView(
         as_of=as_of,
         categories=category_rows,
@@ -696,11 +694,7 @@ def screen_dashboard(
     period: Period = Period.WEEK,
 ) -> ScreenDashboard:
     as_of = resolve_today(as_of)
-    period = Period(period)
-    timezone = load_settings().timezone
-    window_start, window_end = dashboard_window(as_of, period)
-    views = screen_session_views(session, start=window_start, end=window_end)
-    math = screen_dashboard_math(views, as_of=as_of, period=period, timezone=timezone)
+    math = screen_period_math(session, as_of=as_of, period=period)
     categories = list_screen_categories(session)
     apps = list_screen_apps(session)
     category_by_id = {category.id: category for category in categories}
@@ -710,7 +704,7 @@ def screen_dashboard(
         for category in categories
     ]
     budget_rows = list_screen_budgets(session)
-    entries_by_metric = _budget_entries(session, budget_rows, as_of, timezone)
+    entries_by_metric = _budget_entries(session, budget_rows, as_of)
     budgets = [
         _budget_status(budget, specs, category_specs, entries_by_metric, as_of)
         for budget in budget_rows
@@ -749,8 +743,22 @@ def screen_dashboard(
     )
 
 
+def screen_period_math(
+    session: Session, *, as_of: date, period: Period = Period.WEEK
+) -> ScreenDashboardMath:
+    """The dashboard's totals, score, and charts for one period, without its budgets: what This
+    week compares. Budgets read back to their first day, so leaving them out keeps this
+    cheap."""
+    period = Period(period)
+    window_start, window_end = dashboard_window(as_of, period)
+    views = screen_session_views(session, start=window_start, end=window_end)
+    return screen_dashboard_math(
+        views, as_of=as_of, period=period, timezone=load_settings().timezone
+    )
+
+
 def _budget_entries(
-    session: Session, budgets: list[ScreenBudget], as_of: date, timezone: tzinfo
+    session: Session, budgets: list[ScreenBudget], as_of: date
 ) -> dict[str, list[EntryView]]:
     """Each app's minutes by day, as far back as `budgets` read: a budget reads its current
     period and, for streaks and adherence, the periods from the one holding its first day
@@ -764,7 +772,15 @@ def _budget_entries(
         )
         for budget in budgets
     )
-    return session_entry_views(screen_session_views(session, start=start, end=as_of), timezone)
+    # Lean rows (`screen_minutes`): budgets read back to their first day, and a full session
+    # view per row cost more than the streaks themselves.
+    by_app: dict[str, list[EntryView]] = {}
+    for item in screen_minutes(session, start=start, end=as_of):
+        for day, minutes in item.by_day.items():
+            by_app.setdefault(item.app_slug, []).append(
+                EntryView(occurred_on=day, value_num=minutes)
+            )
+    return by_app
 
 
 SCREEN_DAILY_MAX_DAYS = 366
@@ -1008,6 +1024,7 @@ def _budget_status(
         view for view in views if bucket.start <= view.occurred_on <= min(bucket.end, as_of)
     ]
     current_value = rollup(in_bucket, cap.aggregation)
+    figures = cap_figures(cap, views, as_of)
     return ScreenBudgetStatus(
         slug=budget.slug,
         name=budget.name,
@@ -1019,9 +1036,9 @@ def _budget_status(
         current_value=current_value,
         satisfied=is_satisfied(current_value, cap.comparator, cap.target_value),
         scheduled=scheduled,
-        current_streak=current_streak(cap, views, as_of),
-        longest_streak=longest_streak(cap, views, as_of),
-        adherence=adherence(cap, views, cap.active_from, as_of),
+        current_streak=figures.current_streak,
+        longest_streak=figures.longest_streak,
+        adherence=figures.adherence,
         as_of=as_of,
     )
 

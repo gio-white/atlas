@@ -73,7 +73,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 
 | Function | Role |
 | -------- | ---- |
-| `log_sleep_session` / `list_sleep_sessions` / `get_sleep_session` / `sleep_stages` / `delete_sleep_session` / `sleep_view` | Sleep. `log_sleep_session` validates the interval and stages through `resolve_sleep_session`, derives `occurred_on` from the wake time in `ATLAS_TZ`, and stores the session plus its stages. Delete removes the stages first. `sleep_view(as_of, days)` checks `1 ≤ days ≤ 366` (`ValidationError` otherwise) and is `sleep_week_math` over the sessions whose `occurred_on` falls in the window (no other session can change it); `last_recorded_at` is still read over every session. `sleep_nights(start, end)` gives the night of each day in a range that has one, the same night `sleep_week_math` picks; data habits read it ([habits](habits.md#readings)). |
+| `log_sleep_session` / `list_sleep_sessions` / `get_sleep_session` / `sleep_stages` / `delete_sleep_session` / `sleep_view` | Sleep. `log_sleep_session` validates the interval and stages through `resolve_sleep_session`, derives `occurred_on` from the wake time in `ATLAS_TZ`, and stores the session plus its stages. Delete removes the stages first. `sleep_view(as_of, days)` checks `1 ≤ days ≤ 366` (`ValidationError` otherwise) and is `sleep_week_math` over the sessions whose `occurred_on` falls in the window (no other session can change it); `last_recorded_at` is still read over every session. `sleep_night_readings(start, end)` gives the night of each day in a range that has one, the same night `sleep_week_math` picks, as bedtime, wake time, and time asleep only (`night_readings`, `NightReading`: the same arithmetic as `sleep_night`, without the stage breakdown); data habits read it ([habits](habits.md#readings)). |
 
 ## Screens
 
@@ -94,7 +94,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/domain/test_sleep.py`
+- `tests/domain/test_sleep.py` (including `night_readings` giving the same nights as `sleep_week_math`)
 - `tests/services/test_sleep.py`
 - `tests/api/test_sleep.py`
 - `web/src/lib/sleep.test.ts`, `web/src/lib/freshness.test.ts`

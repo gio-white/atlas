@@ -6,7 +6,7 @@ stored now (habits plan, assumptions).
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -17,12 +17,14 @@ from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitRule
 from atlas.domain import HabitMarkResult, Period, TimeOfDay
 from atlas.domain.buckets import bucket_for, previous_bucket
 from atlas.domain.enums import HabitCheck
+from atlas.domain.habit_sources import SourceFeed, source_spec
 from atlas.domain.habits import (
     Clock,
     DayResult,
     DayStatus,
     HabitFacts,
     PeriodResult,
+    PeriodState,
     PeriodTarget,
     RuleSpec,
     best_streak,
@@ -45,6 +47,8 @@ HISTORY_WEEKS = 12
 RECENT_DAYS = 14
 TREND_WEEKS = 8
 TREND_MONTHS = 6
+STREAK_WEEKS = 8
+"""How far back the Day tab first looks for a streak's break; a longer streak reads it all."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +75,9 @@ class HabitResults:
     facts: HabitFacts
     clock: Clock
     periods: list[PeriodResult]
+    """Every period through the last day asked for: from the first day, or from the period
+    holding `since` when the caller asked for recent ones only."""
+    since: date | None = None
 
     def day(self, day: date) -> DayResult:
         return day_result(self.facts, day, self.clock)
@@ -78,6 +85,13 @@ class HabitResults:
     def streak(self) -> Streak:
         finished = [result for result in self.periods if result.start <= self.clock.today]
         return Streak(current_streak(finished), self.facts.rule_on(self.clock.today).period)
+
+    def streak_settled(self) -> bool:
+        """Whether `streak` is exact: the periods go back to the first day, or to a missed one,
+        where the streak stops counting."""
+        if self.since is None or self.since <= self.facts.first_day:
+            return True
+        return any(result.state is PeriodState.MISSED for result in self.periods)
 
     def progress(self, day: date) -> PeriodProgress | None:
         for result in self.periods:
@@ -207,51 +221,89 @@ def habit_results(
     last: date,
     clock: Clock,
     data: HabitData | None = None,
+    since: date | None = None,
 ) -> list[HabitResults]:
-    """Each habit's periods from its first day through `last`, reading each feed once. `data`,
-    when it covers those days, is used instead of reading the feeds again (several views in one
-    answer share one read)."""
+    """Each habit's periods through `last`, reading each feed once. `data`, when it covers
+    those days, is used instead of reading the feeds again (several views in one answer share
+    one read).
+
+    By default the periods start on each habit's first day, which streaks and the best streak
+    need. With `since`, only the periods that end on or after it are worked out, and only their
+    marks and readings are read: a week's Habits kept then costs the same after years of data.
+    """
     if not habits:
         return []
     ids = [habit.id for habit in habits]
+    reach = _reach(since) if since is not None else None
     rules = _by_habit(session, HabitRule, ids, HabitRule.starts_on)
-    marks = _by_habit(session, HabitMark, ids, HabitMark.day)
-    freezes = session.exec(select(HabitFreeze)).all()
-    shared = [(row.start_on, row.end_on) for row in freezes if row.habit_id is None]
+    marks = _marks(session, ids, reach)
+    freezes = session.exec(select(HabitFreeze.habit_id, HabitFreeze.start_on, HabitFreeze.end_on))
+    shared: list[tuple[date, date]] = []
     own: dict[int | None, list[tuple[date, date]]] = defaultdict(list)
-    for row in freezes:
-        if row.habit_id is not None:
-            own[row.habit_id].append((row.start_on, row.end_on))
+    for habit_id, start_on, end_on in freezes:
+        (shared if habit_id is None else own[habit_id]).append((start_on, end_on))
     specs = {habit.id: [_spec(rule) for rule in rules[habit.id]] for habit in habits}
     data_first = [
-        habit.first_day
+        _read_from(habit.first_day, reach)
         for habit in habits
-        if any(HabitCheck(spec.check) is HabitCheck.DATA for spec in specs[habit.id])
+        if any(spec.check is HabitCheck.DATA for spec in specs[habit.id])
     ]
+    feeds = _feeds(spec for habit in habits for spec in specs[habit.id])
     if not data_first:
         data = None
-    elif data is None or not data.covers(min(data_first), last):
-        data = HabitData.load(session, min(data_first), last)
+    elif data is None or not data.covers(min(data_first), last, feeds):
+        data = HabitData.load(session, min(data_first), last, feeds)
     out: list[HabitResults] = []
     for habit in habits:
         bare = HabitFacts(first_day=habit.first_day, rules=tuple(specs[habit.id]))
         readings = {}
         if data is not None:
-            day = habit.first_day
+            day = _read_from(habit.first_day, reach)
             while day <= last:
                 rule = bare.rule_on(day)
-                if HabitCheck(rule.check) is HabitCheck.DATA:
+                if rule.check is HabitCheck.DATA:
                     readings[day] = data.reading(rule, day)
                 day += timedelta(days=1)
         facts = HabitFacts(
             first_day=habit.first_day,
             rules=bare.rules,
-            marks={mark.day: HabitMarkResult(mark.result) for mark in marks[habit.id]},
+            marks=marks[habit.id],
             freezes=tuple(shared + own[habit.id]),
             readings=readings,
         )
-        out.append(HabitResults(habit, facts, clock, periods(facts, last, clock)))
+        out.append(HabitResults(habit, facts, clock, periods(facts, last, clock, since), since))
     return out
+
+
+def _feeds(specs: Iterable[RuleSpec]) -> frozenset[SourceFeed]:
+    """The feeds data rules read, so a load skips the others."""
+    return frozenset(
+        source_spec(spec.source).feed
+        for spec in specs
+        if spec.check is HabitCheck.DATA and spec.source is not None
+    )
+
+
+def _reach(since: date) -> date:
+    """The first day any period holding `since` can start on: its week's Monday or its month's
+    first day, whichever is earlier."""
+    return min(bucket_for(since, Period.WEEK).start, bucket_for(since, Period.MONTH).start)
+
+
+def _read_from(first_day: date, reach: date | None) -> date:
+    return first_day if reach is None else max(first_day, reach)
+
+
+def _settle_streaks(
+    session: Session, results: list[HabitResults], last: date, clock: Clock
+) -> list[HabitResults]:
+    """Recent periods answer most streaks; a habit whose streak runs past them is worked out
+    again from its first day, so every streak stays exact."""
+    long = [item.habit for item in results if not item.streak_settled()]
+    if not long:
+        return results
+    full = {item.habit.id: item for item in habit_results(session, long, last, clock)}
+    return [full.get(item.habit.id, item) for item in results]
 
 
 def habits_day(
@@ -263,7 +315,11 @@ def habits_day(
     day = clock.today
     monday = day - timedelta(days=day.weekday())
     sunday = monday + timedelta(days=6)
-    results = habit_results(session, _active(session), max(sunday, day), clock)
+    last = max(sunday, day)
+    recent = habit_results(
+        session, _active(session), last, clock, since=monday - timedelta(weeks=STREAK_WEEKS)
+    )
+    results = _settle_streaks(session, recent, last, clock)
     week = [_count(results, monday + timedelta(days=offset)) for offset in range(7)]
     rows = []
     for item in results:
@@ -399,19 +455,24 @@ def habit_detail(
     )
 
 
-def load_habit_data(session: Session, last: date) -> HabitData | None:
+def load_habit_data(session: Session, last: date, since: date | None = None) -> HabitData | None:
     """One read of every feed the active habits judge from, through `last`: pass it to the
-    calls of one answer so they share it. None when no active habit reads data."""
+    calls of one answer so they share it. With `since`, the read starts where `habit_results`
+    with that `since` needs it to. None when no active habit reads data."""
     habits = _active(session)
     if not habits:
         return None
     rules = _by_habit(session, HabitRule, [habit.id for habit in habits], HabitRule.starts_on)
+    specs = [_spec(rule) for habit in habits for rule in rules[habit.id]]
     firsts = [
         habit.first_day
         for habit in habits
         if any(HabitCheck(rule.check) is HabitCheck.DATA for rule in rules[habit.id])
     ]
-    return HabitData.load(session, min(firsts), last) if firsts else None
+    if not firsts:
+        return None
+    reach = _reach(since) if since is not None else None
+    return HabitData.load(session, _read_from(min(firsts), reach), last, _feeds(specs))
 
 
 def habits_kept(
@@ -444,7 +505,7 @@ def habits_kept_by_habit(
     """Each active habit's part of Habits kept for `start`–`end`; they add up to the whole."""
     clock = habit_clock(end, now)
     out = []
-    for item in habit_results(session, _active(session), end, clock, data):
+    for item in habit_results(session, _active(session), end, clock, data, since=start):
         done, target = kept_counts(item.periods, start, end)
         out.append((item.habit, KeptFigure(done, target, share(done, target))))
     return out
@@ -490,8 +551,24 @@ def _spec(rule: HabitRule) -> RuleSpec:
     )
 
 
+def _marks(
+    session: Session, ids: list[int | None], reach: date | None
+) -> dict[int | None, dict[date, HabitMarkResult]]:
+    """Each habit's marks by day (from `reach` on, when given), as plain rows: years of ticks
+    are thousands of them."""
+    statement = select(HabitMark.habit_id, HabitMark.day, HabitMark.result).where(
+        col(HabitMark.habit_id).in_(ids)
+    )
+    if reach is not None:
+        statement = statement.where(col(HabitMark.day) >= reach)
+    grouped: dict[int | None, dict[date, HabitMarkResult]] = defaultdict(dict)
+    for habit_id, day, result in session.exec(statement):
+        grouped[habit_id][day] = HabitMarkResult(result)
+    return grouped
+
+
 def _by_habit(
-    session: Session, model: type[HabitRule] | type[HabitMark], ids: list[int | None], order: Any
+    session: Session, model: type[HabitRule], ids: list[int | None], order: Any
 ) -> dict[int | None, list[Any]]:
     grouped: dict[int | None, list[Any]] = defaultdict(list)
     for row in session.exec(select(model).where(col(model.habit_id).in_(ids)).order_by(order)):
