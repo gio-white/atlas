@@ -14,8 +14,8 @@ asked for.
 
 - Use three.js (`three`), only for the sphere, in its own chunk (`PointSphere.tsx`, lazy):
   Home's first paint never waits for it, and no other page loads it. About 130 kB gzipped.
-- One `Points` object with a small vertex / fragment shader: all motion is uniforms (24 band
-  offsets from a spring-damper per band, computed in JavaScript), so a frame is one draw call
+- One `Points` object with a small vertex / fragment shader: all motion is uniforms (144 section
+  offsets, packed four to a `vec4`, from a spring-damper per section computed in JavaScript), so a frame is one draw call
   and no per-point work in JavaScript.
 - Sound is measured with the Web Audio API (`AnalyserNode`) only. Inputs and shared tabs are
   never played back, recorded, kept or sent.
