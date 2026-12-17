@@ -98,8 +98,8 @@ appears once.
   a filled accent circle (`aria-current="date"`).
 - **Sphere** (`HeroSphere.tsx`, drawing in `PointSphere.tsx`), on the right from lg (up to 340px),
   beside the clock below lg (120px on phones, 200px from md); off when Settings → Appearance →
-  **Home sphere** is Off. About 5,200
-  points (2,600 in a box under 520px) spread evenly over a sphere (a Fibonacci lattice,
+  **Home sphere** is Off. About 7,200
+  points (3,600 in a box under 520px) spread evenly over a sphere (a Fibonacci lattice,
   `spherePoints`), drawn with three.js on a transparent canvas in its own chunk, loaded after
   the page; no WebGL, no sphere. Near points are larger and brighter than far ones. It tumbles
   gently in 3D: one turn in about 20 s around its upright axis (about 30 s in Voice, faster
@@ -122,18 +122,22 @@ appears once.
     pill follows the capture instead of the player: "Listening… tap to send", "Working on it…",
     then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t work" for the six seconds
     the header shows its result; then the player comes back.
-  - How it reacts (`spectrum.ts`, `homeSphere.ts`): the sound is split into 24 bands spaced
-    evenly on a log scale from 60 Hz to 8 kHz (`spectrumBands`). Each band belongs to a band of
-    the sphere: lows at the equator, highs at the poles (both hemispheres), blended between
-    neighbours, with a soft weight around the sphere so a band swells in gentle lobes rather
-    than a hard ring. Each band's push (`SpectrumFollower`) is 30% its loudness against its own
-    recent peak (halving in ~4 s) and 70% how far it sits above its average of the last ~1.5 s,
-    from −0.3 (quieter than usual: the band draws in a little) to 1 (a clear rise). Each band is
-    a spring with a damper (`BandSprings`: stiffness 28, damping 7.5, so it eases out with a small
-    overshoot and settles), tied to its neighbours by a softer spring (coupling 22) like a
-    membrane; at full push it moves its points out 11% of the radius. The whole sphere also
-    swells by the bands' average. Voice: while you speak, your microphone is split the same way
-    (`voiceSpectrum`), so mostly the middle latitudes move. Voice (only while Speak is busy) waits calmer (slower turn);
+  - How it reacts (`spectrum.ts`, `homeSphere.ts`): the sphere is split into 12 × 12
+    sections, 12 rows by latitude from pole to pole and 12 columns by longitude (they turn with
+    it). The sound is split into 144 bands spaced evenly on a log scale from 80 Hz to 8 kHz,
+    about a third of a semitone each (`spectrumBands`, from a 16,384-point analysis, ~3 Hz bins).
+    Each section answers to exactly one band, scattered so neighbouring sections hold far-apart
+    pitches (`sectionBand`: band = (row × 12 + column) × 67 mod 144). A band pops its section
+    only on a clear match (`SpectrumFollower`): it must be audible (above 0.12) and rise well
+    above its own average of the last ~1.5 s, measured against its recent peak (halving in ~4 s)
+    so quiet sources still count; past a quarter of that rise it pops, up to fully. Steady sound
+    (rain) and bands merely present stay flat; nothing ever pulls in. Each section is a spring
+    with a damper (`BandSprings`: stiffness 36, damping 9, so it eases out with barely any
+    overshoot and settles back), independent of the others. It pops as a soft dome: its middle
+    moves out up to 14% of the radius, falling smoothly to nothing at its edges, and its points
+    grow and take the edge colour as they rise. Voice: while you speak, your microphone is split
+    the same way (`voiceSpectrum`, 8,192-point analysis), so the sections of your voice's
+    pitches pop. Voice (only while Speak is busy) waits calmer (slower turn);
     while Atlas works it turns faster in violet (`--sphere-think`); then its core turns green,
     amber or red with the result, and cyan again after. Colours glide over ~0.4 s
     (`sphereTones`, `sphereMotion`).
@@ -310,8 +314,8 @@ Route inventory with status: [navigation](../product/navigation.md).
   empty); Quests (order, limit, count, progress, next action, ticking the next step, empty); the
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
 - `web/src/lib/homeSphere.test.ts` — sphere settings and their defaults, sound bands,
-  the spectrum follower (quiet sources move, steady sound hums, a drop contracts), the band springs (ease out, small overshoot, stable on slow frames, half reach), colours and motion by mode and phase, docking progress.
-- `web/src/components/home/PointSphere.test.ts` — points on the unit sphere, lows at the equator and highs at the poles, fewer on small boxes.
+  the spectrum follower (a clear rise pops even from a quiet source; steady, wobbling and faint sound stays flat; never inward), the section springs (ease out, barely overshoot, only the matched section moves, stable on slow frames, half reach), colours and motion by mode and phase, docking progress.
+- `web/src/components/home/PointSphere.test.ts` — points on the unit sphere, every section has points and a dome peak, one band per section with far-apart pitches side by side, fewer points on small boxes.
 - `web/src/lib/spectrum.test.ts` — log-spaced bands, every band at least one bin.
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today marked.
 - `web/src/components/home/HomeHero.test.tsx` — the sphere's player, no voice switch of its own,

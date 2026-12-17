@@ -10,12 +10,12 @@ import {
   WebGLRenderer,
 } from 'three'
 
-import { BandSprings } from '@/lib/homeSphere'
+import { BandSprings, SPHERE_COLS, SPHERE_ROWS, sectionBand } from '@/lib/homeSphere'
 import { SPECTRUM_BANDS } from '@/lib/spectrum'
 
 /** What the sphere shows on one frame, read by the draw loop. */
 export interface SphereFrame {
-  /** How much each frequency band should move, −0.3 … 1 (`SpectrumFollower`); low bands first. */
+  /** How far each frequency band's section should pop, 0 … 1 (`SpectrumFollower`); low first. */
   spectrum: ArrayLike<number>
   /** Core and edge colours, as any CSS colour. */
   tones: [string, string]
@@ -29,50 +29,54 @@ export interface SphereFrame {
 
 /** Points on the sphere: fewer on small screens, where the sphere is smaller too. */
 export function pointCount(width: number): number {
-  return width < 520 ? 2600 : 5200
+  return width < 520 ? 3600 : 7200
 }
 
 /**
- * Points spread evenly over a unit sphere (a Fibonacci lattice), each with the band that moves
- * it, as a position along the bands: lows at the equator, highs at the poles (`|y|` across the
- * bands), and a weight that varies softly around the sphere so a band swells in gentle lobes,
- * not as a hard ring.
+ * Points spread evenly over a unit sphere (a Fibonacci lattice). Each belongs to one of the
+ * 12 × 12 sections (rows by latitude, columns by longitude) and carries that section's band
+ * (`sectionBand`) and a dome weight: 1 at the section's middle, falling smoothly to 0 at its
+ * edges, so a section pops as a soft dome and its border stays on the sphere.
  */
-export function spherePoints(
-  count: number,
-  bands = SPECTRUM_BANDS,
-): { positions: Float32Array; band: Float32Array; weight: Float32Array } {
+export function spherePoints(count: number): {
+  positions: Float32Array
+  band: Float32Array
+  dome: Float32Array
+} {
   const positions = new Float32Array(count * 3)
   const band = new Float32Array(count)
-  const weight = new Float32Array(count)
+  const dome = new Float32Array(count)
   const golden = Math.PI * (3 - Math.sqrt(5))
   for (let i = 0; i < count; i++) {
     const y = 1 - ((i + 0.5) / count) * 2
     const r = Math.sqrt(1 - y * y)
-    const theta = golden * i
+    const theta = (golden * i) % (2 * Math.PI)
     positions[i * 3] = Math.cos(theta) * r
     positions[i * 3 + 1] = y
     positions[i * 3 + 2] = Math.sin(theta) * r
-    band[i] = Math.abs(y) * (bands - 1)
-    weight[i] = 0.75 + 0.25 * Math.sin(3 * theta + 2.5 * y) * Math.cos(2 * theta - 1.5 * y)
+    const v = (Math.acos(y) / Math.PI) * SPHERE_ROWS
+    const u = (theta / (2 * Math.PI)) * SPHERE_COLS
+    const row = Math.min(SPHERE_ROWS - 1, Math.floor(v))
+    const col = Math.min(SPHERE_COLS - 1, Math.floor(u))
+    band[i] = sectionBand(row, col)
+    dome[i] = Math.sin(Math.PI * (v - row)) * Math.sin(Math.PI * (u - col))
   }
-  return { positions, band, weight }
+  return { positions, band, dome }
 }
 
 const VERTEX = /* glsl */ `
-uniform float uBands[${SPECTRUM_BANDS}];
+// The 144 section offsets, four to a vec4 so they fit any GPU's uniform space.
+uniform vec4 uBands[${SPECTRUM_BANDS / 4}];
 uniform float uTime;
 uniform float uSize;
-uniform float uSwell;
 attribute float aBand;
-attribute float aWeight;
+attribute float aDome;
 varying float vDepth;
 varying float vLift;
 
 void main() {
-  int low = int(floor(aBand));
-  int high = min(low + 1, ${SPECTRUM_BANDS - 1});
-  float lift = mix(uBands[low], uBands[high], fract(aBand)) * aWeight + uSwell * 0.8;
+  int b = int(aBand + 0.5);
+  float lift = uBands[b / 4][b % 4] * aDome;
   // At rest, a breath of under 1% so the sphere never looks frozen.
   float breathe = sin(uTime * 0.8) * 0.006;
   vec3 p = position * (1.0 + lift + breathe);
@@ -80,8 +84,8 @@ void main() {
   vec4 view = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   vDepth = clamp((-view.z - 3.4) / 2.0, 0.0, 1.0);
-  vLift = clamp(lift * 10.0, 0.0, 1.0);
-  gl_PointSize = uSize * mix(1.35, 0.55, vDepth) * (1.0 + vLift * 0.35) / -view.z;
+  vLift = clamp(lift * 9.0, 0.0, 1.0);
+  gl_PointSize = uSize * mix(1.35, 0.55, vDepth) * (1.0 + vLift * 0.5) / -view.z;
 }
 `
 
@@ -116,9 +120,9 @@ function cssColour(value: string, into: Color): void {
 
 /**
  * The point sphere, drawn with three.js on a transparent canvas that fills its box. It turns on
- * all three axes, each at its own slow pace. Each frame it reads `read()`: every frequency band
- * pulls its band of the sphere (lows at the equator, highs at the poles) through a spring and
- * damper (`BandSprings`), so points ease out and settle back softly. It draws nothing while
+ * all three axes, each at its own slow pace. Each frame it reads `read()`: each of the 144
+ * frequency bands pops its own section of the sphere as a soft dome, through a spring and
+ * damper (`BandSprings`), so a section eases out and settles back softly. It draws nothing while
  * `paused`; with `gentle` (Reduce motion) it turns and reacts at half the pace and strength.
  */
 export default function PointSphere({
@@ -162,17 +166,16 @@ export default function PointSphere({
     const camera = new PerspectiveCamera(35, 1, 0.1, 20)
     camera.position.z = 4.4
 
-    const { positions, band, weight } = spherePoints(pointCount(element.clientWidth))
+    const { positions, band, dome } = spherePoints(pointCount(element.clientWidth))
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
     geometry.setAttribute('aBand', new Float32BufferAttribute(band, 1))
-    geometry.setAttribute('aWeight', new Float32BufferAttribute(weight, 1))
+    geometry.setAttribute('aDome', new Float32BufferAttribute(dome, 1))
     const springs = new BandSprings()
     const uniforms = {
       uBands: { value: springs.offsets },
       uTime: { value: 0 },
       uSize: { value: 10 },
-      uSwell: { value: 0 },
       uCore: { value: new Color() },
       uEdge: { value: new Color() },
     }
@@ -225,7 +228,6 @@ export default function PointSphere({
       uniforms.uCore.value.lerp(target.core, k)
       uniforms.uEdge.value.lerp(target.edge, k)
       springs.step(next.spectrum, elapsed, pace)
-      uniforms.uSwell.value = springs.swell()
       if (next.slow && !force && now - lastDraw < 32) return
       const seconds = (Math.min(100, lastDraw === 0 ? elapsed : now - lastDraw) / 1000) * pace
       clock += seconds

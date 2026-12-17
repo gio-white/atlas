@@ -106,11 +106,10 @@ export function useSphereSettings(): SphereSettings {
 }
 
 /**
- * Turns raw band loudness into how much each band should move: divided by the band's own
- * recent peak (falling to half in about 4 s) so quiet and loud sources both show, and mostly
- * (70%) how far the band sits above its average of the last ~1.5 s, so a change shows and a
- * steady sound such as rain only hums. Results are −0.3 (quieter than usual: contract a little)
- * to 1 (a clear rise: expand).
+ * Turns raw band loudness into how far each band's section should pop, 0 to 1. Only a clear
+ * match pops: a band must rise well above its own average of the last ~1.5 s (measured against
+ * its recent peak, which halves in about 4 s, so quiet sources still count) and be audible at
+ * all. A steady sound such as rain, or a band that is merely present, stays flat.
  */
 export class SpectrumFollower {
   private peaks: Float32Array
@@ -128,9 +127,9 @@ export class SpectrumFollower {
     for (let i = 0; i < raw.length; i++) {
       this.peaks[i] = Math.max(raw[i], this.peaks[i] * fall, 0.08)
       this.means[i] += (raw[i] - this.means[i]) * keep
-      const steady = Math.min(1, raw[i] / this.peaks[i])
-      const change = (raw[i] - this.means[i]) / Math.max(0.04, this.peaks[i] * 0.4)
-      this.out[i] = Math.max(-0.3, Math.min(1, steady * 0.3 + change * 0.7))
+      const rise = (raw[i] - this.means[i]) / Math.max(0.05, this.peaks[i] * 0.5)
+      const pop = raw[i] < POP_FLOOR ? 0 : (rise - POP_THRESHOLD) / (1 - POP_THRESHOLD)
+      this.out[i] = Math.max(0, Math.min(1, pop))
     }
     return this.out
   }
@@ -141,17 +140,20 @@ export class SpectrumFollower {
   }
 }
 
-/** How stiff each band's spring is, and how much it is damped: soft, with a small overshoot. */
-export const SPRING = { stiffness: 28, damping: 7.5, coupling: 22 }
-/** How far a band pushes its points out at full strength, as a share of the radius. */
-export const REACH = 0.11
+/** A band pops only past this share of its usual rise, and only when this loud (0–1). */
+export const POP_THRESHOLD = 0.25
+export const POP_FLOOR = 0.12
+
+/** How stiff each section's spring is, and how much it is damped: smooth, barely overshooting. */
+export const SPRING = { stiffness: 36, damping: 9 }
+/** How far a section's middle pops out at full strength, as a share of the radius. */
+export const REACH = 0.14
 
 /**
- * One spring and damper per band: each band's offset is pulled toward its target and slowed by
- * damping, so points ease out and settle back instead of jumping. Neighbouring bands are tied
- * by a softer spring (`coupling`), like a membrane, so a single note lifts a broad, smooth
- * swell rather than one thin ring. Steps in at most 1/60 s
- * slices so a slow frame never makes it unstable. `offsets` are shares of the radius.
+ * One spring and damper per section: each offset is pulled toward its target and slowed by
+ * damping, so a section eases out and settles back instead of jumping. Sections are
+ * independent, so only the matched one moves. Steps in at most 1/60 s slices so a slow frame
+ * never makes it unstable. `offsets` are shares of the radius.
  */
 export class BandSprings {
   readonly offsets: Float32Array
@@ -168,26 +170,26 @@ export class BandSprings {
       remaining -= dt
       for (let i = 0; i < this.offsets.length; i++) {
         const target = (targets[i] ?? 0) * REACH * strength
-        const n = this.offsets.length
-        const left = this.offsets[Math.max(0, i - 1)]
-        const right = this.offsets[Math.min(n - 1, i + 1)]
         const force =
-          SPRING.stiffness * (target - this.offsets[i]) +
-          SPRING.coupling * ((left + right) / 2 - this.offsets[i]) -
-          SPRING.damping * this.speeds[i]
+          SPRING.stiffness * (target - this.offsets[i]) - SPRING.damping * this.speeds[i]
         this.speeds[i] += force * dt
         this.offsets[i] += this.speeds[i] * dt
       }
     }
     return this.offsets
   }
+}
 
-  /** The bands' average offset: the whole sphere swells a little with the overall sound. */
-  swell(): number {
-    let sum = 0
-    for (const offset of this.offsets) sum += offset
-    return sum / this.offsets.length
-  }
+/** The sphere's sections: 12 rows from pole to pole, 12 columns around. */
+export const SPHERE_ROWS = 12
+export const SPHERE_COLS = 12
+/**
+ * Which band a section answers to. Sections are scattered over the pitches (step 67, which
+ * shares no factor with 144, so every band has exactly one section), so neighbouring sections
+ * hold far-apart pitches and a chord lights separate spots, not one patch.
+ */
+export function sectionBand(row: number, col: number): number {
+  return ((row * SPHERE_COLS + col) * 67) % (SPHERE_ROWS * SPHERE_COLS)
 }
 
 /** The sphere's colours as `[core, edge]` CSS variable names, by mode and voice phase. */
@@ -252,7 +254,7 @@ export class SphereListener {
     if (ctx === null) return null
     if (this.analyser === null) {
       this.analyser = ctx.createAnalyser()
-      this.analyser.fftSize = 4096 // ~12 Hz bins, so even the low bands have their own
+      this.analyser.fftSize = 16384 // ~3 Hz bins, so even the low bands have their own
       this.analyser.smoothingTimeConstant = 0.7
       this.bins = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))
     }

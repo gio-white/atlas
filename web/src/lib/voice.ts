@@ -121,7 +121,7 @@ export class VoiceRecording {
     this.recorder = recorder
     this.context = context
     this.analyser = context.createAnalyser()
-    this.analyser.fftSize = 2048
+    this.analyser.fftSize = 8192
     this.analyser.smoothingTimeConstant = 0.7
     this.levels = new Uint8Array(new ArrayBuffer(this.analyser.fftSize))
     this.bins = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))

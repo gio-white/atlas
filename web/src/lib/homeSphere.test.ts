@@ -28,42 +28,53 @@ describe('parseSphereSettings', () => {
 })
 
 describe('SpectrumFollower', () => {
-  it('lets a quiet source move the sphere', () => {
-    const follower = new SpectrumFollower(2)
-    const out = follower.follow(new Float32Array([0.1, 0.1]), 16)
-    expect(out[0]).toBeGreaterThan(0.5)
+  const steady = (follower: SpectrumFollower, value: number) => {
+    for (let i = 0; i < 1000; i++) follower.follow(new Float32Array([value]), 16)
+  }
+
+  it('pops a band that rises clearly, even from a quiet source', () => {
+    const follower = new SpectrumFollower(1)
+    steady(follower, 0.05)
+    expect(follower.follow(new Float32Array([0.3]), 16)[0]).toBeGreaterThan(0.8)
   })
 
-  it('hums for a steady sound and rises on a change', () => {
+  it('stays flat for a steady sound, a small wobble, and sound too faint to matter', () => {
     const follower = new SpectrumFollower(1)
-    let out = follower.out
-    for (let i = 0; i < 1000; i++) out = follower.follow(new Float32Array([0.5]), 16)
-    expect(out[0]).toBeCloseTo(0.3, 1)
-    expect(follower.follow(new Float32Array([0.9]), 16)[0]).toBeGreaterThan(0.9)
+    steady(follower, 0.5)
+    expect(follower.out[0]).toBe(0)
+    expect(follower.follow(new Float32Array([0.53]), 16)[0]).toBe(0)
+    const faint = new SpectrumFollower(1)
+    expect(faint.follow(new Float32Array([0.1]), 16)[0]).toBe(0)
   })
 
-  it('contracts a little when a band falls quieter than usual', () => {
+  it('never pushes inward', () => {
     const follower = new SpectrumFollower(1)
-    for (let i = 0; i < 1000; i++) follower.follow(new Float32Array([0.6]), 16)
-    expect(follower.follow(new Float32Array([0]), 16)[0]).toBeCloseTo(-0.3)
+    steady(follower, 0.6)
+    expect(follower.follow(new Float32Array([0]), 16)[0]).toBe(0)
   })
 })
 
 describe('BandSprings', () => {
-  it('eases toward its target, overshoots a little, and settles', () => {
+  it('eases toward its target without a jump, barely overshoots, and settles', () => {
     const springs = new BandSprings(1)
-    const at = (ms: number) => {
-      springs.step([1], ms)
-      return springs.offsets[0]
-    }
-    const early = at(50)
-    expect(early).toBeGreaterThan(0)
-    expect(early).toBeLessThan(REACH * 0.5) // no jump
+    springs.step([1], 50)
+    expect(springs.offsets[0]).toBeGreaterThan(0)
+    expect(springs.offsets[0]).toBeLessThan(REACH * 0.5)
     let peak = 0
-    for (let i = 0; i < 120; i++) peak = Math.max(peak, at(16))
-    expect(peak).toBeGreaterThan(REACH)
-    expect(peak).toBeLessThan(REACH * 1.2) // a small overshoot only
+    for (let i = 0; i < 120; i++) {
+      springs.step([1], 16)
+      peak = Math.max(peak, springs.offsets[0])
+    }
+    expect(peak).toBeLessThan(REACH * 1.1)
     expect(springs.offsets[0]).toBeCloseTo(REACH, 3)
+  })
+
+  it('moves only the section whose band rose', () => {
+    const springs = new BandSprings(3)
+    for (let i = 0; i < 60; i++) springs.step([0, 1, 0], 16)
+    expect(springs.offsets[0]).toBe(0)
+    expect(springs.offsets[1]).toBeGreaterThan(REACH * 0.9)
+    expect(springs.offsets[2]).toBe(0)
   })
 
   it('stays stable through a very slow frame', () => {

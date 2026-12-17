@@ -11,7 +11,7 @@ describe('spectrumBands', () => {
 
   it('puts a low hum in the first bands and nothing in the top ones', () => {
     const bins = new Uint8Array(2048)
-    for (let i = 5; i < 10; i++) bins[i] = 255 // ~60–117 Hz at 11.72 Hz a bin
+    for (let i = 6; i < 10; i++) bins[i] = 255 // ~70–117 Hz at 11.72 Hz a bin
     const out = new Float32Array(SPECTRUM_BANDS)
     spectrumBands(bins, 11.72, out)
     expect(out[0]).toBeGreaterThan(0.9)

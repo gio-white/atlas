@@ -3,13 +3,16 @@
  * sphere). Pure numbers: no audio is kept.
  */
 
-/** How many frequency bands the sphere listens in; each moves its own band of the sphere. */
-export const SPECTRUM_BANDS = 24
-export const LOWEST_HZ = 60
+/**
+ * How many frequency bands the sphere listens in: one for each of its 12 × 12 sections, about
+ * a third of a semitone apart.
+ */
+export const SPECTRUM_BANDS = 144
+export const LOWEST_HZ = 80
 export const HIGHEST_HZ = 8000
 
 /**
- * Loudness in `out.length` bands spaced evenly on a log scale from 60 Hz to 8 kHz (as hearing
+ * Loudness in `out.length` bands spaced evenly on a log scale from 80 Hz to 8 kHz (as hearing
  * is), each the average of `bins` (an analyser's byte spectrum, 0–255) in it, 0 to 1. `binHz` is
  * the width of one bin (sample rate / fft size). Every band covers at least one bin.
  */
