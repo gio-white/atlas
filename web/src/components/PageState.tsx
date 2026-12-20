@@ -17,7 +17,9 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-col gap-1">
-      {kicker !== undefined && <p className="font-mono text-xs text-muted">{kicker}</p>}
+      {kicker !== undefined && (
+        <p className="text-xs font-medium tabular-nums text-muted">{kicker}</p>
+      )}
       {tab ? (
         <h2 className="sr-only">{title}</h2>
       ) : (

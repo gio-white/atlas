@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from atlas.db import CURRENT_SCHEMA_VERSION
+from atlas.db import CURRENT_SCHEMA_VERSION, task_weights_to_percentages
 from atlas.db.models import (
     Capture,
     CaptureItem,
@@ -82,6 +82,7 @@ ORIGIN_SCHEMA_VERSION = 12
 LIBRARY_SCHEMA_VERSION = 13
 SUPPORTS_SCHEMA_VERSION = 14
 NOTES_SCHEMA_VERSION = 18
+PERCENT_WEIGHTS_SCHEMA_VERSION = 20
 HABIT_RULES_SCHEMA_VERSION = 15
 CHALLENGES_SCHEMA_VERSION = 19
 AREAS_SECTION = "areas"
@@ -263,6 +264,13 @@ def import_all(
             quest_ids = import_quests(
                 session, {key: payload.get(key, []) for key in QUEST_SECTIONS}
             )
+            if version < PERCENT_WEIGHTS_SCHEMA_VERSION:
+                session.flush()
+                task_weights_to_percentages(
+                    session,
+                    milestone_ids=set(quest_ids["milestones"].values()),
+                    side_quest_ids=set(quest_ids["side_quests"].values()),
+                )
             if version >= SUPPORTS_SCHEMA_VERSION:
                 for raw in payload.get("habit_supports", []):
                     _import_habit_support(session, raw, quest_ids)

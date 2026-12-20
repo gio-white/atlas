@@ -1,5 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { Archive, ArchiveRestore, FolderInput, X } from 'lucide-react'
+import { Archive, ArchiveRestore, FolderInput, Percent, X } from 'lucide-react'
 import {
   createContext,
   type FormEvent,
@@ -17,26 +17,33 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import {
+  getGoalTree,
   getQuestTask,
+  getSideQuestTree,
+  type ItemRef,
   organizeTask,
+  type QuestTask,
   type QuestTaskDetail,
   type TaskPriority,
   type TaskStatus,
   updateQuestTask,
 } from '@/lib/api'
+import { formatMinutes } from '@/lib/format'
 import {
   KIND_LABELS,
   notifyInboxChanged,
   PRIORITY_LABELS,
   pathLabel,
-  shareLabel,
   TASK_STATUS_LABELS,
   taskContextHref,
 } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
 import { OrganizePicker } from './OrganizePicker'
+import { DateField, EstimateField } from './Pickers'
 import { LevelIcon } from './QuestVisuals'
+import { TaskStatusIcon } from './TaskList'
+import { TaskWeightsDialog } from './TaskWeightsDialog'
 import { TaskTimeBlocks } from './time/TaskTimeBlocks'
 import { errorMessage } from './useQuestView'
 
@@ -100,7 +107,6 @@ type Draft = {
   priority: TaskPriority
   estimate: string
   due: string
-  weight: string
 }
 
 function draftOf(task: QuestTaskDetail): Draft {
@@ -110,14 +116,39 @@ function draftOf(task: QuestTaskDetail): Draft {
     priority: task.priority,
     estimate: task.estimate_minutes === null ? '' : String(task.estimate_minutes),
     due: task.due_on ?? '',
-    weight: task.weight === null ? '' : String(task.weight),
   }
 }
 
-function positiveOrNull(value: string): number | null | 'invalid' {
-  if (value.trim() === '') return null
-  const parsed = Number(value)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 'invalid'
+/**
+ * The milestone or side quest whose tasks share 100% (a task in a chapter counts toward the
+ * chapter's milestone or side quest), or null for a task elsewhere.
+ */
+function weightRoot(task: QuestTaskDetail): { root: ItemRef; goalId: number | null } | null {
+  if (task.parent === null) return null
+  const chain = [...task.path]
+  if (chain.at(-1)?.kind === 'chapter') chain.pop()
+  const root = chain.at(-1)
+  if (root === undefined) return null
+  if (root.kind === 'side_quest') return { root, goalId: null }
+  if (root.kind !== 'milestone') return null
+  const goal = chain.at(-2)
+  return goal?.kind === 'goal' ? { root, goalId: goal.id } : null
+}
+
+/** Every live task under a milestone or side quest, chapters included, in page order. */
+async function tasksUnder(place: { root: ItemRef; goalId: number | null }): Promise<QuestTask[]> {
+  const live = (tasks: QuestTask[]) => tasks.filter((item) => item.archived_at === null)
+  if (place.root.kind === 'side_quest') {
+    const tree = await getSideQuestTree(place.root.id)
+    return live([...tree.chapters.flatMap((group) => group.tasks), ...tree.tasks])
+  }
+  if (place.goalId === null) return []
+  const tree = (await getGoalTree(place.goalId)).milestones.find(
+    (item) => item.milestone.id === place.root.id,
+  )
+  return tree === undefined
+    ? []
+    : live([...tree.chapters.flatMap((group) => group.tasks), ...tree.tasks])
 }
 
 export function TaskDrawer({
@@ -137,6 +168,7 @@ export function TaskDrawer({
   const [busy, setBusy] = useState(false)
   const [moving, setMoving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [weighing, setWeighing] = useState<QuestTask[] | null>(null)
 
   const refresh = useCallback(async (id: number) => {
     const next = await getQuestTask(id)
@@ -182,25 +214,14 @@ export function TaskDrawer({
       setError('Give the task a title.')
       return
     }
-    const estimate = positiveOrNull(draft.estimate)
-    const weight = positiveOrNull(draft.weight)
-    if (estimate === 'invalid') {
-      setError('The estimate is a number of minutes above zero.')
-      return
-    }
-    if (weight === 'invalid') {
-      setError('The weight is a number above zero, or leave it empty.')
-      return
-    }
     const ok = await run(
       () =>
         updateQuestTask(task.id, {
           title,
           description: draft.description.trim() === '' ? null : draft.description.trim(),
           priority: draft.priority,
-          estimate_minutes: estimate === null ? null : Math.round(estimate),
+          estimate_minutes: draft.estimate === '' ? null : Number(draft.estimate),
           due_on: draft.due === '' ? null : draft.due,
-          weight,
         }),
       "Couldn't save the task.",
     )
@@ -209,7 +230,18 @@ export function TaskDrawer({
 
   const dirty = task !== null && draft !== null && !sameDraft(draftOf(task), draft)
   const contextHref = task === null ? null : taskContextHref(task)
-  const share = task === null ? null : shareLabel(task.weight_share)
+  const place = task === null ? null : weightRoot(task)
+  const overrun =
+    task !== null && task.estimate_minutes !== null && task.planned_minutes > task.estimate_minutes
+
+  async function openWeights() {
+    if (place === null) return
+    try {
+      setWeighing(await tasksUnder(place))
+    } catch (caught) {
+      setError(errorMessage(caught, "Couldn't load the other tasks."))
+    }
+  }
 
   return (
     <DialogPrimitive.Root open={taskId !== null} onOpenChange={(open) => !open && onClose()}>
@@ -220,7 +252,17 @@ export function TaskDrawer({
           aria-describedby={undefined}
         >
           <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-            <LevelIcon kind="task" className="mt-1" />
+            <TaskStatusIcon
+              status={task?.status ?? 'todo'}
+              className={cn(
+                'mt-1 size-5 shrink-0',
+                task?.status === 'completed'
+                  ? 'text-good'
+                  : task?.status === 'in_progress'
+                    ? 'text-accent'
+                    : 'text-muted',
+              )}
+            />
             <DialogPrimitive.Title className="min-w-0 flex-1 text-lg font-semibold tracking-tight text-ink">
               {task?.title ?? 'Task'}
             </DialogPrimitive.Title>
@@ -303,64 +345,57 @@ export function TaskDrawer({
                     onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="task-priority">Priority</Label>
-                    <Select
-                      id="task-priority"
-                      value={draft.priority}
-                      onChange={(event) =>
-                        setDraft({ ...draft, priority: event.target.value as TaskPriority })
-                      }
-                    >
-                      {PRIORITIES.map((priority) => (
-                        <option key={priority} value={priority}>
-                          {PRIORITY_LABELS[priority]}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="task-due">Due date</Label>
-                    <Input
-                      id="task-due"
-                      type="date"
-                      value={draft.due}
-                      onChange={(event) => setDraft({ ...draft, due: event.target.value })}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="task-estimate">Estimate (minutes)</Label>
-                    <Input
-                      id="task-estimate"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      placeholder="None"
-                      value={draft.estimate}
-                      onChange={(event) => setDraft({ ...draft, estimate: event.target.value })}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="task-weight">Weight</Label>
-                    <Input
-                      id="task-weight"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="any"
-                      placeholder="1"
-                      value={draft.weight}
-                      disabled={task.parent === null}
-                      onChange={(event) => setDraft({ ...draft, weight: event.target.value })}
-                    />
-                  </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="task-priority">Priority</Label>
+                  <Select
+                    id="task-priority"
+                    value={draft.priority}
+                    onChange={(event) =>
+                      setDraft({ ...draft, priority: event.target.value as TaskPriority })
+                    }
+                  >
+                    {PRIORITIES.map((priority) => (
+                      <option key={priority} value={priority}>
+                        {PRIORITY_LABELS[priority]}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
-                <p className="-mt-2 text-xs text-muted">
-                  {task.parent === null
-                    ? 'Weight matters once the task belongs somewhere.'
-                    : `Counts for ${share ?? '—'} of ${task.parent.title}. Empty counts as 1.`}
-                </p>
+                <DateField
+                  label="Due date"
+                  value={draft.due}
+                  onChange={(due) => setDraft({ ...draft, due })}
+                  presets="task"
+                />
+                <EstimateField
+                  key={task.id}
+                  value={draft.estimate === '' ? null : Number(draft.estimate)}
+                  onChange={(minutes) =>
+                    setDraft({ ...draft, estimate: minutes === null ? '' : String(minutes) })
+                  }
+                />
+                {overrun && task.estimate_minutes !== null && (
+                  <p className="-mt-2 text-xs text-warn">
+                    Sessions plan {formatMinutes(task.planned_minutes)}, more than the{' '}
+                    {formatMinutes(task.estimate_minutes)} estimate.
+                  </p>
+                )}
+                {place !== null && (
+                  <div className="flex items-center gap-2 rounded-xl bg-raised/60 px-3 py-2 text-sm">
+                    <Percent className="size-4 shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 text-ink">
+                      Counts {Math.round((task.weight_share ?? 0) * 100)}% of {place.root.title}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void openWeights()}
+                    >
+                      Change…
+                    </Button>
+                  </div>
+                )}
                 <div className="flex items-center gap-3">
                   <Button type="submit" disabled={busy || !dirty}>
                     Save changes
@@ -380,7 +415,7 @@ export function TaskDrawer({
                 <div className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
                   {task.parent === null ? (
                     <p className="min-w-0 flex-1 text-sm text-ink">
-                      {task.inbox ? 'Inbox, not sorted yet' : 'Standalone side quest'}
+                      {task.inbox ? 'Inbox, not sorted yet' : 'A one-off task'}
                     </p>
                   ) : (
                     <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -427,7 +462,7 @@ export function TaskDrawer({
                       )
                     }
                   >
-                    Make it a standalone side quest
+                    Keep it as a one-off task
                   </button>
                 )}
               </section>
@@ -469,6 +504,22 @@ export function TaskDrawer({
               </div>
             </div>
           )}
+          {task !== null && place !== null && weighing !== null && (
+            <TaskWeightsDialog
+              open
+              onOpenChange={(open) => !open && setWeighing(null)}
+              parent={{
+                kind: place.root.kind === 'side_quest' ? 'side_quest' : 'milestone',
+                id: place.root.id,
+                title: place.root.title,
+              }}
+              tasks={weighing}
+              onSaved={() => {
+                void refresh(task.id)
+                onChanged()
+              }}
+            />
+          )}
           {task !== null && (
             <OrganizePicker
               open={moving}
@@ -497,7 +548,6 @@ function sameDraft(a: Draft, b: Draft): boolean {
     a.description === b.description &&
     a.priority === b.priority &&
     a.estimate === b.estimate &&
-    a.due === b.due &&
-    a.weight === b.weight
+    a.due === b.due
   )
 }

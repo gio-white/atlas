@@ -28,7 +28,7 @@ type Notice = { text: string; href?: string; link?: string }
 function noticeFor(outcome: InboxOutcome): Notice | null {
   if (outcome.kind === 'organized') return { text: `Sorted into ${outcome.where}.` }
   if (outcome.kind === 'standalone') {
-    return { text: 'Now a standalone task.', href: '/quests/side-quests', link: 'See side quests' }
+    return { text: 'Now a one-off task.', href: '/quests/side-quests', link: 'See one-off tasks' }
   }
   if (outcome.kind === 'promoted') {
     const { result } = outcome
@@ -108,7 +108,7 @@ export function InboxPage() {
         <PageHeader
           tab
           title="Inbox"
-          description="Tell Atlas anything. It splits it into items for you to check, then files them."
+          description="Tell Atlas anything. File each item into a goal or side quest, or keep it as a one-off task."
         />
         <CaptureBox
           onCaptured={(capture) => {
@@ -188,7 +188,7 @@ export function InboxPage() {
         ) : (
           <section aria-labelledby="inbox-items" className="flex flex-col gap-2">
             <h2 id="inbox-items" className="text-xs font-medium text-muted">
-              {data.count === 1 ? '1 task to organize' : `${data.count} tasks to organize`}
+              {data.count === 1 ? '1 task to file' : `${data.count} tasks to file`}
             </h2>
             <ul className="flex flex-col gap-2">
               {data.tasks.map((task) => (

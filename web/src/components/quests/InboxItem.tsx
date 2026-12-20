@@ -6,9 +6,10 @@ import {
   Sparkles,
   SquareArrowOutUpRight,
 } from 'lucide-react'
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   organizeTask,
@@ -21,6 +22,7 @@ import { notifyInboxChanged, questDateLabel } from '@/lib/quests'
 
 import { OrganizePicker } from './OrganizePicker'
 import { PromoteDialog } from './PromoteDialog'
+import { RowMenu } from './RowControls'
 import { useOpenTask } from './TaskDrawer'
 import { errorMessage } from './useQuestView'
 
@@ -135,7 +137,7 @@ export function InboxItem({
             )}
             <p className="mt-0.5 text-xs text-muted">Added {questDateLabel(task.created_at)}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 md:shrink-0 md:flex-nowrap">
+          <div className="flex items-center gap-1.5 md:shrink-0">
             <Button
               type="button"
               size="sm"
@@ -144,45 +146,31 @@ export function InboxItem({
               onClick={() => setOrganizing(true)}
             >
               <FolderInput className="size-3.5" aria-hidden />
-              Organize…
+              File…
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => setPromoting(true)}
-            >
-              <Sparkles className="size-3.5" aria-hidden />
-              Turn into…
-            </Button>
-            <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-line md:block" />
-            <IconAction
-              label="Make standalone"
-              disabled={busy}
-              onClick={() => void organize({ standalone: true }, { kind: 'standalone' })}
-            >
-              <CircleDashed className="size-4" aria-hidden />
-            </IconAction>
-            <IconAction label={`Edit ${task.title}`} onClick={() => setEditing(true)}>
-              <Pencil className="size-4" aria-hidden />
-            </IconAction>
-            <IconAction label={`Open details for ${task.title}`} onClick={() => openTask(task.id)}>
-              <SquareArrowOutUpRight className="size-4" aria-hidden />
-            </IconAction>
-            <IconAction
-              label="Archive"
-              disabled={busy}
-              onClick={() =>
-                void act(
-                  () => updateQuestTask(task.id, { archived: true }),
-                  { kind: 'archived' },
-                  "Couldn't archive the task.",
-                )
-              }
-            >
-              <Archive className="size-4" aria-hidden />
-            </IconAction>
+            <RowMenu label={`More for ${task.title}`}>
+              <DropdownMenuItem onSelect={() => setEditing(true)}>
+                <Pencil className="size-4 text-muted" aria-hidden />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openTask(task.id)}>
+                <SquareArrowOutUpRight className="size-4 text-muted" aria-hidden />
+                Open details
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={busy}
+                onSelect={() =>
+                  void act(
+                    () => updateQuestTask(task.id, { archived: true }),
+                    { kind: 'archived' },
+                    "Couldn't archive the task.",
+                  )
+                }
+              >
+                <Archive className="size-4 text-muted" aria-hidden />
+                Archive
+              </DropdownMenuItem>
+            </RowMenu>
           </div>
         </div>
       )}
@@ -194,8 +182,35 @@ export function InboxItem({
       <OrganizePicker
         open={organizing}
         onOpenChange={setOrganizing}
-        title="Organize task"
-        description="Pick where it belongs. It's the same task, just sorted."
+        title="File it"
+        description="Pick where it belongs, or make it something bigger. It's the same task, just sorted."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                setOrganizing(false)
+                setPromoting(true)
+              }}
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              Make it a goal, side quest, …
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void organize({ standalone: true }, { kind: 'standalone' })}
+            >
+              <CircleDashed className="size-3.5" aria-hidden />
+              Keep it as a one-off task
+            </Button>
+          </>
+        }
         onPick={async (target) => {
           const ok = await organize(
             { parent_kind: target.kind, parent_id: target.id },
@@ -214,31 +229,5 @@ export function InboxItem({
         }}
       />
     </li>
-  )
-}
-
-/** A quiet icon button with its name as tooltip and accessible label. */
-function IconAction({
-  label,
-  disabled = false,
-  onClick,
-  children,
-}: {
-  label: string
-  disabled?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      className="inline-flex size-9 items-center justify-center rounded-xl text-muted transition-colors duration-200 hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-      onClick={onClick}
-    >
-      {children}
-    </button>
   )
 }

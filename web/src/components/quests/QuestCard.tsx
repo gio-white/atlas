@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, Plus } from 'lucide-react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
@@ -7,6 +7,7 @@ import type { ItemRef, QuestGoal, QuestTask, SideQuest } from '@/lib/api'
 import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
+import { type AddOption, CornerAdd } from './AddMenu'
 import { LEVEL_TONES, LevelTag, ParentTags, QuestRing, StatusChip } from './QuestVisuals'
 import { useOpenTask } from './TaskDrawer'
 
@@ -73,8 +74,8 @@ function CardShell({
   /** Show the levels above as tags (off where the section already says it). */
   showPath?: boolean
   actions?: ReactNode
-  /** The button in the top right corner that adds the next level down (a milestone, a chapter). */
-  add?: { label: string; onClick: () => void }
+  /** What the corner "Add" menu offers (a milestone, a task, …). */
+  add?: AddOption[]
 }) {
   const completed = item.status === 'completed'
   const done = doneTasksLabel(item.done_tasks, item.total_tasks)
@@ -84,8 +85,8 @@ function CardShell({
         aria-hidden
         className={cn('absolute inset-x-0 top-0 h-1', LEVEL_TONES[kind].solid, 'opacity-70')}
       />
-      {add !== undefined && <CornerAdd label={add.label} onClick={add.onClick} />}
-      <div className="flex flex-wrap items-center gap-1.5 pr-10">
+      {add !== undefined && add.length > 0 && <CornerAdd title={item.title} options={add} />}
+      <div className="flex flex-wrap items-center gap-1.5 pr-20">
         <LevelTag kind={kind} />
         {showPath && <ParentTags path={item.path} />}
       </div>
@@ -94,6 +95,7 @@ function CardShell({
           kind={kind}
           value={item.progress}
           completed={completed}
+          openItems={item.completed_with_open_items}
           size={compact ? 44 : 52}
         />
         <div className="min-w-0 flex-1">
@@ -108,9 +110,7 @@ function CardShell({
           {item.description !== null && !compact && (
             <p className="mt-0.5 line-clamp-2 text-sm text-muted">{item.description}</p>
           )}
-          {item.progress === null && (
-            <p className="mt-0.5 text-xs text-muted">Not broken down yet</p>
-          )}
+          {item.progress === null && <p className="mt-0.5 text-xs text-muted">No tasks yet</p>}
         </div>
         {actions !== undefined && <div className="relative z-10">{actions}</div>}
       </div>
@@ -158,48 +158,29 @@ function CardShell({
   )
 }
 
-/**
- * A round glass button in a card's top right corner that adds the next level down. It sits
- * above the card's stretched link, so pressing it never opens the card.
- */
-export function CornerAdd({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="glass absolute top-3 right-3 z-10 squircle inline-flex size-9 items-center justify-center text-muted transition-[color,transform] duration-200 hover:scale-105 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-      onClick={(event: MouseEvent) => {
-        event.preventDefault()
-        onClick()
-      }}
-    >
-      <Plus className="size-4" aria-hidden />
-    </button>
-  )
-}
-
 export function GoalCard({
   goal,
   actions,
   surface,
   showPath,
   onAddMilestone,
+  onAddTask,
 }: {
   goal: QuestGoal
   actions?: ReactNode
   surface?: 'glass' | 'inset'
   showPath?: boolean
   onAddMilestone?: () => void
+  onAddTask?: () => void
 }) {
+  const add: AddOption[] = []
+  if (onAddMilestone !== undefined)
+    add.push({ kind: 'milestone', label: 'Milestone', onSelect: onAddMilestone })
+  if (onAddTask !== undefined) add.push({ kind: 'task', label: 'Task', onSelect: onAddTask })
   return (
     <CardShell
       actions={actions}
-      add={
-        onAddMilestone === undefined
-          ? undefined
-          : { label: `Add a milestone to ${goal.title}`, onClick: onAddMilestone }
-      }
+      add={add}
       surface={surface}
       showPath={showPath}
       kind="goal"
@@ -213,23 +194,25 @@ export function GoalCard({
 
 export function SideQuestCard({
   quest,
+  onAddTask,
   onAddChapter,
 }: {
   quest: SideQuest
+  onAddTask?: () => void
   onAddChapter?: () => void
 }) {
+  const add: AddOption[] = []
+  if (onAddTask !== undefined) add.push({ kind: 'task', label: 'Task', onSelect: onAddTask })
+  if (onAddChapter !== undefined)
+    add.push({ kind: 'chapter', label: 'Chapter (a group of tasks)', onSelect: onAddChapter })
   return (
     <CardShell
-      add={
-        onAddChapter === undefined
-          ? undefined
-          : { label: `Add a chapter to ${quest.title}`, onClick: onAddChapter }
-      }
+      add={add}
       kind="side_quest"
       item={quest}
       href={`/quests/side-quests/${quest.id}`}
       date={quest.due_on === null ? null : `Due ${questDateLabel(quest.due_on)}`}
-      counts={quest.chapter_count > 0 ? [countLabel(quest.chapter_count, 'chapter')] : []}
+      counts={[]}
       compact
     />
   )

@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 
 import {
   Dialog,
@@ -44,6 +44,7 @@ export function OrganizePicker({
   description,
   kinds,
   current,
+  actions,
   onPick,
 }: {
   open: boolean
@@ -54,6 +55,8 @@ export function OrganizePicker({
   kinds?: readonly ParentKind[]
   /** The task's current parent, marked in the list. */
   current?: ItemRef | null
+  /** Other ways to sort it, shown above the search (make it a goal, keep it one-off). */
+  actions?: ReactNode
   onPick: (target: QuestTarget) => Promise<void> | void
 }) {
   const [targets, setTargets] = useState<QuestTarget[] | null>(null)
@@ -116,9 +119,10 @@ export function OrganizePicker({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {description ?? 'Search your ambitions, goals, milestones, chapters, and side quests.'}
+            {description ?? 'Search your ambitions, goals, milestones, and side quests.'}
           </DialogDescription>
         </DialogHeader>
+        {actions !== undefined && <div className="flex flex-wrap gap-2">{actions}</div>}
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"

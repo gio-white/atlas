@@ -33,8 +33,10 @@ from atlas.domain import (
 )
 from atlas.domain.quests import (
     TAKES_NO_TIME,
+    WEIGHTED_TASK_ROOTS,
     BlockView,
     NeedsOverrideError,
+    Pace,
     ParentRef,
     QuestKind,
     QuestNode,
@@ -49,14 +51,17 @@ from atlas.domain.quests import (
     is_unconfirmed,
     next_action,
     node_chapter_state,
-    normalized_weights,
+    pace,
     planned_minutes,
     progress,
     task_counts,
+    task_shares,
     transition_task,
     tree_order,
+    walk_tasks,
 )
 from atlas.services.errors import ConflictError, NotFoundError, ValidationError
+from atlas.settings import load_settings
 
 ContainerRow = Ambition | Goal | Milestone | SideQuest | Chapter
 Key = tuple[QuestKind, int]
@@ -177,6 +182,7 @@ class ContainerView:
     milestone_id: int | None = None
     side_quest_id: int | None = None
     state: ChapterState | None = None
+    pace: Pace | None = None
     goal_count: int = 0
     milestone_count: int = 0
     chapter_count: int = 0
@@ -212,6 +218,7 @@ class QuestIndex:
                 if parent is not None:
                     self.children.setdefault(parent, []).append((kind, row.id))
         self._nodes: dict[Key, QuestNode] = {}
+        self.timezone = load_settings().timezone
 
     def row(self, kind: QuestKind, item_id: int) -> Any:
         row = self.rows[kind].get(item_id)
@@ -273,15 +280,28 @@ class QuestIndex:
             parent = parent_key(parent[0], parent_row)
         return list(reversed(refs))
 
-    def weight_share(self, kind: QuestKind, row: Any) -> float | None:
-        parent = parent_key(kind, row)
-        if parent is None or row.archived_at is not None:
+    def weight_root(self, row: Task) -> Key | None:
+        """The milestone or side quest whose tasks `row` is weighed among, if any."""
+        parent = parent_key(QuestKind.TASK, row)
+        if parent is not None and parent[0] is QuestKind.CHAPTER:
+            parent = parent_key(QuestKind.CHAPTER, self.row(*parent))
+        if parent is None or parent[0] not in WEIGHTED_TASK_ROOTS:
             return None
-        siblings = [self.node(*child) for child in self.child_keys(*parent)]
-        shares = normalized_weights(siblings)
-        for index, sibling in enumerate(siblings):
-            if sibling.kind is kind and sibling.id == row.id:
-                return shares.get(index)
+        return parent
+
+    def weight_share(self, kind: QuestKind, row: Any) -> float | None:
+        """A task's share of its milestone or side quest (chapters folded in); None elsewhere.
+        Containers carry no share: above tasks every child counts the same."""
+        if kind is not QuestKind.TASK or row.archived_at is not None:
+            return None
+        root = self.weight_root(row)
+        if root is None:
+            return None
+        tasks = list(walk_tasks(self.node(*root)))
+        shares = task_shares([task.weight for task in tasks])
+        for share, task in zip(shares, tasks, strict=True):
+            if task.id == row.id:
+                return share
         return None
 
     def ordered_children(self, kind: QuestKind, item_id: int, child_kind: QuestKind) -> list[int]:
@@ -362,11 +382,19 @@ class QuestIndex:
             milestone_id=getattr(row, "milestone_id", None),
             side_quest_id=getattr(row, "side_quest_id", None),
             state=node_chapter_state(node) if kind is QuestKind.CHAPTER else None,
+            pace=self._pace(kind, row, node, now),
             goal_count=sum(1 for key in live if key[0] is QuestKind.GOAL),
             milestone_count=sum(1 for key in live if key[0] is QuestKind.MILESTONE),
             chapter_count=sum(1 for key in live if key[0] is QuestKind.CHAPTER),
             task_count=sum(1 for key in live if key[0] is QuestKind.TASK),
         )
+
+    def _pace(self, kind: QuestKind, row: Any, node: QuestNode, now: datetime) -> Pace | None:
+        if kind not in (QuestKind.GOAL, QuestKind.SIDE_QUEST, QuestKind.MILESTONE):
+            return None
+        start = as_utc(row.created_at).astimezone(self.timezone).date()
+        today = as_utc(now).astimezone(self.timezone).date()
+        return pace(progress(node), start, row.due_on, today, completed=node.completed)
 
 
 def parent_key(kind: QuestKind, row: Any) -> Key | None:
@@ -616,7 +644,7 @@ def create_task(
 ) -> TaskView:
     """Create a task. With no parent and not standalone it lands in the Inbox."""
     now = _now(now)
-    _check_weight(weight)
+    _check_task_weight(weight)
     _check_estimate(estimate_minutes)
     if (parent_kind is None) != (parent_id is None):
         raise ValidationError("parent_kind and parent_id go together")
@@ -659,7 +687,7 @@ def update_task(
     if "title" in data:
         row.title = _title(data.pop("title"))
     if "weight" in data:
-        _check_weight(data["weight"])
+        _check_task_weight(data["weight"])
     if "estimate_minutes" in data:
         _check_estimate(data["estimate_minutes"])
     status = data.pop("status", None)
@@ -679,6 +707,49 @@ def update_task(
     session.add(row)
     session.commit()
     return get_task(session, task_id, now=now)
+
+
+WEIGHT_SUM_TOLERANCE = 0.5
+"""How far a set of task weights may be from 100 (rounding to one decimal)."""
+
+
+def set_task_weights(
+    session: Session,
+    kind: QuestKind,
+    item_id: int,
+    weights: Mapping[int, float] | None,
+    *,
+    now: datetime | None = None,
+) -> list[TaskView]:
+    """Set the percentage weight of every task in a milestone or side quest at once (chapters
+    included), so they add up to 100; `None` clears them all (an even split).
+
+    `weights` must name exactly the item's non-archived tasks, each 0 to 100, adding up to 100.
+    Returns the item's tasks, in tree order, with their new shares.
+    """
+    if kind not in WEIGHTED_TASK_ROOTS:
+        raise ValidationError("weights are set on the tasks of a milestone or side quest")
+    now = _now(now)
+    index = QuestIndex(session)
+    index.row(kind, item_id)
+    task_ids = [task.id for task in walk_tasks(index.node(kind, item_id))]
+    if weights is not None:
+        if set(weights) != set(task_ids):
+            raise ValidationError("give a weight for every task in it, and only those")
+        for weight in weights.values():
+            _check_task_weight(weight)
+        if abs(sum(weights.values()) - 100) > WEIGHT_SUM_TOLERANCE:
+            raise ValidationError("the weights must add up to 100%")
+    for task_id in task_ids:
+        row = session.get(Task, task_id)
+        if row is None:
+            continue
+        row.weight = None if weights is None else weights[task_id]
+        row.updated_at = now
+        session.add(row)
+    session.commit()
+    fresh = QuestIndex(session)
+    return [fresh.task_view(task_id, now) for task_id in task_ids]
 
 
 def delete_task(session: Session, task_id: int) -> None:
@@ -943,6 +1014,11 @@ def _title(value: Any) -> str:
 def _check_weight(weight: Any) -> None:
     if weight is not None and not weight > 0:
         raise ValidationError("weight must be greater than zero")
+
+
+def _check_task_weight(weight: Any) -> None:
+    if weight is not None and not 0 <= weight <= 100:
+        raise ValidationError("a task's weight is a percentage from 0 to 100")
 
 
 def _check_estimate(minutes: Any) -> None:

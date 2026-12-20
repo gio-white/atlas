@@ -5,11 +5,13 @@ import pytest
 from atlas.domain import ChapterState, ParentKind, TaskPriority, TaskStatus, TimeBlockStatus
 from atlas.domain.quests import (
     BlockView,
+    PaceState,
     ParentRef,
     QuestKind,
     QuestNode,
     QuestRuleError,
     TaskTimes,
+    as_percentages,
     chapter_state,
     check_block_window,
     check_can_complete,
@@ -22,12 +24,13 @@ from atlas.domain.quests import (
     is_unconfirmed,
     next_action,
     node_chapter_state,
-    normalized_weights,
     overlapping_ids,
+    pace,
     planned_minutes,
     progress,
     sessions_kept,
     task_counts,
+    task_shares,
     transition_task,
 )
 
@@ -231,7 +234,9 @@ def test_criterion_19_manual_completion_needs_override_and_reports_open_items():
     completed = node(QuestKind.GOAL, task(DONE), open_task, completed=True)
     assert completed_with_open_items(completed) is True
     assert completion_check(completed).open_children == (open_task,)
-    assert progress(completed) == 1.0
+    # Completing by hand is a decision, not a measurement: progress stays what the tasks say.
+    assert progress(completed) == 0.5
+    assert progress(node(QuestKind.MILESTONE, completed=True)) == 1.0
 
 
 def test_completing_an_empty_container_needs_override():
@@ -267,14 +272,19 @@ def test_container_without_children_is_not_broken_down_yet():
     assert progress(node(QuestKind.GOAL, task(DONE, archived=True))) is None
 
 
-def test_criterion_20_weighted_progress():
+def test_goal_progress_is_the_plain_average_of_its_children():
     goal = node(
         QuestKind.GOAL,
         node(QuestKind.MILESTONE, task(DONE), task(TaskStatus.TODO), weight=3),
         task(DONE),
     )
-    # milestone 0.5 × 3 + task 1 × 1 over 4
-    assert progress(goal) == pytest.approx((0.5 * 3 + 1) / 4)
+    # Weights above tasks are ignored: milestone 0.5 and task 1, averaged.
+    assert progress(goal) == pytest.approx(0.75)
+
+
+def test_task_weights_are_percentages_of_their_milestone():
+    milestone = node(QuestKind.MILESTONE, task(DONE, weight=70), task(TaskStatus.TODO, weight=30))
+    assert progress(milestone) == pytest.approx(0.7)
 
 
 def test_missing_progress_counts_as_zero_inside_a_parent():
@@ -282,27 +292,43 @@ def test_missing_progress_counts_as_zero_inside_a_parent():
     assert progress(goal) == 0.5
 
 
-def test_completed_container_counts_as_one():
+def test_completed_container_keeps_its_real_progress():
     ambition = node(
         QuestKind.AMBITION,
         node(QuestKind.GOAL, task(TaskStatus.TODO), completed=True),
-        task(TaskStatus.TODO),
+        task(DONE),
     )
     assert progress(ambition) == 0.5
 
 
-def test_nested_chapter_progress():
+def test_chapters_are_groups_their_tasks_count_toward_the_milestone():
     milestone = node(
         QuestKind.MILESTONE,
         node(QuestKind.CHAPTER, task(DONE), task(DONE), task(TaskStatus.TODO), task(DOING)),
         node(QuestKind.CHAPTER),
+        task(TaskStatus.TODO),
     )
-    assert progress(milestone) == pytest.approx((0.5 + 0) / 2)
+    # Five tasks, two done; the empty chapter adds nothing.
+    assert progress(milestone) == pytest.approx(2 / 5)
 
 
-def test_normalized_weights_and_counts():
-    children = [task(weight=3), task(), task(archived=True)]
-    assert normalized_weights(children) == {0: 0.75, 1: 0.25}
+def test_task_shares():
+    assert task_shares([None, None]) == [0.5, 0.5]
+    assert task_shares([60, None, None]) == pytest.approx([0.6, 0.2, 0.2])
+    assert task_shares([100, None]) == pytest.approx([1.0, 0.0])
+    # Drifted from 100 (a task moved out): scaled back to a whole.
+    assert task_shares([30, 30]) == pytest.approx([0.5, 0.5])
+    assert task_shares([0, 0]) == [0.5, 0.5]
+    assert task_shares([]) == []
+
+
+def test_as_percentages():
+    assert as_percentages([None, None]) == [None, None]
+    assert as_percentages([3, None]) == [75.0, 25.0]
+    assert as_percentages([2, 1, 1]) == [50.0, 25.0, 25.0]
+
+
+def test_counts():
     goal = node(
         QuestKind.GOAL,
         node(QuestKind.MILESTONE, task(DONE), task()),
@@ -311,6 +337,21 @@ def test_normalized_weights_and_counts():
     )
     counts = task_counts(goal)
     assert (counts.done, counts.total) == (2, 3)
+
+
+def test_pace():
+    start, due = date(2026, 1, 1), date(2026, 12, 27)  # 360 days
+    mid = date(2026, 6, 30)  # 180 days in: the line asks for 0.5
+    assert pace(0.5, start, due, mid, completed=False).state is PaceState.ON_PACE
+    behind = pace(0.2, start, due, mid, completed=False)
+    assert (behind.state, behind.days) == (PaceState.BEHIND, 108)
+    ahead = pace(0.9, start, due, mid, completed=False)
+    assert (ahead.state, ahead.days) == (PaceState.AHEAD, 144)
+    late = pace(0.9, start, due, date(2027, 1, 6), completed=False)
+    assert (late.state, late.days, late.days_left) == (PaceState.OVERDUE, 10, -10)
+    assert pace(0.5, start, None, mid, completed=False) is None
+    assert pace(None, start, due, mid, completed=False) is None
+    assert pace(0.5, start, due, mid, completed=True) is None
 
 
 def test_criterion_21_missing_levels_are_fine():

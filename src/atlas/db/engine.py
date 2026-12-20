@@ -9,12 +9,22 @@ from sqlalchemy.pool import StaticPool
 from sqlalchemy.schema import CreateIndex, CreateTable
 from sqlmodel import Session, SQLModel, col, create_engine, select
 
-from atlas.db.models import Entry, Habit, Metric, SchemaVersion, ScreenApp, ScreenSession
+from atlas.db.models import (
+    Chapter,
+    Entry,
+    Habit,
+    Metric,
+    SchemaVersion,
+    ScreenApp,
+    ScreenSession,
+    Task,
+)
 from atlas.domain import Aggregation, Comparator, EntryView, MetricOrigin, Period
 from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
+from atlas.domain.quests import as_percentages
 from atlas.settings import load_settings
 
-CURRENT_SCHEMA_VERSION = 19
+CURRENT_SCHEMA_VERSION = 20
 
 # The habit table as schema 14 left it. Migrations older than 15 rebuild this shape, not the
 # current model, so a database from any version reaches schema 15's conversion intact.
@@ -111,6 +121,10 @@ def init_schema(engine: Engine, *, today: date | None = None) -> None:
                 _replace_areas_with_metric_origin(engine)
             if previous < 15:
                 _rebuild_habits(engine, today or load_settings().today())
+            if previous < 20:
+                with Session(engine) as upgrade:
+                    task_weights_to_percentages(upgrade)
+                    upgrade.commit()
             session.expire_all()
             row = session.get(SchemaVersion, 1)
         # Not gated on the version: schema 15 first shipped without this step, so files already
@@ -517,6 +531,47 @@ def _add_screen_device_complete_through(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE screen_device ADD COLUMN complete_through DATETIME"))
+
+
+def task_weights_to_percentages(
+    session: Session,
+    *,
+    milestone_ids: set[int] | None = None,
+    side_quest_ids: set[int] | None = None,
+) -> None:
+    """Schema 20: task weights became percentages of their milestone or side quest (chapter
+    tasks included). Where any task there had a relative weight (empty = 1), every task gets
+    its share as a percentage; elsewhere nothing changes. Limited to the given ids when set
+    (an older import), so tasks already in percentages are left alone. Does not commit."""
+    chapters = session.exec(select(Chapter)).all()
+    root_of_chapter = {
+        chapter.id: ("milestone", chapter.milestone_id)
+        if chapter.milestone_id is not None
+        else ("side_quest", chapter.side_quest_id)
+        for chapter in chapters
+    }
+    groups: dict[tuple[str, int | None], list[Task]] = {}
+    for task in session.exec(select(Task)).all():
+        if task.milestone_id is not None:
+            root = ("milestone", task.milestone_id)
+        elif task.side_quest_id is not None:
+            root = ("side_quest", task.side_quest_id)
+        elif task.chapter_id is not None:
+            root = root_of_chapter[task.chapter_id]
+        else:
+            continue
+        groups.setdefault(root, []).append(task)
+    for (kind, root_id), tasks in groups.items():
+        wanted = milestone_ids if kind == "milestone" else side_quest_ids
+        if (milestone_ids is not None or side_quest_ids is not None) and (
+            wanted is None or root_id not in wanted
+        ):
+            continue
+        weights = as_percentages([task.weight for task in tasks])
+        for task, weight in zip(tasks, weights, strict=True):
+            if task.weight != weight:
+                task.weight = weight
+                session.add(task)
 
 
 def _add_habit_flag(engine: Engine) -> None:

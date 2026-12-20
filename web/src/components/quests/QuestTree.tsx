@@ -1,119 +1,122 @@
-import { Pencil, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Archive, ArrowDown, ArrowUp, Bookmark, Pencil, Plus } from 'lucide-react'
+import { type FormEvent, useState } from 'react'
 
-import type { ChapterState, ChapterTree, QuestTask } from '@/lib/api'
-import { updateChapter } from '@/lib/api'
-import { CHAPTER_STATE_LABELS, doneTasksLabel, KIND_LABELS, shareLabel } from '@/lib/quests'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import type { ChapterTree, QuestTask } from '@/lib/api'
+import { createChapter, createQuestTask, updateChapter } from '@/lib/api'
+import { doneTasksLabel, type Positioned, reorder } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
 import { QuestFormDialog } from './QuestFormDialog'
-import { Chip, LevelIcon, LevelTag, QuestBar } from './QuestVisuals'
-import { MoveButtons, moveSibling, TaskList } from './TaskList'
+import { QuestBar } from './QuestVisuals'
+import { DragHandle, HOVER_CONTROLS, RowMenu, useDragReorder } from './RowControls'
+import { savePositions, type TaskDestination, TaskList } from './TaskList'
 import { errorMessage } from './useQuestView'
 
-const STATE_TONE: Record<ChapterState, 'muted' | 'accent' | 'good'> = {
-  empty: 'muted',
-  not_started: 'muted',
-  in_progress: 'accent',
-  completed: 'good',
-}
+type Parent = { kind: 'milestone' | 'side_quest'; id: number; title: string }
 
-export function ChapterStateChip({ state }: { state: ChapterState }) {
-  return (
-    <Chip
-      tone={STATE_TONE[state]}
-      className={cn(state === 'empty' && 'border border-dashed border-line bg-transparent')}
-    >
-      {CHAPTER_STATE_LABELS[state]}
-    </Chip>
-  )
-}
-
-export function ChapterBlock({
+/**
+ * A chapter is a group of tasks inside a milestone or side quest: a heading with its tasks, a
+ * done count and a thin bar. It is not a level of its own: no tag, no share, no state chip,
+ * and its tasks count straight toward the milestone.
+ */
+export function ChapterGroup({
   tree,
-  parentTitle,
+  destinations,
   onChanged,
   onMove,
   canMoveUp,
   canMoveDown,
+  drag,
 }: {
   tree: ChapterTree
-  parentTitle: string
+  destinations: TaskDestination[]
   onChanged: () => void
   onMove?: (direction: -1 | 1) => void
   canMoveUp: boolean
   canMoveDown: boolean
+  drag?: { handle: ReturnType<ReturnType<typeof useDragReorder>['handle']>; target: object }
 }) {
   const { chapter, tasks } = tree
   const [editing, setEditing] = useState(false)
-  const share = shareLabel(chapter.weight_share)
+  const [error, setError] = useState<string | null>(null)
   const done = doneTasksLabel(chapter.done_tasks, chapter.total_tasks)
   return (
     <section
       id={`chapter-${chapter.id}`}
       aria-label={`Chapter: ${chapter.title}`}
-      className="relative scroll-mt-24 overflow-hidden rounded-xl bg-[var(--glass-inset)] p-2 pl-3 ring-1 ring-line/70 ring-inset"
+      {...drag?.target}
+      className="group/chapter relative scroll-mt-24 rounded-xl data-[drop-target]:ring-2 data-[drop-target]:ring-accent/60"
       data-testid="chapter"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-level-chapter/70" />
-      <header className="flex flex-wrap items-center gap-2 px-1 pt-1">
-        <h4 className="flex min-w-0 flex-1 basis-48 flex-col items-start gap-1 text-sm font-semibold break-words text-ink">
-          <LevelTag kind="chapter" />
-          <span className="min-w-0">{chapter.title}</span>
+      <header className="group/row flex items-center gap-1 pr-1 pl-1">
+        {drag !== undefined && <DragHandle label={`Reorder ${chapter.title}`} {...drag.handle} />}
+        <h4 className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold text-ink">
+          <Bookmark className="size-3.5 shrink-0 text-level-chapter" aria-hidden />
+          <span className="min-w-0 break-words">{chapter.title}</span>
         </h4>
-        <div className="ml-auto flex items-center gap-1">
-          <ChapterStateChip state={chapter.state} />
-          {share !== null && (
-            <span
-              className="rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums text-muted"
-              title={`How much this chapter counts toward ${parentTitle}`}
-            >
-              <span className="sr-only">Counts </span>
-              {share}
-            </span>
+        {done !== null && <span className="text-xs tabular-nums text-muted">{done}</span>}
+        <RowMenu label={`More for ${chapter.title}`} className={HOVER_CONTROLS}>
+          <DropdownMenuItem onSelect={() => setEditing(true)}>
+            <Pencil className="size-4 text-muted" aria-hidden />
+            Rename
+          </DropdownMenuItem>
+          {onMove !== undefined && canMoveUp && (
+            <DropdownMenuItem onSelect={() => onMove(-1)}>
+              <ArrowUp className="size-4 text-muted" aria-hidden />
+              Move up
+            </DropdownMenuItem>
           )}
-          <button
-            type="button"
-            aria-label={`Edit ${chapter.title}`}
-            className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
-            onClick={() => setEditing(true)}
+          {onMove !== undefined && canMoveDown && (
+            <DropdownMenuItem onSelect={() => onMove(1)}>
+              <ArrowDown className="size-4 text-muted" aria-hidden />
+              Move down
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onSelect={async () => {
+              setError(null)
+              try {
+                await updateChapter(chapter.id, { archived: true })
+                onChanged()
+              } catch (caught) {
+                setError(errorMessage(caught, "Couldn't archive the chapter."))
+              }
+            }}
           >
-            <Pencil className="size-3.5" aria-hidden />
-          </button>
-          {onMove !== undefined && (
-            <MoveButtons
-              label={chapter.title}
-              canUp={canMoveUp}
-              canDown={canMoveDown}
-              onMove={onMove}
-            />
-          )}
-        </div>
+            <Archive className="size-4 text-muted" aria-hidden />
+            Archive chapter
+          </DropdownMenuItem>
+        </RowMenu>
       </header>
-      {chapter.state !== 'empty' && (
-        <div className="flex items-center gap-2 px-1 pt-1 pb-1">
-          <QuestBar
-            kind="chapter"
-            value={chapter.progress}
-            completed={chapter.state === 'completed'}
-            className="flex-1"
-          />
-          {done !== null && <span className="text-xs text-muted tabular-nums">{done}</span>}
-        </div>
+      {chapter.total_tasks > 0 && (
+        <QuestBar
+          kind="chapter"
+          value={chapter.progress}
+          completed={chapter.state === 'completed'}
+          className="mx-2 mb-1"
+        />
       )}
-      <TaskList
-        tasks={tasks}
-        home={{ kind: 'chapter', id: chapter.id }}
-        onChanged={onChanged}
-        emptyHint="No tasks yet. An empty chapter never counts as done."
-        compact
-      />
+      <div className="border-l border-level-chapter/30 pl-2 ml-3">
+        <TaskList
+          tasks={tasks}
+          onChanged={onChanged}
+          destinations={destinations}
+          emptyHint="No tasks in this chapter yet."
+          compact
+        />
+      </div>
+      {error !== null && (
+        <p role="alert" className="px-2 text-sm text-bad">
+          {error}
+        </p>
+      )}
       <QuestFormDialog
         open={editing}
         onOpenChange={setEditing}
         kind="chapter"
         item={chapter}
-        parentTitle={parentTitle}
         onSaved={onChanged}
       />
     </section>
@@ -121,8 +124,8 @@ export function ChapterBlock({
 }
 
 /**
- * The inside of a milestone or a side quest: its chapters (each with its tasks), then the
- * tasks directly on it, with add controls at every level.
+ * The inside of a milestone or a side quest: its chapters (groups of tasks), then the tasks
+ * directly on it, and one quick-add line at the end for a task or, starting with "#", a chapter.
  */
 export function QuestTree({
   parent,
@@ -130,87 +133,184 @@ export function QuestTree({
   tasks,
   onChanged,
 }: {
-  parent: { kind: 'milestone' | 'side_quest'; id: number; title: string }
+  parent: Parent
   chapters: ChapterTree[]
   tasks: QuestTask[]
   onChanged: () => void
 }) {
-  const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const level = KIND_LABELS[parent.kind].toLowerCase()
 
-  async function moveChapter(index: number, direction: -1 | 1) {
+  async function commitChapters(updates: Positioned[]) {
     setError(null)
     try {
-      await moveSibling(
-        chapters.map((tree) => tree.chapter),
-        index,
-        direction,
-        (id, position) => updateChapter(id, { position }),
-      )
+      await savePositions(updates, (id, position) => updateChapter(id, { position }))
     } catch (caught) {
       setError(errorMessage(caught, "Couldn't reorder the chapters."))
     } finally {
       onChanged()
     }
   }
+  const drag = useDragReorder(
+    chapters.map((tree) => tree.chapter),
+    commitChapters,
+  )
+
+  const rootPlace: TaskDestination = {
+    label: `Move out of the chapter`,
+    kind: parent.kind,
+    id: parent.id,
+  }
+  function placesFor(chapterId: number | null): TaskDestination[] {
+    const others = chapters
+      .filter((tree) => tree.chapter.id !== chapterId)
+      .map((tree) => ({
+        label: `Move to ${tree.chapter.title}`,
+        kind: 'chapter' as const,
+        id: tree.chapter.id,
+      }))
+    return chapterId === null ? others : [...others, rootPlace]
+  }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {chapters.length === 0 && tasks.length === 0 && (
-        <p className="text-sm text-muted">
-          Nothing here yet. Add a chapter for a batch of work, or add tasks directly.
-        </p>
+        <p className="px-2 text-sm text-muted">Nothing here yet. Add the first task below.</p>
       )}
-      {chapters.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {chapters.map((tree, index) => (
-            <ChapterBlock
-              key={tree.chapter.id}
-              tree={tree}
-              parentTitle={parent.title}
-              onChanged={onChanged}
-              onMove={chapters.length > 1 ? (dir) => void moveChapter(index, dir) : undefined}
-              canMoveUp={index > 0}
-              canMoveDown={index < chapters.length - 1}
-            />
-          ))}
-        </div>
-      )}
+      {chapters.map((tree, index) => (
+        <ChapterGroup
+          key={tree.chapter.id}
+          tree={tree}
+          destinations={placesFor(tree.chapter.id)}
+          onChanged={onChanged}
+          drag={
+            chapters.length > 1
+              ? { handle: drag.handle(index), target: drag.target(index) }
+              : undefined
+          }
+          onMove={
+            chapters.length > 1
+              ? (dir) =>
+                  void commitChapters(
+                    reorder(
+                      chapters.map((item) => item.chapter),
+                      index,
+                      dir,
+                    ),
+                  )
+              : undefined
+          }
+          canMoveUp={index > 0}
+          canMoveDown={index < chapters.length - 1}
+        />
+      ))}
       {error !== null && (
         <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
-      <div className="flex flex-col gap-1">
-        {chapters.length > 0 && tasks.length > 0 && (
-          <h4 className="px-2 pt-1 text-xs font-medium text-muted">
-            Tasks directly on this {level}
-          </h4>
-        )}
-        <TaskList
-          tasks={tasks}
-          home={{ kind: parent.kind, id: parent.id }}
-          onChanged={onChanged}
-          compact
-        />
-      </div>
-      <button
-        type="button"
-        className="inline-flex min-h-10 items-center gap-2 self-start rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
-        onClick={() => setAdding(true)}
-      >
-        <Plus className="size-4" aria-hidden />
-        <LevelIcon kind="chapter" className="size-3.5" />
-        Add a chapter
-      </button>
-      <QuestFormDialog
-        open={adding}
-        onOpenChange={setAdding}
-        kind="chapter"
-        parent={{ kind: parent.kind, id: parent.id }}
-        onSaved={onChanged}
-      />
+      {tasks.length > 0 && (
+        <div className="flex flex-col">
+          {chapters.length > 0 && (
+            <h4 className="px-2 pt-1 text-xs font-medium text-muted">Other tasks</h4>
+          )}
+          <TaskList tasks={tasks} onChanged={onChanged} destinations={placesFor(null)} compact />
+        </div>
+      )}
+      <QuickAdd parent={parent} chapters={chapters} onAdded={onChanged} />
     </div>
+  )
+}
+
+/**
+ * One add line per milestone or side quest. Text adds a task, into the chapter picked beside it
+ * when there are chapters; text starting with "#" adds a chapter.
+ */
+function QuickAdd({
+  parent,
+  chapters,
+  onAdded,
+}: {
+  parent: Parent
+  chapters: ChapterTree[]
+  onAdded: () => void
+}) {
+  const [title, setTitle] = useState('')
+  const [into, setInto] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const chapterMode = title.trimStart().startsWith('#')
+  const label = parent.kind === 'milestone' ? 'this milestone' : 'this side quest'
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    const text = title.trim().replace(/^#\s*/, '')
+    if (text === '') return
+    setBusy(true)
+    setError(null)
+    try {
+      if (chapterMode) {
+        await createChapter({
+          title: text,
+          ...(parent.kind === 'milestone'
+            ? { milestone_id: parent.id }
+            : { side_quest_id: parent.id }),
+        })
+      } else if (into !== '' && chapters.some((tree) => String(tree.chapter.id) === into)) {
+        await createQuestTask({ title: text, parent_kind: 'chapter', parent_id: Number(into) })
+      } else {
+        await createQuestTask({ title: text, parent_kind: parent.kind, parent_id: parent.id })
+      }
+      setTitle('')
+      onAdded()
+    } catch (caught) {
+      setError(
+        errorMessage(caught, chapterMode ? "Couldn't add the chapter." : "Couldn't add the task."),
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="flex flex-col gap-1" onSubmit={onSubmit}>
+      <div className="flex items-center gap-2 rounded-xl px-1">
+        {chapterMode ? (
+          <Bookmark className="ml-2 size-4 shrink-0 text-level-chapter" aria-hidden />
+        ) : (
+          <Plus className="ml-2 size-4 shrink-0 text-muted" aria-hidden />
+        )}
+        <Input
+          aria-label={`Add to ${label}`}
+          placeholder={`Add to ${label}… (start with # for a chapter)`}
+          value={title}
+          readOnly={busy}
+          className="h-10 min-w-0 flex-1 border-transparent bg-transparent shadow-none hover:bg-raised/50 focus-visible:bg-raised/50"
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        {chapters.length > 0 && (
+          <select
+            aria-label="Add into"
+            value={into}
+            disabled={chapterMode}
+            onChange={(event) => setInto(event.target.value)}
+            className={cn(
+              'h-9 max-w-40 shrink-0 truncate rounded-lg border border-line bg-surface px-2 text-xs text-ink disabled:opacity-40',
+            )}
+          >
+            <option value="">Other tasks</option>
+            {chapters.map((tree) => (
+              <option key={tree.chapter.id} value={tree.chapter.id}>
+                {tree.chapter.title}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      {error !== null && (
+        <p role="alert" className="px-2 text-sm text-bad">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }

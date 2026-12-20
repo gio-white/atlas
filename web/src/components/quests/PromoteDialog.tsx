@@ -25,9 +25,9 @@ import { errorMessage } from './useQuestView'
 const HINTS: Record<PromoteKind, string> = {
   ambition: 'A broad direction you want to grow in',
   goal: 'A concrete outcome, on its own or under an ambition',
-  side_quest: 'Independent work with its own chapters and tasks',
+  side_quest: 'Bigger work outside your goals, with its own tasks',
   milestone: 'An important result inside a goal',
-  chapter: 'A batch of tasks inside a milestone or side quest',
+  chapter: 'A group of tasks inside a milestone or side quest',
 }
 
 export const HAS_SESSIONS_MESSAGE =

@@ -117,7 +117,7 @@ describe('Inbox', () => {
     window.removeEventListener(INBOX_CHANGED_EVENT, changed)
   })
 
-  it('organizes the same task into a chapter picked by search', async () => {
+  it('files the same task into a milestone picked by search', async () => {
     api.getInbox.mockResolvedValueOnce({ count: 1, tasks: [inboxTask] })
     api.getInbox.mockResolvedValue({ count: 0, tasks: [] })
     api.organizeTask.mockResolvedValue({ ...inboxTask, blocks: [] })
@@ -128,22 +128,23 @@ describe('Inbox', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: /Organize/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /File/ }))
     const search = await screen.findByLabelText('Search quests')
-    await screen.findByText('Find a gym')
-    fireEvent.change(search, { target: { value: 'gym' } })
-    expect(screen.queryByText('Climb twice a week')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Find a gym/ }))
+    await screen.findByText('Climb twice a week')
+    // Chapters are groups inside a milestone, not places to file into.
+    expect(screen.queryByText('Find a gym')).toBeNull()
+    fireEvent.change(search, { target: { value: 'climb' } })
+    fireEvent.click(screen.getByRole('button', { name: /Climb twice a week/ }))
 
     await waitFor(() => expect(api.organizeTask).toHaveBeenCalledTimes(1))
     // Identity kept: the Inbox task's own id is organized, nothing is created or deleted.
-    expect(api.organizeTask).toHaveBeenCalledWith(42, { parent_kind: 'chapter', parent_id: 9 })
+    expect(api.organizeTask).toHaveBeenCalledWith(42, { parent_kind: 'milestone', parent_id: 7 })
     expect(api.createQuestTask).not.toHaveBeenCalled()
-    expect(await screen.findByText('Sorted into Find a gym.')).toBeTruthy()
+    expect(await screen.findByText('Sorted into Climb twice a week.')).toBeTruthy()
     expect(await screen.findByText('Inbox zero')).toBeTruthy()
   })
 
-  it('makes a task standalone without a parent', async () => {
+  it('keeps a task as a one-off without a parent', async () => {
     api.getInbox.mockResolvedValue({ count: 1, tasks: [inboxTask] })
     api.organizeTask.mockResolvedValue({ ...inboxTask, blocks: [] })
     render(
@@ -152,7 +153,9 @@ describe('Inbox', () => {
       </MemoryRouter>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Make standalone' }))
+    mockHierarchy()
+    fireEvent.click(await screen.findByRole('button', { name: /File/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep it as a one-off task' }))
 
     await waitFor(() => expect(api.organizeTask).toHaveBeenCalledWith(42, { standalone: true }))
   })

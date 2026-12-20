@@ -14,7 +14,7 @@ from atlas.domain import (
     TimeBlockProvider,
     TimeBlockStatus,
 )
-from atlas.domain.quests import QuestKind, RescheduleReason
+from atlas.domain.quests import PaceState, QuestKind, RescheduleReason
 
 # --- Responses -------------------------------------------------------------------------------
 
@@ -91,6 +91,13 @@ class _QuestState(_Read):
     next_action: TaskOut | None
 
 
+class PaceOut(_Read):
+    state: PaceState
+    days: int
+    days_left: int
+    expected: float
+
+
 class _Completable(_QuestState):
     status: QuestStatus
     completed_at: datetime | None
@@ -105,6 +112,7 @@ class AmbitionOut(_Completable):
 
 
 class GoalOut(_Completable):
+    pace: PaceOut | None
     ambition_id: int | None
     success_description: str | None
     due_on: date | None
@@ -115,6 +123,7 @@ class GoalOut(_Completable):
 
 
 class MilestoneOut(_Completable):
+    pace: PaceOut | None
     goal_id: int
     due_on: date | None
     weight: float | None
@@ -124,6 +133,7 @@ class MilestoneOut(_Completable):
 
 
 class SideQuestOut(_Completable):
+    pace: PaceOut | None
     due_on: date | None
     chapter_count: int
     task_count: int
@@ -224,6 +234,7 @@ class _Write(BaseModel):
 
 
 Weight = Field(default=None, gt=0)
+TaskWeight = Field(default=None, ge=0, le=100)
 
 
 class AmbitionCreate(_Write):
@@ -330,7 +341,7 @@ class TaskCreate(_Write):
     priority: TaskPriority = TaskPriority.NORMAL
     estimate_minutes: int | None = Field(default=None, gt=0)
     due_on: date | None = None
-    weight: float | None = Weight
+    weight: float | None = TaskWeight
     position: int | None = None
 
 
@@ -341,7 +352,7 @@ class TaskUpdate(_Write):
     priority: TaskPriority | None = None
     estimate_minutes: int | None = Field(default=None, gt=0)
     due_on: date | None = None
-    weight: float | None = Weight
+    weight: float | None = TaskWeight
     position: int | None = None
     archived: bool | None = None
 
@@ -395,3 +406,15 @@ class SupportingHabitOut(_Read):
     archived: bool
     linked_to: ItemRefOut
     direct: bool
+
+
+class TaskWeights(BaseModel):
+    """Percentage weights for every task in a milestone or side quest, by task id; `null` clears
+    them all (an even split)."""
+
+    model_config = ConfigDict(extra="forbid")
+    weights: dict[int, float] | None
+
+
+class TaskWeightsOut(_Read):
+    tasks: list[TaskOut]

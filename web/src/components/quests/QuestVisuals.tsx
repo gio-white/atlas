@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  Check,
   ChevronRight,
   Circle,
   CircleCheck,
@@ -154,15 +155,22 @@ export function LevelIcon({
   )
 }
 
-/** Progress ring for cards. A null value is drawn as a dashed ring: nothing to measure yet. */
+/**
+ * Progress ring for cards. A null value is drawn as a dashed ring: nothing to measure yet. A
+ * completed item keeps its real progress and gets a check badge, so a goal completed with open
+ * tasks never reads 100%.
+ */
 export function QuestRing({
   value,
   completed = false,
+  openItems = false,
   size = 56,
   kind,
 }: {
   value: number | null
   completed?: boolean
+  /** Completed by hand with items still open: the badge says so. */
+  openItems?: boolean
   size?: number
   /** Draw the progress in this level's tone; the accent without one. */
   kind?: QuestKind
@@ -170,7 +178,11 @@ export function QuestRing({
   const radius = 20
   const circumference = 2 * Math.PI * radius
   const fraction = value === null ? 0 : Math.min(1, Math.max(0, value))
-  const label = value === null ? NOT_BROKEN_DOWN : `${progressLabel(value)} done`
+  const label = completed
+    ? `Completed${value === null ? '' : `, ${progressLabel(value)} of its tasks done`}`
+    : value === null
+      ? NOT_BROKEN_DOWN
+      : `${progressLabel(value)} done`
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg
@@ -217,6 +229,15 @@ export function QuestRing({
       >
         {value === null ? '—' : progressLabel(value)}
       </span>
+      {completed && (
+        <span
+          aria-hidden
+          title={openItems ? 'Completed with open items' : 'Completed'}
+          className="absolute -right-0.5 -bottom-0.5 inline-flex size-[38%] max-h-6 max-w-6 min-h-4 min-w-4 items-center justify-center rounded-full bg-good text-white ring-2 ring-[var(--color-surface)]"
+        >
+          <Check className="size-[70%]" strokeWidth={3} />
+        </span>
+      )}
     </div>
   )
 }
@@ -259,16 +280,23 @@ export function QuestBar({
 export function StatusChip({
   status,
   openItems = false,
+  openCount,
 }: {
   status: QuestStatus
   openItems?: boolean
+  /** How many items are still open, for "Done · 2 items left open". */
+  openCount?: number
 }) {
   if (status === 'archived') return <Chip tone="muted">Archived</Chip>
   if (status === 'completed') {
+    const left =
+      openCount === undefined || openCount === 0
+        ? 'open items'
+        : `${openCount} ${openCount === 1 ? 'item' : 'items'} left open`
     return (
       <Chip tone="good">
         <CircleCheck className="size-3" aria-hidden />
-        {openItems ? 'Completed with open items' : 'Completed'}
+        {openItems ? `Done · ${left}` : 'Done'}
       </Chip>
     )
   }
