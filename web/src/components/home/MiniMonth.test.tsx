@@ -28,7 +28,7 @@ describe('MiniMonth', () => {
   it('marks today as an amber bead', () => {
     render(<MiniMonth today="2026-12-16" />)
     expect(screen.getByText('16')).toHaveAttribute('aria-current', 'date')
-    expect(screen.getByText('16')).toHaveClass('glass-bead')
+    expect(screen.getByText('16')).toHaveClass('bead')
     expect(screen.getByText('15')).not.toHaveAttribute('aria-current')
   })
 

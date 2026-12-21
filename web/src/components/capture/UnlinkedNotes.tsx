@@ -32,7 +32,7 @@ export function UnlinkedNotes({ notes, onChange }: { notes: Note[]; onChange: ()
         {notes.map((note) => (
           <li
             key={note.id}
-            className="glass glass-panel relative flex items-start gap-2 rounded-2xl px-4 py-3"
+            className="glass glass-panel relative flex items-start gap-2 rounded-card px-4 py-3"
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm text-ink">{note.text}</p>

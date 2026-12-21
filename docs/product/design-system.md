@@ -6,9 +6,12 @@ chart colours in `web/src/lib/chartColors.ts`.
 
 ## Visual system
 
-The Cadence look (Giorgio's Home sketch, December 2026): a dark, Material-style night dashboard.
-Near-black canvas (`#10131a`) with cards one step darker (`#0b0e14`) and a thin outline, 20px
-card corners, one orange accent, and two section tones (blue for sleep, cyan for screen time).
+The Cadence look (Giorgio's Home sketch, December 2026), now in Liquid Glass
+([decision 0024](../decisions/0024-liquid-glass-design-system.md)): a dark night dashboard on a
+deep obsidian-slate canvas (#0B0D11 at the top to #12151C at the bottom) with slow ambient light
+pools, frosted glass cards with a specular rim, 32px card corners (`rounded-card`), capsule
+buttons and tabs, glossy amber glass beads for counts (`.bead`), tabular numerals in headings,
+one orange accent, and two section tones (blue for sleep, cyan for screen time).
 Type is three self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and
 big figures (`font-display`; `h1`–`h3` use it by default), **Ubuntu** for body text
 (`font-sans`), and **Space Mono** for small figures and chips (`font-mono`). Lora (`@fontsource/lora`, 400) stays for the
@@ -118,21 +121,24 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation is a dock in liquid glass: a pane at the bottom centre with the five
-destinations, a divider, and Settings, on every screen size
-(`web/src/components/shell/Dock.tsx`). A dock item is an icon on a rounded square tile whose
-label is its accessible name; with a mouse, pointing at it magnifies it and its neighbours
-(`--dock-scale`, transforms only) and shows the name in a small glass label above. The active
-one sits on a brighter lens (`glass-item`), its icon in the accent. Unless Settings →
-Appearance → Dock is Always show, the dock hides to a small glass handle until you reach for it
-([navigation](navigation.md#shell) has the exact rules).
+The shell's navigation is a floating liquid glass capsule at the bottom centre with the five
+destinations, a hair-thin glowing divider (`.dock-divider`), and Settings, on every screen size
+(`web/src/components/shell/Dock.tsx`, [decision 0024](../decisions/0024-liquid-glass-design-system.md)).
+A dock item is an icon on a pill-squircle tile (`rounded-tile`, 24px on a 60px tile; 18px on
+44px below 768px) whose label is its accessible name; with a mouse, pointing at it shows the name
+in a small glass label above. Icons rest frosted silver-white (`--glass-ink-dim`); the active
+one sits on a raised glass pill lit amber-peach from inside (`MorphPill`, `.glass-pill`), its
+icon in `--pill-ink` with a soft glow. The icons are drawn in `DockIcons.tsx` after Lucide's, in
+parts that move. Unless Settings → Appearance → Dock is Always show, the dock hides to a small
+glass handle until you reach for it ([navigation](navigation.md#shell) has the exact rules).
 
-**Icon tiles** (the owner's rule, December 2026): an icon you can press, or a highlight behind
-one, sits on a square with rounded corners in the proportion of an Apple app icon, not in a
-circle. Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
+**Icon tiles** (the owner's rule, December 2026): an icon you can press inside a page, or a
+highlight behind one, sits on a square with rounded corners in the proportion of an Apple app
+icon, not in a circle; the shell's header buttons and pills are capsules instead (decision 0024).
+Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
 the side, and where the browser supports `corner-shape` it becomes a continuous (squircle)
 corner at 32%. A tile that is not square (an icon with a label beside it, such as the focus
-tools on Home or Focus in the header) keeps a fixed radius of about 22% of its height
+tools on Home) keeps a fixed radius of about 22% of its height
 (`rounded-lg` at 36px, 11px at 48px). Circles stay only where the circle carries meaning: a
 task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
 
@@ -141,29 +147,43 @@ any rounded inner element, the padding between them is the same on every side, a
 radius equals the inner radius plus that padding (inner radius = outer radius − padding). The two
 curves then run parallel with an even gap all round. Use the `squircle-shell` utility: set
 `--tile` (the inner element's side) and `--pad` on the surface, and it sets the padding and the
-radius, with matching continuous corners where `corner-shape` is supported. The dock (`--tile`
-48px, `--pad` 8px from 768px; 44px and 6px below) and Home's compact clock bar (36px, 6px) use
-it. A pill holding pills (the glass segmented controls) already satisfies the rule. Check new
+radius, with matching continuous corners where `corner-shape` is supported. Home's compact clock
+bar (36px, 6px) uses it. A capsule holding capsules (the glass segmented controls, the header's
+pills) already satisfies the rule; the dock is a capsule holding pill-squircle tiles, as the
+Liquid Glass spec asks ([decision 0024](../decisions/0024-liquid-glass-design-system.md)). Cards
+are `rounded-card` (32px); a chip or tile inside a card with 16px padding is `rounded-2xl` (16px). Check new
 work against it: a container whose corners look tighter or looser than its contents is a defect.
 
-**Dock motion**: the magnification is a spring stepped once per animation frame (time constant
-55ms, frame-rate independent), not a CSS transition, which would restart on every pointer move
-and stutter. Tile centres are measured once when the pointer enters, so moving it reads no
-layout; the loop stops when every tile has settled. The pane slides in on a decelerating curve
-(420ms, `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), moving
-as one composited layer.
+**Dock motion** (Motion, `motion/react`):
 
-Destinations with sub-pages show a row of text tabs under the destination title, the
-active tab underlined in the accent (`SectionLayout.tsx`). A section over the chosen background
-(Quests, `glass`) shows its tabs instead as a centred glass segmented control
-(`web/src/components/glass/SegmentedNav.tsx`): one pill, a segment per tab, and a lens
-(`glass-thumb`) that slides under the active one (no slide with reduced motion). The header holds the date (the As of
-control, amber while another date is chosen), on Home a quiet icon-only **Style** button
-(`StyleButton.tsx`), a quiet **Focus** button (`FocusButton.tsx`), and
-the accent **Add** button. Over a page's chosen background (Habits) the header keeps no bar,
-only a light blur. Focus (`/focus`) sits outside the shell and uses only theme tokens
-([focus](../domain/focus.md)). Behaviour and
-wording: [navigation](navigation.md#shell).
+- **Pill morph**: every active item renders a `MorphPill` with one `layoutId`, so the pill glides
+  from the old item to the new on a spring (`PILL_SPRING`: stiffness 380, damping 28, mass 0.9).
+  While it glides, its speed, read once per frame, stretches it along the path (up to 18%) and
+  squeezes it a little across; on landing the stretch springs back to round. The dock moves the
+  pill on the press, before the next page has loaded. The section tabs use the same pill.
+- **Icon motions** (on hover, and once when a page opens): Home's roof lifts, the map unfolds,
+  the swap arrows shift apart, the chart's bars wave one after another, the leaning book stands
+  up, the gear turns 90°.
+- **Press detent**: a tile sinks to 0.94 with a deeper inner shade and springs back past 1
+  (about 1.03) on release. Elsewhere the `press` utility does the same in CSS (the `scale`
+  property, so it never fights a translate).
+- **Badge inertia**: the Inbox bead (`.bead`) lags a beat behind the pill when it moves, and a
+  new count pops in with an overshoot while the old one collapses.
+- **Sliding**: the pane slides in on a decelerating curve (420ms,
+  `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), as one
+  composited layer.
+
+The header (`Header.tsx`) is one compact row: the date in a frosted capsule (the As of control,
+amber while another date is chosen), the section's title in bold Space Grotesk, the section's
+tabs centred as a glass segmented control (`web/src/components/glass/SegmentedNav.tsx`, one
+capsule, a segment per tab, the warm `MorphPill` under the active one, an etched
+`.glass-divider` before Quests' Plan, the Inbox count on a bead), then **Focus** (a round glass
+icon button), **Speak** (a cyan glass pill, `.voice-pill`) and **Add** (an amber glass pill,
+`.add-pill`); in dark they are tinted glass with a back-glow (#38BDF8 and #F59E0B at 25% fill,
+40% border), in light the solid voice and accent colours. On Home **Style** stands in for the
+date and Focus. A fading hairline runs under the header; over a page's chosen background (Habits)
+it keeps no bar, only a light blur. Focus (`/focus`) sits outside the shell and uses only theme
+tokens ([focus](../domain/focus.md)). Behaviour and wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
 open a dialog is not modal, so the page stays clickable after the dialog closes.
@@ -179,19 +199,24 @@ Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads tha
 your own photo, or Plain) and fixes it behind the whole screen with a soft wash, and the shell's
 header there is clear (no bar, only a light blur). Back to front:
 
-- **Backdrop**: blurred (16px for controls, 28px for panels), saturated, and slightly brightened
-  (dimmed in dark mode), so colour from the background glows through.
+- **Backdrop**: blurred (28px for controls, 40px for panels), saturated 180%, and slightly
+  brightened (dimmed in dark mode), so colour from the background glows through.
 - **Refraction** (controls only, Chromium only): `useGlassRefraction` draws a displacement map
   for the element's own size and shape (`web/src/lib/glassMap.ts`) and runs it as an SVG filter
   on the backdrop, so the edge bends what is behind it like the edge of a lens. Other browsers
   get the blur alone. Panels skip it so text behind them never warps.
 - **Tint**: a top-to-bottom gradient of white (light) or white at a few percent (dark); panels
   use a denser tint (white in light, the canvas colour in dark) so their text keeps contrast.
-- **No drawn edge** ([decision 0022](../decisions/0022-glass-without-edges.md)): no rim, no
-  outline, no hairline. A pane parts from what is behind it by its tint, sheen, and shadow alone,
-  and rows, chips, and tiles inside a glass panel keep their soft fill but lose their
-  `border-line` outline (form fields keep theirs). A selected item or segment is a fill with a
-  soft shadow, not a ring.
+- **Tint in dark**: the Liquid Glass fill, `rgba(28, 30, 36, 0.55)` give or take, over the
+  obsidian canvas (#0B0D11 at the top to #12151C at the bottom, `--canvas` / `--canvas-low`).
+- **Specular rim** ([decision 0024](../decisions/0024-liquid-glass-design-system.md), replacing
+  0022's "no edge"): 1px of light along the top (`--glass-rim-top`, white at 18% in dark) and a
+  fainter one along the bottom (6%), drawn as inset shadows inside the shape, never an outline.
+  Rows, chips and tiles inside a glass panel still lose their `border-line` outline.
+- **Pointer light** (`useSpecularLight`, one listener for the app): the glass under the pointer
+  or finger gets a soft radial highlight at that point and a brighter stretch of its rim
+  (`.glass::before`, a 1px masked ring), fading in and out over 260ms (`--spec`, a registered
+  property).
 - **Sheen**: a soft radial highlight across the upper part (`::after`).
 - **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
@@ -234,6 +259,16 @@ where the browser can (the Habits page's panel width and chart columns,
 flap (280ms) and the Focus screen's controls fading in and out (500ms), which follow time or the
 pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
 transitions do not run.
+
+**Liquid Glass motion** ([decision 0024](../decisions/0024-liquid-glass-design-system.md)):
+springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). Changing page
+shifts a pane of glass (`PageTransition`): the new page fades in, rising 8px and coming into
+focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was; once in
+place the page keeps no transform or filter. Behind every page two ambient light pools drift
+over about a minute (`AmbientLight`, `.ambient`): warm peach (#F5B084) for focus and progress,
+cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue, Settings dims
+both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain
+cross-fade, the pills jump, icons do not play or sink, and the pools hold still.
 
 ## Layout stability
 

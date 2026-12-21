@@ -1,30 +1,20 @@
 /* Home's hero as a glass bento (components/home/HomeHero.tsx): three panes (time, month, orb),
    the amber bead that marks today, the orb's player pill, and the flip clock's glass tiles.
-   Kept apart from index.css so the app-wide glass tokens can change without touching it. */
+   Built on the shared glass tokens (`--glass-panel-tint`, `--glass-rim-*`, `.bead`) in index.css. */
 
 .hero-pane {
-  --hero-fill: rgb(255 255 255 / 0.55);
-  --hero-rim-top: rgb(255 255 255 / 0.7);
-  --hero-rim-bottom: rgb(25 28 34 / 0.06);
-  --hero-drop: 0 24px 60px -28px rgb(25 28 34 / 0.35), 0 2px 8px rgb(25 28 34 / 0.06);
   position: relative;
   isolation: isolate;
   border-radius: 28px;
-  background: var(--hero-fill);
+  background: var(--glass-panel-tint);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
   backdrop-filter: blur(40px) saturate(180%);
-  /* 1px specular rim: bright along the top, barely there along the bottom. */
+  /* 1px specular rim from the shared glass tokens: bright along the top, faint along the
+     bottom, drawn as inset shadows so it adds no size. */
   box-shadow:
-    inset 0 1px 0 var(--hero-rim-top),
-    inset 0 -1px 0 var(--hero-rim-bottom),
-    var(--hero-drop);
-}
-
-.dark .hero-pane {
-  --hero-fill: rgb(28 30 36 / 0.55);
-  --hero-rim-top: rgb(255 255 255 / 0.18);
-  --hero-rim-bottom: rgb(255 255 255 / 0.06);
-  --hero-drop: 0 30px 70px -30px rgb(0 0 0 / 0.75), 0 2px 10px rgb(0 0 0 / 0.3);
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bottom),
+    var(--glass-shadow);
 }
 
 /* A short glint where the light catches the top edge. */
@@ -55,24 +45,16 @@
 :root[data-cards="solid"] .hero-pane {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  --hero-fill: var(--glass-solid);
+  background: var(--glass-solid);
 }
 
-/* Today in the month: a glossy amber glass bead with a soft warm glow. */
-.glass-bead {
-  background: radial-gradient(
-    circle at 35% 28%,
-    #ffd9bd 0%,
-    #f5b084 28%,
-    #e87a3e 72%,
-    #c9602a 100%
-  );
+/* Today in the month is the shared amber bead (`.bead`), with a softer warm glow around it. */
+.hero-day.bead,
+.bead.hero-today {
   box-shadow:
-    0 0 16px rgb(232 122 62 / 0.5),
-    0 2px 6px rgb(120 45 10 / 0.35),
-    inset 0 1px 1px rgb(255 255 255 / 0.65),
-    inset 0 -2px 4px rgb(120 40 0 / 0.35);
-  text-shadow: 0 1px 1px rgb(120 40 0 / 0.4);
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 3px rgb(140 50 10 / 0.45),
+    0 0 16px rgb(232 122 62 / 0.5);
 }
 
 /* Days give a little springy feedback: they lift on hover and dip on press. */

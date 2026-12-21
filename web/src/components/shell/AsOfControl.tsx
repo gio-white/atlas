@@ -2,7 +2,7 @@ import { CalendarDays } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { dayLabel, longDateLabel } from '@/lib/dates'
+import { dayLabel, headerDateLabel, longDateLabel } from '@/lib/dates'
 import { cn, todayIso } from '@/lib/utils'
 
 /**
@@ -49,10 +49,10 @@ export function AsOfControl({
           className={cn(
             'inline-flex min-h-9 max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
             elsewhere
-              ? 'border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
+              ? 'rounded-full border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
               : hero
                 ? 'hero-pill rounded-full px-3 font-normal text-ink/85 hover:text-ink'
-                : 'text-muted hover:bg-raised hover:text-ink',
+                : 'glass press relative rounded-full px-3 text-[var(--glass-ink-dim)] hover:text-ink',
           )}
         >
           {(!hero || !elsewhere) && <CalendarDays className="size-4 shrink-0" aria-hidden />}
@@ -63,7 +63,7 @@ export function AsOfControl({
           ) : (
             <>
               <span className="truncate sm:hidden">{dayLabel(asOf)}</span>
-              <span className="hidden truncate sm:inline">{longDateLabel(asOf)}</span>
+              <span className="hidden truncate sm:inline">{headerDateLabel(asOf)}</span>
             </>
           )}
         </button>

@@ -149,9 +149,9 @@ function CardShell({
     <Glass
       as="article"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-label={item.title}
-      className={cn(shell, 'rounded-[20px]', completed && 'opacity-85')}
+      className={cn(shell, 'rounded-card', completed && 'opacity-85')}
     >
       {body}
     </Glass>

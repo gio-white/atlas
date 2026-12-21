@@ -86,9 +86,10 @@ appears once.
   screen. With the orb off (Settings → Appearance → **Home orb**) the clock pane and the month
   share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
   Content runs up to 1480px wide, with room on the right for the focus tiles.
-- **Panes** (`heroBento.css`, `.hero-pane`): 28px corners, blur 40px with saturation 180%, fill
-  `rgba(28, 30, 36, 0.55)` in dark (white at 55% in light), a 1px specular rim (white 18% along
-  the top, 6% along the bottom, drawn as inset shadows so it adds no size), a short glint in the
+- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): 28px corners, blur 40px
+  with saturation 180%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
+  dark), a 1px specular rim (`--glass-rim-top` / `--glass-rim-bottom`: white 18% along the top,
+  6% along the bottom in dark, drawn as inset shadows so it adds no size), a short glint in the
   middle of the top edge, and a soft drop shadow. The clock pane has a faint warm light pool in
   its top-left corner. With Solid cards (Settings → Appearance) the panes do not blur.
 - **Clock pane**: "Good evening, Alex" (the page's `h1`, ink at 70%), the time on the shared clock
@@ -103,7 +104,7 @@ appears once.
   The time is always now, also on another *As of* day.
 - **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
   capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
-  amber glass bead (`.glass-bead`: #E87A3E → #F5B084 with a warm glow, `aria-current="date"`);
+  amber glass bead (the shared `.bead`: #F5B084 → #E87A3E, with a warm glow, `aria-current="date"`);
   the day Home shows, when it is not today, has a thin ring. Every day is a button (named with
   its long date) that lifts a little on hover and dips on press with a soft spring; pressing a day
   shows Home as of that day, and pressing today goes back to today.

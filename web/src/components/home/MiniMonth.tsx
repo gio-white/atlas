@@ -88,7 +88,7 @@ export function MiniMonth({
                 const isShown = iso === shown && !isToday
                 const label = cn(
                   'inline-flex size-8 items-center justify-center rounded-full',
-                  isToday ? 'glass-bead font-semibold text-white' : 'text-ink/85',
+                  isToday ? 'bead hero-today' : 'text-ink/85',
                   isShown && 'ring-1 ring-ink/40',
                 )
                 return (

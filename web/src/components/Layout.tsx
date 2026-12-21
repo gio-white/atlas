@@ -1,18 +1,17 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useOutlet, useSearchParams } from 'react-router-dom'
 
-import { VoiceButton } from '@/components/capture/VoiceButton'
+import { AmbientLight } from '@/components/glass/AmbientLight'
+import { useSpecularLight } from '@/components/glass/useSpecularLight'
 import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
-import { AddMenu } from '@/components/shell/AddMenu'
-import { AsOfControl } from '@/components/shell/AsOfControl'
 import { Dock } from '@/components/shell/Dock'
-import { FocusButton } from '@/components/shell/FocusButton'
+import { Header } from '@/components/shell/Header'
+import { PageTransition } from '@/components/shell/PageTransition'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
-import { StyleButton } from '@/components/shell/StyleButton'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
-import { activeDestination } from '@/lib/nav'
+import { activeDestination, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
@@ -73,10 +72,11 @@ function usePreloadPageViews(asOf: string) {
 }
 
 /**
- * The app shell: the navigation dock (a liquid glass pane at the bottom centre that hides until
- * you reach for it, `Dock`), and
- * a header with the date ("As of"), Focus, Speak (voice capture), and Add. On Home the date moves
- * under the hero's clock and Focus gives way to the hero's tiles; Style takes their place.
+ * The app shell: the slow ambient light behind every page (`AmbientLight`), the header (date,
+ * section title and tabs, Focus, Speak, Add: `Header`), the page, which changes with a short
+ * glass-pane transition (`PageTransition`), and the navigation dock (a liquid glass capsule at
+ * the bottom centre that hides until you reach for it, `Dock`). Glass anywhere catches a
+ * highlight where the pointer is (`useSpecularLight`).
  */
 export function Layout() {
   const { pathname } = useLocation()
@@ -84,6 +84,7 @@ export function Layout() {
   const on = searchParams.get('on')
   const asOf = on ?? todayIso()
   usePreloadPageViews(asOf)
+  useSpecularLight()
   // Only the "As of" date follows you between destinations; a page's own filters stay behind.
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [displayName, setDisplayNameState] = useState(readDisplayName)
@@ -105,46 +106,35 @@ export function Layout() {
 
   const nav = { active, search, inboxCount }
 
+  const outlet = useOutlet({
+    asOf,
+    displayName,
+    setDisplayName: (name) => setDisplayNameState(persistDisplayName(name)),
+    inboxCount,
+    openLog: () => setLogOpen(true),
+    setAsOf: onDateChange,
+  } satisfies ShellContext)
+
   return (
-    <div className="relative min-h-svh bg-canvas">
-      <div>
-        <header
-          className={cn(
-            'z-20 flex items-center gap-2 px-4 py-3 md:px-6',
-            overHero
-              ? 'absolute inset-x-0 top-0'
-              : overBackdrop
-                ? 'sticky top-0 bg-canvas/30 backdrop-blur-md'
-                : 'sticky top-0 border-b border-line bg-canvas/90 backdrop-blur-md',
-          )}
-        >
-          {/* On Home the date sits under the clock and the focus tools have their own tiles, so
-              the header there keeps only Style, Speak and Add. */}
-          {!overHero && <AsOfControl asOf={asOf} onChange={onDateChange} />}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {overHero && <StyleButton />}
-            {!overHero && <FocusButton />}
-            <VoiceButton />
-            <AddMenu onTask={() => setTaskOpen(true)} onEntry={() => setLogOpen(true)} />
-          </div>
-        </header>
-        <main className={cn('pb-28', !overHero && 'px-4 pt-5 md:px-6')}>
-          <Suspense fallback={<PageLoading />}>
-            <Outlet
-              context={
-                {
-                  asOf,
-                  displayName,
-                  setDisplayName: (name) => setDisplayNameState(persistDisplayName(name)),
-                  inboxCount,
-                  openLog: () => setLogOpen(true),
-                  setAsOf: onDateChange,
-                } satisfies ShellContext
-              }
-            />
-          </Suspense>
-        </main>
-      </div>
+    <div className="relative isolate min-h-svh">
+      <AmbientLight
+        mood={active === 'stats' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
+      />
+      <Header
+        over={overHero ? 'hero' : overBackdrop ? 'backdrop' : 'page'}
+        section={sectionFor(pathname)}
+        asOf={asOf}
+        onDateChange={onDateChange}
+        search={search}
+        inboxCount={inboxCount}
+        onTask={() => setTaskOpen(true)}
+        onEntry={() => setLogOpen(true)}
+      />
+      <main className="relative pb-28">
+        <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
+          <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+        </PageTransition>
+      </main>
       <Dock {...nav} />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />
       <QuickTaskDialog open={taskOpen} onOpenChange={setTaskOpen} />

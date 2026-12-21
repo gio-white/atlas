@@ -80,3 +80,15 @@ export function activeDestination(pathname: string): DestinationId {
   if (owns(SETTINGS, path)) return 'settings'
   return DESTINATIONS.find((destination) => owns(destination, path))?.id ?? 'home'
 }
+
+/**
+ * The section whose tab a page is, so the header can show the section's title and tabs. A
+ * detail page inside a destination (a goal, a side quest) is no tab, so it gets `null`.
+ */
+export function sectionFor(pathname: string): SectionId | null {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  for (const [id, section] of Object.entries(SECTIONS) as [SectionId, Section][]) {
+    if (section.tabs.some((tab) => tab.to === path)) return id
+  }
+  return null
+}

@@ -18,7 +18,7 @@ export function Thumb({ title }: { title: LibraryTitle }) {
 
 export function PosterCard({ title }: { title: LibraryTitle }) {
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
+    <article className="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-card)]">
       <div className="relative aspect-[16/10]">
         {title.image ? (
           <img src={title.image} alt="" className="size-full object-cover" />
