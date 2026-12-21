@@ -11,12 +11,12 @@ tools, then a bento grid of cards, each a doorway into its section.
 
 - **Block** — one self-contained part of Home. Each reads its own source and fails on its own:
   a block whose request fails says "Couldn't load this right now." and the rest still show.
-- **Hero** — the top of Home, kept short so the cards' figures show on the first screen: the
-  time, the date (also the *As of* picker) and a line for the day on the left, the month in the
-  middle, the point sphere on the right, the focus tools, over a background you choose. Its settings stay
-  on this device.
-- **Sphere** — a sphere of points beside the clock that moves with sound: with a sound you pick
-  (Music), and with your voice while the header's **Speak** listens or answers (Voice). Sound is only measured as levels
+- **Hero** — the top of Home, kept short so the cards' figures show on the first screen: a
+  glass bento of three panes (the time, the date (also the *As of* picker) and a line for the
+  day; the month; the orb), the focus tools, over a background you choose. Its settings stay on
+  this device.
+- **Orb** — a liquid glass orb in the hero that moves with sound: with a sound you pick, and
+  with your voice while the header's **Speak** listens or answers; pressing it starts Speak. Sound is only measured as levels
   in the browser; nothing is recorded, kept, or sent.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
   computed when Home loads and never stored.
@@ -26,8 +26,8 @@ tools, then a bento grid of cards, each a doorway into its section.
 Home stores nothing on the server. On this device it keeps the hero background choice
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
-`home`; `web/src/lib/focusImageStore.ts`), and the sphere's settings (`atlas-sphere`, JSON:
-`on` (default true), `mode` (kept for older settings and no longer read: the sphere is in Voice
+`home`; `web/src/lib/focusImageStore.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
+`on` (default true), `mode` (kept for older settings and no longer read: the orb takes its voice look
 exactly while Speak is busy), `source` `atlas` | `input` |
 `share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`). It reads sessions, tasks, habits, sleep, screen time, and the
 library and challenges through their own endpoints (`GET /views/challenges`), plus
@@ -79,79 +79,77 @@ appears once.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- **Layout**: from lg three parts in a 12-column grid: the clock block on the left (5), the month
-  (`MiniMonth.tsx`, 3) in the middle, the sphere on the right (4). Below lg the clock block sits
-  left-aligned with a small sphere beside it (120px on phones, 200px from md), and the focus
-  tools in a row under both, so Sleep starts on a phone's first screen. With the sphere off the
-  clock block is centred and the month is not shown. Content runs up to 1480px wide, with room on
-  the right for the focus tiles (the bottom dock frees the left edge).
-- **Clock block**: "Good evening, Alex" (the page's `h1`), the time on the shared clock face (flip
-  cards by default, [design system](../product/design-system.md#clock-face); the device's 12- or
-  24-hour style, turning over each minute) at 48px on phones, 80px from md and 88px from lg
-  (64 / 96px with the sphere off), then the date and the line of the day. The date is the *As of*
-  control (`AsOfControl` with `variant="hero"`): "Wednesday, 16 December 2026", the same format
-  as the header on other pages; pressing it opens the date picker, and on another day it reads
-  "As of 15 Dec 2026" with **Back to today**. The line of the day is one of a fixed list of short
-  lines, the same all day and the next one tomorrow (`lineOfTheDay`). The time is always now, also
-  on another *As of* day. Greeting and date are in ink at 75%, so they read on light scenes too.
-  The month: its name, then Monday-first weeks, always six rows so it keeps one height, today in
-  a filled accent circle (`aria-current="date"`).
-- **Sphere** (`HeroSphere.tsx`, drawing in `PointSphere.tsx`), on the right from lg (up to 340px),
-  beside the clock below lg (120px on phones, 200px from md); off when Settings → Appearance →
-  **Home sphere** is Off. About 7,200
-  points (3,600 in a box under 520px) spread evenly over a sphere (a Fibonacci lattice,
-  `spherePoints`), drawn with three.js on a transparent canvas in its own chunk, loaded after
-  the page; no WebGL, no sphere. Near points are larger and brighter than far ones. It tumbles
-  gently in 3D: one turn in about 20 s around its upright axis (about 30 s in Voice, faster
-  while Atlas thinks), while its tilt and roll sway slowly at their own paces. At rest it only
-  breathes, under 1%.
-  - **Player**: a small pill that hugs the sphere's lower edge (it overlaps the sphere a little
-    and keeps one width, so nothing moves). Normally (Music, accent colours): a play / stop
-    button and the sound's name (from md; an icon on phones), which opens a menu: the four Atlas
-    sounds (Rain, Waves, Deep noise, White noise, the same as Focus → Music, sharing its last
-    sound and volume), **An input…** and **A tab or screen…**. Picking one starts it. An input
-    opens **Follow an input**, the list of audio inputs (names show once one is allowed), with a
-    note to pick a loopback (Stereo Mix on Windows, "Monitor of …" on Linux, a virtual cable on a
-    Mac) to follow what the computer plays. A tab or screen asks the browser to share one with its
+- **Layout** (since 21 December 2026, Giorgio's Liquid Glass bento): three glass panes in one
+  row from lg, 1.6 : 1 : 1, gap 16px: the clock pane, the month, the orb. From md the clock pane
+  spans the row and the month and orb sit side by side under it; on phones the month is left out
+  and the orb pane is a short row (orb beside its player), so Sleep still starts near the first
+  screen. With the orb off (Settings → Appearance → **Home orb**) the clock pane and the month
+  share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
+  Content runs up to 1480px wide, with room on the right for the focus tiles.
+- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): 28px corners, blur 40px
+  with saturation 180%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
+  dark), a 1px specular rim (`--glass-rim-top` / `--glass-rim-bottom`: white 18% along the top,
+  6% along the bottom in dark, drawn as inset shadows so it adds no size), a short glint in the
+  middle of the top edge, and a soft drop shadow. The clock pane has a faint warm light pool in
+  its top-left corner. With Solid cards (Settings → Appearance) the panes do not blur.
+- **Clock pane**: "Good evening, Alex" (the page's `h1`, ink at 70%), the time on the shared clock
+  face (flip cards by default, [design system](../product/design-system.md#clock-face); the
+  device's 12- or 24-hour style, turning over each minute) at 52px on phones, 72px from md and 84px
+  from xl, on translucent glass tiles (`tone="glass"`: white at 17 → 8% in dark, a crisp split
+  line), then the date and the line of the day. The date is the *As of* control (`AsOfControl`
+  with `variant="hero"`): a frosted pill with a calendar icon, "Monday, 21 December 2026", the
+  same format as the header on other pages; pressing it opens the date picker, and on another day
+  it reads "As of 15 Dec 2026" with **Back to today**. The line of the day is one of a fixed list
+  of short lines, the same all day and the next one tomorrow (`lineOfTheDay`), set large and bold.
+  The time is always now, also on another *As of* day.
+- **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
+  capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
+  amber glass bead (the shared `.bead`: #F5B084 → #E87A3E, with a warm glow, `aria-current="date"`);
+  the day Home shows, when it is not today, has a thin ring. Every day is a button (named with
+  its long date) that lifts a little on hover and dips on press with a soft spring; pressing a day
+  shows Home as of that day, and pressing today goes back to today.
+- **Orb pane** (`HeroOrb.tsx`, drawing in `GlassOrb.tsx`, numbers in `lib/glassOrb.ts`): a liquid
+  glass orb drawn on a 2D canvas (no WebGL, no extra chunk; it replaced the three.js point sphere,
+  [decision 0025](../decisions/0025-canvas-glass-orb.md)), with a player under it. The orb is a
+  tinted glass body lit in its main colour on one side and a counter colour on the other, three
+  ribbons of fine strands turning slowly inside (each follows one part of the sound: low, mid,
+  high), a halo, a darker edge for thickness, and a specular highlight with a bright rim.
+  - **States**: resting, muted slate-peach (#D9A386 / #7D8FB3), breathing 1.0 → 1.03 over 5 s.
+    With a sound playing, warm amber-peach (#F5B084 / #E87A3E), growing with the volume
+    (1 + level × 0.18), its ribbons turning and rippling faster. While the header's **Speak**
+    listens, cyan-blue (#38BDF8, the Speak colour), leaning in a little and quickening and growing
+    with your voice; while Atlas works, violet; then green, amber or red with the result. Colours
+    cross-fade over about half a second (`orbState`, `orbTones`, `orbScale`, `orbPace`,
+    `orbGlow`).
+  - **Sound**: one 256-point analyser (`SphereListener`): its RMS each frame on a decibel scale
+    (−50 dBFS is silence, −6 dBFS full; `loudness`), smoothed so it swells in ~60 ms and settles
+    in ~350 ms (`LevelFollower`), and three log bands from 80 Hz to 8 kHz (`spectrumBands`) for
+    the ribbons. Voice uses the capture's input level and the same three bands of your voice
+    (`voiceLevel`, `voiceSpectrum`).
+  - **Pointer**: pointing at the orb or dragging across it leans its highlight toward the pointer
+    (eased, ~0.2 s); it drifts back when the pointer leaves. **Pressing the orb** starts Speak, or
+    sends what you said while it listens (`toggleVoice`); it is a button named "Talk to Atlas" /
+    "Send what you said", and it dips slightly on press.
+  - **Player**: a frosted pill under the orb, one width so nothing moves: a glowing peach play /
+    pause button, the sound's name, which opens a menu: the four Atlas sounds (Rain, Waves, Deep
+    noise, White noise, the same as Focus → Music, sharing its last sound and volume; White noise
+    when none was picked), **An input…** and **A tab or screen…**, and five small live waveform
+    bars that follow the same level and bands as the orb. Picking one starts it. An input opens
+    **Follow an input**, the list of audio inputs (names show once one is allowed), with a note
+    to pick a loopback (Stereo Mix on Windows, "Monitor of …" on Linux, a virtual cable on a Mac)
+    to follow what the computer plays. A tab or screen asks the browser to share one with its
     audio; the picture is dropped at once, and with no audio it says "Nothing to hear: turn on
     “Share audio” when you pick." A refused permission says "Couldn’t get that sound. Check the
     browser’s permission." Ending the share stops it. Inputs and shares are only measured, never
-    played back; Atlas sounds play to the speakers.
-  - **Voice** has no switch of its own: the header's **Speak** is the one way to talk. While
-    Speak listens, works, or shows its result, the sphere takes its Voice look (cyan) and the
-    pill follows the capture instead of the player: "Listening… tap to send", "Working on it…",
-    then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t work" for the six seconds
-    the header shows its result; then the player comes back.
-  - How it reacts (`spectrum.ts`, `homeSphere.ts`): the sphere is split into 12 × 12
-    sections, 12 rows by latitude from pole to pole and 12 columns by longitude (they turn with
-    it). The sound is split into 144 bands spaced evenly on a log scale from 80 Hz to 8 kHz,
-    about a third of a semitone each (`spectrumBands`, from a 16,384-point analysis, ~3 Hz bins).
-    Each section answers to exactly one band, scattered so neighbouring sections hold far-apart
-    pitches (`sectionBand`: band = (row × 12 + column) × 67 mod 144). A band pops its section
-    only on a clear match (`SpectrumFollower`): it must be audible (above 0.12) and rise well
-    above its own average of the last ~1.5 s, measured against its recent peak (halving in ~4 s)
-    so quiet sources still count; past a quarter of that rise it pops, up to fully. Steady sound
-    (rain) and bands merely present stay flat; nothing ever pulls in. Each section is a spring
-    with a damper (`BandSprings`: stiffness 36, damping 9, so it eases out with barely any
-    overshoot and settles back), independent of the others. It pops as a soft dome: its middle
-    moves out up to 14% of the radius, falling smoothly to nothing at its edges, and its points
-    grow and take the edge colour as they rise. Voice: while you speak, your microphone is split
-    the same way (`voiceSpectrum`, 8,192-point analysis), so the sections of your voice's
-    pitches pop. Voice (only while Speak is busy) waits calmer (slower turn);
-    while Atlas works it turns faster in violet (`--sphere-think`); then its core turns green,
-    amber or red with the result, and cyan again after. Colours glide over ~0.4 s
-    (`sphereTones`, `sphereMotion`).
-  - **Scrolling**, from lg: the sphere is fixed behind the cards (above the background). Over
-    the first 420px it glides (eased at both ends, `dockProgress`) to its dock: 75% of its
-    size, centred 120px plus half its docked width in from the right edge (clear of the focus
-    tools), at the middle of the screen, a little faded; the cards scroll up over it. Transform
-    only, written at most once a frame; the player scrolls away with the hero. Below
-    lg it scrolls with the page.
-  - **Cost**: it draws nothing while the tab is hidden or, below lg, while it is off screen;
-    docked with nothing to react to it draws 30 frames a second. With reduce motion (on Windows,
-    Animation effects off) it keeps turning and reacting at half the pace and half the reach,
-    since a frozen sphere has no purpose (Settings → Appearance → Home sphere turns it off), and
-    it jumps to its dock halfway instead of gliding.
+    played back; Atlas sounds play to the speakers. While Speak listens, works, or shows its
+    result, the pill shows what it is doing instead: "Listening… tap to send", "Working on it…",
+    then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t work".
+  - **Cost**: the canvas's pixel ratio is capped at 2; it draws nothing while the tab is hidden
+    (`visibilityState`) or the orb is off screen. The orb, ribbons and bars are written straight
+    from the frame loop, never through React.
+  - **Less motion** (on Windows, Animation effects off): the orb does not breathe or zoom much
+    (a third of the growth); its ribbons keep drifting at a third of the pace and it shows life by
+    a slow opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
 - **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
   view without covering a card: from lg as a small glass tile above the focus tiles at the right
   edge; below lg in a compact glass bar at the top centre (28px), with the focus tools beside it
@@ -341,13 +339,16 @@ Route inventory with status: [navigation](../product/navigation.md).
   remembered Week view averaging days with screen time,
   empty); Quests (order, limit, count, progress, next action, ticking the next step, empty); the
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
-- `web/src/lib/homeSphere.test.ts` — sphere settings and their defaults, sound bands,
-  the spectrum follower (a clear rise pops even from a quiet source; steady, wobbling and faint sound stays flat; never inward), the section springs (ease out, barely overshoot, only the matched section moves, stable on slow frames, half reach), colours and motion by mode and phase, docking progress.
-- `web/src/components/home/PointSphere.test.ts` — points on the unit sphere, every section has points and a dome peak, one band per section with far-apart pitches side by side, fewer points on small boxes.
+- `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults.
+- `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
+  decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
+  1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),
+  colour blending, easing, pixel ratio capped at 2.
 - `web/src/lib/spectrum.test.ts` — log-spaced bands, every band at least one bin.
-- `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today marked.
-- `web/src/components/home/HomeHero.test.tsx` — the sphere's player, no voice switch of its own,
-  and its Off setting; the date as the As of picker; the greeting, the focus tool glass tiles and
+- `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today an amber
+  bead, the shown day's month and ring, pressing a day (today passes back to today).
+- `web/src/components/home/HomeHero.test.tsx` — the three glass panes, the orb's player and its
+  Off setting, pressing the orb starts Speak, pressing a day in the month sets As of; the date as the As of picker; the greeting, the focus tool glass tiles and
   their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/FieldOfView.test.tsx` — the tilt from the top to flat, its easing
   and scroll range, tilted-then-flat with less motion; tilting only on wide screens
@@ -367,6 +368,6 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Status
 
-Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026; Home
+Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026, replaced by the glass bento and orb 21 December 2026; Home
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
 To confirm, Quests tones, no note).

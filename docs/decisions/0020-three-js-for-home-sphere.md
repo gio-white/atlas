@@ -1,6 +1,6 @@
 # 0020 — three.js draws Home's sphere, loaded on its own
 
-Status: accepted (2026-12-16, Giorgio asked for a point sphere "built with something like
+Status: superseded by [0025](0025-canvas-glass-orb.md) on 2026-12-21 (accepted 2026-12-16, Giorgio asked for a point sphere "built with something like
 three.js").
 
 ## Context

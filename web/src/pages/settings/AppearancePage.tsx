@@ -22,7 +22,7 @@ const THEMES: { id: Theme; label: string }[] = [
 ]
 
 /**
- * Settings → Appearance: the theme, the clock style, the cards' surface, the Home sphere, the dock, and the name Atlas greets you with. All stay
+ * Settings → Appearance: the theme, the clock style, the cards' surface, the Home orb, the dock, and the name Atlas greets you with. All stay
  * on this device.
  */
 export function AppearancePage() {
@@ -179,7 +179,7 @@ function CardSurfaceCard() {
   )
 }
 
-/** The point sphere beside Home's clock: on, or off for a quieter, lighter Home. */
+/** The liquid glass orb in Home's hero: on, or off for a quieter, lighter Home. */
 function SphereCard() {
   const { on } = useSphereSettings()
   const options = [
@@ -189,10 +189,10 @@ function SphereCard() {
   return (
     <Card className="p-4">
       <fieldset className="flex flex-col gap-3">
-        <legend className="sr-only">Home sphere</legend>
+        <legend className="sr-only">Home orb</legend>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium text-ink" aria-hidden>
-            Home sphere
+            Home orb
           </p>
           <div className="inline-flex gap-1 rounded-lg bg-raised p-1">
             {options.map((option) => (
@@ -212,7 +212,7 @@ function SphereCard() {
           </div>
         </div>
         <p className="text-sm text-muted">
-          The sphere of points beside the clock on Home, which moves with music and your voice.
+          The glass orb in Home's hero, which moves with music and your voice.
         </p>
       </fieldset>
     </Card>

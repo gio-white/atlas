@@ -145,6 +145,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/homeHero.ts` | `docs/domain/home.md` |
 | `web/src/lib/homeSphere.ts` | `docs/domain/home.md` |
 | `web/src/lib/spectrum.ts` | `docs/domain/home.md` |
+| `web/src/lib/glassOrb.ts` | `docs/domain/home.md` |
 | `web/src/lib/voiceSignal.ts` | `docs/domain/capture.md`, `docs/domain/home.md` |
 | `web/src/lib/homeWeeks.ts` | `docs/domain/home.md` |
 | `web/src/components/clock/*` | `docs/product/design-system.md`, `docs/domain/focus.md`, `docs/domain/home.md` |

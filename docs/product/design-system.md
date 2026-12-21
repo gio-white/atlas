@@ -43,9 +43,11 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
-**Sphere thinking** — `sphere-think`, the violet of `level-ambition`: Home's sphere while Atlas
-works on what you said ([home](../domain/home.md)). The sphere otherwise uses the accent (Music),
-`voice` (Voice) and `good` / `warn` / `bad` for a capture's result.
+**Sphere thinking** — `sphere-think`, the violet of `level-ambition`, kept from Home's point
+sphere. Home's glass orb has its own fixed palette in `web/src/lib/glassOrb.ts` (slate-peach at
+rest, amber-peach #F5B084 / #E87A3E with sound, cyan-blue #38BDF8 while listening, violet while
+Atlas works, then green / amber / red), since it is drawn on a canvas and reads the same in both
+themes ([home](../domain/home.md)).
 
 **Quest level tones** — one per quest level, used only on Quests and always beside the level's
 icon or name (a `LevelTag` chip, an icon, a bar or ring of that level): `level-ambition`
