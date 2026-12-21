@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitRule
+from atlas.db.models import Habit, HabitFreeze, HabitMark, HabitNote, HabitRule
 from atlas.domain import HabitMarkResult, Period, TimeOfDay
 from atlas.domain.buckets import bucket_for, previous_bucket
 from atlas.domain.enums import HabitCheck
@@ -38,13 +38,23 @@ from atlas.domain.habits import (
 )
 from atlas.domain.quests import as_utc
 from atlas.services.clock import resolve_today
+from atlas.services.errors import ValidationError
 from atlas.services.habit_data import HabitData
-from atlas.services.habits import HabitView, get_habit, habit_view, list_freezes, list_habits
+from atlas.services.habits import (
+    HabitView,
+    get_habit,
+    habit_notes,
+    habit_view,
+    list_freezes,
+    list_habits,
+)
 from atlas.settings import load_settings
 
 TIME_OF_DAY_ORDER = (TimeOfDay.MORNING, TimeOfDay.AFTERNOON, TimeOfDay.EVENING, TimeOfDay.ANYTIME)
 HISTORY_WEEKS = 12
 RECENT_DAYS = 14
+RECENT_DAYS_MAX = 91
+"""The longest `recent` a habit's page can ask for: 13 weeks, for the detail heatmap."""
 TREND_WEEKS = 8
 TREND_MONTHS = 6
 STREAK_WEEKS = 8
@@ -196,8 +206,10 @@ class HabitDetail:
     history: list[PeriodResult]
     """The last 12 weeks: one period per day for a daily habit, per week or month otherwise."""
     recent: list[DayResult]
-    """The last 14 days, newest first."""
+    """The last 14 days (or the `days` asked for), newest first."""
     freezes: list[HabitFreeze]
+    notes: list[HabitNote]
+    """Your day notes within `recent`, oldest first."""
 
 
 def habit_clock(as_of: date | None = None, now: datetime | None = None) -> Clock:
@@ -429,10 +441,18 @@ def _same_day(before_first: date, today: date, first: date, span: Period) -> dat
 
 
 def habit_detail(
-    session: Session, slug: str, *, as_of: date | None = None, now: datetime | None = None
+    session: Session,
+    slug: str,
+    *,
+    as_of: date | None = None,
+    now: datetime | None = None,
+    days: int = RECENT_DAYS,
 ) -> HabitDetail:
     """One habit's page (brief §8): streaks, Kept last 4 weeks, 12 weeks of history, the last
-    14 days, and its freezes (its own and those for all habits)."""
+    14 days (or `days`, at most 91), their notes, and its freezes (its own and those for all
+    habits)."""
+    if not 1 <= days <= RECENT_DAYS_MAX:
+        raise ValidationError(f"days must be between 1 and {RECENT_DAYS_MAX}")
     habit = get_habit(session, slug)
     clock = habit_clock(as_of, now)
     (item,) = habit_results(session, [habit], clock.today, clock)
@@ -440,9 +460,10 @@ def habit_detail(
     kept, judged = kept_last_4_weeks(item.periods, clock.today)
     recent = [
         item.day(clock.today - timedelta(days=offset))
-        for offset in range(RECENT_DAYS)
+        for offset in range(days)
         if clock.today - timedelta(days=offset) >= habit.first_day
     ]
+    oldest = clock.today - timedelta(days=days - 1)
     return HabitDetail(
         view=habit_view(session, habit, on=clock.today),
         as_of=clock.today,
@@ -452,6 +473,7 @@ def habit_detail(
         history=[result for result in item.periods if result.end >= since],
         recent=recent,
         freezes=list_freezes(session, habit_slug=habit.slug),
+        notes=habit_notes(session, habit, since=oldest, until=clock.today),
     )
 
 

@@ -270,6 +270,13 @@ cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue
 both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain
 cross-fade, the pills jump, icons do not play or sink, and the pools hold still.
 
+Shared spring presets ([decision 0026](../decisions/0026-habits-glass-matrix.md)) are in `web/src/lib/motion.ts`: `SPRING_PRESS` (stiffness 420, damping 24, mass
+0.8) for a pressed control rebounding, `SPRING_SOFT` for a panel opening or a layout settling,
+`SPRING_PILL` for a lens gliding between options, and `FADE` (150ms, linear), what every one
+of them becomes under *reduce motion*. The Habits matrix's glass, pills, column, rings, and
+light pools are the `hm-` classes at the end of `web/src/index.css`, on two colours: peach
+`#F5B084` and amber `#E87A3E` ([habits](../domain/habits.md#screens)).
+
 ## Layout stability
 
 Every element has a place that nothing else can take from it (Giorgio's design rule, December

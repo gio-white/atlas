@@ -216,7 +216,12 @@ export type HabitDetail = {
   history: HabitPeriod[]
   recent: HabitDayResult[]
   freezes: HabitFreeze[]
+  /** Your day notes within `recent`, oldest first. */
+  notes: HabitNote[]
 }
+
+/** A short note you wrote about one day of a habit. */
+export type HabitNote = { day: string; text: string; updated_at: string }
 
 /** A freeze for one habit (`habit` is its slug) or for every habit (`habit` null). */
 export type HabitFreeze = {
@@ -618,8 +623,17 @@ export function getHabitsSpan(span: HabitSpan, asOf?: string): Promise<HabitsSpa
   return request(`/views/habits/${span}${queryString({ as_of: asOf })}`)
 }
 
-export function getHabitDetail(slug: string, asOf?: string): Promise<HabitDetail> {
-  return request(`/views/habit/${encodeURIComponent(slug)}${queryString({ as_of: asOf })}`)
+/** One habit's page; `days` asks for a longer `recent` (14 by default, at most 91). */
+export function getHabitDetail(slug: string, asOf?: string, days?: number): Promise<HabitDetail> {
+  return request(`/views/habit/${encodeURIComponent(slug)}${queryString({ as_of: asOf, days })}`)
+}
+
+/** Write the note for one day of a habit; blank text removes it. */
+export function setHabitNote(slug: string, day: string, text: string): Promise<HabitNote | null> {
+  return request(`/habits/${encodeURIComponent(slug)}/days/${day}/note`, {
+    method: 'PUT',
+    body: JSON.stringify({ text }),
+  })
 }
 
 /** A rule as the API takes it: a habit you tick has no data fields. */

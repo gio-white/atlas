@@ -1,20 +1,20 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { Glass } from '@/components/glass/Glass'
-import { HabitCalendar } from '@/components/habits/HabitCalendar'
-import { HabitListPanel } from '@/components/habits/HabitListPanel'
 import type { HabitMenuHandlers } from '@/components/habits/HabitMenu'
+import { HabitSheet } from '@/components/habits/HabitSheet'
 import { HabitStats } from '@/components/habits/HabitStats'
 import { HabitsHeader } from '@/components/habits/HabitsHeader'
+import { HabitMatrix } from '@/components/habits/matrix/HabitMatrix'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
 import { ApiError, archiveHabit, type HabitFlag, type HabitSpan, setHabitFlag } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { priorityFirst } from '@/lib/habitFlags'
-import { HABITS_CHANGED_EVENT, mondayOf } from '@/lib/habits'
+import { HABITS_CHANGED_EVENT, mondayOf, notifyHabitsChanged } from '@/lib/habits'
 import {
   HABIT_FILTER_PARAM,
   HABIT_SPAN_PARAM,
@@ -24,20 +24,19 @@ import {
 } from '@/lib/habitsPage'
 import { type HabitsLoaded, loadHabitsPage, viewKey } from '@/lib/pageViews'
 import { weekSteps } from '@/lib/thisWeek'
-import { cn, todayIso } from '@/lib/utils'
+import { todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
 type Loaded = HabitsLoaded
 
 /**
- * Habits: one page over the background you chose for Home. On the left, a glass panel lists the
- * habits you track, with New habit; picking one narrows the page to it (`?habit=`), picking it
- * again shows every habit. The main element is the calendar of the `?on=` week, or with the
- * Week / Month switch (`?view=month`) its month, each day a bar filled with colour and each
- * habit's target and pace on the right. Completion stats sit under it. Changing the span or the
- * period fades the new one in, and the layout eases to its new sizes. Right-click a habit (long
- * press on a phone) for its menu: flag it Priority, Watch, or Steady (Priority habits are listed
- * first), answer or freeze the day, narrow the page to it, open it, or archive it.
+ * Habits: one page over the background you chose for Home. The main element is the matrix
+ * (`HabitMatrix`): the `?on=` week, or with the Week / Month switch (`?view=month`) its month,
+ * one Liquid Glass row per habit with a pill per day and a ring for the target. Open a habit's
+ * detail from its row (`?habit=`): under the row on a wide screen, as a bottom sheet on a phone;
+ * the stats under the matrix narrow to it. Archived habits are listed at the bottom. Right-click
+ * a habit (long press on a phone) for its menu: flag it Priority, Watch, or Steady (Priority
+ * habits are listed first), answer or freeze the day, open it, or archive it.
  */
 export function HabitsPage() {
   const asOf = useAsOf()
@@ -85,6 +84,7 @@ export function HabitsPage() {
   })
 
   const [menuError, setMenuError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
 
   async function reload() {
     setLoaded(await load(asOf, span))
@@ -149,70 +149,85 @@ export function HabitsPage() {
     }
     const today = todayIso()
     const wanted = params.get(HABIT_FILTER_PARAM)
-    const filtered = view.rows.find((row) => row.habit.slug === wanted) ?? null
-    const slug = filtered?.habit.slug ?? null
+    const opened = view.rows.find((row) => row.habit.slug === wanted) ?? null
+    const slug = opened?.habit.slug ?? null
     const month = view.span === 'month'
     const steps = month ? monthSteps(view.start, today) : weekSteps(view.start, today)
     const current = month ? view.start === monthStart(today) : view.start === mondayOf(today)
+    const editingHabit = view.rows.find((row) => row.habit.slug === editing)?.habit
     body = (
-      <div
-        className={cn(
-          'grid grid-cols-[minmax(0,1fr)] gap-5 lg:items-start motion-safe:transition-[grid-template-columns] motion-safe:duration-200',
-          month
-            ? 'lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]'
-            : 'lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16.5rem_minmax(0,1fr)]',
+      <div className="flex min-w-0 flex-col gap-5">
+        {actions.error !== null && <PageError message={actions.error} />}
+        {menuError !== null && <PageError message={menuError} />}
+        {view.rows.length === 0 ? (
+          <Glass
+            as="section"
+            variant="panel"
+            radius={32}
+            className="relative flex flex-col items-center gap-3 rounded-card px-4 py-10 text-center"
+          >
+            <p className="font-medium text-ink">No habits yet</p>
+            <p className="text-sm text-muted">Habits you add show here, day by day.</p>
+            <NewHabitButton size="sm" />
+          </Glass>
+        ) : (
+          <>
+            <HabitMatrix
+              span={view.span}
+              start={view.start}
+              end={view.end}
+              today={view.as_of}
+              rows={view.rows.map((row) => ({
+                ...row,
+                days: row.days.map((result) => actions.shown(row.habit.slug, result)),
+              }))}
+              freezes={freezes}
+              search={search}
+              steps={{ ...steps, current }}
+              onStep={(day) => setParam('on', day)}
+              onSpan={(next) => setParam(HABIT_SPAN_PARAM, next === 'week' ? null : next)}
+              isBusy={actions.isBusy}
+              onToggle={actions.toggle}
+              onAction={(habitSlug, day, action) => actions.act(habitSlug, day, action, freezes)}
+              paint={{
+                preview: (habitSlug, result, mode) =>
+                  actions.previewPaint(habitSlug, result, mode, view.as_of),
+                commit: (habitSlug, results, mode) =>
+                  void actions.commitPaint(habitSlug, results, mode),
+              }}
+              handlers={handlers}
+              open={slug}
+              onOpen={(next) => setParam(HABIT_FILTER_PARAM, next)}
+              onEdit={setEditing}
+              onArchive={(habitSlug) => void archive(habitSlug)}
+              onChanged={reload}
+            />
+            <HabitStats view={view} slug={slug} today={view.as_of} />
+          </>
         )}
-      >
-        <HabitListPanel
-          rows={view.rows}
-          archived={archived}
-          selected={slug}
-          search={search}
-          day={view.as_of}
-          freezes={freezes}
-          handlers={handlers}
-          compact={month}
+        {archived.length > 0 && (
+          <section aria-label="Archived" className="flex flex-wrap items-center gap-2 px-1">
+            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Archived</h2>
+            {archived.map((habit) => (
+              <Link
+                key={habit.slug}
+                to={{ pathname: `/habit/${habit.slug}`, search }}
+                className="rounded-full px-2.5 py-1 text-sm text-muted ring-1 ring-line ring-inset hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                {habit.name}
+              </Link>
+            ))}
+          </section>
+        )}
+        <HabitSheet
+          open={editingHabit !== undefined}
+          onOpenChange={(next) => !next && setEditing(null)}
+          habit={editingHabit}
+          onSaved={() => {
+            notifyHabitsChanged()
+            setEditing(null)
+          }}
         />
-        <div className="flex min-w-0 flex-col gap-5">
-          {actions.error !== null && <PageError message={actions.error} />}
-          {menuError !== null && <PageError message={menuError} />}
-          {view.rows.length === 0 ? (
-            <Glass
-              as="section"
-              variant="panel"
-              radius={32}
-              className="relative flex flex-col items-center gap-3 rounded-card px-4 py-10 text-center"
-            >
-              <p className="font-medium text-ink">No habits yet</p>
-              <p className="text-sm text-muted">Habits you add show here, day by day.</p>
-              <NewHabitButton size="sm" />
-            </Glass>
-          ) : (
-            <>
-              <HabitCalendar
-                span={view.span}
-                start={view.start}
-                end={view.end}
-                today={view.as_of}
-                rows={(filtered === null ? view.rows : [filtered]).map((row) => ({
-                  ...row,
-                  days: row.days.map((result) => actions.shown(row.habit.slug, result)),
-                }))}
-                freezes={freezes}
-                search={search}
-                filtered={filtered}
-                steps={{ ...steps, current }}
-                onStep={(day) => setParam('on', day)}
-                onSpan={(next) => setParam(HABIT_SPAN_PARAM, next === 'week' ? null : next)}
-                isBusy={actions.isBusy}
-                onToggle={actions.toggle}
-                onAction={(habitSlug, day, action) => actions.act(habitSlug, day, action, freezes)}
-                handlers={handlers}
-              />
-              <HabitStats view={view} slug={slug} today={view.as_of} />
-            </>
-          )}
-        </div>
       </div>
     )
   }
@@ -220,14 +235,7 @@ export function HabitsPage() {
   return (
     <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
       <ChosenBackdrop />
-      <HabitsHeader
-        search={search}
-        action={
-          <div className="lg:hidden">
-            <NewHabitButton size="sm" />
-          </div>
-        }
-      />
+      <HabitsHeader search={search} action={<NewHabitButton size="sm" />} />
       {body}
     </div>
   )

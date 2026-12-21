@@ -1,6 +1,6 @@
 # 0013 — Habits is one page with a week calendar
 
-Status: accepted (2026-12-07, Giorgio).
+Status: accepted (2026-12-07, Giorgio). The calendar's look (bars, the left list, red Missed) is superseded by [decision 0026](0026-habits-glass-matrix.md); one page, the target and pace, and the stats stand.
 
 ## Context
 

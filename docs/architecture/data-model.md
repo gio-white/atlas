@@ -9,7 +9,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `TimeBlock` | [time blocks](../domain/time-blocks.md#data-model) |
 | `Capture`, `CaptureItem`, `Note` | [capture](../domain/capture.md#data-model) |
 | `GoogleAccount`, `CalendarSource` | [calendars](../domain/calendars.md#data-model) |
-| `Habit`, `HabitRule`, `HabitMark`, `HabitFreeze`, `HabitSupport` | [habits](../domain/habits.md#data-model) |
+| `Habit`, `HabitRule`, `HabitMark`, `HabitNote`, `HabitFreeze`, `HabitSupport` | [habits](../domain/habits.md#data-model) |
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
 | `SleepSession`, `SleepSessionStage` | [sleep](../domain/sleep.md#data-model) |
 | The journal's metric (journal rows) | [journal](../domain/journal.md#data-model) |
@@ -29,6 +29,7 @@ flowchart TD
   Metric[Metric: what is measured, with an origin] -->|has many| Entry[Entry: one observation]
   Habit[Habit: recurring commitment] -->|judged by| HabitRule[HabitRule: one version per change]
   Habit -->|answered by| HabitMark[HabitMark: your tick for a day]
+  Habit -->|noted in| HabitNote[HabitNote: your note on a day]
   HabitFreeze[HabitFreeze: days that do not count] -.->|one habit or all| Habit
   ScreenCategory[ScreenCategory] -->|judgment| ScreenJudgment[useful waste or neutral]
   ScreenApp[ScreenApp] -->|classified as| ScreenCategory

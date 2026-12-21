@@ -10,6 +10,7 @@ from atlas.api.schemas import (
     HabitDetailOut,
     HabitFreezeOut,
     HabitKeptOut,
+    HabitNoteOut,
     HabitOut,
     HabitPeriodOut,
     HabitProgressOut,
@@ -349,6 +350,7 @@ def habit_detail_out(session: Session, detail: Any) -> HabitDetailOut:
         history=[HabitPeriodOut.model_validate(period) for period in detail.history],
         recent=[HabitDayResultOut.model_validate(day) for day in detail.recent],
         freezes=[habit_freeze_out(session, freeze) for freeze in detail.freezes],
+        notes=[HabitNoteOut.model_validate(note) for note in detail.notes],
     )
 
 

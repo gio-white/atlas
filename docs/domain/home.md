@@ -281,14 +281,17 @@ there is one, and a small chip on the right. In reading order (the order on a ph
    sessions on this day." **Plan a session**, beside the day's name, opens the session dialog. The
    day's sessions keep one height (11rem; 8rem in the `xl` field) and scroll inside, so neither the button nor the cards
    below move as you choose days.
-4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `xl` the right of the field of view) — the chip "3 of 6 done" is the card's only total (no ring, no
-   "still to go"); then the *As of* day's scheduled habits by time of day (Morning first) as
-   compact rows (`HabitDayList` with `compact`): status icon, name with the period's progress
-   under it for a weekly or monthly habit ("2 of 4 this week"), and the streak ("12d", "4w",
-   "2mo"; read out in full). The streak is grey once the day is Done or frozen and orange while
-   today could still break it ("Streak at stake today"). They act as the
-   Habits page's day bars do: the icon ticks a habit you tick (and unticks it), the name opens the row menu
-   (Mark done, Mark not done, Use data again, Freeze this day / Unfreeze, Open habit). After a
+4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `xl` the right of the field of view) — the chip "3 of 6 done" is the card's only total; then a
+   **mini matrix** (`HabitsMiniMatrix.tsx`, on `GET /views/habits/week` for the *As of* week,
+   read with the day): a row of weekday letters, then one small glass row per habit (Priority
+   first) with its name, the week's days as small pills in the Habits matrix's style (Done peach
+   with a check, today outlined), and a small target ring. A tap on a day acts as on the Habits
+   page (a habit you tick toggles, a data habit's day opens its menu; right-click for the day's
+   actions); a tap on a name opens the same detail as the Habits matrix (heatmap, note, target,
+   trend, Start 25m focus) in a centred glass window, or a bottom sheet on a phone
+   (`HabitDetailDialog.tsx`, [habits](habits.md#screens)). If the week cannot load, the card
+   falls back to the day's scheduled habits by time of day as compact rows (`HabitDayList` with
+   `compact`): status icon, name with the period's progress, and the streak. After a
    change Home reloads the cards habits move; a failed write shows its message in the card. Empty: "No habits yet"
    with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
    day." for another *As of* day).
