@@ -22,9 +22,9 @@ export function CatalogCard({ entry, onJoin }: { entry: CatalogEntry; onJoin: ()
     <Glass
       as="article"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-labelledby={`catalog-${entry.key}`}
-      className="relative flex flex-col gap-3 rounded-[20px] p-5"
+      className="relative flex flex-col gap-3 rounded-card p-5"
     >
       <div className="flex items-start gap-3">
         <BadgeEmblem badge={entry.badge} tier={top} earned={false} size={48} />

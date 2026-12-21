@@ -37,48 +37,60 @@ and `/week` redirect to `/habits`.
 
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
-- **Dock** (every screen size): no rail and no tab bar. A liquid glass pane at the bottom
-  centre, floating over the page above the safe area, holds one icon per destination, Home,
-  Quests, Habits, Stats, Library, then a thin divider and Settings. There is no logo. Each icon
-  sits on a rounded square tile (`squircle`, [design system](design-system.md#shell)); the
-  active one sits on a brighter lens inside the glass, its icon in the accent, and carries
-  `aria-current="page"`. The label is each icon's accessible name; with a mouse, pointing at an
-  icon magnifies it (up to 1.4×, its neighbours a little less, growing upward from the bottom
-  edge so nothing else moves) and shows its name in a small glass label above it. Phones and
-  touch screens get no magnification or label. Icons are house, map, repeat arrows, bar chart,
-  books, and a gear; none is a quest level icon (compass, flag, diamond, bookmark, scroll).
-  Pages use the full width: 16px gutters on phones, 24px from 768px (on Home from 1024px the
-  right keeps 96px for the docked focus tools), and 112px at the bottom so a page's end can
-  scroll clear of the dock.
+- **Dock** (every screen size): no rail and no tab bar. A floating liquid glass capsule at the
+  bottom centre, over the page above the safe area, holds one icon per destination, Home,
+  Quests, Habits, Stats, Library, then a hair-thin glowing divider and Settings. There is no
+  logo. Each icon sits on a pill-squircle tile (60px with 24px corners from 768px, 44px with
+  18px below). The active one sits on a raised glass pill lit amber-peach from inside, its icon
+  in amber-peach, and carries `aria-current="page"`; the others are frosted silver-white. When
+  you change page the pill glides to the new icon (it moves on the press, not when the page has
+  loaded), stretching with its speed and settling round. Pointing at an icon plays its small
+  motion (the roof lifts, the map unfolds, the arrows shift apart, the bars wave, the leaning
+  book stands up, the gear turns a quarter) and shows its name in a small glass label above it;
+  on a touch screen the motion plays when its page opens, and there is no label. Pressing a
+  tile sinks it to 0.94 and it springs back past 1. Icons are house, map, repeat arrows, bar
+  chart, books, and a gear; none is a quest level icon (compass, flag, diamond, bookmark,
+  scroll).
+  - Keyboard: the dock is one tab stop (the page you're on); the arrow keys move between icons
+    and wrap, Home and End jump to the ends, Enter opens. Focus shows a frosted ring.
+  - Pages use the full width: 16px gutters on phones, 24px from 768px (on Home from 1024px the
+    right keeps 96px for the docked focus tools), and 112px at the bottom so a page's end can
+    scroll clear of the dock.
 - **Hiding the dock** (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
   Appearance → **Dock** is **Hide until needed** (the default) or **Always show**. Hidden, the
   dock slides down out of view and leaves a small glass handle at the bottom centre.
   - With a mouse it shows for 1.8 s when Atlas opens, then hides. It comes back when the
     pointer moves within 64px of the bottom, no further sideways than the dock plus 120px
     (or onto the bottom 6px anywhere), and hides 0.7 s after the pointer leaves that zone
-    (which grows to 120px while shown, to cover the magnified icons).
+    (which grows to 120px while shown, to cover the icons' labels).
   - On a touch screen it shows until you scroll down (past the first 80px), and comes back
     when you scroll up or reach the end of the page.
   - Anywhere, pressing the handle shows it, and tabbing into the dock shows it and keeps it
     while focus is inside. The hidden dock stays in the tab order and in the accessibility
     tree; the handle is for pointers only.
-  - Reduce motion: it shows and hides without sliding, and icons do not magnify.
-- **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a badge
-  on the Quests icon in the dock and on the Inbox tab. It refreshes on every
+  - Reduce motion: it shows and hides without sliding; the pill jumps instead of gliding, and
+    icons do not play or sink.
+- **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a glossy
+  amber glass bead on the Quests icon in the dock and on the Inbox tab. In the dock a new count
+  pops in and the old one collapses, and the bead lags a beat behind when the pill moves. It
+  refreshes on every
   navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
-- **Section tabs** (`SectionLayout`): a destination with sub-pages shows its title (`Quests`,
-  `Stats`, `Settings`) with a row of text tabs underneath; the active tab is underlined in the
-  accent colour. Each tab has its own address, so links and the back button work. On narrow
-  screens the row scrolls sideways. A tab page keeps its own name as a screen-reader heading
-  (`PageHeader` with `tab`), since the tab already shows it. Detail pages (an ambition, a goal,
-  a side quest, a habit, a Library category) show no tabs; the quest ones keep their breadcrumb.
-  A section can put one action beside its title (`action`). Habits is one page without tabs.
-  Quests (`glass`) sits over the background chosen for Home and shows its tabs as a centred
-  glass segmented control (`SegmentedNav`) with a lens sliding under the active tab; on a phone
-  the control sits under the title and scrolls sideways if it must. Its Inbox tab keeps the count.
-- **Header**: the date, which is also the **As of** control, **Focus**, **Speak**, and **Add**. On Home the date moves under the
+- **Section tabs** (in the header, `Header.tsx`; the pages in `SectionLayout`): on a tab of a
+  destination with sub-pages (Quests, Stats, Settings) the header shows the section's title and,
+  in its centre, the tabs as a glass segmented control (`SegmentedNav`): one capsule, a segment
+  per tab, and the same warm glass pill as the dock under the active tab, gliding when you
+  switch. Quests sets **Plan** apart with a thin divider, and its **Inbox** tab carries the count.
+  Each tab has its own address, so links and the back button work. On a phone the title is for
+  screen readers only and the tabs drop to a second row of the header, scrolling sideways if
+  they must. A tab page keeps its own name as a screen-reader heading (`PageHeader` with `tab`),
+  since the tab already shows it. Detail pages (an ambition, a goal, a side quest, a habit, a
+  Library category) show no tabs; the quest ones keep their breadcrumb. Habits is one page with
+  its own Habits / Challenges control. Quests (`glass`) sits over the background chosen for Home.
+- **Header**: one compact row: the date as a frosted capsule ("Mon, 21 Dec 2026"; "21 Dec 2026"
+  on phones), which is also the **As of** control; the section's title and tabs (above);
+  **Focus**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves under the
   clock (still the **As of** control) and the hero's focus tiles stand in for **Focus**, so Home's header holds
   **Style**, **Speak**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it. On
@@ -90,11 +102,12 @@ and `/week` redirect to `/habits`.
   - **Style** (Home only) is a palette icon, named "Style" on hover and to a screen reader; it
     opens Home's background picker ([home](../domain/home.md#screens)).
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
-    full screen in the same tap. It is an icon on phones and icon plus label on wider screens,
-    and remembers the page you came from for Exit.
-  - **Speak** records a voice capture for the Inbox: a bright cyan mic button, red while it
-    listens, with a floating panel under the header ([capture](../domain/capture.md#screens)).
-  - **Add** opens a menu with **Task** (a one-field dialog that adds the title to the Inbox,
+    full screen in the same tap. It is a round glass icon button, named "Focus" on hover and to
+    a screen reader, and remembers the page you came from for Exit.
+  - **Speak** records a voice capture for the Inbox: a glowing cyan glass pill (solid cyan in
+    light), red while it listens, with a floating panel under the header
+    ([capture](../domain/capture.md#screens)).
+  - **Add** (a glowing amber glass pill; the accent in light) opens a menu with **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters

@@ -178,7 +178,7 @@ export function InboxPage() {
         ) : data.tasks.length === 0 ? (
           captures.length === 0 &&
           notes.length === 0 && (
-            <div className="glass glass-panel relative rounded-2xl px-4 py-8 text-center">
+            <div className="glass glass-panel relative rounded-card px-4 py-8 text-center">
               <p className="font-medium text-ink">Inbox zero</p>
               <p className="mt-1 text-sm text-muted">
                 Everything is sorted. What you capture above lands here first.

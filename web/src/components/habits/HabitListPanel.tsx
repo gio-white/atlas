@@ -60,9 +60,9 @@ export function HabitListPanel({
     <Glass
       as="aside"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-label="Your habits"
-      className="relative flex min-w-0 flex-col gap-3 rounded-[20px] p-3 lg:sticky lg:top-20 lg:min-h-[calc(100svh-7rem)] lg:p-4"
+      className="relative flex min-w-0 flex-col gap-3 rounded-card p-3 lg:sticky lg:top-20 lg:min-h-[calc(100svh-7rem)] lg:p-4"
     >
       <div className="flex min-h-7 items-center justify-between gap-2 px-1">
         <h2 className="text-sm font-semibold text-ink">

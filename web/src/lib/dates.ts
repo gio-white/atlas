@@ -52,6 +52,12 @@ export function toLocalInput(iso: string): string {
 }
 
 /** "7 Nov 2026": the short form every date in the UI uses. */
+/** "Mon, 21 Dec 2026": the header's date pill. */
+export function headerDateLabel(isoDate: string): string {
+  const weekday = parseIsoDate(isoDate).toLocaleDateString('en-GB', { weekday: 'short' })
+  return `${weekday}, ${dayLabel(isoDate)}`
+}
+
 export function dayLabel(isoDate: string): string {
   return parseIsoDate(isoDate).toLocaleDateString('en-GB', {
     day: 'numeric',

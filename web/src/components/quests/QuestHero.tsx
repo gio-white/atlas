@@ -65,8 +65,8 @@ export function QuestHero({
     <Glass
       as="header"
       variant="panel"
-      radius={24}
-      className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] p-4 pt-5 md:gap-4 md:p-6"
+      radius={32}
+      className="relative flex flex-col gap-3 overflow-hidden rounded-card p-4 pt-5 md:gap-4 md:p-6"
     >
       <span
         aria-hidden
@@ -242,9 +242,9 @@ export function QuestPanel({
     <Glass
       as="section"
       variant="panel"
-      radius={24}
+      radius={32}
       aria-labelledby={id}
-      className={cn('flex flex-col gap-3 rounded-[24px] p-3 md:p-5', className)}
+      className={cn('flex flex-col gap-3 rounded-card p-3 md:p-5', className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-2 px-1">
         <div className="min-w-0">

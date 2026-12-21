@@ -109,10 +109,10 @@ export function ChallengeCard({
     <Glass
       as="article"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-labelledby={`challenge-${challenge.id}`}
       className={cn(
-        'relative flex flex-col gap-4 rounded-[20px] p-5 md:p-6',
+        'relative flex flex-col gap-4 rounded-card p-5 md:p-6',
         challenge.state === 'abandoned' && 'opacity-70',
       )}
     >

@@ -38,7 +38,7 @@ export function CaptureBox({ onCaptured }: { onCaptured: (capture: Capture) => v
   return (
     <form
       onSubmit={submit}
-      className="glass glass-panel relative flex flex-col gap-2 rounded-2xl p-3"
+      className="glass glass-panel relative flex flex-col gap-2 rounded-card p-3"
     >
       <label htmlFor="capture-text" className="sr-only">
         Tell Atlas

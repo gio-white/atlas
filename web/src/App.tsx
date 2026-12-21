@@ -1,3 +1,4 @@
+import { MotionConfig } from 'motion/react'
 import { type ComponentType, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
@@ -79,72 +80,75 @@ if (typeof window !== 'undefined') {
 // and the docs drift test can match it against docs/product/navigation.md.
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Focus covers the whole screen, so it sits outside the shell (no rail, tab bar, or header). */}
-        <Route path="/focus" element={<FocusPage />} />
-        <Route element={<Layout />}>
-          <Route index element={<HomePage />} />
-          <Route path="/journal" element={<JournalPage />} />
+    // With "reduce motion" on, Motion skips transforms and layout glides (opacity still fades).
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Routes>
+          {/* Focus covers the whole screen, so it sits outside the shell (no rail, tab bar, or header). */}
+          <Route path="/focus" element={<FocusPage />} />
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="/journal" element={<JournalPage />} />
 
-          <Route element={<SectionLayout section="quests" glass />}>
-            <Route path="/quests" element={<MainQuestsPage />} />
-            <Route path="/quests/side-quests" element={<SideQuestsPage />} />
-            <Route path="/quests/inbox" element={<InboxPage />} />
-            <Route path="/quests/plan" element={<PlanPage />} />
+            <Route element={<SectionLayout section="quests" glass />}>
+              <Route path="/quests" element={<MainQuestsPage />} />
+              <Route path="/quests/side-quests" element={<SideQuestsPage />} />
+              <Route path="/quests/inbox" element={<InboxPage />} />
+              <Route path="/quests/plan" element={<PlanPage />} />
+            </Route>
+            <Route path="/quests/ambitions/:id" element={<AmbitionPage />} />
+            <Route path="/quests/goals/:id" element={<GoalPage />} />
+            <Route path="/quests/side-quests/:id" element={<SideQuestPage />} />
+
+            <Route path="/habits" element={<HabitsPage />} />
+            <Route path="/habits/challenges" element={<ChallengesPage />} />
+            <Route path="/habit/:slug" element={<HabitPage />} />
+
+            <Route path="/stats" element={<Redirect to="/stats/week" />} />
+            <Route element={<SectionLayout section="stats" />}>
+              <Route path="/stats/week" element={<ThisWeekPage />} />
+              <Route path="/stats/sleep" element={<SleepPage />} />
+              <Route path="/stats/screen-time" element={<ScreenPage />} />
+              <Route path="/stats/health" element={<HealthPage />} />
+            </Route>
+
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/library/insights" element={<LibraryInsightsPage />} />
+            <Route path="/library/:category" element={<LibraryCategoryPage />} />
+
+            <Route path="/settings" element={<Redirect to="/settings/appearance" />} />
+            <Route element={<SectionLayout section="settings" />}>
+              <Route path="/settings/appearance" element={<AppearancePage />} />
+              <Route path="/settings/screen-time" element={<ScreenTimeSetupPage />} />
+              <Route path="/settings/devices" element={<DevicesPage />} />
+              <Route path="/settings/metrics" element={<MetricsPage />} />
+              <Route path="/settings/entries" element={<EntriesPage />} />
+            </Route>
+
+            {/* Addresses from before the rail. Each one lands on the page's new home. */}
+            <Route path="/side-quests" element={<Redirect to="/quests/side-quests" />} />
+            <Route path="/side-quests/:id" element={<Redirect to="/quests/side-quests/:id" />} />
+            <Route path="/inbox" element={<Redirect to="/quests/inbox" />} />
+            <Route path="/calendar" element={<Redirect to="/quests/plan" />} />
+            <Route path="/sleep" element={<Redirect to="/stats/sleep" />} />
+            <Route path="/screen" element={<Redirect to="/stats/screen-time" />} />
+            <Route path="/health" element={<Redirect to="/stats/health" />} />
+            <Route path="/today" element={<Redirect to="/" />} />
+            <Route path="/adventure" element={<Redirect to="/" />} />
+            <Route path="/entertainment/*" element={<Redirect to="/library/*" />} />
+            <Route path="/history" element={<Redirect to="/settings/entries" />} />
+            <Route path="/catalog" element={<Redirect to="/settings/metrics" />} />
+            <Route path="/area/:slug" element={<Redirect to="/settings/metrics" />} />
+            {/* Old addresses from before the habits rebuild. */}
+            <Route path="/habit" element={<Redirect to="/habits" />} />
+            <Route path="/week" element={<Redirect to="/habits" />} />
+            {/* Habits had Day and Week tabs before its one-page calendar. */}
+            <Route path="/habits/week" element={<Redirect to="/habits" />} />
+
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-          <Route path="/quests/ambitions/:id" element={<AmbitionPage />} />
-          <Route path="/quests/goals/:id" element={<GoalPage />} />
-          <Route path="/quests/side-quests/:id" element={<SideQuestPage />} />
-
-          <Route path="/habits" element={<HabitsPage />} />
-          <Route path="/habits/challenges" element={<ChallengesPage />} />
-          <Route path="/habit/:slug" element={<HabitPage />} />
-
-          <Route path="/stats" element={<Redirect to="/stats/week" />} />
-          <Route element={<SectionLayout section="stats" />}>
-            <Route path="/stats/week" element={<ThisWeekPage />} />
-            <Route path="/stats/sleep" element={<SleepPage />} />
-            <Route path="/stats/screen-time" element={<ScreenPage />} />
-            <Route path="/stats/health" element={<HealthPage />} />
-          </Route>
-
-          <Route path="/library" element={<LibraryPage />} />
-          <Route path="/library/insights" element={<LibraryInsightsPage />} />
-          <Route path="/library/:category" element={<LibraryCategoryPage />} />
-
-          <Route path="/settings" element={<Redirect to="/settings/appearance" />} />
-          <Route element={<SectionLayout section="settings" />}>
-            <Route path="/settings/appearance" element={<AppearancePage />} />
-            <Route path="/settings/screen-time" element={<ScreenTimeSetupPage />} />
-            <Route path="/settings/devices" element={<DevicesPage />} />
-            <Route path="/settings/metrics" element={<MetricsPage />} />
-            <Route path="/settings/entries" element={<EntriesPage />} />
-          </Route>
-
-          {/* Addresses from before the rail. Each one lands on the page's new home. */}
-          <Route path="/side-quests" element={<Redirect to="/quests/side-quests" />} />
-          <Route path="/side-quests/:id" element={<Redirect to="/quests/side-quests/:id" />} />
-          <Route path="/inbox" element={<Redirect to="/quests/inbox" />} />
-          <Route path="/calendar" element={<Redirect to="/quests/plan" />} />
-          <Route path="/sleep" element={<Redirect to="/stats/sleep" />} />
-          <Route path="/screen" element={<Redirect to="/stats/screen-time" />} />
-          <Route path="/health" element={<Redirect to="/stats/health" />} />
-          <Route path="/today" element={<Redirect to="/" />} />
-          <Route path="/adventure" element={<Redirect to="/" />} />
-          <Route path="/entertainment/*" element={<Redirect to="/library/*" />} />
-          <Route path="/history" element={<Redirect to="/settings/entries" />} />
-          <Route path="/catalog" element={<Redirect to="/settings/metrics" />} />
-          <Route path="/area/:slug" element={<Redirect to="/settings/metrics" />} />
-          {/* Old addresses from before the habits rebuild. */}
-          <Route path="/habit" element={<Redirect to="/habits" />} />
-          <Route path="/week" element={<Redirect to="/habits" />} />
-          {/* Habits had Day and Week tabs before its one-page calendar. */}
-          <Route path="/habits/week" element={<Redirect to="/habits" />} />
-
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </MotionConfig>
   )
 }

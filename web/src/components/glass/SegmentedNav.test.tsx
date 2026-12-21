@@ -15,7 +15,7 @@ const segments = [
 ]
 
 describe('SegmentedNav', () => {
-  it('links every segment, marks the page you are on, and puts the thumb under it', () => {
+  it('links every segment, marks the page you are on, and puts the pill under it', () => {
     render(
       <MemoryRouter initialEntries={['/quests/side-quests']}>
         <SegmentedNav label="Quests" segments={segments} search="on=2026-12-01" />
@@ -30,6 +30,6 @@ describe('SegmentedNav', () => {
     )
     expect(screen.getByRole('link', { name: /Inbox/ })).toHaveTextContent('Inbox3')
     expect(screen.getByRole('navigation')).toBeInTheDocument()
-    expect(screen.getByTestId('segment-thumb')).toBeInTheDocument()
+    expect(screen.getByTestId('morph-pill')).toBeInTheDocument()
   })
 })

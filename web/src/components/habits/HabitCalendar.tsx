@@ -128,9 +128,9 @@ export function HabitCalendar({
     <Glass
       as="section"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-labelledby="habits-calendar"
-      className="relative flex min-w-0 flex-col gap-4 rounded-[20px] p-4 md:p-5"
+      className="relative flex min-w-0 flex-col gap-4 rounded-card p-4 md:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">

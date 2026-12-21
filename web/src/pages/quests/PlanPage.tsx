@@ -406,7 +406,7 @@ export function PlanPage() {
       )}
 
       {plan === null && error === null ? (
-        <div className="glass glass-panel h-[60svh] animate-pulse rounded-2xl" role="status">
+        <div className="glass glass-panel h-[60svh] animate-pulse rounded-card" role="status">
           <span className="sr-only">Loading</span>
         </div>
       ) : (
