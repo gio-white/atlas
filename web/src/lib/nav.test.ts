@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import APP from '../App.tsx?raw'
-import { activeDestination, DESTINATIONS, INBOX_PATH, SECTIONS, SETTINGS } from './nav'
+import { activeDestination, DESTINATIONS, INBOX_PATH, SECTIONS, SETTINGS, sectionFor } from './nav'
 
 describe('destinations', () => {
   it('lists the five rail destinations in order, with Settings apart', () => {
@@ -78,5 +78,16 @@ describe('activeDestination', () => {
   it('marks Settings for every Settings tab', () => {
     expect(activeDestination('/settings/entries')).toBe('settings')
     expect(activeDestination('/settings/metrics')).toBe('settings')
+  })
+})
+
+describe('sectionFor', () => {
+  it('finds the section a tab belongs to, and none for detail pages', () => {
+    expect(sectionFor('/quests')).toBe('quests')
+    expect(sectionFor('/quests/plan/')).toBe('quests')
+    expect(sectionFor('/stats/sleep')).toBe('stats')
+    expect(sectionFor('/settings/devices')).toBe('settings')
+    expect(sectionFor('/quests/goals/4')).toBeNull()
+    expect(sectionFor('/habits')).toBeNull()
   })
 })

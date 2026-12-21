@@ -276,7 +276,7 @@ function MilestoneNode({
           strokeWidth={2}
         />
       </span>
-      <Glass variant="panel" radius={20} className="relative overflow-hidden rounded-[20px]">
+      <Glass variant="panel" radius={32} className="relative overflow-hidden rounded-card">
         <div className="group/row flex items-start gap-1 p-3">
           {drag !== undefined && (
             <span className="mt-2">

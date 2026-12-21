@@ -13,7 +13,7 @@ export function StyleButton() {
       onClick={openHomeStyle}
       aria-label="Style"
       title="Style"
-      className="squircle inline-flex size-9 items-center justify-center text-muted hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="glass press relative inline-flex size-9 items-center justify-center rounded-full text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none"
     >
       <Palette className="size-5" aria-hidden />
     </button>

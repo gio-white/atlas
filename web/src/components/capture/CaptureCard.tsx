@@ -66,7 +66,7 @@ export function CaptureCard({
   return (
     <article
       aria-label={`Capture from ${questDateLabel(capture.occurred_on)}`}
-      className="glass glass-panel relative flex flex-col gap-3 rounded-2xl p-4"
+      className="glass glass-panel relative flex flex-col gap-3 rounded-card p-4"
     >
       <header className="flex items-start gap-2">
         {editing ? (

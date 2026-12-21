@@ -1,6 +1,6 @@
 /**
  * The navigation dock at the bottom of the screen (`components/shell/Dock.tsx`): whether it
- * hides until you reach for it or always shows, and the maths of its hover magnification. The
+ * hides until you reach for it or always shows, and how the arrow keys move between its icons. The
  * choice is a device preference, like the theme; "Hide until needed" is the default.
  */
 
@@ -55,21 +55,26 @@ export function useDockMode(): DockMode {
   return useSyncExternalStore(subscribe, readDockMode, () => DEFAULT_DOCK_MODE)
 }
 
-/** How much the icon under the pointer grows (1.4 = 40% larger). */
-export const DOCK_MAX_SCALE = 1.4
-/** How far, in pixels, the growth reaches either side of the pointer. */
-export const DOCK_REACH = 100
-
 /**
- * The scale of one dock icon whose centre is `distance` pixels from the pointer: largest right
- * under it, easing to 1 at `DOCK_REACH` on a cosine, so neighbours grow a little and the rest
- * not at all.
+ * Where keyboard focus goes in the dock (`count` icons, `index` focused now) for a key: the arrow
+ * keys step left and right and wrap around, Home and End jump to the ends. `null` for any other
+ * key, which the dock leaves alone.
  */
-export function dockScale(distance: number): number {
-  const d = Math.abs(distance)
-  if (d >= DOCK_REACH) return 1
-  const t = Math.cos((d / DOCK_REACH) * (Math.PI / 2))
-  return 1 + (DOCK_MAX_SCALE - 1) * t * t
+export function nextDockIndex(key: string, index: number, count: number): number | null {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (index + 1) % count
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (index - 1 + count) % count
+    case 'Home':
+      return 0
+    case 'End':
+      return count - 1
+    default:
+      return null
+  }
 }
 
 /**

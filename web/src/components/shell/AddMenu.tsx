@@ -15,7 +15,7 @@ export function AddMenu({ onTask, onEntry }: { onTask: () => void; onEntry: () =
     // page unclickable once that dialog closes.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button type="button" className="bg-accent hover:bg-accent/90 focus-visible:ring-accent">
+        <Button type="button" className="add-pill press rounded-full px-3.5 font-semibold">
           <Plus className="size-4" aria-hidden />
           Add
         </Button>

@@ -205,9 +205,8 @@ export function VoiceButton() {
         aria-label={listening ? 'Stop and send' : 'Speak to Atlas'}
         title={listening ? 'Stop and send (Enter)' : 'Speak to Atlas'}
         className={cn(
-          'inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full bg-voice px-2.5 text-sm font-semibold text-on-voice shadow-[0_0_0_3px_color-mix(in_srgb,var(--voice)_25%,transparent)] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-voice focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:opacity-70 md:min-w-24',
-          listening &&
-            'bg-bad text-surface shadow-[0_0_0_4px_color-mix(in_srgb,var(--bad)_30%,transparent)]',
+          'voice-pill press inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-semibold hover:brightness-110 focus-visible:outline-none disabled:opacity-70 md:min-w-24 md:px-3.5',
+          listening && 'voice-pill-listening',
         )}
       >
         {busy ? (
