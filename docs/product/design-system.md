@@ -233,6 +233,14 @@ flap (280ms) and the Focus screen's controls fading in and out (500ms), which fo
 pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
 transitions do not run.
 
+Springs come from **Motion** (`motion/react`, [decision 0024](../decisions/0024-habits-glass-matrix.md));
+the presets are in `web/src/lib/motion.ts`: `SPRING_PRESS` (stiffness 420, damping 24, mass
+0.8) for a pressed control rebounding, `SPRING_SOFT` for a panel opening or a layout settling,
+`SPRING_PILL` for a lens gliding between options, and `FADE` (150ms, linear), what every one
+of them becomes under *reduce motion*. The Habits matrix's glass, pills, column, rings, and
+light pools are the `hm-` classes at the end of `web/src/index.css`, on two colours: peach
+`#F5B084` and amber `#E87A3E` ([habits](../domain/habits.md#screens)).
+
 ## Layout stability
 
 Every element has a place that nothing else can take from it (Giorgio's design rule, December

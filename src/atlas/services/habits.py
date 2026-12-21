@@ -19,6 +19,7 @@ from atlas.db.models import (
     Habit,
     HabitFreeze,
     HabitMark,
+    HabitNote,
     HabitRule,
     HabitSupport,
 )
@@ -212,7 +213,7 @@ def delete_habit(session: Session, slug: str) -> None:
     """Delete a habit with its history: rule versions, answers, its own freezes, quest links,
     and its place in challenges (the challenges stay)."""
     habit = require_habit(session, normalize_slug(slug))
-    for model in (HabitRule, HabitMark, HabitFreeze, HabitSupport, ChallengeHabit):
+    for model in (HabitRule, HabitMark, HabitNote, HabitFreeze, HabitSupport, ChallengeHabit):
         for row in session.exec(select(model).where(model.habit_id == habit.id)).all():
             session.delete(row)
     session.flush()
@@ -261,6 +262,54 @@ def clear_habit_day(session: Session, slug: str, day: date) -> None:
     if mark is not None:
         session.delete(mark)
         session.commit()
+
+
+NOTE_MAX_LENGTH = 500
+"""A day's note is a short reflection, not a journal entry."""
+
+
+def set_habit_note(
+    session: Session, slug: str, day: date, text: str, *, today: date | None = None
+) -> HabitNote | None:
+    """Write the note for one day of a habit. Blank text removes it. A day after today, or
+    before the habit's first day, cannot have a note."""
+    habit = require_habit(session, normalize_slug(slug))
+    if day > resolve_today(today):
+        raise ValidationError("a note can't be written for a day that hasn't come yet")
+    if day < habit.first_day:
+        raise ValidationError(f"habit {habit.slug!r} starts on {habit.first_day.isoformat()}")
+    clean = text.strip()
+    if len(clean) > NOTE_MAX_LENGTH:
+        raise ValidationError(f"a note is at most {NOTE_MAX_LENGTH} characters")
+    note = session.exec(
+        select(HabitNote).where(HabitNote.habit_id == habit.id, HabitNote.day == day)
+    ).first()
+    if not clean:
+        if note is not None:
+            session.delete(note)
+            session.commit()
+        return None
+    if note is None:
+        note = HabitNote(habit_id=habit.id, day=day, text=clean)
+    else:
+        note.text = clean
+        note.updated_at = datetime.now(UTC)
+    session.add(note)
+    session.commit()
+    session.refresh(note)
+    return note
+
+
+def habit_notes(
+    session: Session, habit: Habit, *, since: date | None = None, until: date | None = None
+) -> list[HabitNote]:
+    """A habit's day notes, oldest first, optionally within `since`–`until`."""
+    statement = select(HabitNote).where(HabitNote.habit_id == habit.id)
+    if since is not None:
+        statement = statement.where(col(HabitNote.day) >= since)
+    if until is not None:
+        statement = statement.where(col(HabitNote.day) <= until)
+    return list(session.exec(statement.order_by(col(HabitNote.day))).all())
 
 
 def habit_marks(session: Session, habit: Habit) -> list[HabitMark]:

@@ -48,5 +48,7 @@ def get_habits_month(session: SessionDep, as_of: date | None = None) -> HabitsSp
 
 # Singular, like the SPA's /habit/:slug: a habit called "day" or "week" stays reachable.
 @router.get("/habit/{slug}", response_model=HabitDetailOut)
-def get_habit_detail(slug: str, session: SessionDep, as_of: date | None = None) -> HabitDetailOut:
-    return habit_detail_out(session, habit_detail(session, slug, as_of=as_of))
+def get_habit_detail(
+    slug: str, session: SessionDep, as_of: date | None = None, days: int = 14
+) -> HabitDetailOut:
+    return habit_detail_out(session, habit_detail(session, slug, as_of=as_of, days=days))

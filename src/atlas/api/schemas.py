@@ -347,6 +347,20 @@ class HabitPeriodOut(BaseModel):
     state: PeriodState
 
 
+class HabitNoteSet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+
+
+class HabitNoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    text: str
+    updated_at: datetime
+
+
 class HabitDetailOut(BaseModel):
     habit: HabitOut
     as_of: date
@@ -356,6 +370,7 @@ class HabitDetailOut(BaseModel):
     history: list[HabitPeriodOut]
     recent: list[HabitDayResultOut]
     freezes: list[HabitFreezeOut]
+    notes: list[HabitNoteOut]
 
 
 class WeekHabitOut(BaseModel):

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HabitSpanRow, HabitsSpanView } from '@/lib/api'
+import type { HabitDetail, HabitSpanRow, HabitsSpanView } from '@/lib/api'
 
 import { dayResult, habit, MANUAL, READ, WAKE, WEEK_DAYS } from './testFixtures'
 
@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   createFreeze: vi.fn(),
   setHabitFlag: vi.fn(),
   archiveHabit: vi.fn(),
+  getHabitDetail: vi.fn(),
+  setHabitNote: vi.fn(),
 }))
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -100,6 +102,23 @@ const WEEK: HabitsSpanView = {
   trend: [{ start: '2026-11-09', end: '2026-11-15', done: 13, target: 15, share: 13 / 15 }],
 }
 
+const DETAIL: HabitDetail = {
+  habit: READ,
+  as_of: '2026-11-14',
+  current_streak: { count: 4, period: 'day' },
+  best_streak: 6,
+  kept_last_4_weeks: { done: 20, target: 28, share: 20 / 28 },
+  history: [],
+  recent: WEEK_DAYS.slice(0, 6)
+    .reverse()
+    .map((day) => dayResult(day, day === '2026-11-14' ? 'open' : 'done')),
+  freezes: [],
+  notes: [{ day: '2026-11-14', text: 'Short session', updated_at: '2026-11-14T08:00:00Z' }],
+}
+
+/** The habit names on the matrix rows (the buttons that open each habit's detail). */
+const NAMES = /^(Wake up early|Read 30 minutes|Physical activity)$/
+
 function Where() {
   const location = useLocation()
   return <output data-testid="where">{location.search}</output>
@@ -135,13 +154,11 @@ describe('HabitsPage', () => {
     vi.clearAllMocks()
   })
 
-  it('lists the tracked habits, the week as bars with each target, and stats for all', async () => {
+  it('shows the week as a matrix of rows with each target, archived habits, and stats for all', async () => {
     renderPage()
-    const list = await screen.findByRole('complementary', { name: 'Your habits' })
-    expect(within(list).getByRole('button', { name: /Wake up early/ })).toBeVisible()
-    expect(within(list).getByRole('link', { name: 'Read before bed' })).toBeVisible()
-    const calendar = screen.getByRole('list', { name: 'Habits this week' })
-    expect(within(calendar).getAllByRole('listitem')).toHaveLength(3)
+    expect(await screen.findByRole('button', { name: 'Wake up early' })).toBeVisible()
+    expect(screen.getAllByRole('button', { name: NAMES })).toHaveLength(3)
+    expect(screen.getByRole('link', { name: 'Read before bed' })).toBeVisible()
     expect(screen.getAllByText('4 of 7 this week, behind, 2 days left')[0]).toBeInTheDocument()
     expect(screen.getAllByText('4 of 4 this week, kept')[0]).toBeInTheDocument()
     expect(screen.getByLabelText('Wake up early, Wed 11 Nov: Not done')).toBeInTheDocument()
@@ -150,39 +167,44 @@ describe('HabitsPage', () => {
     expect(screen.getByText('+27 pts vs last week')).toBeVisible()
   })
 
-  it('narrows the calendar and stats to a picked habit, and shows all again on a second pick', async () => {
+  it("opens a habit's detail from its row, narrows the stats, and closes it again", async () => {
+    api.getHabitDetail.mockResolvedValue(DETAIL)
+    api.setHabitNote.mockResolvedValue({ day: '2026-11-14', text: 'Felt good', updated_at: '' })
     renderPage()
-    const list = await screen.findByRole('complementary', { name: 'Your habits' })
-    fireEvent.click(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Read 30 minutes' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('habit=read'))
-    const calendar = screen.getByRole('list', { name: 'Habits this week' })
-    expect(within(calendar).getAllByRole('listitem')).toHaveLength(1)
     expect(screen.getByText('This week · Read 30 minutes')).toBeVisible()
-    expect(screen.getByText('Best 6 days')).toBeVisible()
-    fireEvent.click(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Read 30 minutes' })
+    await waitFor(() => expect(api.getHabitDetail).toHaveBeenCalledWith('read', '2026-11-14', 91))
+    const note = await within(sheet).findByRole('textbox')
+    await waitFor(() => expect(note).toHaveValue('Short session'))
+    fireEvent.change(note, { target: { value: 'Felt good' } })
+    fireEvent.blur(note)
+    await waitFor(() =>
+      expect(api.setHabitNote).toHaveBeenCalledWith('read', '2026-11-14', 'Felt good'),
+    )
+    expect(within(sheet).getByRole('link', { name: /Start 25m focus/ })).toHaveAttribute(
+      'href',
+      '/focus?mode=timer&for=Read+30+minutes&minutes=25',
+    )
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.getByTestId('where')).toBeEmptyDOMElement())
-    expect(
-      within(screen.getByRole('list', { name: 'Habits this week' })).getAllByRole('listitem'),
-    ).toHaveLength(3)
   })
 
   it('flags a habit from its right-click menu, lists it first, and clears the flag', async () => {
     api.setHabitFlag.mockResolvedValue(READ)
     renderPage()
-    const list = await screen.findByRole('complementary', { name: 'Your habits' })
-    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    fireEvent.contextMenu(await screen.findByRole('button', { name: 'Read 30 minutes' }))
     const menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Priority/ }))
     await waitFor(() => expect(api.setHabitFlag).toHaveBeenCalledWith('read', 'priority'))
     await waitFor(() =>
-      expect(within(list).getAllByRole('button')[0]).toHaveTextContent(
-        'Read 30 minutes, flagged Priority',
+      expect(screen.getAllByRole('button', { name: NAMES })[0]).toHaveTextContent(
+        'Read 30 minutes',
       ),
     )
-    const calendar = screen.getByRole('list', { name: 'Habits this week' })
-    expect(within(calendar).getAllByRole('listitem')[0]).toHaveAccessibleName('Read 30 minutes')
 
-    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Read 30 minutes' }))
     const again = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
     expect(within(again).getByRole('menuitemradio', { name: /Priority/ })).toBeChecked()
     fireEvent.click(within(again).getByRole('menuitemradio', { name: 'No flag' }))
@@ -192,20 +214,19 @@ describe('HabitsPage', () => {
   it('answers the day and archives from the menu', async () => {
     api.archiveHabit.mockResolvedValue(READ)
     renderPage()
-    const list = await screen.findByRole('complementary', { name: 'Your habits' })
-    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    fireEvent.contextMenu(await screen.findByRole('button', { name: 'Read 30 minutes' }))
     let menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
     expect(within(menu).getByText('Today')).toBeVisible()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Mark done' }))
     await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
 
-    fireEvent.contextMenu(within(list).getByRole('button', { name: /Read 30 minutes/ }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Read 30 minutes' }))
     menu = await screen.findByRole('menu', { name: 'Read 30 minutes menu' })
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Archive' }))
     await waitFor(() => expect(api.archiveHabit).toHaveBeenCalledWith('read'))
   })
 
-  it("reaches a ticked day's other answers with a right-click on its bar", async () => {
+  it("reaches a ticked day's other answers with a right-click on its pill", async () => {
     renderPage()
     fireEvent.contextMenu(await screen.findByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
     const menu = await screen.findByRole('menu')
@@ -219,15 +240,30 @@ describe('HabitsPage', () => {
     )
   })
 
-  it('ticks a habit you tick from its bar', async () => {
+  it('ticks a day with a click and with a press on its pill', async () => {
     renderPage()
     fireEvent.click(await screen.findByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
     await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
+
+    const run = screen.getByLabelText(/^Physical activity, Tue 10 Nov/)
+    fireEvent.pointerDown(run, { button: 0, pointerType: 'mouse' })
+    fireEvent.pointerUp(window)
+    await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('run', '2026-11-10', 'done'))
+  })
+
+  it('moves between days and rows with the arrow keys', async () => {
+    renderPage()
+    const name = await screen.findByRole('button', { name: 'Wake up early' })
+    name.focus()
+    fireEvent.keyDown(name, { key: 'ArrowRight' })
+    expect(document.activeElement).toHaveAccessibleName(/^Wake up early, Mon 9 Nov/)
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' })
+    expect(document.activeElement).toHaveAccessibleName(/^Read 30 minutes, Mon 9 Nov/)
   })
 
   it('switches to the month, reloading its view and keeping the choice in the address', async () => {
     renderPage()
-    await screen.findByRole('complementary', { name: 'Your habits' })
+    await screen.findByRole('button', { name: 'Wake up early' })
     expect(api.getHabitsSpan).toHaveBeenLastCalledWith('week', '2026-11-14')
     const monthDays = Array.from(
       { length: 30 },

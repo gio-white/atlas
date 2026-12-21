@@ -24,7 +24,7 @@ from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
 from atlas.domain.quests import as_percentages
 from atlas.settings import load_settings
 
-CURRENT_SCHEMA_VERSION = 20
+CURRENT_SCHEMA_VERSION = 21
 
 # The habit table as schema 14 left it. Migrations older than 15 rebuild this shape, not the
 # current model, so a database from any version reaches schema 15's conversion intact.

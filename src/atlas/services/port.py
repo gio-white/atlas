@@ -16,6 +16,7 @@ from atlas.db.models import (
     Habit,
     HabitFreeze,
     HabitMark,
+    HabitNote,
     HabitRule,
     HabitSupport,
     LibraryTitle,
@@ -123,6 +124,9 @@ def export_all(session: Session) -> dict[str, Any]:
     marks_by_habit: dict[int | None, list[HabitMark]] = {}
     for mark in session.exec(select(HabitMark).order_by(HabitMark.day)).all():
         marks_by_habit.setdefault(mark.habit_id, []).append(mark)
+    notes_by_habit: dict[int | None, list[HabitNote]] = {}
+    for note in session.exec(select(HabitNote).order_by(HabitNote.day)).all():
+        notes_by_habit.setdefault(note.habit_id, []).append(note)
     freezes = list(session.exec(select(HabitFreeze).order_by(HabitFreeze.start_on)).all())
     habit_by_id = {habit.id: habit.slug for habit in habits}
     screen_categories = list(
@@ -162,7 +166,12 @@ def export_all(session: Session) -> dict[str, Any]:
         "schema_version": CURRENT_SCHEMA_VERSION,
         "metrics": [_export_metric(metric) for metric in metrics],
         "habits": [
-            _export_habit(habit, rules_by_habit.get(habit.id, []), marks_by_habit.get(habit.id, []))
+            _export_habit(
+                habit,
+                rules_by_habit.get(habit.id, []),
+                marks_by_habit.get(habit.id, []),
+                notes_by_habit.get(habit.id, []),
+            )
             for habit in habits
         ],
         "habit_freezes": [_export_habit_freeze(row, habit_by_id) for row in freezes],
@@ -308,6 +317,7 @@ def _clear_user_data(session: Session) -> None:
     for model in (
         HabitRule,
         HabitMark,
+        HabitNote,
         HabitFreeze,
         SleepSessionStage,
         SleepSession,
@@ -572,7 +582,12 @@ def _export_metric(metric: Metric) -> dict[str, Any]:
     }
 
 
-def _export_habit(habit: Habit, rules: list[HabitRule], marks: list[HabitMark]) -> dict[str, Any]:
+def _export_habit(
+    habit: Habit,
+    rules: list[HabitRule],
+    marks: list[HabitMark],
+    notes: list[HabitNote] | None = None,
+) -> dict[str, Any]:
     return {
         "slug": habit.slug,
         "name": habit.name,
@@ -595,6 +610,7 @@ def _export_habit(habit: Habit, rules: list[HabitRule], marks: list[HabitMark]) 
             for rule in rules
         ],
         "marks": [{"day": mark.day.isoformat(), "result": str(mark.result)} for mark in marks],
+        "notes": [{"day": note.day.isoformat(), "text": note.text} for note in notes or []],
     }
 
 
@@ -878,7 +894,7 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
     habit.archived_at = _parse_datetime(raw.get("archived_at"))
     habit.flag = HabitFlag(raw["flag"]) if raw.get("flag") else None
     session.flush()
-    for model in (HabitRule, HabitMark):
+    for model in (HabitRule, HabitMark, HabitNote):
         for row in session.exec(select(model).where(model.habit_id == habit.id)).all():
             session.delete(row)
     session.flush()
@@ -908,6 +924,14 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
                 habit_id=habit.id,
                 day=_parse_date(_require(item, "day")),
                 result=HabitMarkResult(_require(item, "result")),
+            )
+        )
+    for item in raw.get("notes") or []:
+        session.add(
+            HabitNote(
+                habit_id=habit.id,
+                day=_parse_date(_require(item, "day")),
+                text=str(_require(item, "text")),
             )
         )
 

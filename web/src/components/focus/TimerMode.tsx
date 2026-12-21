@@ -1,5 +1,6 @@
 import { Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import type { FocusModeProps } from '@/lib/focus'
@@ -86,12 +87,25 @@ function Stepper({
  * Focus → Timer: Pomodoro (25 / 5 with a long break every 4 rounds by default) or a plain
  * countdown. A chime plays when each block ends; the next Pomodoro block waits for Start. Space
  * starts and pauses while this mode is on screen.
+ *
+ * Opened from a habit's Start 25m focus (`?for=<habit>&minutes=25`), it starts a Pomodoro focus
+ * block of that length at once and names the habit under the phase. That length is not saved.
  */
 export function TimerMode({ active, controlsVisible }: FocusModeProps) {
-  const [settings, setSettings] = useState<TimerSettings>(() =>
-    parseTimerSettings(readFocusPref('timer')),
+  const [params] = useSearchParams()
+  const [preset] = useState(() => {
+    const minutes = Number(params.get('minutes'))
+    return Number.isFinite(minutes) && minutes > 0
+      ? { minutes: clampSetting('focusMinutes', minutes), habit: params.get('for') }
+      : null
+  })
+  const [settings, setSettings] = useState<TimerSettings>(() => {
+    const stored = parseTimerSettings(readFocusPref('timer'))
+    return preset === null ? stored : { ...stored, kind: 'pomodoro', focusMinutes: preset.minutes }
+  })
+  const [timer, setTimer] = useState<TimerState>(() =>
+    preset === null ? resetTimer(settings) : startTimer(resetTimer(settings), Date.now()),
   )
-  const [timer, setTimer] = useState<TimerState>(() => resetTimer(settings))
   const [now, setNow] = useState(() => Date.now())
   const running = isRunning(timer)
   const left = timeLeft(timer, now)
@@ -198,6 +212,7 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
       <div className="flex flex-col items-center gap-3">
         <p className="text-sm font-medium tracking-wide text-muted uppercase" aria-live="polite">
           {ended ? 'Time’s up' : phaseLabel(timer, settings)}
+          {preset?.habit ? ` · ${preset.habit}` : ''}
         </p>
         <p role="timer" aria-label="Time left" className="text-ink">
           <ClockDigits

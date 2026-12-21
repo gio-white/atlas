@@ -199,3 +199,27 @@ def test_an_unknown_flag_is_refused(client):
     _create(client)
     assert client.put("/habits/morning-pushups/flag", json={"flag": "urgent"}).status_code == 422
     assert client.put("/habits/nope/flag", json={"flag": "priority"}).status_code == 404
+
+
+def test_a_day_note_is_written_read_on_the_habit_page_and_removed(client):
+    _create(client)
+
+    written = client.put("/habits/morning-pushups/days/2026-08-03/note", json={"text": "short set"})
+    assert written.status_code == 200, written.text
+    assert written.json()["text"] == "short set"
+
+    detail = client.get(
+        "/views/habit/morning-pushups", params={"as_of": "2026-08-10", "days": 28}
+    ).json()
+    assert len(detail["recent"]) == 10
+    assert [(note["day"], note["text"]) for note in detail["notes"]] == [
+        ("2026-08-03", "short set")
+    ]
+
+    assert client.delete("/habits/morning-pushups/days/2026-08-03/note").status_code == 204
+    detail = client.get("/views/habit/morning-pushups", params={"as_of": "2026-08-10"}).json()
+    assert detail["notes"] == []
+    assert (
+        client.put("/habits/morning-pushups/days/2099-01-01/note", json={"text": "x"}).status_code
+        == 400
+    )

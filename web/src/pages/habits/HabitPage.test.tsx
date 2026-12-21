@@ -43,6 +43,7 @@ const DETAIL: HabitDetail = {
     dayResult('2026-11-13', 'done', { value: 408 }),
     dayResult('2026-11-12', 'not_done', { reason: 'set_by_you', value: 400 }),
   ],
+  notes: [],
   freezes: [
     {
       id: 4,

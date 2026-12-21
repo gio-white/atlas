@@ -133,6 +133,19 @@ class HabitMark(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class HabitNote(SQLModel, table=True):
+    """A short note you wrote about one day of a habit. Never part of how the day is judged."""
+
+    __tablename__ = "habit_note"
+    __table_args__ = (Index("ux_habit_note_habit_day", "habit_id", "day", unique=True),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    habit_id: int = Field(foreign_key="habit.id", ondelete="RESTRICT", index=True)
+    day: date
+    text: str
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class HabitFreeze(SQLModel, table=True):
     """Days that are neither Done nor Not done, for one habit or (no `habit_id`) all habits."""
 

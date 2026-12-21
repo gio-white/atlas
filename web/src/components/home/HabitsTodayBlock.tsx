@@ -4,27 +4,45 @@ import { HabitDayList } from '@/components/habits/HabitDayList'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError } from '@/components/PageState'
-import { getHabitsDay, type HabitFreeze, type HabitsDay, listFreezes, listHabits } from '@/lib/api'
+import {
+  getHabitsDay,
+  getHabitsSpan,
+  type HabitFreeze,
+  type HabitsDay,
+  type HabitsSpanView,
+  listFreezes,
+  listHabits,
+} from '@/lib/api'
 import { dayCountLabel } from '@/lib/habits'
 import { todayIso } from '@/lib/utils'
 
+import { HabitsMiniMatrix } from './HabitsMiniMatrix'
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
-/** What Home's Habits block reads: the Day tab's view of the day, the freezes (for Unfreeze),
- * and whether any active habit exists (for the empty state). */
-export type HabitsToday = { view: HabitsDay; freezes: HabitFreeze[]; hasHabits: boolean }
+/** What Home's Habits block reads: the Day tab's view of the day, the week holding it (for the
+ * mini matrix), the freezes (for Unfreeze), and whether any active habit exists (for the empty
+ * state). */
+export type HabitsToday = {
+  view: HabitsDay
+  week?: HabitsSpanView | null
+  freezes: HabitFreeze[]
+  hasHabits: boolean
+}
 
 export async function loadHabitsToday(day: string): Promise<HabitsToday> {
-  const [view, freezes, habits] = await Promise.all([
+  const [view, week, freezes, habits] = await Promise.all([
     getHabitsDay(day),
+    getHabitsSpan('week', day).catch(() => null),
     listFreezes(),
     listHabits(),
   ])
-  return { view, freezes, hasHabits: habits.some((habit) => habit.archived_at === null) }
+  return { view, week, freezes, hasHabits: habits.some((habit) => habit.archived_at === null) }
 }
 
 /**
- * Home's Habits block (habits brief §10): the "As of" day's scheduled habits in the Day tab's
+ * Home's Habits block (habits brief §10). With the week loaded it is a small Habits matrix
+ * (`HabitsMiniMatrix`): each habit's week as pills, tap a day to tick it, tap a name for the
+ * habit's detail. Otherwise it lists the "As of" day's scheduled habits in the Day tab's
  * groups and order, with "3 of 6 done" beside the heading, which opens Habits → Day. Rows act as
  * on the Day tab: the icon ticks a habit you tick, the name opens the row menu. The count beside the
  * heading is the card's only total. A streak is orange while today could still break it. After a change
@@ -74,7 +92,16 @@ export function HabitsTodayBlock({
           {/* Where Home gives the card a fixed height (the field of view), the list scrolls
               inside it instead of stretching the card. */}
           <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-            <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
+            {habits.week ? (
+              <HabitsMiniMatrix
+                week={habits.week}
+                freezes={habits.freezes}
+                actions={actions}
+                onChanged={onChanged}
+              />
+            ) : (
+              <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
+            )}
           </div>
         </div>
       )}

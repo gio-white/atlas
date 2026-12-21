@@ -9,6 +9,8 @@ from atlas.api.schemas import (
     HabitDayOut,
     HabitDaySet,
     HabitFlagSet,
+    HabitNoteOut,
+    HabitNoteSet,
     HabitOut,
     HabitRuleIn,
     HabitUpdate,
@@ -29,6 +31,7 @@ from atlas.services import (
     restore_habit,
     set_habit_day,
     set_habit_flag,
+    set_habit_note,
     update_habit,
 )
 
@@ -76,6 +79,19 @@ def put_habit_day(session: SessionDep, slug: str, day: date, body: HabitDaySet) 
 @router.delete("/{slug}/days/{day}", status_code=204)
 def delete_habit_day(session: SessionDep, slug: str, day: date) -> None:
     clear_habit_day(session, slug, day)
+
+
+@router.put("/{slug}/days/{day}/note", response_model=HabitNoteOut | None)
+def put_habit_note(
+    session: SessionDep, slug: str, day: date, body: HabitNoteSet
+) -> HabitNoteOut | None:
+    note = set_habit_note(session, slug, day, body.text)
+    return None if note is None else HabitNoteOut.model_validate(note)
+
+
+@router.delete("/{slug}/days/{day}/note", status_code=204)
+def delete_habit_note(session: SessionDep, slug: str, day: date) -> None:
+    set_habit_note(session, slug, day, "")
 
 
 @router.put("/{slug}/flag", response_model=HabitOut)

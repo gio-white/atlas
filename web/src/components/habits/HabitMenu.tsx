@@ -26,7 +26,7 @@ import {
 } from '@/lib/habits'
 import { cn, todayIso } from '@/lib/utils'
 
-import { TIME_OF_DAY_ICON } from './HabitListPanel'
+import { TIME_OF_DAY_ICON } from './HabitBadges'
 
 /** What a habit's menu can do; the Habits page does the writes. */
 export type HabitMenuHandlers = {

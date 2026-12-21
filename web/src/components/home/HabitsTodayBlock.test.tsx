@@ -5,11 +5,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HabitDayRow, HabitsDay } from '@/lib/api'
+import type { HabitDayRow, HabitsDay, HabitsSpanView } from '@/lib/api'
 import { habit, MANUAL, READ, WAKE } from '@/pages/habits/testFixtures'
 
 const api = vi.hoisted(() => ({
   getHabitsDay: vi.fn(),
+  getHabitsSpan: vi.fn(),
+  getHabitDetail: vi.fn(),
   listFreezes: vi.fn(),
   listHabits: vi.fn(),
   setHabitDay: vi.fn(),
@@ -84,6 +86,37 @@ function renderBlock(habits: HabitsToday | null, onChanged = vi.fn(async () => {
 
 const LOADED: HabitsToday = { view: DAY, freezes: [], hasHabits: true }
 
+const WEEK_DAYS = Array.from({ length: 7 }, (_, i) => `2026-11-${String(9 + i).padStart(2, '0')}`)
+
+const WEEK: HabitsSpanView = {
+  span: 'week',
+  as_of: '2026-11-14',
+  start: '2026-11-09',
+  end: '2026-11-15',
+  rows: [READ, RUN].map((h) => ({
+    habit: h,
+    days: WEEK_DAYS.map((day) => ({
+      day,
+      status: day < '2026-11-14' ? 'done' : day === '2026-11-14' ? 'open' : 'upcoming',
+      reason: null,
+      value: null,
+    })),
+    streak: { count: 5, period: 'day' },
+    progress: null,
+    target: { period: 'day', done: 5, target: 7, expected: 5, left: 2, pace: 'on_track' },
+    best_streak: 9,
+    kept: { done: 5, target: 6, share: 5 / 6 },
+    kept_previous: { done: 4, target: 7, share: 4 / 7 },
+    kept_last_4_weeks: { done: 20, target: 28, share: 20 / 28 },
+    trend: [],
+  })),
+  kept: { done: 10, target: 12, share: 10 / 12 },
+  kept_previous: { done: 8, target: 14, share: 8 / 14 },
+  kept_last_4_weeks: { done: 40, target: 56, share: 40 / 56 },
+  days: [],
+  trend: [],
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 14, 9, 0))
@@ -103,11 +136,14 @@ afterEach(() => {
 describe('HabitsTodayBlock', () => {
   it('loads the Day tab’s view of the day, the freezes, and whether any habit exists', async () => {
     api.listHabits.mockResolvedValue([{ ...READ, archived_at: '2026-11-10T20:00:00' }])
+    api.getHabitsSpan.mockResolvedValue(WEEK)
     expect(await loadHabitsToday('2026-11-14')).toEqual({
       view: DAY,
+      week: WEEK,
       freezes: [],
       hasHabits: false,
     })
+    expect(api.getHabitsSpan).toHaveBeenCalledWith('week', '2026-11-14')
     expect(api.getHabitsDay).toHaveBeenCalledWith('2026-11-14')
   })
 
@@ -204,5 +240,19 @@ describe('HabitsTodayBlock', () => {
   it('says so when the habits could not load', () => {
     renderBlock(null)
     expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load this right now.')
+  })
+
+  it('shows the week as a mini matrix: tick a day, open a habit for its detail', async () => {
+    api.getHabitDetail.mockReturnValue(new Promise(() => undefined))
+    const onChanged = renderBlock({ ...LOADED, week: WEEK })
+    const block = screen.getByRole('region', { name: 'Habits' })
+    const week = within(block).getByRole('list', { name: 'Habits this week' })
+    expect(within(week).getAllByRole('listitem')).toHaveLength(2)
+    fireEvent.click(within(week).getByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
+    await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    fireEvent.click(within(week).getByRole('button', { name: 'Physical activity' }))
+    expect(await screen.findByRole('dialog', { name: 'Physical activity' })).toBeVisible()
+    expect(api.getHabitDetail).toHaveBeenCalledWith('run', '2026-11-14', 91)
   })
 })
