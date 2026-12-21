@@ -204,9 +204,9 @@ function AmbitionCard({
     <Glass
       as="article"
       variant="panel"
-      radius={24}
+      radius={32}
       aria-labelledby={`ambition-${ambition.id}`}
-      className="group/card relative flex w-full min-w-0 flex-col gap-4 overflow-hidden rounded-[24px] p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
+      className="group/card relative flex w-full min-w-0 flex-col gap-4 overflow-hidden rounded-card p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-level-ambition/70" />
       <CornerAdd

@@ -60,9 +60,9 @@ export function HomeBlock({
     <Glass
       as="section"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-labelledby={headingId}
-      className={cn('relative flex flex-col gap-4 rounded-[20px] p-5 md:p-6', className)}
+      className={cn('relative flex flex-col gap-4 rounded-card p-5 md:p-6', className)}
     >
       <div className="flex items-center justify-between gap-3">
         <h2

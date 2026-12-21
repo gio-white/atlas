@@ -55,7 +55,7 @@ export function HabitDetailDialog({
             <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-6">
               <DialogPrimitive.Content asChild forceMount aria-describedby={undefined}>
                 <motion.div
-                  className="hm-glass pointer-events-auto max-h-[85dvh] w-full max-w-3xl overflow-y-auto rounded-[32px] outline-none"
+                  className="hm-glass pointer-events-auto max-h-[85dvh] w-full max-w-3xl overflow-y-auto rounded-card outline-none"
                   initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
                   animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}

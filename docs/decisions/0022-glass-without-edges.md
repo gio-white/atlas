@@ -1,6 +1,7 @@
 # 0022 — Glass without drawn edges
 
 Status: accepted (2026-12-16, Giorgio's pick in the Home design review, option "No edge at all").
+Superseded by [decision 0024](0024-liquid-glass-design-system.md) (2026-12-21): glass has a specular rim again.
 Changes the rim part of [decision 0012](0012-liquid-glass-navigation-and-home.md).
 (0021 is the bottom dock, on its own branch.)
 

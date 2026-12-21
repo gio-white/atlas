@@ -298,17 +298,8 @@ export function HabitMatrix({
   return (
     <section
       aria-labelledby="habits-matrix"
-      className="hm-glass relative isolate flex min-w-0 flex-col gap-5 overflow-hidden rounded-[32px] p-4 sm:p-6"
+      className="hm-glass relative isolate flex min-w-0 flex-col gap-5 overflow-hidden rounded-card p-4 sm:p-6"
     >
-      <span
-        aria-hidden
-        className="hm-pool pointer-events-none absolute -top-24 -left-16 -z-10 size-80 rounded-full bg-[var(--hm-peach)]/12"
-      />
-      <span
-        aria-hidden
-        className="hm-pool pointer-events-none absolute -right-20 -bottom-28 -z-10 size-96 rounded-full bg-[#6c7a96]/20 [animation-delay:-12s]"
-      />
-
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col items-start gap-2">
           <h2

@@ -1,17 +1,23 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
+import { MorphPill } from '@/components/glass/MorphPill'
 import { cn } from '@/lib/utils'
 
-export type Segment = { label: string; to: string; badge?: ReactNode }
-
-type Thumb = { left: number; width: number }
+export type Segment = {
+  label: string
+  to: string
+  badge?: ReactNode
+  /** Draw a thin etched glass divider before this segment (Quests' Plan). */
+  dividerBefore?: boolean
+}
 
 /**
- * A glass segmented control of links: one pill with a segment per page and a lens (the thumb)
- * that slides under the page you are on. Each segment is a real link with its own address;
- * `aria-current` marks the active one.
+ * A glass segmented control of links: one capsule with a segment per page, and a warm glass pill
+ * (`MorphPill`) under the page you are on that glides, stretching with its speed, when you
+ * switch. Each segment is a real link with its own address; `aria-current` marks the active one.
+ * Pressing a segment sinks it a little (`press`).
  */
 export function SegmentedNav({
   label,
@@ -27,28 +33,13 @@ export function SegmentedNav({
 }) {
   const { pathname } = useLocation()
   const listRef = useRef<HTMLDivElement>(null)
-  const [thumb, setThumb] = useState<Thumb | null>(null)
 
-  // Measure the active segment and move the thumb under it, again when the pill resizes
-  // (fonts loading, a badge appearing, the window changing).
-  useLayoutEffect(() => {
+  // On a narrow screen the row scrolls sideways; keep the page you are on in view.
+  useEffect(() => {
     void pathname
-    const list = listRef.current
-    if (list === null) return
-    function measure() {
-      const active = list?.querySelector<HTMLElement>('[aria-current="page"]')
-      if (active === null || active === undefined) {
-        setThumb(null)
-        return
-      }
-      setThumb({ left: active.offsetLeft, width: active.offsetWidth })
-      active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(list)
-    return () => observer.disconnect()
+    listRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [pathname])
 
   return (
@@ -58,30 +49,38 @@ export function SegmentedNav({
       aria-label={label}
       className={cn('relative max-w-full rounded-full p-1', className)}
     >
-      <div ref={listRef} className="relative flex overflow-x-auto [scrollbar-width:none]">
-        {thumb !== null && (
-          <span
-            aria-hidden
-            data-testid="segment-thumb"
-            className="glass-thumb absolute inset-y-0 rounded-full motion-safe:transition-[left,width] motion-safe:duration-200 motion-safe:ease-soft"
-            style={{ left: thumb.left, width: thumb.width }}
-          />
-        )}
+      <div
+        ref={listRef}
+        className="relative flex items-center overflow-x-auto [scrollbar-width:none]"
+      >
         {segments.map((segment) => (
-          <NavLink
-            key={segment.to}
-            to={{ pathname: segment.to, search }}
-            end
-            className={({ isActive }) =>
-              cn(
-                'relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap motion-safe:transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none sm:px-4',
-                isActive ? 'text-ink' : 'text-muted hover:text-ink',
-              )
-            }
-          >
-            {segment.label}
-            {segment.badge}
-          </NavLink>
+          <div key={segment.to} className="flex shrink-0 items-center">
+            {segment.dividerBefore === true && (
+              <span aria-hidden className="glass-divider mx-1 h-5 w-px" />
+            )}
+            <NavLink
+              to={{ pathname: segment.to, search }}
+              end
+              className={({ isActive }) =>
+                cn(
+                  'press relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap motion-safe:transition-colors focus-visible:outline-none sm:px-4',
+                  isActive
+                    ? 'text-[var(--pill-ink)]'
+                    : 'text-[var(--glass-ink-dim)] hover:text-ink',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <MorphPill layoutId={`segments-${label}`} />}
+                  <span className="relative z-[1] inline-flex items-center gap-1.5">
+                    {segment.label}
+                    {segment.badge}
+                  </span>
+                </>
+              )}
+            </NavLink>
+          </div>
         ))}
       </div>
     </Glass>

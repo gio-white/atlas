@@ -53,9 +53,9 @@ export function PlanTray({
     <Glass
       as="section"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-label="Tasks to plan"
-      className="relative flex flex-col gap-3 rounded-[20px] p-3"
+      className="relative flex flex-col gap-3 rounded-card p-3"
       data-testid="plan-tray"
     >
       <div className="flex items-center justify-between gap-2">

@@ -107,7 +107,7 @@ export function PlanGrid({
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
   return (
-    <div className="glass glass-panel relative overflow-hidden rounded-2xl">
+    <div className="glass glass-panel relative overflow-hidden rounded-card">
       <div
         ref={scroller}
         className="relative max-h-[70svh] overflow-auto overscroll-contain"

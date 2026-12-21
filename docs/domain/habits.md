@@ -442,7 +442,7 @@ plus `GET /freezes` and `GET /habits` (for the archived ones). The page sits ove
 liquid glass panels, like Home ([design system](../product/design-system.md#liquid-glass)).
 
 - **Matrix** (`web/src/components/habits/matrix/HabitMatrix.tsx`), the main element, a Liquid
-  Glass slab with two slow light pools behind it (peach and slate). "Weekly calendar" with the
+  Glass slab over the app's ambient light pools. "Weekly calendar" with the
   week as a frosted range pill ("21–27 Dec 2026", `dateRangeLabel`); on the right the **Week /
   Month** switch, whose peach lens springs to the chosen option (Motion `layoutId`), and ‹ **This
   week** › (`weekSteps`: the other week's Sunday, so it is judged whole; none past today's week;
@@ -518,8 +518,8 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
 - **Keyboard**: one pill (or name) is in the tab order at a time; the arrow keys move between
   days and rows (Left from the first day reaches the name, Home and End jump), Space or Enter
   ticks a day, Enter on a name opens its detail, and Esc closes it and returns to the name.
-- **Reduced motion**: with `prefers-reduced-motion`, springs, the glide, ripples, the halo, the
-  shimmer, and the light pools give way to 150ms opacity fades (`FADE`).
+- **Reduced motion**: with `prefers-reduced-motion`, springs, the glide, ripples, the halo,
+  and the shimmer give way to 150ms opacity fades (`FADE`).
 - **Month**: "Monthly calendar" with "December 2026", ‹ **This month** › (`monthSteps`). Every
   day of the month is a small rounded square in one row per habit, without checks or links; the
   header is a weekday letter over the date; the streak pill is left to the detail. On a phone the

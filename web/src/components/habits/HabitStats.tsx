@@ -58,9 +58,9 @@ export function HabitStats({
     <Glass
       as="section"
       variant="panel"
-      radius={20}
+      radius={32}
       aria-labelledby="habits-stats"
-      className="relative flex min-w-0 flex-col gap-4 rounded-[20px] p-4 md:p-5"
+      className="relative flex min-w-0 flex-col gap-4 rounded-card p-4 md:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2

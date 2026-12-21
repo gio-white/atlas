@@ -91,7 +91,7 @@ export function InboxItem({
 
   return (
     <li
-      className="glass glass-panel relative flex flex-col gap-3 rounded-2xl p-4 transition-transform duration-200 hover:-translate-y-px"
+      className="glass glass-panel relative flex flex-col gap-3 rounded-card p-4 transition-transform duration-200 hover:-translate-y-px"
       aria-label={task.title}
     >
       {editing ? (

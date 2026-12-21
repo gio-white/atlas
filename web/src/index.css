@@ -78,13 +78,16 @@
 }
 
 .dark {
-  --canvas: #10131a;
-  --surface: #0b0e14;
-  --raised: #191c22;
-  --sidebar: #0b0e14;
+  /* Liquid Glass (decision 0024): a deep obsidian-slate canvas, #0B0D11 at the top to #12151C at
+     the bottom (the body's gradient), with cards a step lighter. */
+  --canvas: #0b0d11;
+  --canvas-low: #12151c;
+  --surface: #12151c;
+  --raised: #1a1d25;
+  --sidebar: #0b0d11;
   --ink: #e1e2eb;
   --muted: #a9b0bf;
-  --line: #262b35;
+  --line: #232834;
   --accent: #ffb68f;
   --on-accent: #3d1600;
   --accent-strong: #ea6c10;
@@ -131,6 +134,12 @@
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Corners (Liquid Glass, decision 0024): capsules for the dock, pills, tabs and buttons
+     (`rounded-full`); cards, panels and dialogs `rounded-card`; icon tiles in the dock
+     `rounded-tile`. Something inside a card takes the card's radius minus its padding. */
+  --radius-card: 32px;
+  --radius-tile: 24px;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -187,7 +196,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--canvas);
+  background: linear-gradient(180deg, var(--canvas), var(--canvas-low, var(--canvas))) fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -203,6 +212,8 @@ h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
+  /* Streaks, timers and counts in headings keep their width as digits change. */
+  font-variant-numeric: tabular-nums;
 }
 
 a,
@@ -460,42 +471,122 @@ html body[data-scroll-locked] {
   --glass-inset: rgb(255 255 255 / 0.5);
   --glass-saturate: 180%;
   --glass-brightness: 1.04;
+  /* The specular rim: 1px of light along the top edge, a fainter one along the bottom. */
+  --glass-rim-top: rgb(255 255 255 / 0.85);
+  --glass-rim-bottom: rgb(255 255 255 / 0.3);
+  /* The highlight that follows the pointer (`useSpecularLight`), inside and on the rim. */
+  --glass-spec: rgb(255 255 255 / 0.22);
+  --glass-spec-rim: rgb(255 255 255 / 0.95);
+  /* Text and icons resting on glass, and the shade pressed glass takes. */
+  --glass-ink-dim: rgb(25 28 34 / 0.62);
+  --glass-press: rgb(25 28 34 / 0.22);
+  /* The active pill (dock, tabs): raised glass lit warm amber-peach from inside. */
+  --pill-ink: #b14d00;
+  --pill-glow: rgb(245 176 132 / 0.45);
+  --pill-glow-low: rgb(232 122 62 / 0.12);
+  --pill-fill: rgb(255 255 255 / 0.55);
+  --pill-rim: rgb(255 255 255 / 0.9);
+}
+
+/* The pointer's highlight on glass: registered so it can fade in and out. */
+@property --spec {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --spec-x {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+@property --spec-y {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
 
 .dark {
-  --glass-tint: rgb(255 255 255 / 0.1);
-  --glass-tint-low: rgb(255 255 255 / 0.03);
+  /* The Liquid Glass material: a dark tinted fill, rgba(28, 30, 36, 0.55). */
+  --glass-tint: rgb(34 37 44 / 0.6);
+  --glass-tint-low: rgb(28 30 36 / 0.5);
   --glass-rim-dim: rgb(255 255 255 / 0.08);
   --glass-inner: rgb(0 0 0 / 0.28);
   --glass-shadow: 0 12px 36px -6px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.35);
   --glass-solid: rgb(24 28 36 / 0.96);
   --glass-fill-active: rgb(255 255 255 / 0.17);
   --glass-fill-hover: rgb(255 255 255 / 0.09);
-  --glass-panel-tint: rgb(16 19 26 / 0.6);
-  --glass-panel-tint-low: rgb(11 14 20 / 0.5);
+  --glass-panel-tint: rgb(28 30 36 / 0.58);
+  --glass-panel-tint-low: rgb(28 30 36 / 0.5);
   --glass-inset: rgb(255 255 255 / 0.035);
-  --glass-saturate: 125%;
+  --glass-saturate: 180%;
   --glass-brightness: 0.96;
+  --glass-rim-top: rgb(255 255 255 / 0.18);
+  --glass-rim-bottom: rgb(255 255 255 / 0.06);
+  --glass-spec: rgb(255 255 255 / 0.07);
+  --glass-spec-rim: rgb(255 255 255 / 0.55);
+  --glass-ink-dim: rgb(255 255 255 / 0.65);
+  --glass-press: rgb(0 0 0 / 0.5);
+  --pill-ink: #f5b084;
+  --pill-glow: rgb(245 176 132 / 0.5);
+  --pill-glow-low: rgb(232 122 62 / 0.16);
+  --pill-fill: rgb(255 255 255 / 0.12);
+  --pill-rim: rgb(255 214 186 / 0.45);
 }
 
 .glass {
   isolation: isolate;
-  background: linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
-  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-saturate))
+  background:
+    radial-gradient(
+      180px circle at var(--spec-x) var(--spec-y),
+      color-mix(in srgb, var(--glass-spec) calc(var(--spec) * 100%), transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
+  -webkit-backdrop-filter: blur(28px) saturate(var(--glass-saturate))
     brightness(var(--glass-brightness));
-  backdrop-filter: blur(16px) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-  /* No drawn edge (decision 0022): glass parts from what is behind it by its tint, a soft
-     inner shade, and its shadow, never by a rim or an outline. */
+  backdrop-filter: blur(28px) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  /* Liquid Glass (decision 0024, replacing 0022's "no edge"): a 1px specular rim of light along
+     the top and a fainter one along the bottom, drawn inside the shape (no outline), a soft
+     inner shade for thickness, and a soft outer shadow. */
   box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bottom),
     inset 0 -10px 20px -12px var(--glass-inner),
     var(--glass-shadow);
+  transition: --spec 260ms var(--ease-soft);
+}
+
+/* The rim catches the pointer's light: a 1px ring (masked to the border box minus its content
+   box) lit around the pointer. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    140px circle at var(--spec-x) var(--spec-y),
+    color-mix(in srgb, var(--glass-spec-rim) calc(var(--spec) * 100%), transparent),
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 .glass-panel {
   --glass-tint: var(--glass-panel-tint);
   --glass-tint-low: var(--glass-panel-tint-low);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
 }
 
 /* Solid cards (Settings > Appearance): the same tint, without blurring what is behind. The
@@ -516,20 +607,10 @@ html body[data-scroll-locked] {
   pointer-events: none;
 }
 
-/* A selected or hovered item inside glass: a smaller lens on the lens. */
-.glass-item[aria-current="page"] {
-  background: var(--glass-fill-active);
-  box-shadow: 0 2px 8px -2px var(--glass-inner);
-}
-
 /* Rows, chips and tiles inside glass keep their soft fill but lose their outline, so nothing
    draws a line inside a pane either (form fields keep theirs). */
 .glass-panel :is(li, span, button, a).border-line {
   border-color: transparent;
-}
-
-.glass-item:not([aria-current="page"]):hover {
-  background: var(--glass-fill-hover);
 }
 
 /* Icon tiles (design rule, December 2026): icons sit on squares with rounded corners in the
@@ -557,17 +638,74 @@ html body[data-scroll-locked] {
   }
 }
 
-/* The navigation dock (`components/shell/Dock.tsx`). Tiles are scaled from their bottom edge by
-   a frame-synced spring in script (`useMagnify`), not by a CSS transition: a transition restarts
-   on every pointer move and stutters. Only colours transition here. */
+/* ── The navigation dock (`components/shell/Dock.tsx`) ───────────────────────────────────── */
+.dock-pane {
+  --glass-tint: var(--glass-panel-tint);
+  --glass-tint-low: var(--glass-panel-tint-low);
+}
+
+/* Resting icons are frosted silver-white; the page you're on is amber-peach. Only colours
+   transition here; scale and the icon motions run in Motion. */
 .dock-tile {
-  width: var(--tile);
-  height: var(--tile);
-  transform-origin: 50% 100%;
+  color: var(--glass-ink-dim);
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 150ms var(--ease-soft),
-    color 150ms var(--ease-soft);
-  will-change: transform;
+    color 200ms var(--ease-soft),
+    background-color 200ms var(--ease-soft),
+    box-shadow 200ms var(--ease-soft);
+}
+
+.dock-tile:hover:not([data-active="true"]) {
+  color: var(--ink);
+  background: var(--glass-fill-hover);
+}
+
+.dock-tile[data-active="true"] {
+  color: var(--pill-ink);
+}
+
+.dock-icon {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.9;
+  overflow: visible;
+}
+
+.dock-tile[data-active="true"] .dock-icon {
+  stroke-width: 2.1;
+  filter: drop-shadow(0 0 6px var(--pill-glow));
+}
+
+/* A press sinks the tile and deepens the shade inside it. */
+.dock-tile:active {
+  box-shadow: inset 0 3px 10px var(--glass-press);
+}
+
+/* The frosted focus ring: a soft white halo and a faint warm one outside it. */
+.dock-tile:focus-visible,
+.press:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.4),
+    0 0 0 5px color-mix(in srgb, var(--pill-ink) 30%, transparent);
+}
+
+/* The hair-thin glowing divider before Settings, and the etched one in segmented controls. */
+.dock-divider,
+.glass-divider {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--ink) 38%, transparent) 30%,
+    color-mix(in srgb, var(--ink) 38%, transparent) 70%,
+    transparent
+  );
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.glass-divider {
+  box-shadow: none;
+  opacity: 0.7;
 }
 
 /* Sliding in decelerates on a long curve; sliding out is quicker and accelerates away. The pane
@@ -593,10 +731,13 @@ html body[data-scroll-locked] {
 }
 
 .dock-label {
+  color: var(--ink);
   background: var(--glass-panel-tint);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
-  box-shadow: var(--glass-shadow);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    var(--glass-shadow);
 }
 
 @media (hover: none) {
@@ -605,9 +746,227 @@ html body[data-scroll-locked] {
   }
 }
 
+/* The active pill (`MorphPill`): a raised lens of glass on the glass, lit from inside by a warm
+   amber-peach glow, with its own specular rim and a soft warm bloom around it. */
+.glass-pill {
+  background:
+    radial-gradient(90% 80% at 50% 62%, var(--pill-glow), var(--pill-glow-low) 62%, transparent),
+    linear-gradient(180deg, var(--pill-fill), transparent 130%);
+  box-shadow:
+    inset 0 1px 0 var(--pill-rim),
+    inset 0 -1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -6px 14px -8px var(--glass-inner),
+    0 8px 18px -8px rgb(0 0 0 / 0.55),
+    0 0 22px -6px var(--pill-glow);
+  transition: box-shadow 200ms var(--ease-soft);
+}
+
+.dock-tile:active .glass-pill {
+  box-shadow:
+    inset 0 1px 0 var(--pill-rim),
+    inset 0 4px 12px var(--glass-press),
+    0 0 18px -6px var(--pill-glow);
+}
+
+/* ── Glass beads (notification and streak counts) ──────────────────────────────────────────
+   A glossy 3D amber-orange bead: #F5B084 at the top to #E87A3E at the bottom, a small specular
+   highlight in the upper left, a darker rim below, and a warm drop shadow. White tabular digits. */
+.bead {
+  position: relative;
+  color: #fff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px rgb(120 40 0 / 0.45);
+  background:
+    radial-gradient(60% 45% at 38% 24%, rgb(255 255 255 / 0.65), transparent 70%),
+    linear-gradient(180deg, #f5b084, #e87a3e 62%, #cf5f26);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 3px rgb(140 50 10 / 0.45),
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 3px 8px -1px rgb(232 122 62 / 0.55);
+}
+
+/* ── Pressable glass (`press`) ─────────────────────────────────────────────────────────────
+   A tap sinks the element to 0.94 and deepens its shade; letting go rebounds past 1 (about
+   1.03) and settles. Uses the `scale` property, so it never fights a translate. */
+.press {
+  transition:
+    scale 460ms linear(0, 0.62 14%, 1.5 36%, 0.9 58%, 1.06 76%, 0.99 90%, 1),
+    background-color 200ms var(--ease-soft),
+    color 200ms var(--ease-soft),
+    box-shadow 200ms var(--ease-soft);
+}
+
+.press:active {
+  scale: 0.94;
+  transition: scale 90ms var(--ease-soft);
+}
+
+.glass.press:active {
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 3px 10px var(--glass-press),
+    var(--glass-shadow);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dock-tile {
-    transform: none;
+  .press,
+  .press:active {
+    scale: none;
+  }
+}
+
+/* ── The header (`components/shell/Header.tsx`) ───────────────────────────────────────────── */
+.app-header {
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* A hairline under the header, inset from the sides and fading at its ends. */
+.app-header::after {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ink) 12%, transparent) 8%,
+    color-mix(in srgb, var(--ink) 12%, transparent) 92%,
+    transparent
+  );
+}
+
+/* Speak and Add: glowing liquid pills. In the dark, a tinted glass pill in the colour with a
+   back-glow; in light, the solid colour. */
+.voice-pill {
+  background: var(--voice);
+  color: var(--on-voice);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--voice) 25%, transparent);
+}
+
+.add-pill {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.add-pill:hover {
+  background: color-mix(in srgb, var(--accent) 90%, transparent);
+}
+
+.dark .voice-pill,
+.dark .add-pill {
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
+.dark .voice-pill {
+  --pill-colour: #38bdf8;
+  background: color-mix(in srgb, var(--pill-colour) 25%, transparent);
+  color: var(--pill-colour);
+  border: 1px solid color-mix(in srgb, var(--pill-colour) 40%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 0 20px -4px color-mix(in srgb, var(--pill-colour) 55%, transparent);
+}
+
+.dark .add-pill {
+  --pill-colour: #f59e0b;
+  background: color-mix(in srgb, var(--pill-colour) 25%, transparent);
+  color: var(--pill-colour);
+  border: 1px solid color-mix(in srgb, var(--pill-colour) 40%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 0 20px -4px color-mix(in srgb, var(--pill-colour) 50%, transparent);
+}
+
+.dark .add-pill:hover {
+  background: color-mix(in srgb, var(--pill-colour) 32%, transparent);
+}
+
+/* While listening, Speak turns into Send: red, in both themes. */
+.voice-pill.voice-pill-listening {
+  --pill-colour: var(--bad);
+  background: var(--bad);
+  color: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 30%, transparent);
+}
+
+/* ── Ambient light (`components/glass/AmbientLight.tsx`) ───────────────────────────────────
+   Two large soft pools drifting slowly behind every page: warm peach (#F5B084) for progress
+   and focus, cool slate-blue (#6C7A96) for reflection and analytics. The page's mood sets
+   their balance, which shifts over a second. */
+.ambient-pool {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 9999px;
+  opacity: var(--pool-opacity);
+  transition: opacity 1200ms var(--ease-soft);
+  will-change: transform;
+}
+
+.ambient-warm {
+  left: -22vmax;
+  top: -26vmax;
+  background: radial-gradient(closest-side, rgb(245 176 132 / 0.55), transparent);
+  animation: ambient-drift-a 64s ease-in-out infinite alternate;
+}
+
+.ambient-cool {
+  right: -26vmax;
+  bottom: -30vmax;
+  background: radial-gradient(closest-side, rgb(108 122 150 / 0.6), transparent);
+  animation: ambient-drift-b 78s ease-in-out infinite alternate;
+}
+
+.ambient[data-mood="focus"] .ambient-warm {
+  --pool-opacity: 0.16;
+}
+.ambient[data-mood="focus"] .ambient-cool {
+  --pool-opacity: 0.14;
+}
+.ambient[data-mood="reflect"] .ambient-warm {
+  --pool-opacity: 0.07;
+}
+.ambient[data-mood="reflect"] .ambient-cool {
+  --pool-opacity: 0.26;
+}
+.ambient[data-mood="calm"] .ambient-pool {
+  --pool-opacity: 0.08;
+}
+
+/* In light the pools are fainter still. */
+:root:not(.dark) .ambient {
+  opacity: 0.55;
+}
+
+@keyframes ambient-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(14vmax, 10vmax, 0) scale(1.12);
+  }
+}
+
+@keyframes ambient-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(-16vmax, -8vmax, 0) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-pool {
+    animation: none;
   }
 }
 
@@ -982,22 +1341,6 @@ html body[data-scroll-locked] {
   animation: hm-shimmer 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Two soft light pools drifting behind the matrix: warm peach and cool slate. */
-@keyframes hm-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(4%, -3%, 0) scale(1.08);
-  }
-}
-
-.hm-pool {
-  filter: blur(60px);
-  animation: hm-drift 24s ease-in-out infinite;
-}
-
 /* The CTA that starts a focus block. */
 .hm-cta {
   color: var(--hm-check);
@@ -1012,8 +1355,7 @@ html body[data-scroll-locked] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-shimmer,
-  .hm-pool {
+  .hm-shimmer {
     animation: none;
   }
 

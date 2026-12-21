@@ -1,14 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  DOCK_MAX_SCALE,
-  DOCK_REACH,
-  DOCK_STORAGE_KEY,
-  dockScale,
-  isDockMode,
-  nearDock,
-  readDockMode,
-} from './dock'
+import { DOCK_STORAGE_KEY, isDockMode, nearDock, nextDockIndex, readDockMode } from './dock'
 
 function stubStorage(value: string | null) {
   vi.stubGlobal('localStorage', {
@@ -36,17 +28,18 @@ describe('dock mode', () => {
   })
 })
 
-describe('dock magnification', () => {
-  it('grows most under the pointer and not at all past its reach', () => {
-    expect(dockScale(0)).toBeCloseTo(DOCK_MAX_SCALE)
-    expect(dockScale(DOCK_REACH)).toBe(1)
-    expect(dockScale(DOCK_REACH * 3)).toBe(1)
+describe('dock keyboard', () => {
+  it('steps with the arrow keys and wraps around', () => {
+    expect(nextDockIndex('ArrowRight', 0, 6)).toBe(1)
+    expect(nextDockIndex('ArrowRight', 5, 6)).toBe(0)
+    expect(nextDockIndex('ArrowLeft', 0, 6)).toBe(5)
+    expect(nextDockIndex('ArrowUp', 3, 6)).toBe(2)
   })
 
-  it('is the same either side and shrinks with distance', () => {
-    expect(dockScale(-40)).toBeCloseTo(dockScale(40))
-    expect(dockScale(20)).toBeGreaterThan(dockScale(50))
-    expect(dockScale(50)).toBeGreaterThan(1)
+  it('jumps to the ends with Home and End and leaves other keys alone', () => {
+    expect(nextDockIndex('Home', 4, 6)).toBe(0)
+    expect(nextDockIndex('End', 1, 6)).toBe(5)
+    expect(nextDockIndex('Enter', 1, 6)).toBeNull()
   })
 })
 

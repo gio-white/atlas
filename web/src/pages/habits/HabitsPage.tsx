@@ -163,8 +163,8 @@ export function HabitsPage() {
           <Glass
             as="section"
             variant="panel"
-            radius={20}
-            className="relative flex flex-col items-center gap-3 rounded-[20px] px-4 py-10 text-center"
+            radius={32}
+            className="relative flex flex-col items-center gap-3 rounded-card px-4 py-10 text-center"
           >
             <p className="font-medium text-ink">No habits yet</p>
             <p className="text-sm text-muted">Habits you add show here, day by day.</p>
