@@ -16,6 +16,7 @@ import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
 import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
 import { todayIso } from '@/lib/utils'
+import { VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
 
 import { HomeHero } from './HomeHero'
 
@@ -42,17 +43,54 @@ describe('HomeHero', () => {
     expect(document.querySelector('time')).not.toBeNull()
   })
 
-  it('shows the sphere beside the clock with its player, and no switch of its own for voice', () => {
+  it('lays the hero out as glass panes: time, month, and the orb with its player', () => {
     renderHero()
-    expect(screen.getByRole('button', { name: 'Play Rain' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sound: Rain' })).toBeInTheDocument()
-    // Talking starts from the header's Speak only.
+    expect(screen.getByRole('heading', { level: 1 }).closest('.hero-pane')).not.toBeNull()
+    expect(screen.getByRole('figure', { name: /\d{4}/ })).toHaveClass('hero-pane')
+    expect(screen.getByRole('button', { name: 'Play White noise' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sound: White noise' })).toBeInTheDocument()
+    // Pressing the orb starts the header's Speak; it has no voice switch of its own.
+    expect(screen.getByRole('button', { name: 'Talk to Atlas' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Voice' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Speak to Atlas' })).toBeNull()
     cleanup()
     window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ on: false }))
     renderHero()
-    expect(screen.queryByRole('button', { name: 'Play Rain' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Play White noise' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Talk to Atlas' })).toBeNull()
+  })
+
+  it('starts Speak when you press the orb', () => {
+    const heard = vi.fn()
+    window.addEventListener(VOICE_TOGGLE_EVENT, heard)
+    renderHero()
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Atlas' }))
+    expect(heard).toHaveBeenCalledTimes(1)
+    window.removeEventListener(VOICE_TOGGLE_EVENT, heard)
+  })
+
+  it('shows Home as of a day you press in the month, and today as today', () => {
+    const onAsOfChange = vi.fn()
+    render(
+      <MemoryRouter>
+        <HomeHero
+          displayName="Giorgio"
+          greeting="evening"
+          asOf={todayIso()}
+          onAsOfChange={onAsOfChange}
+        />
+      </MemoryRouter>,
+    )
+    const month = screen.getByRole('figure', { name: /\d{4}/ })
+    const today = within(month).getByRole('button', { pressed: true })
+    expect(today).toHaveAttribute('aria-current', 'date')
+    fireEvent.click(today)
+    expect(onAsOfChange).toHaveBeenLastCalledWith('')
+    const other = within(month)
+      .getAllByRole('button', { pressed: false })
+      .find((button) => button !== today)
+    if (other === undefined) throw new Error('no other day')
+    fireEvent.click(other)
+    expect(onAsOfChange.mock.lastCall?.[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   it('shows the date under the clock as the As of picker', () => {

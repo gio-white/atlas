@@ -100,13 +100,13 @@ and `/week` redirect to `/habits`.
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
-  a reach away. The display name, theme, clock style, cards (Frosted or Solid), the Home sphere (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
+  a reach away. The display name, theme, clock style, cards (Frosted or Solid), the Home orb (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: a short hero (time, the date as the As of picker, line of the day, month, sphere, focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
+| `/` | Home: a short glass bento hero (time, the date as the As of picker, line of the day; the month; the liquid glass orb with its player; focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
@@ -126,7 +126,7 @@ and `/week` redirect to `/habits`.
 | `/library` | Library: category icons, add from link, Everything / Insights dock ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
 | `/library/insights` | Period dashboard: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home sphere (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home orb (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |

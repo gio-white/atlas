@@ -1,0 +1,174 @@
+/* Home's hero as a glass bento (components/home/HomeHero.tsx): three panes (time, month, orb),
+   the amber bead that marks today, the orb's player pill, and the flip clock's glass tiles.
+   Kept apart from index.css so the app-wide glass tokens can change without touching it. */
+
+.hero-pane {
+  --hero-fill: rgb(255 255 255 / 0.55);
+  --hero-rim-top: rgb(255 255 255 / 0.7);
+  --hero-rim-bottom: rgb(25 28 34 / 0.06);
+  --hero-drop: 0 24px 60px -28px rgb(25 28 34 / 0.35), 0 2px 8px rgb(25 28 34 / 0.06);
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background: var(--hero-fill);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  /* 1px specular rim: bright along the top, barely there along the bottom. */
+  box-shadow:
+    inset 0 1px 0 var(--hero-rim-top),
+    inset 0 -1px 0 var(--hero-rim-bottom),
+    var(--hero-drop);
+}
+
+.dark .hero-pane {
+  --hero-fill: rgb(28 30 36 / 0.55);
+  --hero-rim-top: rgb(255 255 255 / 0.18);
+  --hero-rim-bottom: rgb(255 255 255 / 0.06);
+  --hero-drop: 0 30px 70px -30px rgb(0 0 0 / 0.75), 0 2px 10px rgb(0 0 0 / 0.3);
+}
+
+/* A short glint where the light catches the top edge. */
+.hero-pane::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: -1;
+  width: 40%;
+  height: 1px;
+  translate: -50% 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  pointer-events: none;
+}
+
+/* A warm light pool behind the clock pane's top-left corner, as in a lit room. */
+.hero-pane-warm::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(70% 90% at 0% 10%, rgb(245 176 132 / 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+:root[data-cards="solid"] .hero-pane {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  --hero-fill: var(--glass-solid);
+}
+
+/* Today in the month: a glossy amber glass bead with a soft warm glow. */
+.glass-bead {
+  background: radial-gradient(
+    circle at 35% 28%,
+    #ffd9bd 0%,
+    #f5b084 28%,
+    #e87a3e 72%,
+    #c9602a 100%
+  );
+  box-shadow:
+    0 0 16px rgb(232 122 62 / 0.5),
+    0 2px 6px rgb(120 45 10 / 0.35),
+    inset 0 1px 1px rgb(255 255 255 / 0.65),
+    inset 0 -2px 4px rgb(120 40 0 / 0.35);
+  text-shadow: 0 1px 1px rgb(120 40 0 / 0.4);
+}
+
+/* Days give a little springy feedback: they lift on hover and dip on press. */
+.hero-day {
+  transition:
+    scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.hero-day:hover {
+  scale: 1.08;
+}
+.hero-day:active {
+  scale: 0.92;
+  transition-duration: 90ms;
+}
+
+/* The orb's button: no box of its own; the focus ring is a soft frosted halo. */
+.hero-orb {
+  transition: scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hero-orb:active {
+  scale: 0.96;
+  transition-duration: 90ms;
+}
+.hero-orb:focus-visible {
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.35),
+    0 0 24px 4px rgb(245 176 132 / 0.35);
+}
+
+/* The orb's player: a small frosted capsule. */
+.hero-pill {
+  background: rgb(255 255 255 / 0.4);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -1px 0 rgb(25 28 34 / 0.06),
+    0 8px 20px -10px rgb(25 28 34 / 0.3);
+}
+.dark .hero-pill {
+  background: rgb(255 255 255 / 0.07);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
+    0 10px 24px -12px rgb(0 0 0 / 0.7);
+}
+
+/* Play / pause: a glowing peach bead. */
+.hero-play {
+  background: radial-gradient(circle at 35% 28%, #ffd2b0 0%, #f5b084 35%, #e87a3e 100%);
+  box-shadow:
+    0 0 14px rgb(245 176 132 / 0.55),
+    inset 0 1px 1px rgb(255 255 255 / 0.6),
+    inset 0 -2px 3px rgb(120 40 0 / 0.3);
+  transition: scale 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hero-play:hover {
+  scale: 1.06;
+}
+.hero-play:active {
+  scale: 0.92;
+  transition-duration: 90ms;
+}
+
+.hero-bar {
+  background: rgb(from var(--ink) r g b / 0.6);
+  transform-origin: center;
+}
+
+/* The flip clock's glass tiles: translucent, a reflection on the top half, a crisp split. */
+.flip-face[data-tone="glass"] {
+  --flip-card-top: rgb(255 255 255 / 0.62);
+  --flip-card-bottom: rgb(255 255 255 / 0.42);
+  --flip-ink: #191c22;
+  --flip-gap: rgb(25 28 34 / 0.25);
+  --flip-edge: rgb(255 255 255 / 0.7);
+  --flip-shadow: 0 0.04em 0.12em rgb(25 28 34 / 0.12);
+  --flip-colon: rgb(25 28 34 / 0.6);
+}
+.dark .flip-face[data-tone="glass"] {
+  --flip-card-top: rgb(255 255 255 / 0.17);
+  --flip-card-bottom: rgb(255 255 255 / 0.08);
+  --flip-ink: #f4f5f8;
+  --flip-gap: rgb(0 0 0 / 0.55);
+  --flip-edge: rgb(255 255 255 / 0.16);
+  --flip-shadow: 0 0.06em 0.2em rgb(0 0 0 / 0.45);
+  --flip-colon: rgb(255 255 255 / 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-day,
+  .hero-orb,
+  .hero-play {
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+}

@@ -1,15 +1,14 @@
 /**
- * Home's point sphere: its settings on this device, the sound it follows, and the pure numbers
- * behind how it moves (sound bands, how it settles after a sound, where it sits as you scroll).
- * The drawing itself is `components/home/PointSphere.tsx`. Sound is only measured, as levels,
- * in the browser: nothing is recorded, kept, or sent.
+ * Home's orb: its settings on this device and the sound it follows. How it looks and moves is
+ * `lib/glassOrb.ts`, the drawing `components/home/GlassOrb.tsx`. Sound is only measured, as
+ * levels, in the browser: nothing is recorded, kept, or sent.
  */
 
 import { useSyncExternalStore } from 'react'
 
 import { AmbientPlayer, type AmbientSound, audio } from '@/lib/focusAudio'
-import { SPECTRUM_BANDS, spectrumBands } from '@/lib/spectrum'
-import type { VoicePhase } from '@/lib/voiceSignal'
+import { rms } from '@/lib/glassOrb'
+import { spectrumBands } from '@/lib/spectrum'
 
 /** Music follows a sound; Voice follows the header's voice capture. */
 export type SphereMode = 'music' | 'voice'
@@ -106,142 +105,17 @@ export function useSphereSettings(): SphereSettings {
 }
 
 /**
- * Turns raw band loudness into how far each band's section should pop, 0 to 1. Only a clear
- * match pops: a band must rise well above its own average of the last ~1.5 s (measured against
- * its recent peak, which halves in about 4 s, so quiet sources still count) and be audible at
- * all. A steady sound such as rain, or a band that is merely present, stays flat.
- */
-export class SpectrumFollower {
-  private peaks: Float32Array
-  private means: Float32Array
-  readonly out: Float32Array
-  constructor(count = SPECTRUM_BANDS) {
-    this.peaks = new Float32Array(count).fill(0.08)
-    this.means = new Float32Array(count)
-    this.out = new Float32Array(count)
-  }
-
-  follow(raw: Float32Array, elapsedMs: number): Float32Array {
-    const fall = 0.5 ** (elapsedMs / 4000)
-    const keep = 1 - Math.exp(-elapsedMs / 1500)
-    for (let i = 0; i < raw.length; i++) {
-      this.peaks[i] = Math.max(raw[i], this.peaks[i] * fall, 0.08)
-      this.means[i] += (raw[i] - this.means[i]) * keep
-      const rise = (raw[i] - this.means[i]) / Math.max(0.05, this.peaks[i] * 0.5)
-      const pop = raw[i] < POP_FLOOR ? 0 : (rise - POP_THRESHOLD) / (1 - POP_THRESHOLD)
-      this.out[i] = Math.max(0, Math.min(1, pop))
-    }
-    return this.out
-  }
-
-  reset(): void {
-    this.means.fill(0)
-    this.out.fill(0)
-  }
-}
-
-/** A band pops only past this share of its usual rise, and only when this loud (0–1). */
-export const POP_THRESHOLD = 0.25
-export const POP_FLOOR = 0.12
-
-/** How stiff each section's spring is, and how much it is damped: smooth, barely overshooting. */
-export const SPRING = { stiffness: 36, damping: 9 }
-/** How far a section's middle pops out at full strength, as a share of the radius. */
-export const REACH = 0.14
-
-/**
- * One spring and damper per section: each offset is pulled toward its target and slowed by
- * damping, so a section eases out and settles back instead of jumping. Sections are
- * independent, so only the matched one moves. Steps in at most 1/60 s slices so a slow frame
- * never makes it unstable. `offsets` are shares of the radius.
- */
-export class BandSprings {
-  readonly offsets: Float32Array
-  private speeds: Float32Array
-  constructor(count = SPECTRUM_BANDS) {
-    this.offsets = new Float32Array(count)
-    this.speeds = new Float32Array(count)
-  }
-
-  step(targets: ArrayLike<number>, elapsedMs: number, strength = 1): Float32Array {
-    let remaining = Math.min(elapsedMs, 100) / 1000
-    while (remaining > 0) {
-      const dt = Math.min(remaining, 1 / 60)
-      remaining -= dt
-      for (let i = 0; i < this.offsets.length; i++) {
-        const target = (targets[i] ?? 0) * REACH * strength
-        const force =
-          SPRING.stiffness * (target - this.offsets[i]) - SPRING.damping * this.speeds[i]
-        this.speeds[i] += force * dt
-        this.offsets[i] += this.speeds[i] * dt
-      }
-    }
-    return this.offsets
-  }
-}
-
-/** The sphere's sections: 12 rows from pole to pole, 12 columns around. */
-export const SPHERE_ROWS = 12
-export const SPHERE_COLS = 12
-/**
- * Which band a section answers to. Sections are scattered over the pitches (step 67, which
- * shares no factor with 144, so every band has exactly one section), so neighbouring sections
- * hold far-apart pitches and a chord lights separate spots, not one patch.
- */
-export function sectionBand(row: number, col: number): number {
-  return ((row * SPHERE_COLS + col) * 67) % (SPHERE_ROWS * SPHERE_COLS)
-}
-
-/** The sphere's colours as `[core, edge]` CSS variable names, by mode and voice phase. */
-export function sphereTones(mode: SphereMode, phase: VoicePhase): [string, string] {
-  if (mode === 'music') return ['--accent', '--accent-strong']
-  if (phase === 'thinking') return ['--sphere-think', '--voice']
-  if (phase === 'good') return ['--good', '--voice']
-  if (phase === 'warn') return ['--warn', '--voice']
-  if (phase === 'bad') return ['--bad', '--voice']
-  return ['--voice', '--cyan']
-}
-
-/**
- * How the sphere moves for a mode and phase: `calm` slows the turn and softens the breathing
- * (Voice waits more quietly than Music), `swirl` turns the points around the sphere (thinking).
- */
-export function sphereMotion(mode: SphereMode, phase: VoicePhase): { calm: number; swirl: number } {
-  if (mode === 'music') return { calm: 0, swirl: 0 }
-  if (phase === 'thinking') return { calm: 0.3, swirl: 1 }
-  if (phase === 'listening') return { calm: 0.2, swirl: 0 }
-  return { calm: 1, swirl: 0 }
-}
-
-/** How far you scroll for the sphere to reach its docked place. */
-export const DOCK_RANGE = 420
-/** Its size when docked, against its size in the hero. */
-export const DOCK_SCALE = 0.75
-
-/**
- * Where the sphere sits for a page scrolled `scrollY` pixels: 0 in the hero, 1 docked (smaller,
- * further right, behind the cards). Eased at both ends so it glides; with less motion asked for
- * it jumps from one place to the other halfway.
- */
-export function dockProgress(scrollY: number, lessMotion = false): number {
-  const t = Math.min(1, Math.max(0, scrollY / DOCK_RANGE))
-  if (lessMotion) return t < 0.5 ? 0 : 1
-  return t * t * (3 - 2 * t)
-}
-
-/**
- * Plays and measures the sound Music follows. One at a time: starting a source stops the last.
- * `read()` gives its bands each frame (silence when nothing plays).
+ * Plays and measures the sound the orb follows. One at a time: starting a source stops the last.
+ * Each frame, `level()` gives how loud it is (RMS) and `bands()` its low, mid and high parts,
+ * from a small analyser (256-point FFT), so the orb answers within a few milliseconds.
  */
 export class SphereListener {
   private analyser: AnalyserNode | null = null
   private bins: Uint8Array<ArrayBuffer> | null = null
+  private samples: Float32Array<ArrayBuffer> | null = null
   private stream: MediaStream | null = null
   private streamNode: MediaStreamAudioSourceNode | null = null
   private player: AmbientPlayer | null = null
-  private raw = new Float32Array(SPECTRUM_BANDS)
-  private follower = new SpectrumFollower()
-  private last = 0
   /** Called when a shared tab or input stops on its own (you ended sharing). */
   onEnded: (() => void) | null = null
 
@@ -254,9 +128,10 @@ export class SphereListener {
     if (ctx === null) return null
     if (this.analyser === null) {
       this.analyser = ctx.createAnalyser()
-      this.analyser.fftSize = 16384 // ~3 Hz bins, so even the low bands have their own
-      this.analyser.smoothingTimeConstant = 0.7
+      this.analyser.fftSize = 256
+      this.analyser.smoothingTimeConstant = 0.6
       this.bins = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))
+      this.samples = new Float32Array(new ArrayBuffer(this.analyser.fftSize * 4))
     }
     return this.analyser
   }
@@ -289,18 +164,21 @@ export class SphereListener {
     }
   }
 
-  /** How much each band should move now (see `SpectrumFollower`); all 0 when nothing plays. */
-  read(now: number): Float32Array {
+  /** How loud the sound is now, as RMS of the last few milliseconds; 0 when nothing plays. */
+  level(): number {
+    if (!this.active || this.analyser === null || this.samples === null) return 0
+    this.analyser.getFloatTimeDomainData(this.samples)
+    return rms(this.samples)
+  }
+
+  /** Fills `into` with the sound's bands (`spectrumBands`), 0 to 1; all 0 when nothing plays. */
+  bands(into: Float32Array): void {
     if (!this.active || this.analyser === null || this.bins === null) {
-      this.follower.reset()
-      return this.follower.out
+      into.fill(0)
+      return
     }
     this.analyser.getByteFrequencyData(this.bins)
-    const binHz = this.analyser.context.sampleRate / this.analyser.fftSize
-    const elapsed = this.last === 0 ? 16 : Math.min(100, now - this.last)
-    this.last = now
-    spectrumBands(this.bins, binHz, this.raw)
-    return this.follower.follow(this.raw, elapsed)
+    spectrumBands(this.bins, this.analyser.context.sampleRate / this.analyser.fftSize, into)
   }
 
   stop(): void {

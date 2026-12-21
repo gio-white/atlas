@@ -51,11 +51,11 @@ export function AsOfControl({
             elsewhere
               ? 'border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
               : hero
-                ? 'font-normal text-ink/75 hover:bg-ink/10 hover:text-ink'
+                ? 'hero-pill rounded-full px-3 font-normal text-ink/85 hover:text-ink'
                 : 'text-muted hover:bg-raised hover:text-ink',
           )}
         >
-          {!hero && <CalendarDays className="size-4 shrink-0" aria-hidden />}
+          {(!hero || !elsewhere) && <CalendarDays className="size-4 shrink-0" aria-hidden />}
           {elsewhere ? (
             <span className="truncate">As of {dayLabel(asOf)}</span>
           ) : hero ? (

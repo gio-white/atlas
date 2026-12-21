@@ -16,7 +16,8 @@ import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
 import { enterFullscreen } from '@/components/focus/useFocusShell'
 import { Glass } from '@/components/glass/Glass'
-import { HeroSphere } from '@/components/home/HeroSphere'
+import { HeroOrb } from '@/components/home/HeroOrb'
+import '@/components/home/heroBento.css'
 import { MiniMonth } from '@/components/home/MiniMonth'
 import { AsOfControl } from '@/components/shell/AsOfControl'
 import {
@@ -176,11 +177,11 @@ function FocusToolButton({
 }
 
 /**
- * Home's hero: the time, large, with the date (the "As of" picker) and a short line under it and
- * the month beside it, over a
- * background you choose (a built-in scene, your own photo, or Plain) that fills the whole screen
- * behind Home. Beside it, the point sphere that follows music or your voice (`HeroSphere`).
- * At the right edge, one glass tile per focus tool opens the focus space in that tool.
+ * Home's hero, a glass bento of three panes over a background you choose (a built-in scene, your
+ * own photo, or Plain) that fills the whole screen behind Home: the greeting, the time on glass
+ * flip tiles, the date (the "As of" picker) and the line of the day; the month, today an amber
+ * bead, any day pressable to see Home as of it; and the liquid glass orb with its player
+ * (`HeroOrb`). At the right edge, one glass tile per focus tool opens the focus space in it.
  */
 export function HomeHero({
   displayName,
@@ -234,65 +235,59 @@ export function HomeHero({
         className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      {/* A short hero, so the cards' figures show on the first screen. From lg: the clock on the
-          left, the month beside it, the sphere on the right. Narrower: the clock with a small
-          sphere beside it, and the focus tools in a row under them. */}
-      <div
-        className={cn(
-          'mx-auto grid w-full max-w-[1480px] items-center gap-x-4 gap-y-4 px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:grid-cols-12 lg:gap-6 lg:px-24 lg:pb-4',
-          sphere.on ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1',
-        )}
-      >
+      {/* The hero is a glass bento: the time (wide), the month, and the orb, each in its own
+          pane, one row from lg (1.6 : 1 : 1). From md the time spans the row and the month and
+          orb sit side by side under it; on phones the month is left out, so Sleep still starts
+          on the first screen. With the orb off (Settings → Appearance) the time and month share
+          the row. Panes keep fixed heights, so nothing moves as the time or sound changes. */}
+      <div className="mx-auto w-full max-w-[1480px] px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:px-24 lg:pb-4">
         <div
-          ref={clockRef}
           className={cn(
-            'flex flex-col gap-1.5',
-            sphere.on
-              ? 'items-start text-left lg:col-span-5'
-              : 'items-center text-center lg:col-span-6 lg:col-start-4',
+            'grid grid-cols-1 gap-4 md:grid-cols-2',
+            sphere.on ? 'lg:grid-cols-[1.6fr_1fr_1fr]' : 'lg:grid-cols-[1.6fr_1fr]',
           )}
         >
-          <h1 id="home-greeting" className="text-sm font-medium text-ink/75">
-            Good {greeting}, {displayName}
-          </h1>
-          <ClockDigits
-            as="time"
-            value={face.time}
-            suffix={face.period}
-            className={cn(
-              'my-1 text-ink',
-              sphere.on
-                ? 'text-[48px] md:text-[80px] lg:text-[88px]'
-                : 'text-[64px] md:text-[96px]',
-            )}
-          />
-          {/* The date is also the "As of" picker on Home (the header has none here). */}
-          <div className="-ml-2">
-            <AsOfControl asOf={asOf} onChange={onAsOfChange} variant="hero" />
+          <div
+            ref={clockRef}
+            className="hero-pane hero-pane-warm flex flex-col justify-center gap-3 p-6 md:col-span-2 md:p-8 lg:col-span-1 lg:h-[19rem]"
+          >
+            <h1 id="home-greeting" className="text-base font-medium text-ink/70">
+              Good {greeting}, {displayName}
+            </h1>
+            <ClockDigits
+              as="time"
+              value={face.time}
+              suffix={face.period}
+              tone="glass"
+              className="text-ink text-[52px] md:text-[72px] xl:text-[84px]"
+            />
+            {/* The date is also the "As of" picker on Home (the header has none here). */}
+            <div className="mt-1">
+              <AsOfControl asOf={asOf} onChange={onAsOfChange} variant="hero" />
+            </div>
+            <p className="max-w-md font-display text-lg font-semibold text-balance text-ink md:text-xl">
+              {lineOfTheDay(today)}
+            </p>
           </div>
-          <p className="max-w-md font-display text-base font-semibold text-balance text-ink md:text-lg">
-            {lineOfTheDay(today)}
-          </p>
-        </div>
-        {sphere.on && (
           <MiniMonth
             today={today}
-            className="hidden lg:col-span-3 lg:flex lg:justify-self-center"
+            shown={asOf}
+            onPick={onAsOfChange}
+            className={cn(
+              'hero-pane hidden justify-center p-6 md:flex md:h-[19rem] md:px-7',
+              !sphere.on && 'md:col-span-2 lg:col-span-1',
+            )}
           />
-        )}
-        {/* The point sphere: beside the clock on narrower screens, on the right from lg, where it
-            stays behind the cards as you scroll (Settings → Appearance turns it off). */}
-        {sphere.on && (
-          <div className="lg:col-span-4">
-            <HeroSphere />
-          </div>
-        )}
+          {sphere.on && (
+            <HeroOrb className="hero-pane p-4 max-md:flex-row max-md:gap-4 md:h-[19rem] md:p-5" />
+          )}
+        </div>
         {/* The focus tools: a row under the time on narrower screens; from lg, docked at the
             right edge, vertically centred, where they stay put however far you scroll. Once you
             scroll past the clock, a small clock joins them above (it never covers the cards). */}
         <nav
           aria-label="Focus tools"
-          className="col-span-full flex justify-center gap-3 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
+          className="mt-4 flex justify-center gap-3 lg:mt-0 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
         >
           <div
             aria-hidden={!compact}

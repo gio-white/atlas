@@ -54,8 +54,11 @@ export type ClockDigitsProps = {
   suffix?: string | null
   /** The element the face is drawn in (`time` for a clock, `span` inside a timer). */
   as?: 'time' | 'span'
-  /** `image`: light cards over a photo; `theme`: follows the app's theme. */
-  tone?: 'theme' | 'image'
+  /**
+   * `image`: light cards over a photo; `theme`: follows the app's theme; `glass`: translucent
+   * glass tiles inside a glass pane (Home's hero).
+   */
+  tone?: 'theme' | 'image' | 'glass'
   /** Overrides the device's clock style (Settings decides it otherwise). */
   styleOverride?: ClockStyle
   className?: string
