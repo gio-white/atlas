@@ -173,8 +173,10 @@ appears once.
   is shown goes back to Dusk.
 
 **Cards**, in a grid. First your day at a glance, **Sleep**, **Screen time**, **This week**, and
-**Habits**: one column on a phone, two by two from `md`, and four across from `xl` (widths 1 : 1 :
-1.2 : 1), where they form a **field of view**. Then To confirm, the Challenge event card while one
+**Habits**: one column on a phone; from `md` Sleep and Screen time are wide and stacked one above
+the other, with This week and Habits side by side under them; from `xl` three columns (widths
+1.3 : 1.35 : 1.05), Sleep over Screen time on the left and This week and Habits each as tall as
+the two stacked cards, where they form a **field of view**. Then To confirm, the Challenge event card while one
 runs, and Quests, each full width. Each card is a pane of liquid glass over the background
 (`HomeBlock` with `Glass` `panel`, [design system](../product/design-system.md#liquid-glass)),
 with no drawn edge; solid surfaces inside it, such as a session row, turn translucent and lose
@@ -182,16 +184,20 @@ their outline. Every card has an icon and a title (one line), which links into i
 there is one, and a small chip on the right. In reading order (the order on a phone):
 
 - **Field of view** (`FieldOfView.tsx`, `.fov-*` in `index.css`), from `xl`: at the top of Home
-  Sleep and Habits, the outer cards, turn gently inward, hinged on their inner edges (8°, with
-  perspective 1400px), around Screen time and This week, which sit 8px higher. As you scroll
+  the outer columns, Sleep and Screen time on the left and Habits on the right, turn gently
+  inward, hinged on their inner edges (8°, with perspective 1400px), around This week, which
+  sits 8px higher. As you scroll
   they turn flat, gentle at both ends (a smootherstep, `tiltFor`), and are fully flat once the
   field has risen to 72px from the top of the screen (over 320–720px of scrolling). The panels
   don't track the scroll position 1:1: each frame the shown tilt moves part of the way toward it
   (`followTilt`, a 160ms time constant), so a flick of the wheel turns them softly. One number,
   `--fov` (1 tilted, 0 flat), is written at most once a frame, and the panels follow it with
   transforms only, so the layout never changes.
-- **Card sizes** in the field: from `xl` the row is one fixed height (25rem) and all four cards
-  fill it; Sleep's and Screen time's bars are taller there (9rem), and This week's sessions and
+- **Card sizes** in the field: from `xl` there are two rows of one fixed height (14rem each).
+  Sleep and Screen time fill one row each; This week and Habits span both. Once a Sleep or
+  Screen time card is at least 20rem wide inside (from `md`), its figure, with the change on
+  one line under the caption and Screen time's legend under that, sits on the left (11rem) and
+  the bars (4.5rem tall, 4rem on a phone) fill the rest beside it. This week's sessions and
   the Habits list scroll inside, the last rows fading at the bottom edge (`.scroll-fade`), so no
   card grows, shrinks, or pushes another. Below `xl` each card has its natural height, the grid
   is flat from the start and nothing listens to scroll. With reduce motion the panels don't
@@ -223,6 +229,16 @@ there is one, and a small chip on the right. In reading order (the order on a ph
      same rule as **Sleep, average** above). A week with no nights has no average and an empty
      track.
 
+   - **Details** (`SleepDetails` in `StatusDetails.tsx`): the expand button at the right of the
+     heading ("Sleep details"), or a press anywhere on the card's body, opens a window. *Last
+     night*: Asleep (red under the goal, with the change from the night before), In bed, Went to
+     bed, Woke up, and the night's stages as one bar with each stage's minutes. *Last 7 nights*
+     and *Weekly average*: the card's two sets of bars, taller, each bar's value above it (from
+     `sm`), with "Goal met 5 of 6 nights" and the seven nights' average. *Rhythm*, over every
+     night the card reads ("Since 23 Nov"): usual bedtime and wake time with their spread and
+     how steady they are (as on Stats → Sleep), the average night, and the goal. At the bottom
+     **Open Sleep** goes to Stats → Sleep. The window is built only while open.
+
    Links to Stats → Sleep. Display-only, like Sleep.
 2. **Screen time** (cyan) — the same **Day / Week** switch (`atlas.home.view.screen`).
    - *Day*: today's total (caption "Today · most: Instagram 48m", the app used most today,
@@ -242,6 +258,14 @@ there is one, and a small chip on the right. In reading order (the order on a ph
      over the days in that week, up to the *As of* day, with any screen time. Days with none
      are left out. This differs from the Stats dashboard's `daily_average`, which divides by
      every elapsed day.
+   - **Details** (`ScreenDetails`): the same expand button ("Screen time details") or a press on
+     the body opens a window. *Today*: today's total (red over the limit, with the change from
+     yesterday), the Limit ("40m left" / "20m over" / "None set"), this week's and last week's
+     average day, and today split into Good, Neutral, and Bad as one bar with minutes. *Most
+     used today*: the top five apps, each with its category, minutes, and a bar against the top
+     app in its kind's colour. *Last 7 days* and *Weekly average*: the card's bars, taller, with
+     each bar's value, the limit line on the days. *Tip*: the dashboard's first insight. At the
+     bottom **Open Screen time** goes to Stats → Screen time.
 
    Links to Stats → Screen time.
 3. **This week** (`WeekCard.tsx`; in the field of view on `xl`, where its day tiles sit above the day's sessions; side by side once the card is 36rem wide) — the chip reads "5 of 7 sessions kept" (Sessions kept, from This week
@@ -306,6 +330,10 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/domain/test_quests.py` — `sessions_kept`
 - `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Habits page
 - `tests/api/test_views.py` — `GET /views/week-so-far`
+- `web/src/components/home/StatusDetails.test.tsx` — the Sleep and Screen time detail windows
+  open from the card's expand button: last night in full (in bed, bedtime, stages, goal met
+  count, rhythm), today against the limit, top apps by minutes, the tip, and each window's link
+  to its Stats page.
 - `web/src/components/home/home.test.tsx` — the change labels and the seven-day span; Sleep (last
   night, change, a bar per day, Week view average over logged nights vs. last week with five week
   bars, empty, failing alone); Screen time (cap only for an active daily

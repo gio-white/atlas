@@ -153,17 +153,20 @@ export function HomePage() {
           {error !== null && <PageError message={error} />}
 
           {/* Your day at a glance: Sleep, Screen time, This week, and Habits. One column on a
-              phone, two by two from md, and four across from xl, where they form a field of
-              view: the outer two turn gently inward at the top of Home and flatten as you
-              scroll (`FieldOfView`). There the row has one fixed height and every card fills
-              it: lists scroll inside, so no card grows, shrinks, or pushes another. */}
-          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-rows-[25rem]">
+              phone. From md, Sleep and Screen time are wide and stacked one above the other,
+              with This week and Habits side by side under them. From xl they form a field of
+              view in three columns: Sleep over Screen time on the left, This week in the
+              centre and Habits on the right, both as tall as the two stacked cards. The outer
+              columns turn gently inward at the top of Home and flatten as you scroll
+              (`FieldOfView`). There the rows have fixed heights and every card fills its cell:
+              lists scroll inside, so no card grows, shrinks, or pushes another. */}
+          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1.05fr)] xl:grid-rows-[14rem_14rem]">
             <SleepCard
               sleep={data.sleep}
               goal={sleepGoal(data.habits)}
               asOf={asOf}
               search={search}
-              className="fov-left xl:h-full"
+              className="fov-left md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:h-full"
             />
             <ScreenCard
               today={data.screen}
@@ -171,7 +174,7 @@ export function HomePage() {
               limit={screenLimit(data.screen, data.habits)}
               asOf={asOf}
               search={search}
-              className="fov-centre xl:h-full"
+              className="fov-left md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-2 xl:h-full"
             />
             <WeekCard
               today={data.today}
@@ -181,13 +184,13 @@ export function HomePage() {
               actions={actions}
               onPlan={() => schedule(null)}
               habitsWeek={data.habits?.view.week ?? null}
-              className="fov-centre xl:h-full"
+              className="fov-centre xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full"
             />
             <HabitsTodayBlock
               habits={data.habits}
               search={search}
               onChanged={refreshHabits}
-              className="fov-right xl:h-full"
+              className="fov-right xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:h-full"
             />
           </FieldOfView>
 
