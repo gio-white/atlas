@@ -318,7 +318,6 @@ export function PlanPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader
-          tab
           title="Plan"
           kicker={weekLabel(monday)}
           description="When you plan to work on your tasks, beside your calendar."

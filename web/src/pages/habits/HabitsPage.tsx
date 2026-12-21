@@ -235,7 +235,7 @@ export function HabitsPage() {
   return (
     <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
       <ChosenBackdrop />
-      <HabitsHeader search={search} action={<NewHabitButton size="sm" />} />
+      <HabitsHeader title="Habits" action={<NewHabitButton size="sm" />} />
       {body}
     </div>
   )

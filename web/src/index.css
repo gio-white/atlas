@@ -841,6 +841,19 @@ html body[data-scroll-locked] {
   );
 }
 
+/* The bead before the page's title: the destination's dock icon, amber-peach, on a small round
+   of the same warm-lit glass as the active pill. */
+.title-bead {
+  color: var(--pill-ink);
+  background:
+    radial-gradient(90% 80% at 50% 62%, var(--pill-glow), var(--pill-glow-low) 62%, transparent),
+    linear-gradient(180deg, var(--pill-fill), transparent 130%);
+  box-shadow:
+    inset 0 1px 0 var(--pill-rim),
+    inset 0 -1px 0 rgb(255 255 255 / 0.08),
+    0 0 16px -6px var(--pill-glow);
+}
+
 /* Speak and Add: glowing liquid pills. In the dark, a tinted glass pill in the colour with a
    back-glow; in light, the solid colour. */
 .voice-pill {

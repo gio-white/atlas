@@ -1,3 +1,5 @@
+import { categoryFor, categoryFromPath } from './library'
+
 /**
  * The app's map: the destinations on the rail (and the phone tab bar) and the tabs inside
  * each one. Labels follow docs/product/navigation.md; a path here must have a route in
@@ -31,7 +33,7 @@ export const SETTINGS: Destination = {
   owns: ['/settings'],
 }
 
-export type SectionId = 'quests' | 'stats' | 'settings'
+export type SectionId = 'quests' | 'habits' | 'stats' | 'settings'
 
 export type Tab = { label: string; to: string }
 
@@ -45,6 +47,13 @@ export const SECTIONS: Record<SectionId, Section> = {
       { label: 'Side quests', to: '/quests/side-quests' },
       { label: 'Inbox', to: '/quests/inbox' },
       { label: 'Plan', to: '/quests/plan' },
+    ],
+  },
+  habits: {
+    title: 'Habits',
+    tabs: [
+      { label: 'Habits', to: '/habits' },
+      { label: 'Challenges', to: '/habits/challenges' },
     ],
   },
   stats: {
@@ -91,4 +100,39 @@ export function sectionFor(pathname: string): SectionId | null {
     if (section.tabs.some((tab) => tab.to === path)) return id
   }
   return null
+}
+
+/** A page's title as the header shows it: the page's name, and the page it sits under. */
+export type PageTitle = {
+  title: string
+  /** The page above this one (a detail page's list), shown before the title as a link. */
+  parent: { label: string; to: string } | null
+}
+
+/**
+ * The header's title for a page, from its address alone: the section's name on a section's tab,
+ * the destination's name on a destination, and "parent › page" on a page inside one (a goal, a
+ * habit, a Library category, earlier notes). A page that knows a better name once its data is in
+ * (a habit's name) passes it with `useHeaderTitle`.
+ */
+export function pageTitle(pathname: string): PageTitle {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  const section = sectionFor(path)
+  if (section !== null) return { title: SECTIONS[section].title, parent: null }
+  const quests = { label: 'Quests', to: '/quests' }
+  const habits = { label: 'Habits', to: '/habits' }
+  const library = { label: 'Library', to: '/library' }
+  if (path.startsWith('/quests/ambitions/')) return { title: 'Ambition', parent: quests }
+  if (path.startsWith('/quests/goals/')) return { title: 'Goal', parent: quests }
+  if (path.startsWith('/quests/side-quests/')) return { title: 'Side quest', parent: quests }
+  if (path.startsWith('/habit/')) return { title: 'Habit', parent: habits }
+  if (path === '/journal') return { title: 'Earlier notes', parent: { label: 'Home', to: '/' } }
+  if (path === '/library/insights') return { title: 'Insights', parent: library }
+  if (path.startsWith('/library/')) {
+    const category = categoryFromPath(path.slice('/library/'.length))
+    if (category !== null) return { title: categoryFor(category).label, parent: library }
+  }
+  const id = activeDestination(path)
+  const destination = id === 'settings' ? SETTINGS : DESTINATIONS.find((d) => d.id === id)
+  return { title: destination?.label ?? 'Atlas', parent: null }
 }

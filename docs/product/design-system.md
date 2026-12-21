@@ -173,17 +173,21 @@ work against it: a container whose corners look tighter or looser than its conte
   `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), as one
   composited layer.
 
-The header (`Header.tsx`) is one compact row: the date in a frosted capsule (the As of control,
-amber while another date is chosen), the section's title in bold Space Grotesk, the section's
-tabs centred as a glass segmented control (`web/src/components/glass/SegmentedNav.tsx`, one
-capsule, a segment per tab, the warm `MorphPill` under the active one, an etched
-`.glass-divider` before Quests' Plan, the Inbox count on a bead), then **Focus** (a round glass
-icon button), **Speak** (a cyan glass pill, `.voice-pill`) and **Add** (an amber glass pill,
-`.add-pill`); in dark they are tinted glass with a back-glow (#38BDF8 and #F59E0B at 25% fill,
-40% border), in light the solid voice and accent colours. On Home **Style** stands in for the
-date and Focus. A fading hairline runs under the header; over a page's chosen background (Habits)
-it keeps no bar, only a light blur. Focus (`/focus`) sits outside the shell and uses only theme
-tokens ([focus](../domain/focus.md)). Behaviour and wording: [navigation](navigation.md#shell).
+The header (`Header.tsx`) is the same compact row on every page but Home: the date in a frosted
+capsule (the As of control, amber while another date is chosen), the page title (`TitleTrail`:
+the destination's dock icon in amber-peach on a small warm glass bead, `.title-bead`, then the
+title in bold Space Grotesk, with the page above as a quiet link and a chevron on a detail page:
+"Library › Books"), the section's tabs centred as a glass segmented control
+(`web/src/components/glass/SegmentedNav.tsx`, one capsule, a segment per tab, the warm
+`MorphPill` under the active one, an etched `.glass-divider` before Quests' Plan, the Inbox count
+on a bead), then **Focus** (a round glass icon button), **Speak** (a cyan glass pill,
+`.voice-pill`) and **Add** (an amber glass pill, `.add-pill`); in dark they are tinted glass with
+a back-glow (#38BDF8 and #F59E0B at 25% fill, 40% border), in light the solid voice and accent
+colours. Pages never repeat their title in their body; they open with their description and
+actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
+fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
+outside the shell and uses only theme tokens ([focus](../domain/focus.md)). Behaviour and
+wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
 open a dialog is not modal, so the page stays clickable after the dialog closes.

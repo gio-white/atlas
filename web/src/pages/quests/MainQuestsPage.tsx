@@ -49,7 +49,7 @@ export function MainQuestsPage() {
   }, [reload])
 
   if (error !== null && data === null) {
-    return <PageUnavailable tab title="Main quests" message={error} />
+    return <PageUnavailable title="Main quests" message={error} />
   }
   if (data === null) return <PageLoading />
 
@@ -60,7 +60,6 @@ export function MainQuestsPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <PageHeader
-            tab
             title="Main quests"
             description="Pick an ambition to see everything that moves it forward."
           />

@@ -5,11 +5,7 @@ import { DataSourcesSettings } from '@/components/settings/DataSourcesSettings'
 export function DevicesPage() {
   return (
     <div className="flex max-w-xl flex-col gap-5">
-      <PageHeader
-        tab
-        title="Devices"
-        description="The phones and computers your data comes from."
-      />
+      <PageHeader title="Devices" description="The phones and computers your data comes from." />
       <DataSourcesSettings />
     </div>
   )

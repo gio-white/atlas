@@ -44,7 +44,7 @@ export function AppearancePage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-5">
-      <PageHeader tab title="Appearance" description="How Atlas looks and what it calls you." />
+      <PageHeader title="Appearance" description="How Atlas looks and what it calls you." />
       <Card className="p-4">
         <fieldset className="flex flex-wrap items-center justify-between gap-3">
           <legend className="sr-only">Theme</legend>

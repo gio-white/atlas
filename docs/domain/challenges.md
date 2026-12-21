@@ -143,8 +143,8 @@ Pure functions in `src/atlas/domain/challenges.py`; the service
 ## Screens
 
 - **Habits → Challenges** (`/habits/challenges`, `web/src/pages/habits/ChallengesPage.tsx`): the
-  Habits title with a centred glass switch, Habits | Challenges (`HabitsHeader`), and **Your
-  own** on the right. Then:
+  app header's **Habits** title and its centred glass switch, Habits | Challenges (the `habits`
+  section's tabs), and **Your own** on the right of the page (`HabitsHeader`). Then:
   - **Your challenges**: running, waiting, and upcoming ones as glass cards (`ChallengeCard`):
     the badge (an outline until earned), the title with "By Atlas" or "Your own", the day line
     ("Day 4 of 7 · 4 days left", "Starts Mon 20 Nov · 7 days"), difficulty pips, the completion

@@ -426,7 +426,7 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 ## Screens
 
 Habits is one page, `/habits` ([decision 0013](../decisions/0013-habits-one-page-week-calendar.md));
-a centred glass switch at the top (`HabitsHeader`) leads to Habits → Challenges,
+the app header's tabs (the `habits` section: Habits | Challenges) lead to Habits → Challenges,
 `/habits/challenges` ([challenges](challenges.md#screens));
 each habit has its own page, `/habit/:slug`. Both follow the shell's *As of* date (`?on=`). The
 writes behind a day (ticking and the row menu) are shared (`useDayActions`, `DayMenu` in

@@ -1,6 +1,5 @@
-import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 
 import { CategoryIcon, type IconId } from '@/components/library/CategoryIcon'
 
@@ -11,6 +10,10 @@ export function useCarriedSearch(): string {
   return on ? `?on=${on}` : ''
 }
 
+/**
+ * The top of a Library page (a category, Insights): its icon, a short description, and its
+ * actions. The title and the way back to Library are in the app's header ("Library › Books").
+ */
 export function SectionHeader({
   icon,
   title,
@@ -22,26 +25,16 @@ export function SectionHeader({
   description: string
   children?: ReactNode
 }) {
-  const search = useCarriedSearch()
   return (
-    <div className="flex flex-col gap-3">
-      <Link
-        to={{ pathname: '/library', search }}
-        className="inline-flex w-fit items-center gap-1 text-sm text-muted hover:text-ink"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Library
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <CategoryIcon id={icon} className="size-14 sm:size-16" />
-          <header className="flex flex-col gap-0.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-            <p className="text-sm text-muted">{description}</p>
-          </header>
-        </div>
-        {children}
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-4">
+        <CategoryIcon id={icon} className="size-12 sm:size-14" />
+        <header className="flex flex-col gap-0.5">
+          <h2 className="sr-only">{title}</h2>
+          <p className="text-sm text-muted">{description}</p>
+        </header>
       </div>
+      {children}
     </div>
   )
 }

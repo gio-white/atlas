@@ -97,7 +97,7 @@ export function InboxPage() {
   }
 
   if (error !== null && data === null) {
-    return <PageUnavailable tab title="Inbox" message={error} />
+    return <PageUnavailable title="Inbox" message={error} />
   }
 
   const { processing, review } = captureSections(captures)
@@ -106,7 +106,6 @@ export function InboxPage() {
     <TaskDrawerProvider onChanged={refresh}>
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
         <PageHeader
-          tab
           title="Inbox"
           description="Tell Atlas anything. File each item into a goal or side quest, or keep it as a one-off task."
         />

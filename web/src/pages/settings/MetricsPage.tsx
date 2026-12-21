@@ -66,7 +66,6 @@ export function MetricsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <PageHeader
-        tab
         title="Metrics"
         description="The things you measure. To log a value, use Add, then Entry."
       />

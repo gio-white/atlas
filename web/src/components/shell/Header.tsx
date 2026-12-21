@@ -1,16 +1,23 @@
+import { ChevronRight } from 'lucide-react'
+import { motion } from 'motion/react'
+import { Link } from 'react-router-dom'
+
 import { VoiceButton } from '@/components/capture/VoiceButton'
 import { SegmentedNav } from '@/components/glass/SegmentedNav'
 import { AddMenu } from '@/components/shell/AddMenu'
 import { AsOfControl } from '@/components/shell/AsOfControl'
+import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { FocusButton } from '@/components/shell/FocusButton'
 import { StyleButton } from '@/components/shell/StyleButton'
-import { INBOX_PATH, SECTIONS, type SectionId } from '@/lib/nav'
+import { type DestinationId, INBOX_PATH, type PageTitle, SECTIONS, type SectionId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 type HeaderProps = {
-  /** Where the header sits: over Home's hero (no bar), over the chosen background (Habits, a
-   * clear bar), or over a plain page. */
-  over: 'hero' | 'backdrop' | 'page'
+  /** Where the header sits: over Home's hero (no bar, no title) or over any other page. */
+  over: 'hero' | 'page'
+  /** The destination the page belongs to; its dock icon marks the title. */
+  destination: DestinationId
+  title: PageTitle
   section: SectionId | null
   asOf: string
   onDateChange: (value: string) => void
@@ -65,14 +72,67 @@ function SectionTabs({
 }
 
 /**
- * The app's header, one compact row. Left: the date as a frosted capsule (also the "As of"
- * control) and, on a section's tab, the section's title. Centre: the section's tabs. Right:
- * Focus (a glass icon button), Speak (a cyan glass pill) and Add (an amber glass pill). On a
- * phone the tabs drop to a second row. On Home the date moves under the hero's clock and Focus
- * gives way to the hero's tiles; Style takes their place.
+ * The page's title: the destination's dock icon on a small warm glass bead, then, on a page
+ * inside another (a goal, a habit, a Library category), the page above as a quiet link and a
+ * chevron, then the page's name in bold. Pointing at it plays the icon's motion, as in the dock.
+ */
+function TitleTrail({
+  destination,
+  title,
+  search,
+  className,
+}: {
+  destination: DestinationId
+  title: PageTitle
+  search: string
+  className?: string
+}) {
+  const Icon = DOCK_ICONS[destination]
+  return (
+    <motion.div
+      initial={false}
+      animate="rest"
+      whileHover="play"
+      className={cn('flex min-w-0 items-center gap-2.5', className)}
+    >
+      <span
+        aria-hidden
+        className="title-bead flex size-8 shrink-0 items-center justify-center rounded-full"
+      >
+        <span className="flex size-[18px]">
+          <Icon />
+        </span>
+      </span>
+      {title.parent !== null && (
+        <>
+          <Link
+            to={{ pathname: title.parent.to, search }}
+            className="shrink-0 rounded-full font-display text-lg font-semibold text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none md:text-xl"
+          >
+            {title.parent.label}
+          </Link>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--glass-ink-dim)]" />
+        </>
+      )}
+      <h1 className="min-w-0 truncate font-display text-lg font-bold tracking-tight text-ink md:text-xl">
+        {title.title}
+      </h1>
+    </motion.div>
+  )
+}
+
+/**
+ * The app's header, the same compact row on every page but Home. Left: the date as a frosted
+ * capsule (also the "As of" control) and the page's title (`TitleTrail`). Centre: the section's
+ * tabs, on a section's tab. Right: Focus (a glass icon button), Speak (a cyan glass pill) and Add
+ * (an amber glass pill). On a phone the title, or the tabs where there are some, drop to a
+ * second row. On Home the hero carries the date and greeting, so the header there floats over it
+ * with only Style, Speak and Add.
  */
 export function Header({
   over,
+  destination,
+  title,
   section,
   asOf,
   onDateChange,
@@ -86,21 +146,24 @@ export function Header({
     <header
       className={cn(
         'z-20 px-4 py-3 md:px-6',
-        hero
-          ? 'absolute inset-x-0 top-0'
-          : over === 'backdrop'
-            ? 'sticky top-0 bg-canvas/30 backdrop-blur-md'
-            : 'app-header sticky top-0',
+        hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-3 md:gap-5">
+        {/* On a phone this group dissolves into the grid, so the title can take the second row. */}
+        <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
           {!hero && <AsOfControl asOf={asOf} onChange={onDateChange} />}
-          {section !== null && (
-            // On a phone the tabs below already say where you are, so the title makes room.
-            <h1 className="sr-only truncate font-display text-xl font-bold tracking-tight text-ink sm:not-sr-only">
-              {SECTIONS[section].title}
-            </h1>
+          {!hero && (
+            <TitleTrail
+              destination={destination}
+              title={title}
+              search={search}
+              className={
+                section !== null
+                  ? 'sr-only md:not-sr-only md:flex'
+                  : 'col-span-2 row-start-2 md:col-span-1 md:row-start-1'
+              }
+            />
           )}
         </div>
         {section !== null && (

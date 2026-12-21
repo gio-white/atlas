@@ -4,7 +4,7 @@ import { EmptyState, PageHeader } from '@/components/PageState'
 export function HealthPage() {
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader tab title="Health" />
+      <PageHeader title="Health" />
       <EmptyState title="No health data yet" hint="This fills in once a device is connected." />
     </div>
   )
