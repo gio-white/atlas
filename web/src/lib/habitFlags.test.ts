@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FLAG_LOOK, flagWords, HABIT_FLAGS, priorityFirst } from './habitFlags'
+import { FLAG_LOOK, HABIT_FLAGS, priorityFirst } from './habitFlags'
 
 const row = (slug: string, flag?: 'priority' | 'watch' | 'steady' | null) => ({
   habit: { slug, flag },
@@ -25,11 +25,5 @@ describe('habit flags', () => {
       row('e', null),
     ]
     expect(priorityFirst(rows).map((one) => one.habit.slug)).toEqual(['b', 'd', 'a', 'c', 'e'])
-  })
-
-  it('says a flag in words for screen readers', () => {
-    expect(flagWords('watch')).toBe(', flagged Watch')
-    expect(flagWords(null)).toBe('')
-    expect(flagWords(undefined)).toBe('')
   })
 })

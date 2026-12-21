@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { brandTones } from './brand'
 import {
-  AUDIO_TONES,
   approach,
   BREATH_MS,
-  IDLE_TONES,
   LevelFollower,
   loudness,
   mixRgb,
@@ -21,23 +20,24 @@ import {
   VOICE_TONES,
 } from './glassOrb'
 
+const BRAND = brandTones('peach')
+
 describe('orbState and orbTones', () => {
-  it('rests in slate-peach, plays in amber-peach, and listens in cyan-blue', () => {
+  it('rests in a greyed form of your colour, plays in the colour itself, and listens in cyan-blue', () => {
     expect(orbState(false, 'idle')).toBe('idle')
     expect(orbState(true, 'idle')).toBe('audio')
     expect(orbState(true, 'listening')).toBe('voice')
-    expect(orbTones('idle', 'idle')).toBe(IDLE_TONES)
-    expect(orbTones('audio', 'idle')).toBe(AUDIO_TONES)
-    expect(orbTones('voice', 'listening')).toBe(VOICE_TONES)
+    expect(orbTones('idle', 'idle', BRAND)).toBe(BRAND.idle)
+    expect(orbTones('audio', 'idle', BRAND)).toBe(BRAND.audio)
+    expect(orbTones('voice', 'listening', BRAND)).toBe(VOICE_TONES)
     expect(VOICE_TONES[0]).toBe('#38bdf8')
-    expect(AUDIO_TONES[0]).toBe('#f5b084')
   })
 
   it('turns violet while Atlas works, then shows how it went', () => {
-    expect(orbTones('voice', 'thinking')).toBe(THINKING_TONES)
-    expect(orbTones('voice', 'good')).toBe(RESULT_TONES.good)
-    expect(orbTones('voice', 'warn')).toBe(RESULT_TONES.warn)
-    expect(orbTones('voice', 'bad')).toBe(RESULT_TONES.bad)
+    expect(orbTones('voice', 'thinking', BRAND)).toBe(THINKING_TONES)
+    expect(orbTones('voice', 'good', BRAND)).toBe(RESULT_TONES.good)
+    expect(orbTones('voice', 'warn', BRAND)).toBe(RESULT_TONES.warn)
+    expect(orbTones('voice', 'bad', BRAND)).toBe(RESULT_TONES.bad)
   })
 })
 

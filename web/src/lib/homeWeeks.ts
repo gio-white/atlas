@@ -9,7 +9,7 @@ import { addDays, weekDays, weekStart } from '@/lib/timeBlocks'
 export type CardView = 'day' | 'week'
 
 /** Weeks the Week view draws as bars, oldest first, ending with the As of day's week. */
-export const WEEKS_SHOWN = 5
+const WEEKS_SHOWN = 5
 
 /** The Mondays of the `count` weeks ending with the week that holds `asOf`, oldest first. */
 export function recentWeeks(asOf: string, count = WEEKS_SHOWN): string[] {

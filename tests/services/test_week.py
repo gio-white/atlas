@@ -203,3 +203,37 @@ def test_screen_split_and_sleep_times(session):
     assert week.current.screen_total == 120
     assert week.current.screen_daily_average == pytest.approx(30)
     assert week.previous.screen_total == 60
+
+
+def test_each_day_of_the_week_adds_up_to_its_numbers(session):
+    task = create_task(session, title="Study", standalone=True, now=NOW)
+    done = _session_at(session, task.id, datetime(2026, 8, 10, 9, tzinfo=UTC))
+    complete_time_block(session, done.id, now=NOW)
+    _session_at(session, task.id, datetime(2026, 8, 12, 9, tzinfo=UTC))  # unconfirmed
+    log_sleep_session(
+        session,
+        started_at=datetime(2026, 8, 10, 23, tzinfo=UTC),
+        ended_at=datetime(2026, 8, 11, 6, tzinfo=UTC),
+    )
+    create_library_title(
+        session,
+        slug="dune",
+        name="Dune",
+        kind=LibraryKind.BOOK,
+        status=LibraryStatus.DONE,
+        finished_on=date(2026, 8, 12),
+    )
+
+    week = this_week(session, as_of=TODAY, now=NOW)
+
+    assert [day.day.day for day in week.days] == [10, 11, 12, 13]
+    assert [(day.sessions_kept, day.sessions_total) for day in week.days] == [
+        (1, 1),
+        (0, 0),
+        (0, 1),
+        (0, 0),
+    ]
+    assert [day.sleep_minutes for day in week.days] == [None, 420, None, None]
+    assert [day.titles_finished for day in week.days] == [0, 0, 1, 0]
+    assert sum(day.sessions_kept for day in week.days) == week.current.sessions_kept
+    assert sum(day.titles_finished for day in week.days) == week.current.titles_finished

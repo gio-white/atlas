@@ -99,7 +99,7 @@ export function CaptureItemRow({
         )}
       >
         <Check
-          className={cn('size-4 shrink-0', item.state === 'discarded' ? 'invisible' : 'text-good')}
+          className={cn('size-4 shrink-0', item.state === 'discarded' ? 'invisible' : 'text-done')}
           aria-hidden
         />
         <span className="text-xs text-muted">{ITEM_KIND_LABELS[item.kind]}</span>

@@ -16,10 +16,8 @@ export const ORB_RIBBONS = 3
 /** The orb's colours as `[main, counter]`: the ribbons run from one to the other. */
 export type OrbTones = readonly [string, string]
 
-/** Resting: muted slate-peach. */
-export const IDLE_TONES: OrbTones = ['#d9a386', '#7d8fb3']
-/** A sound playing: warm amber-peach, with a cool counter-light. */
-export const AUDIO_TONES: OrbTones = ['#f5b084', '#e87a3e']
+/** The orb at rest and with a sound playing, in your colour (`brandTones`). */
+export type BrandTones = { idle: OrbTones; audio: OrbTones }
 /** Listening: luminous cyan-blue, the Speak button's colour. */
 export const VOICE_TONES: OrbTones = ['#38bdf8', '#a5e8ff']
 /** Atlas working on what you said. */
@@ -38,9 +36,9 @@ export function orbState(playing: boolean, phase: VoicePhase): OrbState {
 }
 
 /** The orb's colours for its state and the voice phase. */
-export function orbTones(state: OrbState, phase: VoicePhase): OrbTones {
-  if (state === 'idle') return IDLE_TONES
-  if (state === 'audio') return AUDIO_TONES
+export function orbTones(state: OrbState, phase: VoicePhase, brand: BrandTones): OrbTones {
+  if (state === 'idle') return brand.idle
+  if (state === 'audio') return brand.audio
   if (phase === 'thinking') return THINKING_TONES
   if (phase === 'good' || phase === 'warn' || phase === 'bad') return RESULT_TONES[phase]
   return VOICE_TONES
@@ -55,8 +53,8 @@ export function rms(samples: ArrayLike<number>): number {
 }
 
 /** Quieter than this (dBFS) counts as silence; this loud or louder counts as full. */
-export const QUIET_DB = -50
-export const FULL_DB = -6
+const QUIET_DB = -50
+const FULL_DB = -6
 
 /** A loudness (RMS) as 0 … 1 on a decibel scale, as hearing judges it. */
 export function loudness(value: number): number {

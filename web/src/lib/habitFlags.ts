@@ -45,11 +45,6 @@ export const FLAG_LOOK: Record<HabitFlag, FlagLook> = {
   },
 }
 
-/** A habit's flag in words, for screen readers: ", flagged Priority", or nothing. */
-export function flagWords(flag: HabitFlag | null | undefined): string {
-  return flag ? `, flagged ${FLAG_LOOK[flag].label}` : ''
-}
-
 /**
  * Habits flagged Priority come first, in their own order; the rest keep theirs. Only the order of
  * the list and the calendar changes, nothing about how a habit is judged.

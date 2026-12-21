@@ -35,6 +35,7 @@ export function formatMinutes(minutes: number | null): string {
 export function formatDeltaFraction(fraction: number | null): string | null {
   if (fraction === null) return null
   const pct = Math.round(Math.abs(fraction) * 100)
+  if (pct === 0) return 'No change'
   const arrow = fraction < 0 ? '↓' : '↑'
   return `${arrow} ${pct}%`
 }

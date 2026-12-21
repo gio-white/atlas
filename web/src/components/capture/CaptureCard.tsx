@@ -102,7 +102,7 @@ export function CaptureCard({
               <Mic className="size-4 text-voice" aria-hidden />
               Voice memo
               {capture.audio_seconds !== null && (
-                <span className="font-mono text-muted tabular-nums">
+                <span className="text-muted tabular-nums">
                   {elapsedLabel(capture.audio_seconds * 1000)}
                 </span>
               )}

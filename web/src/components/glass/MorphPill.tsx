@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /** The glide of an active pill from one item to the next (shared-element morph). */
-export const PILL_SPRING: Transition = { type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }
+const PILL_SPRING: Transition = { type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }
 /** How much the pill stretches along its path per px/ms of speed, and at most. */
 const STRETCH_PER_SPEED = 0.09
 const MAX_STRETCH = 0.18

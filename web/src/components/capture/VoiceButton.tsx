@@ -241,7 +241,7 @@ export function VoiceButton() {
                   aria-hidden
                 />
                 <span className="font-medium text-ink">Listening</span>
-                <span className="w-10 font-mono text-muted tabular-nums">
+                <span className="w-10 text-muted tabular-nums">
                   {elapsedLabel(now - panel.started)}
                 </span>
                 <LevelMeter level={level} />
@@ -270,7 +270,7 @@ export function VoiceButton() {
               <>
                 <span
                   className={cn(
-                    panel.tone === 'good' && 'text-good',
+                    panel.tone === 'good' && 'text-done',
                     panel.tone === 'warn' && 'text-warn',
                     panel.tone === 'bad' && 'text-bad',
                   )}

@@ -68,7 +68,7 @@ export function ScreenTimeSettings({ onChanged }: { onChanged?: () => Promise<vo
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4">
         <TaxonomyCard
           title="Categories"
           description="Whether time in each category counts as Good, Bad, or Neutral"
@@ -177,7 +177,7 @@ export function TaxonomyCard({
       {rows.length === 0 ? (
         <p className="mb-3 text-sm text-muted">None yet.</p>
       ) : (
-        <ul className="mb-3 flex max-h-56 flex-col gap-1.5 overflow-auto pr-1 text-sm">{rows}</ul>
+        <ul className="mb-3 flex max-h-80 flex-col gap-1.5 overflow-auto pr-1 text-sm">{rows}</ul>
       )}
       <form className="flex flex-wrap items-center gap-2" onSubmit={onSubmit}>
         <Input
@@ -201,7 +201,7 @@ export function TaxonomyCard({
             ))}
           </Select>
         )}
-        <Button type="submit" size="sm" disabled={!canSubmit}>
+        <Button type="submit" size="sm" variant="secondary" disabled={!canSubmit}>
           Add {noun}
         </Button>
       </form>

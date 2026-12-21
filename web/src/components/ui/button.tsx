@@ -5,21 +5,21 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
         default: 'bg-accent text-on-accent hover:bg-accent/90',
-        secondary: 'bg-raised text-ink hover:bg-line/70',
-        ghost: 'text-muted hover:bg-raised hover:text-ink',
+        secondary: 'bg-[var(--quiet-fill)] text-ink hover:bg-[var(--quiet-fill-hover)]',
+        ghost: 'text-muted hover:bg-[var(--quiet-fill)] hover:text-ink',
         destructive: 'bg-bad/10 text-bad hover:bg-bad/20',
-        outline: 'border border-line bg-surface text-ink hover:bg-raised',
+        outline: 'bg-[var(--quiet-fill)] text-ink hover:bg-[var(--quiet-fill-hover)]',
       },
       size: {
-        default: 'h-9 px-3',
-        sm: 'h-8 px-2.5 text-xs',
-        lg: 'h-10 px-4',
-        icon: 'h-9 w-9',
+        default: 'h-9 px-4',
+        sm: 'h-8 px-3 text-xs',
+        lg: 'h-10 px-5',
+        icon: 'squircle h-9 w-9',
       },
     },
     defaultVariants: {
@@ -39,4 +39,4 @@ function Button({ className, variant, size, asChild = false, ...props }: ButtonP
   return <Comp className={cn(buttonVariants({ variant, size }), className)} {...props} />
 }
 
-export { Button, buttonVariants }
+export { Button }

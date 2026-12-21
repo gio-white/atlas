@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 
 import { Glass } from '@/components/glass/Glass'
 import type { HabitsSpanView } from '@/lib/api'
-import { parseIsoDate } from '@/lib/dates'
-import { DAY_STATUS_LABEL, shortDay } from '@/lib/habits'
+import { parseIsoDate, shortDay } from '@/lib/dates'
+import { DAY_STATUS_LABEL } from '@/lib/habits'
 import {
   BAR_TONE,
   type BarTone,
@@ -70,10 +70,7 @@ export function HabitStats({
           <ChartNoAxesColumn className="size-5 shrink-0 text-accent" aria-hidden />
           Completion stats
         </h2>
-        <p
-          className="min-w-0 truncate font-mono text-xs text-muted"
-          title={`${word.this} · ${scope}`}
-        >
+        <p className="min-w-0 truncate text-xs text-muted" title={`${word.this} · ${scope}`}>
           {word.this} · {scope}
         </p>
       </div>
@@ -218,7 +215,7 @@ function Tile({
 
 function Figure({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <p className={cn('font-display text-2xl font-semibold text-ink tabular-nums', className)}>
+    <p className={cn('font-display text-xl font-semibold text-ink tabular-nums', className)}>
       {children}
     </p>
   )
@@ -274,7 +271,7 @@ function Chart({
     <figure className="flex min-w-0 flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-3 ring-1 ring-line/70 ring-inset">
       <figcaption className="flex items-baseline justify-between gap-2">
         <span className="text-xs font-semibold text-ink">{title}</span>
-        <span className="text-[11px] text-muted">{caption}</span>
+        <span className="text-2xs text-muted">{caption}</span>
       </figcaption>
       <ul className={cn('flex h-28 items-end', dense ? 'gap-0' : 'gap-1.5')}>
         {bars.map((bar) => (
@@ -292,7 +289,7 @@ function Chart({
               <span
                 aria-hidden
                 className={cn(
-                  'text-[10px] tabular-nums',
+                  'text-2xs tabular-nums',
                   bar.strong ? 'font-semibold text-ink' : 'text-muted',
                 )}
               >
@@ -320,7 +317,7 @@ function Chart({
             <span
               aria-hidden
               className={cn(
-                'h-3 text-[10px] whitespace-nowrap',
+                'h-3 text-2xs whitespace-nowrap',
                 bar.strong ? 'font-semibold text-accent' : 'text-muted',
               )}
             >

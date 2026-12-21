@@ -5,28 +5,39 @@
 @import "@fontsource/ubuntu/400.css";
 @import "@fontsource/ubuntu/500.css";
 @import "@fontsource/ubuntu/700.css";
-@import "@fontsource/space-mono/400.css";
-@import "@fontsource/space-mono/700.css";
-@import "@fontsource/lora/400.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 /* Screens with no hover (touch): show what hover would reveal. */
 @custom-variant touch (@media (hover: none));
+
+/* ── Your colour (decision 0027): change the whole app's colour here ───────────────────────
+   `--brand` is the one colour Atlas is drawn in. Every warm tone below comes from it: buttons,
+   selection, the active pill, done ticks, progress, beads, glows, the lights behind the page,
+   and the orb (`lib/brand.ts` reads the same colour). Settings > Appearance > Colour sets it on
+   `<html>`; to change the default, change this line and `DEFAULT_BRAND` in `lib/brand.ts`.
+   The lightness of each tone is fixed, so text keeps its contrast whichever colour you pick. */
+:root {
+  --brand: #e87a3e;
+  --brand-glint: oklch(from var(--brand) 0.894 calc(c * 0.44) calc(h + 8));
+  --brand-soft: oklch(from var(--brand) 0.812 calc(c * 0.65) calc(h + 6));
+  --brand-deep: oklch(from var(--brand) 0.615 c calc(h - 3));
+  --brand-shade: oklch(from var(--brand) 0.4 calc(c * 0.8) h);
+  --brand-ink: oklch(from var(--brand) 0.24 calc(c * 0.35) h);
+}
 
 :root {
   /* Surfaces and text (the Cadence palette, light). */
   --canvas: #f9f9ff;
   --surface: #ffffff;
   --raised: #f2f3fc;
-  --sidebar: #ffffff;
   --ink: #191c22;
   --muted: #4f5664;
   --line: #dce0ea;
   /* The one accent (orange): actions, selection, focus, and active navigation. `accent-strong`
      fills bars, rings, and the Add button. */
-  --accent: #994200;
+  --accent: oklch(from var(--brand) 0.487 calc(c * 0.86) h);
   --on-accent: #ffffff;
-  --accent-strong: #c05500;
+  --accent-strong: oklch(from var(--brand) 0.576 c h);
   /* Two section tones, used for a section's icon and its bars: blue for sleep, cyan for screen
      time. Always beside the section's name. */
   --blue: #005baf;
@@ -37,8 +48,6 @@
      to talk to Atlas stands out from the orange Add beside it, in both themes. */
   --voice: var(--cyan-strong);
   --on-voice: #00262c;
-  /* Home's sphere while Atlas works on what you said: the violet of Ambition. */
-  --sphere-think: var(--level-ambition);
   /* Quest levels, one tone each, always beside the level's icon or name: Ambition violet, Goal
      the accent, Milestone blue, Chapter cyan, Side quest magenta. Tasks stay neutral. */
   --level-ambition: #5b45d0;
@@ -53,26 +62,23 @@
   --tier-gold: #a87a00;
   --tier-platinum: #3d8a8f;
   --tier-diamond: #4f5bd5;
-  /* Meaning colours: done or kept, needs attention, overdue or over a cap. Always with an icon or label. */
+  /* Done, everywhere: a ticked habit, a finished task, a kept session (decision 0027). */
+  --done: var(--accent);
+  /* Meaning colours: good or ahead, needs attention, overdue or over a cap. Always with an icon
+     or label. Green never means done. */
   --good: #16a34a;
   --warn: #d97706;
   --bad: #ba1a1a;
-  /* Chart colours, used only inside charts and their legends, in this fixed order. */
+  /* Chart colours, used only inside charts and their legends: one tone for a single series, Good /
+     Neutral / Bad screen time, and the sleep stages. */
   --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --series-8: #e34948;
   --data-good: #1baf7a;
   --data-neutral: #a8a29e;
   --data-bad: #e34948;
-  --stage-deep: var(--series-7);
-  --stage-light: var(--series-3);
-  --stage-rem: var(--series-1);
-  --stage-awake: var(--series-4);
+  --stage-deep: #6250d6;
+  --stage-light: #1baf7a;
+  --stage-rem: #2a78d6;
+  --stage-awake: #eda100;
   --shadow-card: 0 1px 2px rgb(25 28 34 / 0.04), 0 8px 24px rgb(25 28 34 / 0.05);
   color-scheme: light;
 }
@@ -84,13 +90,12 @@
   --canvas-low: #12151c;
   --surface: #12151c;
   --raised: #1a1d25;
-  --sidebar: #0b0d11;
   --ink: #e1e2eb;
   --muted: #a9b0bf;
   --line: #232834;
-  --accent: #ffb68f;
-  --on-accent: #3d1600;
-  --accent-strong: #ea6c10;
+  --accent: oklch(from var(--brand) 0.826 calc(c * 0.65) calc(h + 4));
+  --on-accent: var(--brand-ink);
+  --accent-strong: oklch(from var(--brand) 0.673 calc(c * 1.15) h);
   --blue: #a8c8ff;
   --blue-strong: #3491ff;
   --cyan: #bdf4ff;
@@ -106,16 +111,13 @@
   --warn: #fcd34d;
   --bad: #ffb4ab;
   --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #0ca30c;
-  --series-7: #9085e9;
-  --series-8: #e66767;
   --data-good: #199e70;
   --data-neutral: #64748b;
   --data-bad: #e66767;
+  --stage-deep: #9085e9;
+  --stage-light: #199e70;
+  --stage-rem: #3987e5;
+  --stage-awake: #c98500;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
@@ -123,8 +125,22 @@
 @theme {
   --font-sans: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Lora", ui-serif, Georgia, "Times New Roman", serif;
-  --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Text sizes (decision 0027): these six and no others, so nothing is under 11px. Clocks and the
+     focus space's big displays set their own. */
+  --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.25rem;
 
   /* Motion (design rule, December 2026): soft curves, short times, so the app answers at once.
      A transition with no duration of its own takes 150ms on a long ease-out; answers to a tap
@@ -144,7 +160,6 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
-  --color-sidebar: var(--sidebar);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -168,17 +183,11 @@
   --color-tier-gold: var(--tier-gold);
   --color-tier-platinum: var(--tier-platinum);
   --color-tier-diamond: var(--tier-diamond);
+  --color-done: var(--done);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-series-1: var(--series-1);
-  --color-series-2: var(--series-2);
-  --color-series-3: var(--series-3);
-  --color-series-4: var(--series-4);
-  --color-series-5: var(--series-5);
-  --color-series-6: var(--series-6);
-  --color-series-7: var(--series-7);
-  --color-series-8: var(--series-8);
   --color-data-good: var(--data-good);
   --color-data-neutral: var(--data-neutral);
   --color-data-bad: var(--data-bad);
@@ -431,19 +440,6 @@ html body[data-scroll-locked] {
   bottom: 36%;
 }
 
-.flip-suffix {
-  /* Hangs to the right of the cards, so the digits stay centred with or without it. */
-  position: absolute;
-  top: 0;
-  left: 100%;
-  white-space: nowrap;
-  margin-left: 0.12em;
-  font-size: 0.22em;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--flip-colon);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .flip-flap {
     display: none;
@@ -466,9 +462,11 @@ html body[data-scroll-locked] {
   --glass-solid: rgb(255 255 255 / 0.95);
   --glass-fill-active: rgb(255 255 255 / 0.75);
   --glass-fill-hover: rgb(255 255 255 / 0.42);
-  --glass-panel-tint: rgb(255 255 255 / 0.66);
-  --glass-panel-tint-low: rgb(255 255 255 / 0.52);
-  --glass-inset: rgb(255 255 255 / 0.5);
+  --glass-panel-tint: rgb(255 255 255 / 0.84);
+  --glass-panel-tint-low: rgb(255 255 255 / 0.8);
+  --glass-inset: rgb(25 28 34 / 0.045);
+  --card-rim: rgb(255 255 255 / 0.9);
+  --card-shadow: 0 8px 24px -10px rgb(25 28 34 / 0.16);
   --glass-saturate: 180%;
   --glass-brightness: 1.04;
   /* The specular rim: 1px of light along the top edge, a fainter one along the bottom. */
@@ -481,9 +479,9 @@ html body[data-scroll-locked] {
   --glass-ink-dim: rgb(25 28 34 / 0.62);
   --glass-press: rgb(25 28 34 / 0.22);
   /* The active pill (dock, tabs): raised glass lit warm amber-peach from inside. */
-  --pill-ink: #b14d00;
-  --pill-glow: rgb(245 176 132 / 0.45);
-  --pill-glow-low: rgb(232 122 62 / 0.12);
+  --pill-ink: var(--accent);
+  --pill-glow: color-mix(in srgb, var(--brand-soft) 45%, transparent);
+  --pill-glow-low: color-mix(in srgb, var(--brand) 12%, transparent);
   --pill-fill: rgb(255 255 255 / 0.55);
   --pill-rim: rgb(255 255 255 / 0.9);
 }
@@ -517,9 +515,11 @@ html body[data-scroll-locked] {
   --glass-solid: rgb(24 28 36 / 0.96);
   --glass-fill-active: rgb(255 255 255 / 0.17);
   --glass-fill-hover: rgb(255 255 255 / 0.09);
-  --glass-panel-tint: rgb(28 30 36 / 0.58);
-  --glass-panel-tint-low: rgb(28 30 36 / 0.5);
-  --glass-inset: rgb(255 255 255 / 0.035);
+  --glass-panel-tint: rgb(24 26 32 / 0.8);
+  --glass-panel-tint-low: rgb(22 24 30 / 0.76);
+  --glass-inset: rgb(255 255 255 / 0.05);
+  --card-rim: rgb(255 255 255 / 0.09);
+  --card-shadow: 0 10px 28px -12px rgb(0 0 0 / 0.5);
   --glass-saturate: 180%;
   --glass-brightness: 0.96;
   --glass-rim-top: rgb(255 255 255 / 0.18);
@@ -528,11 +528,11 @@ html body[data-scroll-locked] {
   --glass-spec-rim: rgb(255 255 255 / 0.55);
   --glass-ink-dim: rgb(255 255 255 / 0.65);
   --glass-press: rgb(0 0 0 / 0.5);
-  --pill-ink: #f5b084;
-  --pill-glow: rgb(245 176 132 / 0.5);
-  --pill-glow-low: rgb(232 122 62 / 0.16);
+  --pill-ink: var(--brand-soft);
+  --pill-glow: color-mix(in srgb, var(--brand-soft) 50%, transparent);
+  --pill-glow-low: color-mix(in srgb, var(--brand) 16%, transparent);
   --pill-fill: rgb(255 255 255 / 0.12);
-  --pill-rim: rgb(255 214 186 / 0.45);
+  --pill-rim: color-mix(in srgb, var(--brand-glint) 45%, transparent);
 }
 
 .glass {
@@ -585,8 +585,18 @@ html body[data-scroll-locked] {
 .glass-panel {
   --glass-tint: var(--glass-panel-tint);
   --glass-tint-low: var(--glass-panel-tint-low);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  /* Calm: cards hold what you read, so they take no pointer light, sheen or inner shade. */
+  background: linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
+  box-shadow:
+    inset 0 1px 0 var(--card-rim),
+    var(--card-shadow);
+}
+
+.glass-panel::before,
+.glass-panel::after {
+  display: none;
 }
 
 /* Solid cards (Settings > Appearance): the same tint, without blurring what is behind. The
@@ -640,8 +650,18 @@ html body[data-scroll-locked] {
 
 /* ── The navigation dock (`components/shell/Dock.tsx`) ───────────────────────────────────── */
 .dock-pane {
-  --glass-tint: var(--glass-panel-tint);
-  --glass-tint-low: var(--glass-panel-tint-low);
+  --glass-tint: var(--dock-tint);
+  --glass-tint-low: var(--dock-tint-low);
+}
+
+:root {
+  --dock-tint: rgb(255 255 255 / 0.66);
+  --dock-tint-low: rgb(255 255 255 / 0.52);
+}
+
+.dark {
+  --dock-tint: rgb(28 30 36 / 0.58);
+  --dock-tint-low: rgb(28 30 36 / 0.5);
 }
 
 /* Resting icons are frosted silver-white; the page you're on is amber-peach. Only colours
@@ -688,6 +708,17 @@ html body[data-scroll-locked] {
   box-shadow:
     0 0 0 2px rgb(255 255 255 / 0.4),
     0 0 0 5px color-mix(in srgb, var(--pill-ink) 30%, transparent);
+}
+
+/* Quiet buttons (Add, secondary and outline buttons): a soft fill, no outline. */
+:root {
+  --quiet-fill: rgb(25 28 34 / 0.07);
+  --quiet-fill-hover: rgb(25 28 34 / 0.12);
+}
+
+.dark {
+  --quiet-fill: rgb(255 255 255 / 0.09);
+  --quiet-fill-hover: rgb(255 255 255 / 0.15);
 }
 
 /* The hair-thin glowing divider before Settings, and the etched one in segmented controls. */
@@ -769,22 +800,22 @@ html body[data-scroll-locked] {
 }
 
 /* ── Glass beads (notification and streak counts) ──────────────────────────────────────────
-   A glossy 3D amber-orange bead: #F5B084 at the top to #E87A3E at the bottom, a small specular
+   A glossy 3D bead in your colour, light at the top to deep at the bottom, a small specular
    highlight in the upper left, a darker rim below, and a warm drop shadow. White tabular digits. */
 .bead {
   position: relative;
   color: #fff;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 1px rgb(120 40 0 / 0.45);
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--brand-shade) 45%, transparent);
   background:
     radial-gradient(60% 45% at 38% 24%, rgb(255 255 255 / 0.65), transparent 70%),
-    linear-gradient(180deg, #f5b084, #e87a3e 62%, #cf5f26);
+    linear-gradient(180deg, var(--brand-soft), var(--brand) 62%, var(--brand-deep));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -2px 3px rgb(140 50 10 / 0.45),
+    inset 0 -2px 3px color-mix(in srgb, var(--brand-shade) 45%, transparent),
     0 0 0 1px rgb(255 255 255 / 0.12),
-    0 3px 8px -1px rgb(232 122 62 / 0.55);
+    0 3px 8px -1px color-mix(in srgb, var(--brand) 55%, transparent);
 }
 
 /* ── Pressable glass (`press`) ─────────────────────────────────────────────────────────────
@@ -854,8 +885,9 @@ html body[data-scroll-locked] {
     0 0 16px -6px var(--pill-glow);
 }
 
-/* Speak and Add: glowing liquid pills. In the dark, a tinted glass pill in the colour with a
-   back-glow; in light, the solid colour. */
+/* Speak: a glowing liquid pill. In the dark, a tinted glass pill in the colour with a
+   back-glow; in light, the solid colour. Add beside it is quiet glass: the one filled button is
+   the page's own action. */
 .voice-pill {
   background: var(--voice);
   color: var(--on-voice);
@@ -863,16 +895,15 @@ html body[data-scroll-locked] {
 }
 
 .add-pill {
-  background: var(--accent);
-  color: var(--on-accent);
+  color: var(--ink);
+  background: var(--quiet-fill);
 }
 
 .add-pill:hover {
-  background: color-mix(in srgb, var(--accent) 90%, transparent);
+  background: var(--quiet-fill-hover);
 }
 
-.dark .voice-pill,
-.dark .add-pill {
+.dark .voice-pill {
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
 }
@@ -887,20 +918,6 @@ html body[data-scroll-locked] {
     0 0 20px -4px color-mix(in srgb, var(--pill-colour) 55%, transparent);
 }
 
-.dark .add-pill {
-  --pill-colour: #f59e0b;
-  background: color-mix(in srgb, var(--pill-colour) 25%, transparent);
-  color: var(--pill-colour);
-  border: 1px solid color-mix(in srgb, var(--pill-colour) 40%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 0 20px -4px color-mix(in srgb, var(--pill-colour) 50%, transparent);
-}
-
-.dark .add-pill:hover {
-  background: color-mix(in srgb, var(--pill-colour) 32%, transparent);
-}
-
 /* While listening, Speak turns into Send: red, in both themes. */
 .voice-pill.voice-pill-listening {
   --pill-colour: var(--bad);
@@ -911,7 +928,7 @@ html body[data-scroll-locked] {
 }
 
 /* ── Ambient light (`components/glass/AmbientLight.tsx`) ───────────────────────────────────
-   Two large soft pools drifting slowly behind every page: warm peach (#F5B084) for progress
+   Two large soft pools drifting slowly behind every page: your colour for progress
    and focus, cool slate-blue (#6C7A96) for reflection and analytics. The page's mood sets
    their balance, which shifts over a second. */
 .ambient-pool {
@@ -927,7 +944,11 @@ html body[data-scroll-locked] {
 .ambient-warm {
   left: -22vmax;
   top: -26vmax;
-  background: radial-gradient(closest-side, rgb(245 176 132 / 0.55), transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--brand-soft) 55%, transparent),
+    transparent
+  );
   animation: ambient-drift-a 64s ease-in-out infinite alternate;
 }
 
@@ -983,11 +1004,10 @@ html body[data-scroll-locked] {
   }
 }
 
-/* The sliding selection of a glass segmented control: the same lens as a selected item, moved
-   under the chosen segment. */
-.glass-thumb {
-  background: var(--glass-fill-active);
-  box-shadow: 0 2px 8px -2px var(--glass-inner);
+/* The switch (`components/glass/Segmented.tsx`): a recessed capsule the active pill glides in. */
+.switch-well {
+  background: var(--hm-well);
+  box-shadow: var(--hm-well-shadow);
 }
 
 /* The quest item picked in the tree view, on the page that shows it. */
@@ -1044,57 +1064,12 @@ html body[data-scroll-locked] {
   background-color: var(--glass-inset);
 }
 
-/* ── Home's field of view (web/src/components/home/FieldOfView.tsx) ────────────────────────
-   At the top of Home on a wide screen, the left and right columns turn inward around the centre
-   one, hinged on their inner edges, like the screens of a cockpit. `--fov` runs from 1 at the
-   top to 0 once you've scrolled to the cards, where the grid is flat. Transforms only, so the
-   browser moves the panels on the compositor. Off below lg (the component never
-   sets data-fov there); with reduced motion `--fov` is only ever 1 or 0, so nothing turns. */
-.fov[data-fov] > .fov-left,
-.fov[data-fov] > .fov-right {
-  will-change: transform;
-}
-.fov[data-fov] > .fov-left {
-  transform-origin: right center;
-  transform: perspective(1400px) rotateY(calc(var(--fov, 0) * 8deg));
-}
-.fov[data-fov] > .fov-right {
-  transform-origin: left center;
-  transform: perspective(1400px) rotateY(calc(var(--fov, 0) * -8deg));
-}
-.fov[data-fov] > .fov-centre {
-  transform: translateY(calc(var(--fov, 0) * -8px));
-}
-
 /* A scrolling list inside a fixed-height card (Home's Habits): the last rows fade out at the
    bottom edge, so it reads as "more below" rather than cut off. */
 @media (min-width: 64rem) {
   .scroll-fade {
     mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
     scrollbar-width: thin;
-  }
-}
-
-/* Habits: a week or month that comes in (the Week / Month switch, ‹ ›) fades and rises into
-   place instead of jumping. */
-@keyframes habits-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.habits-enter {
-  animation: habits-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .habits-enter {
-    animation: none;
   }
 }
 
@@ -1135,20 +1110,22 @@ html body[data-scroll-locked] {
 }
 
 /* Habits matrix (docs/domain/habits.md, Screens): the week as glass rows of day pills, a glass
-   column over today, target rings, and the detail drawer. Peach (#F5B084) lights what is done;
-   amber (#E87A3E) is its deeper edge. Every class here starts with `hm-`. */
+   column over today, target rings, and the detail drawer. Your colour, soft (`--brand-soft`), lights
+   what is done; `--brand` is its deeper edge. Every class here starts with `hm-`. */
 :root {
-  --hm-peach: #f5b084;
-  --hm-amber: #e87a3e;
+  --hm-peach: var(--brand-soft);
+  --hm-amber: var(--brand);
   --hm-fill: rgb(255 255 255 / 0.55);
   --hm-rim-top: rgb(255 255 255 / 0.7);
   --hm-rim-bottom: rgb(25 28 34 / 0.08);
   --hm-well: rgb(25 28 34 / 0.06);
   --hm-well-hover: rgb(25 28 34 / 0.1);
   --hm-well-shadow: inset 0 1px 2px rgb(25 28 34 / 0.14);
-  --hm-missed: rgb(25 28 34 / 0.03);
+  --hm-missed: rgb(25 28 34 / 0.17);
+  --hm-ahead: rgb(25 28 34 / 0.2);
+  --hm-ring-rest: rgb(25 28 34 / 0.14);
   --hm-track: rgb(25 28 34 / 0.05);
-  --hm-check: #3b2414;
+  --hm-check: var(--brand-ink);
   --hm-sheen: rgb(255 255 255 / 0.45);
 }
 
@@ -1159,9 +1136,10 @@ html body[data-scroll-locked] {
   --hm-well: rgb(255 255 255 / 0.045);
   --hm-well-hover: rgb(255 255 255 / 0.085);
   --hm-well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 -1px 0 rgb(255 255 255 / 0.04);
-  --hm-missed: rgb(255 255 255 / 0.018);
+  --hm-missed: rgb(255 255 255 / 0.17);
+  --hm-ahead: rgb(255 255 255 / 0.16);
+  --hm-ring-rest: rgb(255 255 255 / 0.15);
   --hm-track: rgb(0 0 0 / 0.22);
-  --hm-check: #2a170b;
   --hm-sheen: rgb(255 255 255 / 0.09);
 }
 
@@ -1195,6 +1173,12 @@ html body[data-scroll-locked] {
 .hm-sheen:hover::before,
 .hm-sheen[data-open="true"]::before {
   opacity: 1;
+}
+
+/* A habit's row inside the calm card: a soft fill, no blur of its own (eleven blurred rows made
+   the page heavy to scroll). */
+.hm-row {
+  background: var(--glass-inset);
 }
 
 /* The glass column over today, from the day header to the last row. */
@@ -1239,8 +1223,14 @@ html body[data-scroll-locked] {
     box-shadow 200ms ease-out;
 }
 
+/* Missed is a filled grey; Coming up is an empty outline, so the two never look alike. */
 .hm-node[data-look="missed"] {
   background: var(--hm-missed);
+}
+
+.hm-node[data-look="scheduled"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hm-ahead);
 }
 
 .hm-node[data-look="done"] {
@@ -1259,7 +1249,7 @@ html body[data-scroll-locked] {
 .hm-node[data-look="open"] {
   box-shadow:
     var(--hm-well-shadow),
-    inset 0 0 0 1.5px color-mix(in oklab, var(--hm-peach) 55%, transparent);
+    inset 0 0 0 1.5px color-mix(in oklab, var(--accent-strong) 70%, transparent);
 }
 
 .group\/row:hover .hm-node[data-look="open"],
@@ -1275,7 +1265,7 @@ html body[data-scroll-locked] {
 }
 
 .hm-node[data-look="frozen"] {
-  background: color-mix(in oklab, var(--color-blue-strong, #4f7bd6) 22%, transparent);
+  background: color-mix(in oklab, var(--blue-strong) 45%, transparent);
 }
 
 .hm-node[data-look="off"] {
@@ -1308,8 +1298,9 @@ html body[data-scroll-locked] {
   );
 }
 
-.hm-ring-track {
-  stroke: var(--hm-well-hover);
+.hm-ring-piece {
+  stroke: var(--hm-ring-rest);
+  transition: stroke 200ms var(--ease-soft);
 }
 
 .hm-ring-fill {
@@ -1327,7 +1318,7 @@ html body[data-scroll-locked] {
 
 /* The streak pill: a small glowing flame and count. */
 .hm-streak {
-  color: color-mix(in oklab, var(--hm-peach) 85%, var(--color-ink, white));
+  color: var(--accent);
   background: color-mix(in oklab, var(--hm-peach) 12%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--hm-peach) 30%, transparent),
@@ -1356,15 +1347,8 @@ html body[data-scroll-locked] {
 
 /* The CTA that starts a focus block. */
 .hm-cta {
-  color: var(--hm-check);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--hm-peach) 95%, white),
-    color-mix(in oklab, var(--hm-peach) 78%, var(--hm-amber))
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    0 0 18px -4px color-mix(in oklab, var(--hm-peach) 75%, transparent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1374,5 +1358,21 @@ html body[data-scroll-locked] {
 
   .hm-sheen::before {
     transition: none;
+  }
+}
+
+/* A date or time box (`components/ui/input.tsx`): the browser's own text hides under ours until
+   the box is focused, so dates read the same on every device. */
+.date-field input:not(:focus)::-webkit-datetime-edit {
+  opacity: 0;
+}
+
+.date-field:focus-within .date-field-text {
+  display: none;
+}
+
+@supports (-moz-appearance: none) {
+  .date-field input:not(:focus) {
+    color: transparent;
   }
 }

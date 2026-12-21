@@ -20,11 +20,13 @@ import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { savePositions, TaskList } from '@/components/quests/TaskList'
 import { TaskWeightsDialog } from '@/components/quests/TaskWeightsDialog'
 import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
+import { useHeaderTitle } from '@/components/shell/useHeaderTitle'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { type GoalTree, getGoalTree, type MilestoneTree, updateMilestone } from '@/lib/api'
 import {
   countLabel,
   doneTasksLabel,
+  itemHref,
   type Positioned,
   progressLabel,
   questDateLabel,
@@ -75,6 +77,18 @@ export function GoalPage() {
   }
   const milestoneRows = (data?.milestones ?? []).map((tree) => tree.milestone)
   const drag = useDragReorder(milestoneRows, commitMilestones)
+
+  // The header leads back up: "Quests › Become a better software engineer ›".
+  const above = data?.goal.path.at(-1)
+  useHeaderTitle(
+    above === undefined
+      ? null
+      : {
+          title: above.title,
+          parent: { label: 'Quests', to: '/quests' },
+          to: itemHref(above) ?? '/quests',
+        },
+  )
 
   if (error !== null && data === null) {
     return <PageUnavailable title="Goal" message={error} />
@@ -192,7 +206,6 @@ function GoalHead({
     <>
       <QuestHero
         kind="goal"
-        root={{ label: 'Main quests', to: '/quests' }}
         item={goal}
         facts={[
           goal.due_on === null ? null : `Due ${questDateLabel(goal.due_on)}`,
@@ -267,12 +280,12 @@ function MilestoneNode({
         aria-hidden
         className={cn(
           'absolute top-3 -left-9 inline-flex size-8 items-center justify-center sm:-left-10',
-          completed ? 'text-good' : 'text-level-milestone',
+          completed ? 'text-done' : 'text-level-milestone',
         )}
       >
         <Diamond className="absolute size-7 fill-surface stroke-none" aria-hidden />
         <Diamond
-          className={cn('relative size-7', completed ? 'fill-good/25' : 'fill-level-milestone/15')}
+          className={cn('relative size-7', completed ? 'fill-done/25' : 'fill-level-milestone/15')}
           strokeWidth={2}
         />
       </span>

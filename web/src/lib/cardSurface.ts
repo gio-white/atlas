@@ -15,9 +15,9 @@ export const CARD_SURFACES: readonly { id: CardSurface; label: string }[] = [
 ]
 
 export const CARD_SURFACE_STORAGE_KEY = 'atlas-cards'
-export const DEFAULT_CARD_SURFACE: CardSurface = 'frosted'
+const DEFAULT_CARD_SURFACE: CardSurface = 'frosted'
 /** The attribute on `<html>` that the stylesheet reads (`index.css`, `.glass-panel`). */
-export const CARD_SURFACE_ATTRIBUTE = 'data-cards'
+const CARD_SURFACE_ATTRIBUTE = 'data-cards'
 
 const CHANGE_EVENT = 'atlas-cards'
 
@@ -34,7 +34,7 @@ export function readCardSurface(): CardSurface {
   }
 }
 
-export function applyCardSurface(surface: CardSurface): void {
+function applyCardSurface(surface: CardSurface): void {
   if (typeof document === 'undefined') return
   document.documentElement.setAttribute(CARD_SURFACE_ATTRIBUTE, surface)
 }

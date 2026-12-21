@@ -47,11 +47,11 @@ export function Figure({
   deltaNote: string
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 @min-[20rem]:flex-col @min-[20rem]:flex-nowrap @min-[20rem]:items-start @min-[20rem]:justify-start @min-[20rem]:gap-1">
+    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 @min-[17rem]:flex-col @min-[17rem]:flex-nowrap @min-[17rem]:items-start @min-[17rem]:justify-start @min-[17rem]:gap-1">
       <p className="flex min-w-0 flex-col gap-1.5">
         <span
           className={cn(
-            'font-display text-[32px] leading-none font-bold tracking-tight tabular-nums md:text-4xl',
+            'font-display text-3xl leading-none font-bold tracking-tight tabular-nums',
             over ? 'text-bad' : 'text-ink',
           )}
         >
@@ -60,8 +60,8 @@ export function Figure({
         <span className="text-xs text-muted">{caption}</span>
       </p>
       {delta !== null && (
-        <p className="flex flex-col items-end text-xs text-muted @min-[20rem]:flex-row @min-[20rem]:items-baseline @min-[20rem]:gap-1">
-          <span className="font-mono text-ink tabular-nums">{delta}</span>
+        <p className="flex flex-col items-end text-xs text-muted @min-[17rem]:block @min-[17rem]:[&>span+span]:ml-1">
+          <span className="text-ink tabular-nums">{delta}</span>
           <span>{deltaNote}</span>
         </p>
       )}
@@ -90,7 +90,7 @@ export type BarLine = { minutes: number; label: string }
  * to put the bars beside the figure), `detail` is the detail window's.
  */
 const BAR_HEIGHT = {
-  card: 'h-16 @min-[20rem]:h-[4.5rem]',
+  card: 'h-16 @min-[17rem]:h-[4.5rem]',
   detail: 'h-40',
 } as const
 
@@ -131,7 +131,7 @@ export function Bars({
             style={{ bottom: `${linePct}%` }}
           />
           <span
-            className="absolute right-0 rounded bg-canvas/70 px-1 font-mono text-[10px] leading-4 text-ink/80 tabular-nums"
+            className="absolute right-0 rounded bg-canvas/70 px-1 text-2xs leading-4 text-ink/80 tabular-nums"
             style={{ bottom: `${linePct}%`, transform: 'translateY(calc(100% + 2px))' }}
           >
             {line.label}
@@ -139,7 +139,7 @@ export function Bars({
         </div>
       )}
       <ol
-        className="grid items-end gap-2"
+        className="grid items-end gap-1 @min-[22rem]:gap-2"
         style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
       >
         {bars.map((bar) => {
@@ -150,7 +150,7 @@ export function Bars({
                 <span
                   className={cn(
                     // Too tight for seven values on a phone: there the window's figures carry them.
-                    'invisible h-3.5 font-mono text-[11px] leading-none whitespace-nowrap tabular-nums sm:visible',
+                    'invisible h-3.5 text-2xs leading-none whitespace-nowrap tabular-nums sm:visible',
                     bar.current ? 'text-ink' : 'text-muted',
                   )}
                   aria-hidden
@@ -187,7 +187,7 @@ export function Bars({
               </span>
               <span
                 className={cn(
-                  'text-center text-xs leading-tight whitespace-nowrap',
+                  'text-center text-2xs leading-tight whitespace-nowrap @min-[22rem]:text-xs',
                   bar.current ? 'text-ink' : 'text-muted',
                 )}
                 aria-hidden
@@ -221,16 +221,19 @@ export function barScale(bars: Bar[], floor: number): number {
 /** The Good / Neutral / Bad legend under the screen time bars. */
 export function ScreenLegend() {
   return (
-    <ul className="flex gap-3 text-xs text-muted" aria-label="Legend">
-      <li className="flex items-center gap-1.5">
+    <ul
+      className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-2xs text-muted @min-[22rem]:gap-x-3 @min-[22rem]:text-xs [&>li]:gap-1 @min-[22rem]:[&>li]:gap-1.5"
+      aria-label="Legend"
+    >
+      <li className="flex items-center">
         <span className="size-2 rounded-full bg-data-good" aria-hidden />
         Good
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center">
         <span className="size-2 rounded-full bg-data-neutral" aria-hidden />
         Neutral
       </li>
-      <li className="flex items-center gap-1.5">
+      <li className="flex items-center">
         <span className="size-2 rounded-full bg-data-bad" aria-hidden />
         Bad
       </li>
@@ -245,10 +248,10 @@ export function sleepByDay(sleep: SleepView | null) {
   return new Map((sleep?.days ?? []).map((day) => [day.date, day.night]))
 }
 
-/** A night's colour: orange under your goal, blue at or over it; the current one stronger. */
+/** A night's colour: blue, paler under your goal; the current one stronger. */
 function sleepTone(minutes: number, goal: number, current: boolean): string {
-  if (minutes < goal) return current ? 'bg-accent-strong' : 'bg-accent-strong/60'
-  return current ? 'bg-blue' : 'bg-blue-strong/70'
+  if (minutes < goal) return current ? 'bg-blue/55' : 'bg-blue-strong/35'
+  return current ? 'bg-blue' : 'bg-blue-strong/80'
 }
 
 /** The last seven nights as bars, ending on `asOf`. */
@@ -309,7 +312,7 @@ export function sleepWeekBars(weeks: ReturnType<typeof sleepWeeks>, goal: number
 
 // ---- Screen time ---------------------------------------------------------------------------
 
-export function screenParts(value: { useful: number; neutral: number; waste: number }) {
+function screenParts(value: { useful: number; neutral: number; waste: number }) {
   return [
     { minutes: value.useful, className: 'bg-data-good' },
     { minutes: value.neutral, className: 'bg-data-neutral' },

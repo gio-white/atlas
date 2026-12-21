@@ -9,7 +9,7 @@ import { SCENES, type SceneId } from '@/components/focus/scenes'
 export type HeroBackground = SceneId | 'own' | 'plain'
 
 export const HERO_BACKGROUND_STORAGE_KEY = 'atlas-home-background'
-export const DEFAULT_HERO_BACKGROUND: HeroBackground = 'dusk'
+const DEFAULT_HERO_BACKGROUND: HeroBackground = 'dusk'
 
 export function isHeroBackground(value: string | null): value is HeroBackground {
   return value === 'own' || value === 'plain' || SCENES.some((scene) => scene.id === value)

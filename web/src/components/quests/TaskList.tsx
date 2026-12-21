@@ -60,7 +60,7 @@ export function TaskCheck({
       aria-label={done ? `Reopen ${task.title}` : `Mark ${task.title} done`}
       className={cn(
         'inline-flex size-9 shrink-0 items-center justify-center rounded-full motion-safe:transition-colors',
-        done ? 'text-good' : 'text-muted hover:text-accent',
+        done ? 'text-done' : 'text-muted hover:text-accent',
       )}
       onClick={async () => {
         setBusy(true)
@@ -91,7 +91,7 @@ export function TaskStatusIcon({
   return <Icon className={className} aria-hidden />
 }
 
-export function TaskRow({
+function TaskRow({
   task,
   onChanged,
   onError,
@@ -221,16 +221,6 @@ export function TaskRow({
   )
 }
 
-/** Send the position updates for one up/down move, then reload. */
-export async function moveSibling(
-  items: { id: number; position: number }[],
-  index: number,
-  direction: -1 | 1,
-  save: (id: number, position: number) => Promise<unknown>,
-) {
-  await savePositions(reorder(items, index, direction), save)
-}
-
 export async function savePositions(
   updates: Positioned[],
   save: (id: number, position: number) => Promise<unknown>,
@@ -320,15 +310,7 @@ export function TaskList({
   )
 }
 
-export function AddTask({
-  home,
-  label,
-  onAdded,
-}: {
-  home: TaskHome
-  label: string
-  onAdded: () => void
-}) {
+function AddTask({ home, label, onAdded }: { home: TaskHome; label: string; onAdded: () => void }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)

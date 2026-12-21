@@ -81,7 +81,7 @@ export const DayNode = forwardRef<
       ? 'h-5 rounded-[7px]'
       : mini
         ? 'size-4 rounded-full'
-        : 'mx-auto h-8 max-w-[3.25rem] rounded-full sm:h-9',
+        : 'mx-auto h-8 max-w-[4.5rem] rounded-full sm:h-[1.875rem]',
     kind !== 'none' && 'cursor-pointer',
     busy && 'opacity-60',
   )
@@ -116,9 +116,6 @@ export const DayNode = forwardRef<
         )}
       </AnimatePresence>
       {look === 'frozen' && !compact && <Snowflake aria-hidden className="size-3.5 text-blue" />}
-      {look === 'missed' && !compact && (
-        <span aria-hidden className="h-0.5 w-2.5 rounded-full bg-muted/25" />
-      )}
       {look === 'off' && <span aria-hidden className="h-0.5 w-2 rounded-full bg-line" />}
     </>
   )

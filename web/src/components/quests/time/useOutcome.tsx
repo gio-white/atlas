@@ -51,7 +51,7 @@ export function useOutcomeAchieved(onDone: () => void | Promise<void>): {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CircleCheckBig className="size-5 text-good" aria-hidden />
+            <CircleCheckBig className="size-5 text-done" aria-hidden />
             Complete the task?
           </DialogTitle>
           <DialogDescription>

@@ -23,7 +23,7 @@ Five destinations plus Settings. Labels, order, and addresses live in `web/src/l
 | Quests | `/quests` | Main quests · Side quests · Inbox · Plan | everything under `/quests` |
 | Habits | `/habits` | Habits · Challenges (a centred glass switch) | everything under `/habits` and `/habit` |
 | Stats | `/stats` | This week · Sleep · Screen time · Health | everything under `/stats` |
-| Library | `/library` | none | everything under `/library` |
+| Library | `/library` | Shelf · Videos · Books · Podcasts · Music · Insights | everything under `/library` |
 | Settings | `/settings` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
 
 `/habits` and `/habits/week` are also API addresses (the list of habits, and `GET /habits/{slug}`);
@@ -78,23 +78,24 @@ and `/week` redirect to `/habits`.
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (in the header, `Header.tsx`; the pages in `SectionLayout`): on a tab of a
-  destination with sub-pages (Quests, Habits, Stats, Settings) the header's centre shows the
+  destination with sub-pages (Quests, Habits, Stats, Library, Settings) the header's centre shows the
   tabs as a glass segmented control (`SegmentedNav`): one capsule, a segment per tab, and the
   same warm glass pill as the dock under the active tab, gliding when you switch. Quests sets
   **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
   **Habits** and **Challenges**. Each tab has its own address, so links and the back button work.
   On a phone the tabs take the header's second row and scroll sideways if they must. Detail pages
-  (an ambition, a goal, a side quest, a habit, a Library category) show no tabs; the quest ones
-  keep their breadcrumb inside the page. Quests and Habits sit over the background chosen for Home.
+  (an ambition, a goal, a side quest, a habit) show no tabs. Every page sits over the background
+  chosen for Home.
 - **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
   page but Home shows its title in the header, never in the page body. It is the destination's
   dock icon on a small warm glass bead, then the title in bold: the section's or destination's
   name (Quests, Habits, Stats, Settings, Library). A page inside another shows a trail, the page
-  above as a quiet link, a chevron, then its own name: **Quests › Goal** (also Ambition, Side
-  quest), **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
-  **Library › Books** (and the other categories, **Library › Insights**), **Home › Earlier notes**.
+  above as a quiet link, a chevron, then its own name: **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
+  **Home › Earlier notes**. An ambition, a goal, or a side quest shows its name large in the page
+  itself, so the header holds only the way back up, each part a link with a chevron after it:
+  **Quests ›**, **Quests › Learn Rust ›**, **Quests › Side quests ›**.
   Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
-  screen-reader heading (`PageHeader`, `HabitsHeader`, Library's `SectionHeader`), then its short
+  screen-reader heading (`PageHeader`, `HabitsHeader`), then its short
   description and actions. On a phone the title takes the header's second row; where there are
   tabs, the tabs take it and the title is for screen readers only.
 - **Header**: the same compact row on every page but Home: the date as a frosted capsule ("Mon,
@@ -115,13 +116,15 @@ and `/week` redirect to `/habits`.
   - **Speak** records a voice capture for the Inbox: a glowing cyan glass pill (solid cyan in
     light), red while it listens, with a floating panel under the header
     ([capture](../domain/capture.md#screens)).
-  - **Add** (a glowing amber glass pill; the accent in light) opens a menu with **Task** (a one-field dialog that adds the title to the Inbox,
+  - **Add** (a glowing glass pill in your colour; the accent in light) opens a menu. First comes what
+    the open page creates (`useHeaderAdd`): **Ambition** and **Goal** on Main quests, **Side quest**, **Habit**,
+    **Challenge**, **Title** in the Library, **Metric** in Settings → Metrics. Then, everywhere, **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
-  a reach away. The display name, theme, clock style, cards (Frosted or Solid), the Home orb (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
+  a reach away. The display name, theme, colour, clock style, cards (Frosted or Solid), the Home orb (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
@@ -135,23 +138,23 @@ and `/week` redirect to `/habits`.
 | `/quests/inbox` | Quests → Inbox: always-focused capture (Enter adds a title); each item can be edited, organized into any ambition, goal, milestone, chapter, or side quest (search picker), made standalone, turned into a new item, or archived ([quests](../domain/quests.md#screens)) | implemented |
 | `/quests/plan` | Quests → Plan: Monday–Sunday week of sessions by hour (`?on=` picks the week); click an empty hour to plan a session, click a session to edit, complete, cancel, or delete, drag it to move it; a tray above the week (Next up, Unscheduled, Needs a new time) holds tasks to drag or tap onto a day; Google calendars show beside sessions and toggle per calendar ([calendars](../domain/calendars.md)). Returning from Google sign-in adds `?calendar=connected` or `?calendar=error&reason=…`, which the page reads once and removes ([time blocks](../domain/time-blocks.md#screens)) | implemented |
 | `/quests/ambitions/:id` | One ambition: edit, complete or reopen, its goal cards (reorder, add) and direct tasks | implemented |
-| `/quests/goals/:id` | One goal's quest map: breadcrumb, success description, completion (with override), a path of expandable milestones with chapters and tasks, direct tasks, add and reorder at every level | implemented |
+| `/quests/goals/:id` | One goal's quest map: success description, completion (with override), a path of expandable milestones with chapters and tasks, direct tasks, add and reorder at every level | implemented |
 | `/quests/side-quests/:id` | One side quest: edit, completion, its chapters and direct tasks (the same tree as a milestone) | implemented |
 | `/habits` | Habits, over Home's chosen background: the Habits · Challenges switch at the top; a glass panel listing the tracked habits (New habit at the bottom, archived habits above it; a row of chips on a phone), picking one narrows the page to it (`?habit=`, again to show all); the Monday–Sunday calendar of the `?on=` week (‹ This week ›), each day a bar filled with colour (tap to tick a habit you tick, or open that day's row menu), each habit's week target and pace on the right; Week / Month switches to the whole month (`?view=month`, ‹ This month ›, weeks in alternating tints); then Completion stats for the week or month, for all habits or the picked one ([habits](../domain/habits.md#screens)) | implemented |
 | `/habits/challenges` | Habits → Challenges, over Home's chosen background: your running and upcoming challenges (badge, day line, completion and pace, tier bar, each habit and total, reward; Edit, Abandon, Delete), the catalog to join (Join asks the start, which habits are new or yours, which sessions count, a reward), and Badges from finished ones; Your own makes one with your own tiers ([challenges](../domain/challenges.md#screens)) | implemented |
-| `/habit/:slug` | One habit: its rule in one line; Current streak, Best streak, Kept, last 4 weeks; 12 weeks of history; the last 14 days (each opens the row menu); upcoming and past freezes, each removable; Edit and Freeze… (their sheets; not on an archived habit); Archive or Restore, and Delete (asks first) ([habits](../domain/habits.md#screens)) | implemented |
-| `/stats/week` | Stats → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five blocks, Quests, Habits, Sleep, Screen time, and Library, each number with its change from the same days last week ([this week](../domain/this-week.md)) | implemented |
+| `/habit/:slug` | One habit: its rule in one line; the same detail its row opens on Habits (13 weeks, day note, target, trend); the last 14 days (each opens the row menu); upcoming and past freezes, each removable; Edit and Freeze… (not on an archived habit); Archive or Restore, and Delete (asks first) ([habits](../domain/habits.md#screens)) | implemented |
+| `/stats/week` | Stats → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five cards, Quests, Habits, Sleep, Screen time, and Library, each with one figure, its change from the same days last week, its seven days as bars, and Details folded below ([this week](../domain/this-week.md)) | implemented |
 | `/stats/sleep` | Stats → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
-| `/stats/screen-time` | Stats → Screen time, display-only period dashboard: totals, score, charts, heatmap, insights, cap status; a link to its setup in Settings | implemented |
+| `/stats/screen-time` | Stats → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |
 | `/stats/health` | Stats → Health: an empty state, "No health data yet / This fills in once a device is connected." Health only ever shows device data | implemented |
-| `/library` | Library: category icons, add from link, Everything / Insights dock ([library](../domain/library.md#screens)) | implemented |
+| `/library` | Library → Shelf: covers in three rows, In progress, Wishlist, Finished lately; add from a link or by hand ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
-| `/library/insights` | Period dashboard: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home orb (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
+| `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home orb (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |
-| `/settings/metrics` | Settings → Metrics: list, create, edit, and archive the metrics you manage, in plain words ([trackers and entries](../domain/trackers-and-entries.md#screens)) | implemented |
+| `/settings/metrics` | Settings → Metrics: the metrics you manage, in plain words; New metric opens a window; edit and archive ([trackers and entries](../domain/trackers-and-entries.md#screens)) | implemented |
 
 ## Redirects
 

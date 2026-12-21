@@ -1,33 +1,26 @@
 import { describe, expect, it } from 'vitest'
-
-import type { Habit, HabitDayResult, HabitDayRow, HabitFreeze, HabitPeriod, HabitRule } from './api'
+import type { Habit, HabitDayResult, HabitDayRow, HabitFreeze, HabitRule } from './api'
+import { shortDay } from './dates'
 import {
   cellAction,
   checkLabel,
   dateRangeLabel,
   dayCountLabel,
   dayGroups,
-  dayHeading,
   dayLine,
   frequencyLabel,
-  historyWeeks,
-  keptFigure,
-  mondayOf,
   ownDayFreeze,
-  periodLabel,
   progressLabel,
   progressShare,
   reasonLine,
   rowActions,
   ruleSummary,
-  shortDay,
   shortStreak,
   sourceLine,
   splitFreezes,
   streakFigure,
   streakLabel,
   weekdaysLabel,
-  weekOfLabel,
 } from './habits'
 
 function rule(overrides: Partial<HabitRule> = {}): HabitRule {
@@ -151,7 +144,6 @@ describe('Day tab words', () => {
   })
 
   it('heads the day and counts it', () => {
-    expect(dayHeading('2026-11-14')).toBe('Saturday 14 Nov 2026')
     expect(dayCountLabel(3, 6)).toBe('3 of 6 done')
   })
 
@@ -264,12 +256,6 @@ describe('Day tab row menu and strip', () => {
 })
 
 describe('Week tab and habit page words', () => {
-  it('heads the week and words Habits kept', () => {
-    expect(weekOfLabel('2026-11-09')).toBe('Week of 9 Nov 2026')
-    expect(keptFigure({ done: 13, target: 16, share: 0.8125 })).toBe('81%')
-    expect(keptFigure({ done: 0, target: 0, share: null })).toBe('—')
-  })
-
   it('ticks a habit you tick from a cell, opens the menu otherwise, and leaves the rest alone', () => {
     expect(cellAction(result({ status: 'open' }), 'manual')).toBe('toggle')
     expect(cellAction(result({ status: 'blank' }), 'manual')).toBe('toggle')
@@ -301,63 +287,6 @@ describe('Week tab and habit page words', () => {
     expect(dayLine(dayRow(habit('read'), { status: 'frozen', reason: 'frozen' }))).toBe('Frozen')
     expect(dayLine(dayRow(habit('run'), { status: 'blank' }))).toBe('No tick')
     expect(dayLine(dayRow(wake, { status: 'blank', reason: 'no_data' }))).toBe('No data received')
-  })
-
-  it('labels history squares by their period', () => {
-    const period = (overrides: Partial<HabitPeriod>): HabitPeriod => ({
-      period: 'day',
-      start: '2026-11-10',
-      end: '2026-11-10',
-      target: 1,
-      done: 1,
-      state: 'kept',
-      ...overrides,
-    })
-    expect(periodLabel(period({}))).toBe('Tue 10 Nov: Done')
-    expect(periodLabel(period({ state: 'missed', done: 0 }))).toBe('Tue 10 Nov: Not done')
-    expect(
-      periodLabel(
-        period({ period: 'week', start: '2026-11-09', end: '2026-11-15', target: 3, done: 3 }),
-      ),
-    ).toBe('Week of 9 Nov 2026: Kept, 3 of 3')
-    expect(
-      periodLabel(
-        period({
-          period: 'month',
-          start: '2026-11-01',
-          end: '2026-11-30',
-          target: 2,
-          done: 1,
-          state: 'running',
-        }),
-      ),
-    ).toBe('November 2026: In progress, 1 of 2')
-  })
-
-  it('lays daily history out as Monday-first weeks', () => {
-    expect(mondayOf('2026-11-14')).toBe('2026-11-09')
-    expect(mondayOf('2026-11-09')).toBe('2026-11-09')
-    const kept: HabitPeriod = {
-      period: 'day',
-      start: '2026-11-03',
-      end: '2026-11-03',
-      target: 1,
-      done: 1,
-      state: 'kept',
-    }
-    const weeks = historyWeeks([kept], '2026-11-02', '2026-11-14')
-    expect(weeks).toHaveLength(2)
-    expect(weeks[0].map((cell) => cell.day)).toEqual([
-      '2026-11-02',
-      '2026-11-03',
-      '2026-11-04',
-      '2026-11-05',
-      '2026-11-06',
-      '2026-11-07',
-      '2026-11-08',
-    ])
-    expect(weeks[0][1].period).toBe(kept)
-    expect(weeks[1][0].period).toBeNull()
   })
 
   it('splits freezes into upcoming (soonest first) and past (latest first)', () => {

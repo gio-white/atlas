@@ -16,7 +16,7 @@ export function TaskMark({ status, className }: { status: TaskStatus; className?
       className={cn(
         'size-4 shrink-0',
         status === 'completed'
-          ? 'text-good'
+          ? 'text-done'
           : status === 'in_progress'
             ? 'text-accent'
             : 'text-muted',

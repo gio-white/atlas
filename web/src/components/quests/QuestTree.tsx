@@ -21,7 +21,7 @@ type Parent = { kind: 'milestone' | 'side_quest'; id: number; title: string }
  * done count and a thin bar. It is not a level of its own: no tag, no share, no state chip,
  * and its tasks count straight toward the milestone.
  */
-export function ChapterGroup({
+function ChapterGroup({
   tree,
   destinations,
   onChanged,
@@ -273,7 +273,7 @@ function QuickAdd({
 
   return (
     <form className="flex flex-col gap-1" onSubmit={onSubmit}>
-      <div className="flex items-center gap-2 rounded-xl px-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-1 sm:flex-nowrap">
         {chapterMode ? (
           <Bookmark className="ml-2 size-4 shrink-0 text-level-chapter" aria-hidden />
         ) : (
@@ -281,7 +281,7 @@ function QuickAdd({
         )}
         <Input
           aria-label={`Add to ${label}`}
-          placeholder={`Add to ${label}… (start with # for a chapter)`}
+          placeholder="Add a task… (# for a chapter)"
           value={title}
           readOnly={busy}
           className="h-10 min-w-0 flex-1 border-transparent bg-transparent shadow-none hover:bg-raised/50 focus-visible:bg-raised/50"
@@ -294,7 +294,7 @@ function QuickAdd({
             disabled={chapterMode}
             onChange={(event) => setInto(event.target.value)}
             className={cn(
-              'h-9 max-w-40 shrink-0 truncate rounded-lg border border-line bg-surface px-2 text-xs text-ink disabled:opacity-40',
+              'h-9 shrink-0 truncate rounded-lg border max-sm:ml-8 max-sm:basis-[calc(100%-2.5rem)] sm:max-w-40 border-line bg-surface px-2 text-xs text-ink disabled:opacity-40',
             )}
           >
             <option value="">Other tasks</option>

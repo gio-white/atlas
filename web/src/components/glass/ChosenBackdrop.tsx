@@ -43,7 +43,7 @@ export function ChosenBackdrop() {
         )}
       </div>
       <div
-        className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/55 via-canvas/55 to-canvas/75"
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/75 via-canvas/75 to-canvas/85 dark:from-canvas/55 dark:via-canvas/55 dark:to-canvas/75"
         aria-hidden
       />
     </>

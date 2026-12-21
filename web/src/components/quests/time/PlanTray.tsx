@@ -1,7 +1,7 @@
 import { ChevronDown, Clock3, GripVertical, Sunrise } from 'lucide-react'
 import { useState } from 'react'
-
 import { Glass } from '@/components/glass/Glass'
+import { Segmented } from '@/components/glass/Segmented'
 import { LEVEL_TONES } from '@/components/quests/QuestVisuals'
 import type { QuestTask, RescheduleItem } from '@/lib/api'
 import { formatMinutes } from '@/lib/format'
@@ -59,44 +59,34 @@ export function PlanTray({
       data-testid="plan-tray"
     >
       <div className="flex items-center justify-between gap-2">
-        <fieldset
-          aria-label="Show"
-          className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-[var(--glass-inset)] p-1 ring-1 ring-line/60 ring-inset [scrollbar-width:none]"
-        >
-          {TABS.map(({ id, label, short }) => {
-            const active = tab === id
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setTab(id)
-                  setOpen(true)
-                }}
+        <Segmented
+          label="Show"
+          kind="choice"
+          size="md"
+          className="min-w-0 shrink overflow-x-auto [scrollbar-width:none]"
+          value={tab}
+          onChange={(next) => {
+            setTab(next)
+            setOpen(true)
+          }}
+          options={TABS.map(({ id, label, short }) => ({
+            id,
+            label,
+            short,
+            badge: (
+              <span
                 className={cn(
-                  'inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm sm:px-3 font-medium whitespace-nowrap transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-                  active ? 'glass-thumb text-ink' : 'text-muted hover:text-ink',
+                  'min-w-5 rounded-full px-1.5 text-xs tabular-nums',
+                  id === 'reschedule' && counts[id] > 0
+                    ? 'bg-warn/20 text-warn'
+                    : 'bg-[var(--glass-fill-hover)] text-muted',
                 )}
               >
-                <span className="sm:hidden" aria-hidden>
-                  {short}
-                </span>
-                <span className="max-sm:sr-only">{label}</span>
-                <span
-                  className={cn(
-                    'min-w-5 rounded-full px-1.5 text-xs tabular-nums',
-                    id === 'reschedule' && counts[id] > 0
-                      ? 'bg-warn/20 text-warn'
-                      : 'bg-[var(--glass-fill-hover)] text-muted',
-                  )}
-                >
-                  {counts[id]}
-                </span>
-              </button>
-            )
-          })}
-        </fieldset>
+                {counts[id]}
+              </span>
+            ),
+          }))}
+        />
         <div className="flex shrink-0 items-center gap-2">
           <p className="hidden text-xs text-muted lg:block">
             Drag onto a day, or tap a task then a time.
@@ -225,9 +215,7 @@ function TaskChip({
         aria-label={`${armed ? 'Cancel placing' : 'Place'} ${task.title}`}
       >
         {parent !== null && (
-          <span
-            className={cn('flex min-w-0 items-center gap-1.5 text-[11px] font-medium', tone.text)}
-          >
+          <span className={cn('flex min-w-0 items-center gap-1.5 text-2xs font-medium', tone.text)}>
             <span className={cn('size-1.5 shrink-0 rounded-full', tone.solid)} aria-hidden />
             <span className="truncate">{parent.title}</span>
           </span>

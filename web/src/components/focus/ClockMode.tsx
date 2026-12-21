@@ -36,10 +36,9 @@ export function ClockMode(_: FocusModeProps) {
       <ClockDigits
         as="time"
         value={face.time}
-        suffix={face.period}
         className="text-ink text-[clamp(3.5rem,17vw,13rem)]"
       />
-      <p className="text-lg text-muted md:text-2xl">{face.date}</p>
+      <p className="text-xl text-muted">{face.date}</p>
     </div>
   )
 }

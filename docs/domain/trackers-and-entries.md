@@ -112,11 +112,11 @@ Capture is the **New entry** dialog (`LogDialog`), opened from **Add → Entry**
 
 - It lists the metrics you manage: `manual` and `habit` ones, by name. Screen app metrics and the journal's metric are Atlas's own and are not listed. A habit-made metric carries the tag "Made for a habit".
 - Each row shows the name and one line in plain words built from `web/src/lib/labels.ts` ("Count · Add up the day · More is better · reps"). No slug or raw value is shown.
-- **New metric** asks for a name, an optional unit, and the same three setup questions as before, in plain words: **What you record** (Yes / no, Count, Measurement, Time spent, Rating, 1 to 10, Note), **Several values in one day** (Add up the day, Keep the latest, Average the day, Keep the highest, Keep the lowest), and **Which way is better** (More is better, Less is better, Neither). The slug is derived from the name by the API. Choosing Note fixes "Keep the latest", since notes cannot be added up.
+- **New metric** (a button above the list, and **Metric** in the header's Add) opens a window that asks for a name, an optional unit, and the same three setup questions as before, in plain words: **What you record** (Yes / no, Count, Measurement, Time spent, Rating, 1 to 10, Note), **Several values in one day** (Add up the day, Keep the latest, Average the day, Keep the highest, Keep the lowest), and **Which way is better** (More is better, Less is better, Neither). The slug is derived from the name by the API. Choosing Note fixes "Keep the latest", since notes cannot be added up.
 - **Edit** changes the name, unit, and which way is better (`PATCH /metrics/{slug}`).
 - **Archive** asks first: the entries are kept, the metric leaves the list, and it can no longer be logged to. There is no way to restore an archived metric from the UI yet ([open points](../plans/open-points.md), Settings extras).
 - Errors are in plain words: "A metric with that name already exists.", "That name can't be used. Try letters and numbers.", "Couldn't save. Try again."
-- Empty: "No metrics yet / Add one above."
+- Empty: "No metrics yet / Use New metric to add one."
 
 History of entries: [history](history.md). Route inventory with status: [navigation](../product/navigation.md).
 

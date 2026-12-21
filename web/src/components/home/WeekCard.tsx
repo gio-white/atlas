@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import type { SessionActions } from '@/components/quests/time/SessionRow'
+import type { SessionActions } from '@/components/quests/time/useSessionActions'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -80,8 +80,8 @@ function useWeekPlan(monday: string, reloadKey: unknown) {
 }
 
 /**
- * This week: the seven days Monday to Sunday, each with two thin bars (green: the share of that
- * day's habits done, for the As of week; orange: hours of sessions planned, full at 4h), and the
+ * This week: the seven days Monday to Sunday, each with two thin bars (soft: the share of that
+ * day's habits done, for the As of week; strong: hours of sessions planned, full at 4h), and the
  * chosen day's sessions underneath (the As of day to start with), each with Session done and a menu for
  * the rest. The arrows move a week at a time.
  */
@@ -143,8 +143,8 @@ export function WeekCard({
     >
       {/* Side by side when the card is wide, stacked when it is the centre of Home's field of
           view. */}
-      <div className="@container">
-        <div className="grid grid-cols-1 gap-4 @xl:grid-cols-12 @xl:items-start">
+      <div className="@container flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 @xl:grid @xl:grid-cols-12 @xl:items-start">
           <div className="flex flex-col gap-2 @xl:col-span-7">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted">{weekLabel(monday)}</p>
@@ -187,7 +187,7 @@ export function WeekCard({
                     <span className={cn('text-xs', chosen ? 'text-accent' : 'text-muted')}>
                       {weekdayLabel(day)}
                     </span>
-                    <span className="font-display text-[15px] font-medium text-ink tabular-nums">
+                    <span className="font-display text-base font-medium text-ink tabular-nums">
                       {parseIsoDate(day).getDate()}
                     </span>
                     <DayBars habits={habitsOn.get(day) ?? null} minutes={planned.get(day) ?? 0} />
@@ -197,7 +197,7 @@ export function WeekCard({
               })}
             </fieldset>
           </div>
-          <div className="flex flex-col gap-2 @xl:col-span-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 @xl:col-span-5">
             {/* Plan a session sits beside the day's name and the list keeps one height, scrolling
                 inside, so neither the button nor the cards below move as days change. */}
             <div className="flex min-h-8 items-center justify-between gap-2">
@@ -207,7 +207,7 @@ export function WeekCard({
                 Plan a session
               </Button>
             </div>
-            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4 xl:h-32">
+            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4 xl:h-auto xl:min-h-0 xl:flex-1">
               {sessions.length === 0 ? (
                 <BlockEmpty>
                   {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
@@ -227,7 +227,7 @@ export function WeekCard({
   )
 }
 
-/** A day tile's two thin bars: habits done (green) over hours planned (orange). */
+/** A day tile's two thin bars: habits done (soft) over hours planned (strong). */
 function DayBars({
   habits,
   minutes,
@@ -241,7 +241,7 @@ function DayBars({
     <span className="flex w-7 flex-col gap-0.5" aria-hidden>
       <span className="h-1 overflow-hidden rounded-full bg-ink/10">
         <span
-          className="block h-full rounded-full bg-data-good"
+          className="block h-full rounded-full bg-[var(--brand-soft)]"
           style={{ width: `${habitShare * 100}%` }}
         />
       </span>
@@ -278,7 +278,7 @@ function SessionLine({ item, actions }: { item: ScheduledBlock; actions: Session
           {task.title}
         </p>
         <p className="truncate text-xs text-muted">
-          <span className="font-mono tabular-nums">
+          <span className="tabular-nums">
             <span>{utcToLocal(block.start_at).time}</span>–
             <span>{utcToLocal(block.end_at).time}</span>
           </span>
@@ -293,7 +293,7 @@ function SessionLine({ item, actions }: { item: ScheduledBlock; actions: Session
           onClick={() => actions.onSessionDone(item)}
           aria-label={`Session done: ${task.title}`}
           title="Session done"
-          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-done focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
         >
           <CalendarCheck className="size-4" aria-hidden />
         </button>
@@ -312,7 +312,7 @@ function SessionLine({ item, actions }: { item: ScheduledBlock; actions: Session
         <DropdownMenuContent align="end">
           {task.status !== 'completed' && (
             <DropdownMenuItem onSelect={() => actions.onOutcome(item)}>
-              <CircleCheckBig className="size-4 text-good" aria-hidden />
+              <CircleCheckBig className="size-4 text-done" aria-hidden />
               Outcome achieved
             </DropdownMenuItem>
           )}

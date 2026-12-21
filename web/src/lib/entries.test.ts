@@ -70,6 +70,13 @@ describe('entryValueLabel', () => {
     ).toBe('yes')
     expect(entryValueLabel(entry({ id: 1, occurred_on: '2026-08-14' }), undefined)).toBe('40')
   })
+
+  it('says one of something in the singular', () => {
+    const one = entry({ id: 1, occurred_on: '2026-08-14', value_num: 1 })
+    expect(entryValueLabel(one, metric())).toBe('1 rep')
+    expect(entryValueLabel(one, metric({ unit: 'glasses' }))).toBe('1 glass')
+    expect(entryValueLabel(one, metric({ unit: 'kg' }))).toBe('1 kg')
+  })
 })
 
 describe('amendBodyFromDraft', () => {

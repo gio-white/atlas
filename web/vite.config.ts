@@ -86,6 +86,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Lets a test read the stylesheet itself (`lib/brand.test.ts`).
+    css: { include: /index\.css/ },
     setupFiles: ['./src/test/setup.ts'],
   },
 })

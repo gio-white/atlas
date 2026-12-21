@@ -1,12 +1,13 @@
-import { Plus } from 'lucide-react'
+import { Plus, SquareLibrary } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 
 import { LibraryTable } from '@/components/library/LibraryTable'
-import { SectionHeader, useCarriedSearch } from '@/components/library/SectionHeader'
 import { TitleDialog } from '@/components/library/TitleDialog'
+import { useCarriedSearch } from '@/components/library/useCarriedSearch'
 import { useLibrary } from '@/components/library/useLibrary'
-import { PageLoading, PageUnavailable } from '@/components/PageState'
+import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import type { LibraryTitle } from '@/lib/api'
 import { categoryFor, categoryFromPath, inCategory } from '@/lib/library'
@@ -18,6 +19,7 @@ export function LibraryCategoryPage() {
   const { titles, topics, error, refresh } = useLibrary()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<LibraryTitle | null>(null)
+  useHeaderAdd([{ label: 'Title', icon: SquareLibrary, onSelect: () => openDialog(null) }])
 
   if (category === null) return <Navigate to={{ pathname: '/library', search }} replace />
   const meta = categoryFor(category)
@@ -33,16 +35,13 @@ export function LibraryCategoryPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionHeader
-        icon={category}
-        title={meta.label}
-        description={`${meta.tagline} ${count} saved.`}
-      >
+      <div className="flex items-center justify-between gap-3">
+        <PageHeader title={meta.label} description={count === 1 ? '1 title' : `${count} titles`} />
         <Button type="button" onClick={() => openDialog(null)}>
           <Plus className="size-4" aria-hidden />
-          Add
+          Add title
         </Button>
-      </SectionHeader>
+      </div>
       <LibraryTable
         key={category}
         titles={titles}

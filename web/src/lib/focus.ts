@@ -4,6 +4,9 @@
  * you used stays on this device.
  */
 
+import { shortDay } from '@/lib/dates'
+import { todayIso } from '@/lib/utils'
+
 export type FocusModeId = 'clock' | 'timer' | 'music' | 'image'
 
 export type FocusMode = {
@@ -23,7 +26,7 @@ export const FOCUS_MODE_STORAGE_KEY = 'atlas-focus-mode'
 /** How long the controls stay on screen after you last moved, tapped, or pressed a key. */
 export const CONTROLS_HIDE_MS = 3000
 
-export function isFocusMode(value: string | null): value is FocusModeId {
+function isFocusMode(value: string | null): value is FocusModeId {
   return FOCUS_MODES.some((mode) => mode.id === value)
 }
 
@@ -51,31 +54,18 @@ export function persistFocusMode(mode: FocusModeId): void {
 }
 
 export type ClockFace = {
-  /** Hours and minutes, as this device writes them ("09:41" or "9:41"). */
+  /** Hours and minutes on a 24-hour clock ("09:41"), whatever the device's language. */
   time: string
-  /** "AM" / "PM" where this device uses a 12-hour clock, else null. */
-  period: string | null
-  /** "Sunday, 6 December". */
+  /** "Mon 21 Dec". */
   date: string
 }
 
-export function clockFace(now: Date, locale?: string): ClockFace {
-  const parts = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).formatToParts(now)
-  const time = parts
-    .filter((part) => part.type !== 'dayPeriod')
-    .map((part) => part.value)
-    .join('')
-    .trim()
-  const period = parts.find((part) => part.type === 'dayPeriod')?.value ?? null
-  const date = new Intl.DateTimeFormat(locale, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  }).format(now)
-  return { time, period, date }
+export function clockFace(now: Date): ClockFace {
+  const two = (value: number) => String(value).padStart(2, '0')
+  return {
+    time: `${two(now.getHours())}:${two(now.getMinutes())}`,
+    date: shortDay(todayIso(now)),
+  }
 }
 
 /** Milliseconds until the next minute starts, so the clock turns over on the minute. */

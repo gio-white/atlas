@@ -167,7 +167,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/LogForm.tsx` | `docs/domain/trackers-and-entries.md` |
 | `web/src/components/ui/*` | `docs/product/design-system.md` |
 | `web/src/index.css` | `docs/product/design-system.md` |
-| `web/src/lib/chartColors.ts` | `docs/product/design-system.md` |
+| `web/src/lib/brand.ts` | `docs/product/design-system.md`, `docs/domain/home.md` |
+| `web/src/lib/period.ts` | `docs/domain/screen-time.md`, `docs/domain/library.md` |
+| `web/src/components/stats/*` | `docs/domain/this-week.md`, `docs/domain/screen-time.md`, `docs/domain/library.md` |
 | `web/src/lib/theme.ts` | `docs/product/design-system.md` |
 | `web/src/lib/timeBlocks.ts` | `docs/domain/time-blocks.md` |
 | `web/src/lib/planDrag.ts` | `docs/domain/time-blocks.md` |

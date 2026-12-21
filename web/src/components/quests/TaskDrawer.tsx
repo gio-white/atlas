@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { Link } from 'react-router-dom'
 
+import { Segmented } from '@/components/glass/Segmented'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -57,7 +58,7 @@ export type TaskDrawerSection = (task: QuestTaskDetail, onChanged: () => void) =
  * The drawer's default sessions section: a task's time blocks with planned effort. The drawer
  * hides it for Inbox tasks: they are scheduled once organized, like the time-block picker.
  */
-export const sessionsSection: TaskDrawerSection = (task, onChanged) => (
+const sessionsSection: TaskDrawerSection = (task, onChanged) => (
   <TaskTimeBlocks taskId={task.id} onChanged={onChanged} />
 )
 
@@ -151,7 +152,7 @@ async function tasksUnder(place: { root: ItemRef; goalId: number | null }): Prom
     : live([...tree.chapters.flatMap((group) => group.tasks), ...tree.tasks])
 }
 
-export function TaskDrawer({
+function TaskDrawer({
   taskId,
   onClose,
   onChanged,
@@ -257,13 +258,13 @@ export function TaskDrawer({
               className={cn(
                 'mt-1 size-5 shrink-0',
                 task?.status === 'completed'
-                  ? 'text-good'
+                  ? 'text-done'
                   : task?.status === 'in_progress'
                     ? 'text-accent'
                     : 'text-muted',
               )}
             />
-            <DialogPrimitive.Title className="min-w-0 flex-1 text-lg font-semibold tracking-tight text-ink">
+            <DialogPrimitive.Title className="min-w-0 flex-1 text-xl font-semibold tracking-tight text-ink">
               {task?.title ?? 'Task'}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
@@ -291,33 +292,25 @@ export function TaskDrawer({
                 <h3 id="task-status-heading" className="text-xs font-medium text-muted">
                   Status
                 </h3>
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-raised p-1">
-                  {STATUSES.map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      disabled={busy}
-                      aria-pressed={task.status === status}
-                      className={cn(
-                        'min-h-10 rounded-lg px-2 text-sm font-medium',
-                        task.status === status
-                          ? status === 'completed'
-                            ? 'bg-good text-on-accent'
-                            : 'bg-surface text-ink shadow-sm'
-                          : 'text-muted hover:text-ink',
-                      )}
-                      onClick={() => {
-                        if (task.status === status) return
-                        void run(
-                          () => updateQuestTask(task.id, { status }),
-                          "Couldn't change the status.",
-                        )
-                      }}
-                    >
-                      {TASK_STATUS_LABELS[status]}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  label="Status"
+                  kind="choice"
+                  size="lg"
+                  fill
+                  disabled={busy}
+                  options={STATUSES.map((status) => ({
+                    id: status,
+                    label: TASK_STATUS_LABELS[status],
+                  }))}
+                  value={task.status}
+                  onChange={(status) => {
+                    if (task.status === status) return
+                    void run(
+                      () => updateQuestTask(task.id, { status }),
+                      "Couldn't change the status.",
+                    )
+                  }}
+                />
                 <p className="text-xs text-muted">
                   {task.status === 'completed'
                     ? 'Done. Pick another status to reopen it.'

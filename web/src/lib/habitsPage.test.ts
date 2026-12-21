@@ -5,13 +5,11 @@ import { dayResult, habit, WEEK_DAYS } from '@/pages/habits/testFixtures'
 import type { HabitSpanRow, HabitsSpanView } from './api'
 import {
   habitsStats,
-  isoWeek,
   monthSteps,
   paceSentence,
   parseSpan,
   percent,
   shareDelta,
-  targetFigure,
   weekBands,
 } from './habitsPage'
 
@@ -56,7 +54,6 @@ describe('habits page figures', () => {
   it('words a target and its pace', () => {
     const target = VIEW.rows[1].target
     if (target === null) throw new Error('target expected')
-    expect(targetFigure(target)).toBe('0/3')
     expect(paceSentence(target)).toBe('0 of 3 this week, behind, 3 days left')
     expect(percent(null)).toBe('—')
     expect(shareDelta(KEPT, { done: 1, target: 2, share: 0.5 })).toBe(25)
@@ -113,7 +110,5 @@ describe('habits page figures', () => {
   it('numbers each day’s week within a month for its tint, and names ISO weeks', () => {
     const days = ['2026-12-01', '2026-12-06', '2026-12-07', '2026-12-13', '2026-12-14']
     expect(weekBands(days)).toEqual([0, 0, 1, 1, 2])
-    expect(isoWeek('2026-12-07')).toBe(50)
-    expect(isoWeek('2027-01-01')).toBe(53)
   })
 })

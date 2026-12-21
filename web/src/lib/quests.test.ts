@@ -15,7 +15,6 @@ import {
   parseFirstSteps,
   progressLabel,
   questDateLabel,
-  questKey,
   rebalance,
   reorder,
   searchTargets,
@@ -148,7 +147,6 @@ describe('anchors', () => {
     expect(keyFromHash('#side_quest-3')).toBe('side_quest-3')
     expect(keyFromHash('#top')).toBeNull()
     expect(keyFromHash('')).toBeNull()
-    expect(questKey({ kind: 'goal', id: 5 })).toBe('goal-5')
   })
 })
 

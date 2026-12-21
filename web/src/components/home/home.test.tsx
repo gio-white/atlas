@@ -27,7 +27,6 @@ import {
   DEFAULT_SLEEP_GOAL,
   dailyTotalCap,
   deltaLabel,
-  lastSevenDays,
   QuestsCard,
   ScreenCard,
   SleepCard,
@@ -35,6 +34,7 @@ import {
   sleepGoal,
   topAppLabel,
 } from './StatusBlocks'
+import { lastSevenDays } from './StatusCharts'
 
 function renderBlock(node: ReactNode) {
   return render(<MemoryRouter>{node}</MemoryRouter>)
@@ -121,7 +121,7 @@ describe('Sleep', () => {
     fireEvent.click(within(block).getByRole('tab', { name: 'Week' }))
 
     expect(within(block).getByText('7h 30m')).toBeInTheDocument()
-    expect(within(block).getByText('Average of 2 nights this week')).toBeInTheDocument()
+    expect(within(block).getByText('2 nights this week · goal 7h')).toBeInTheDocument()
     expect(within(block).getByText('↑ 1h 30m')).toBeInTheDocument()
     expect(within(block).getByText('vs. last week')).toBeInTheDocument()
     expect(within(block).getAllByRole('listitem')).toHaveLength(5)
@@ -369,14 +369,13 @@ describe('Goal and limit lines', () => {
     expect(topAppLabel(null)).toBeNull()
   })
 
-  it('draws the sleep goal across the bars and marks a missing night', () => {
+  it('names the sleep goal beside the figure and marks a missing night', () => {
     const sleep = {
       night: night(AS_OF, 380),
       days: [{ date: AS_OF, night: night(AS_OF, 380) }],
     } as SleepView
     renderBlock(<SleepCard sleep={sleep} goal={420} asOf={AS_OF} search="" />)
-    // Day and Week views both draw it (one is hidden by the swap).
-    expect(screen.getAllByTestId('bar-line')[0]).toHaveTextContent('7h goal')
+    expect(screen.getByText('Last night · goal 7h')).toBeInTheDocument()
     expect(screen.getByText('Sun: no data')).toBeInTheDocument()
   })
 })

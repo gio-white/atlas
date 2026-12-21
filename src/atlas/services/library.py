@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date
 
 from sqlmodel import Session, col, select
@@ -310,6 +311,19 @@ def library_dashboard(
 ) -> LibraryDashboardMath:
     as_of = resolve_today(as_of)
     return library_dashboard_math(_title_views(session), as_of=as_of, period=period)
+
+
+def titles_finished_by_day(session: Session, start: date, end: date) -> dict[date, int]:
+    """How many titles were finished on each day from `start` to `end`; days with none are
+    left out. The same titles `finished_in_range` counts."""
+    days = session.exec(
+        select(LibraryTitle.finished_on).where(
+            LibraryTitle.status == LibraryStatus.DONE,
+            col(LibraryTitle.finished_on) >= start,
+            col(LibraryTitle.finished_on) <= end,
+        )
+    ).all()
+    return dict(Counter(day for day in days if day is not None))
 
 
 def _title_views(session: Session) -> list[LibraryTitleView]:

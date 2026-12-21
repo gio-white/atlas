@@ -23,8 +23,8 @@ afterEach(() => {
 
 describe('ClockDigits', () => {
   it('draws one flip card per digit by default, with the plain time for screen readers', () => {
-    const { container } = render(<ClockDigits as="time" value="09:41" suffix="PM" />)
-    expect(container.querySelector('time')).toHaveTextContent('09:41 PM')
+    const { container } = render(<ClockDigits as="time" value="09:41" />)
+    expect(container.querySelector('time')).toHaveTextContent('09:41')
     expect(cards(container)).toEqual(['0', '9', '4', '1'])
     expect(container.querySelectorAll('.flip-colon')).toHaveLength(1)
     expect(container.querySelector('.flip-flap')).toBeNull()

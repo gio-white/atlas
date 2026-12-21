@@ -73,7 +73,6 @@ function AmbitionBody({ data, onChanged }: { data: AmbitionSection; onChanged: (
       <QuestPage>
         <QuestHero
           kind="ambition"
-          root={{ label: 'Main quests', to: '/quests' }}
           item={ambition}
           facts={[
             countLabel(ambition.goal_count, 'goal'),
@@ -128,7 +127,6 @@ function AmbitionBody({ data, onChanged }: { data: AmbitionSection; onChanged: (
                       onAddMilestone={() => setAddingMilestoneTo(goal.id)}
                       onAddTask={() => setAddingTaskTo({ id: goal.id, title: goal.title })}
                       surface="inset"
-                      showPath={false}
                       actions={
                         goals.length > 1 && (
                           <div className="flex items-center">

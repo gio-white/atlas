@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveTheme, toggleTheme } from './theme'
+import { resolveTheme } from './theme'
 
 describe('theme', () => {
   it('uses a stored light or dark preference', () => {
@@ -11,10 +11,5 @@ describe('theme', () => {
   it('falls back to the system preference when nothing is stored', () => {
     expect(resolveTheme(null, true)).toBe('dark')
     expect(resolveTheme('nope', false)).toBe('light')
-  })
-
-  it('toggles between light and dark', () => {
-    expect(toggleTheme('light')).toBe('dark')
-    expect(toggleTheme('dark')).toBe('light')
   })
 })

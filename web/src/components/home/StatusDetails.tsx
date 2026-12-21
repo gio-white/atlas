@@ -122,7 +122,7 @@ function Stat({
       <span className="text-xs text-muted">{label}</span>
       <span
         className={cn(
-          'font-display text-2xl leading-none font-bold tracking-tight tabular-nums',
+          'font-display text-xl leading-none font-bold tracking-tight tabular-nums',
           over ? 'text-bad' : 'text-ink',
         )}
       >
@@ -184,7 +184,7 @@ function ShareBar({
           <li key={part.key} className="flex items-center gap-1.5">
             <span className={cn('size-2 rounded-full', part.className)} aria-hidden />
             {part.name}
-            <span className="font-mono text-ink tabular-nums">{formatMinutes(part.minutes)}</span>
+            <span className="text-ink tabular-nums">{formatMinutes(part.minutes)}</span>
           </li>
         ))}
       </ul>
@@ -445,9 +445,7 @@ export function ScreenDetails({
                 <span className="truncate text-sm text-ink">
                   {app.name} <span className="text-xs text-muted">{app.category_name}</span>
                 </span>
-                <span className="font-mono text-xs text-ink tabular-nums">
-                  {formatMinutes(app.minutes)}
-                </span>
+                <span className="text-xs text-ink tabular-nums">{formatMinutes(app.minutes)}</span>
                 <span className="col-span-2 h-1.5 overflow-hidden rounded-full bg-raised">
                   <span
                     className={cn('block h-full rounded-full', JUDGMENT_BG[app.judgment])}

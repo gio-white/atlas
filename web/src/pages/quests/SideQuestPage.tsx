@@ -52,7 +52,6 @@ function SideQuestBody({ data, onChanged }: { data: SideQuestTree; onChanged: ()
       <QuestPage>
         <QuestHero
           kind="side_quest"
-          root={{ label: 'Side quests', to: '/quests/side-quests' }}
           item={quest}
           facts={[
             quest.due_on === null ? null : `Due ${questDateLabel(quest.due_on)}`,

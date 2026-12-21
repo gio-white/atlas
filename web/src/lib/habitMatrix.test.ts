@@ -9,6 +9,7 @@ import {
   paintedResult,
   paintModeFor,
   reachedTarget,
+  ringPieces,
   ringShare,
   ringWords,
   sparkPaths,
@@ -39,8 +40,10 @@ describe('habit matrix', () => {
     expect(ringShare(target(4, 5))).toBe(0.8)
     expect(ringShare(target(9, 5))).toBe(1)
     expect(ringShare(null)).toBe(0)
-    expect(ringWords(target(4, 5))).toEqual({ figure: '80%', caption: 'Done' })
-    expect(ringWords(target(5, 5, 'kept'))).toEqual({ figure: '100%', caption: 'Kept' })
+    expect(ringWords(target(4, 5))).toBe('4/5')
+    expect(ringWords(target(5, 5, 'kept'))).toBe('met')
+    expect(ringPieces(target(1, 3))).toEqual([true, false, false])
+    expect(ringPieces(target(10, 31))).toBeNull()
     expect(reachedTarget(target(4, 5), target(5, 5))).toBe(true)
     expect(reachedTarget(target(5, 5), target(5, 5))).toBe(false)
   })

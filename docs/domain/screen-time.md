@@ -179,13 +179,14 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 
 ## Screens
 
-`/stats/screen-time` (Stats → Screen time) is the read-only period dashboard from `GET /screen/dashboard` (Day / Week / Month in the query string). Sessions arrive from a data source ([decision 0004](../decisions/0004-device-data-is-display-only.md)); there is no form to log, edit, or delete a session.
+`/stats/screen-time` (Stats → Screen time) is the read-only period dashboard from `GET /screen/dashboard`. The top (`PeriodBar`) names the period ("21–27 Dec 2026"), with the **Day / Week / Month** switch (`?period=`, a week without it) and arrows that move `?on=`. Sessions arrive from a data source ([decision 0004](../decisions/0004-device-data-is-display-only.md)); there is no form to log, edit, or delete a session.
 
-- **Last updated** — from `last_recorded_at`.
-- **Totals** — total, daily average, longest day, and the score. The score is explained in plain words: "How much of your screen time went to apps you count as Good. Neutral time counts for half." Judgments are labelled Good / Bad / Neutral on screen (`useful` / `waste` / `neutral` in the API).
-- **Each day** — daily bars with a minutes y-axis, day labels, and a Good / Neutral / Bad legend when split; a toggle switches between the total and the split.
-- **Categories** — each category has its own chart colour (`CATEGORY_PALETTE` in `web/src/components/screen/Charts.tsx`, the shared series from `web/src/lib/chartColors.ts`, assigned by alphabetical slug; a ninth category and beyond are grey; never a Good/Neutral/Bad colour, so a colour does not read as a judgment); the legend shows minutes and the judgment.
-- **Apps, devices, hours heatmap, comparison, 8-week trend, insights** — as computed above.
+- **Last updated** — from `last_recorded_at`, beside the period.
+- **One set of colours** — every chart but Devices and the trend (cyan) is in Good, Neutral, and Bad.
+- **Score** — the ring first, with total (and its change from the period before), daily average, and longest day under it. The score is explained in plain words: "How much of your screen time went to apps you count as Good. Neutral time counts for half." Judgments are labelled Good / Bad / Neutral on screen (`useful` / `waste` / `neutral` in the API).
+- **Each day** — daily bars with a minutes y-axis, day labels, and a Good / Neutral / Bad legend.
+- **Top apps**, **Categories**, **Devices** — named bars, longest first (`ShareBars`), each with its minutes; an app shows its category and a category its judgment, both in the judgment's colour.
+- **Hours heatmap, comparison, 8-week trend, insights** — as computed above.
 - **Caps** — read-only status of each cap (`current / target`); with none: "No caps set. Add one in Settings."
 - **Empty state** — with no sessions at all: "No screen time data yet. It will appear here once a data source is connected."
 - **Setup link** — at the bottom, "Set up apps, categories and caps" goes to Settings → Screen time setup. The Screen time page itself has no configuration controls.

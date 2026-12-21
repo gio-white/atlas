@@ -2,7 +2,7 @@ import { CalendarDays } from 'lucide-react'
 import { useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { dayLabel, headerDateLabel, longDateLabel } from '@/lib/dates'
+import { dayLabel, longDateLabel, shortDay } from '@/lib/dates'
 import { cn, todayIso } from '@/lib/utils'
 
 /**
@@ -57,14 +57,9 @@ export function AsOfControl({
         >
           {(!hero || !elsewhere) && <CalendarDays className="size-4 shrink-0" aria-hidden />}
           {elsewhere ? (
-            <span className="truncate">As of {dayLabel(asOf)}</span>
-          ) : hero ? (
-            <span className="truncate">{longDateLabel(asOf)}</span>
+            <span className="truncate">As of {shortDay(asOf)}</span>
           ) : (
-            <>
-              <span className="truncate sm:hidden">{dayLabel(asOf)}</span>
-              <span className="hidden truncate sm:inline">{headerDateLabel(asOf)}</span>
-            </>
+            <span className="truncate">{shortDay(asOf)}</span>
           )}
         </button>
         {/* The native picker anchors to this input; the button above is what people use. */}

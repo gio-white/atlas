@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { ApiError } from '@/lib/api'
 import { viewKey } from '@/lib/pageViews'
@@ -41,12 +41,4 @@ export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, c
   }, [fallbackError, setData])
 
   return { data, error, reload, setData }
-}
-
-/** Run `reload` once on mount and again whenever `key` changes (a route id). */
-export function useLoadOnKey(reload: () => Promise<void>, key: unknown) {
-  useEffect(() => {
-    void key
-    void reload()
-  }, [reload, key])
 }

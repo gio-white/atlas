@@ -28,7 +28,7 @@ export function StatusToast({ message }: { message: string | null }) {
       {message !== null && (
         <p
           className={cn(
-            'max-w-lg rounded-xl border border-good/30 bg-surface px-4 py-2 text-sm text-good shadow-[var(--shadow-card)] motion-safe:transition-[opacity,translate]',
+            'max-w-lg rounded-xl border border-done/30 bg-surface px-4 py-2 text-sm text-done shadow-[var(--shadow-card)] motion-safe:transition-[opacity,translate]',
             shown === message ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0',
           )}
         >

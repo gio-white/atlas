@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import APP from '../App.tsx?raw'
+import { categoryFromPath } from './library'
 import {
   activeDestination,
   DESTINATIONS,
@@ -56,7 +57,12 @@ describe('destinations', () => {
       ...DESTINATIONS.map((destination) => destination.to),
       SETTINGS.to,
       ...Object.values(SECTIONS).flatMap((section) => section.tabs.map((tab) => tab.to)),
-    ].filter((path) => path !== '/')
+    ]
+      .filter((path) => path !== '/')
+      // Library's kinds are one route: /library/:category.
+      .map((path) =>
+        categoryFromPath(path.replace('/library/', '')) ? '/library/:category' : path,
+      )
     for (const path of targets) {
       expect(APP, `no route for ${path}`).toContain(`path="${path}"`)
     }
@@ -109,13 +115,10 @@ describe('pageTitle', () => {
   })
 
   it('puts the page above before a detail page', () => {
-    expect(pageTitle('/quests/goals/4')).toEqual({
-      title: 'Goal',
-      parent: { label: 'Quests', to: '/quests' },
-    })
+    expect(pageTitle('/quests/goals/4')).toEqual({ title: 'Quests', parent: null, to: '/quests' })
     expect(pageTitle('/habit/run').parent?.label).toBe('Habits')
-    expect(pageTitle('/library/books')).toEqual({
-      title: 'Books',
+    expect(pageTitle('/library/all')).toEqual({
+      title: 'Everything',
       parent: { label: 'Library', to: '/library' },
     })
     expect(pageTitle('/journal').parent?.label).toBe('Home')

@@ -18,6 +18,7 @@ export function Sparkline({ values, className }: { values: number[]; className?:
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
       className={cn('h-9 w-28 overflow-visible', className)}
       role="img"
       aria-label="Trend"
@@ -27,6 +28,7 @@ export function Sparkline({ values, className }: { values: number[]; className?:
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
         strokeLinejoin="round"
         strokeLinecap="round"
         points={points(values, width, height)}

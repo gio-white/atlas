@@ -382,6 +382,21 @@ class WeekHabitOut(BaseModel):
     target: int
 
 
+class WeekDayOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    sessions_kept: int
+    sessions_total: int
+    habits_done: int
+    habits_total: int
+    sleep_minutes: float | None
+    screen_good: float
+    screen_neutral: float
+    screen_bad: float
+    titles_finished: int
+
+
 class ThisWeekOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -392,6 +407,7 @@ class ThisWeekOut(BaseModel):
     current: WeekNumbersOut
     previous: WeekNumbersOut
     habits: list[WeekHabitOut]
+    days: list[WeekDayOut]
 
 
 class ScreenCategoryCreate(BaseModel):

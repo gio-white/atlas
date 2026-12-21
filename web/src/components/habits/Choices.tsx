@@ -137,7 +137,7 @@ export function Stepper({
         <Minus className="size-4" aria-hidden />
       </button>
       <output
-        className="w-8 text-center text-lg font-semibold text-ink tabular-nums"
+        className="w-8 text-center text-xl font-semibold text-ink tabular-nums"
         aria-live="polite"
       >
         {value}

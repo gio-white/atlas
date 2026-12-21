@@ -17,6 +17,13 @@
           stored === 'dark' ||
           (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
+        try {
+          const colour = localStorage.getItem('atlas-colour')
+          if (colour !== null && /^#[0-9a-f]{6}$/.test(colour))
+            document.documentElement.style.setProperty('--brand', colour)
+        } catch {
+          // keep the default colour
+        }
         let cards = null
         try {
           cards = localStorage.getItem('atlas-cards')

@@ -62,7 +62,7 @@ export function MiniMonth({
   const date = parseIsoDate(shown)
   const year = date.getFullYear()
   const month = date.getMonth()
-  const title = date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const title = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   return (
     <figure className={cn('flex flex-col gap-3', className)} aria-label={title}>
       <figcaption className="text-xs font-semibold tracking-[0.14em] text-ink/70 uppercase">

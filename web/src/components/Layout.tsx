@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useOutlet, useSearchParams } from 'react-router-dom'
 
 import { AmbientLight } from '@/components/glass/AmbientLight'
+import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { useSpecularLight } from '@/components/glass/useSpecularLight'
 import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
@@ -9,7 +10,16 @@ import { Dock } from '@/components/shell/Dock'
 import { Header } from '@/components/shell/Header'
 import { PageTransition } from '@/components/shell/PageTransition'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
-import { HeaderTitleContext, type SetHeaderTitle } from '@/components/shell/useHeaderTitle'
+import {
+  type AddAction,
+  HeaderAddContext,
+  type SetHeaderAdd,
+} from '@/components/shell/useHeaderAdd'
+import {
+  type HeaderTitle,
+  HeaderTitleContext,
+  type SetHeaderTitle,
+} from '@/components/shell/useHeaderTitle'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
 import { activeDestination, pageTitle, sectionFor } from '@/lib/nav'
@@ -73,7 +83,8 @@ function usePreloadPageViews(asOf: string) {
 }
 
 /**
- * The app shell: the slow ambient light behind every page (`AmbientLight`), the header (date,
+ * The app shell: your background (`ChosenBackdrop`; Home's hero draws its own) and the slow
+ * ambient light behind every page (`AmbientLight`), the header (date,
  * section title and tabs, Focus, Speak, Add: `Header`), the page, which changes with a short
  * glass-pane transition (`PageTransition`), and the navigation dock (a liquid glass capsule at
  * the bottom centre that hides until you reach for it, `Dock`). Glass anywhere catches a
@@ -97,7 +108,11 @@ export function Layout() {
   const overHero = pathname === '/'
   // A page's own title for the header (a habit's name), set with `useHeaderTitle`.
   // Kept with the address it was set on, so a page fading out never names the next one.
-  const [ownTitle, setOwnTitle] = useState<{ id: string; title: string; path: string } | null>(null)
+  const [ownTitle, setOwnTitle] = useState<{
+    id: string
+    title: HeaderTitle
+    path: string
+  } | null>(null)
   const pathRef = useRef(pathname)
   pathRef.current = pathname
   const setHeaderTitle = useCallback<SetHeaderTitle>((id, title) => {
@@ -105,10 +120,19 @@ export function Layout() {
       title !== null ? { id, title, path: pathRef.current } : current?.id === id ? null : current,
     )
   }, [])
+  // What the open page adds to the header's Add menu, set with `useHeaderAdd`.
+  const [pageAdds, setPageAdds] = useState<{ id: string; actions: AddAction[] } | null>(null)
+  const setHeaderAdd = useCallback<SetHeaderAdd>((id, actions) => {
+    setPageAdds((current) =>
+      actions !== null ? { id, actions } : current?.id === id ? null : current,
+    )
+  }, [])
   const addressTitle = pageTitle(pathname)
   const title =
     ownTitle !== null && ownTitle.path === pathname
-      ? { ...addressTitle, title: ownTitle.title }
+      ? typeof ownTitle.title === 'string'
+        ? { ...addressTitle, title: ownTitle.title }
+        : ownTitle.title
       : addressTitle
 
   function onDateChange(value: string) {
@@ -131,6 +155,7 @@ export function Layout() {
 
   return (
     <div className="relative isolate min-h-svh">
+      {!overHero && <ChosenBackdrop />}
       <AmbientLight
         mood={active === 'stats' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
       />
@@ -143,15 +168,18 @@ export function Layout() {
         onDateChange={onDateChange}
         search={search}
         inboxCount={inboxCount}
+        pageActions={pageAdds?.actions ?? []}
         onTask={() => setTaskOpen(true)}
         onEntry={() => setLogOpen(true)}
       />
       <main className="relative pb-28">
-        <HeaderTitleContext.Provider value={setHeaderTitle}>
-          <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
-            <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
-          </PageTransition>
-        </HeaderTitleContext.Provider>
+        <HeaderAddContext.Provider value={setHeaderAdd}>
+          <HeaderTitleContext.Provider value={setHeaderTitle}>
+            <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
+              <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+            </PageTransition>
+          </HeaderTitleContext.Provider>
+        </HeaderAddContext.Provider>
       </main>
       <Dock {...nav} />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />

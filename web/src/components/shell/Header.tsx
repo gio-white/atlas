@@ -9,6 +9,7 @@ import { AsOfControl } from '@/components/shell/AsOfControl'
 import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { FocusButton } from '@/components/shell/FocusButton'
 import { StyleButton } from '@/components/shell/StyleButton'
+import type { AddAction } from '@/components/shell/useHeaderAdd'
 import { type DestinationId, INBOX_PATH, type PageTitle, SECTIONS, type SectionId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,7 @@ type HeaderProps = {
   onDateChange: (value: string) => void
   search: string
   inboxCount: number
+  pageActions: AddAction[]
   onTask: () => void
   onEntry: () => void
 }
@@ -58,7 +60,7 @@ function SectionTabs({
             <span
               aria-hidden={inboxCount > 0 ? undefined : true}
               className={cn(
-                'bead inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none',
+                'bead inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-2xs leading-none',
                 inboxCount === 0 && 'invisible',
               )}
             >
@@ -73,8 +75,10 @@ function SectionTabs({
 
 /**
  * The page's title: the destination's dock icon on a small warm glass bead, then, on a page
- * inside another (a goal, a habit, a Library category), the page above as a quiet link and a
- * chevron, then the page's name in bold. Pointing at it plays the icon's motion, as in the dock.
+ * inside another (a habit, a Library category), the page above as a quiet link and a chevron,
+ * then the page's name in bold. A quest's page holds its own name, so there the trail stops at
+ * the page above, as a link with a chevron after it. Pointing at it plays the icon's
+ * motion, as in the dock.
  */
 function TitleTrail({
   destination,
@@ -107,16 +111,28 @@ function TitleTrail({
         <>
           <Link
             to={{ pathname: title.parent.to, search }}
-            className="shrink-0 rounded-full font-display text-lg font-semibold text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none md:text-xl"
+            className="shrink-0 rounded-full font-display text-xl font-semibold text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none"
           >
             {title.parent.label}
           </Link>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--glass-ink-dim)]" />
         </>
       )}
-      <h1 className="min-w-0 truncate font-display text-lg font-bold tracking-tight text-ink md:text-xl">
-        {title.title}
+      <h1 className="min-w-0 truncate font-display text-xl font-bold tracking-tight text-ink">
+        {title.to === undefined ? (
+          title.title
+        ) : (
+          <Link
+            to={{ pathname: title.to, search }}
+            className="hover:text-accent focus-visible:text-accent focus-visible:outline-none"
+          >
+            {title.title}
+          </Link>
+        )}
       </h1>
+      {title.to !== undefined && (
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--glass-ink-dim)]" />
+      )}
     </motion.div>
   )
 }
@@ -125,7 +141,7 @@ function TitleTrail({
  * The app's header, the same compact row on every page but Home. Left: the date as a frosted
  * capsule (also the "As of" control) and the page's title (`TitleTrail`). Centre: the section's
  * tabs, on a section's tab. Right: Focus (a glass icon button), Speak (a cyan glass pill) and Add
- * (an amber glass pill). On a phone the title, or the tabs where there are some, drop to a
+ * (a quiet glass pill, offering first what the page creates). On a phone the title, or the tabs where there are some, drop to a
  * second row. On Home the hero carries the date and greeting, so the header there floats over it
  * with only Style, Speak and Add.
  */
@@ -138,6 +154,7 @@ export function Header({
   onDateChange,
   search,
   inboxCount,
+  pageActions,
   onTask,
   onEntry,
 }: HeaderProps) {
@@ -178,7 +195,7 @@ export function Header({
           {hero && <StyleButton />}
           {!hero && <FocusButton />}
           <VoiceButton />
-          <AddMenu onTask={onTask} onEntry={onEntry} />
+          <AddMenu pageActions={pageActions} onTask={onTask} onEntry={onEntry} />
         </div>
       </div>
     </header>

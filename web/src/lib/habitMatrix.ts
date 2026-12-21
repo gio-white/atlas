@@ -47,11 +47,20 @@ export function ringShare(target: HabitTarget | null): number {
   return Math.min(1, Math.max(0, target.done / target.target))
 }
 
-/** The ring's words: "80%" over "Done", or "Kept" once the target is met. */
-export function ringWords(target: HabitTarget | null): { figure: string; caption: string } {
-  if (target === null) return { figure: '—', caption: 'Off' }
-  if (target.pace === 'kept') return { figure: '100%', caption: 'Kept' }
-  return { figure: `${Math.round(ringShare(target) * 100)}%`, caption: 'Done' }
+/** How many pieces the ring is cut into: one per day the target asks for, whole past this many. */
+const MAX_RING_PIECES = 12
+
+/** The ring's pieces: one for each day the target asks for ("3 a week" is three), each filled or
+ * not, or `null` for a target too large to cut, which fills as one line. */
+export function ringPieces(target: HabitTarget | null): boolean[] | null {
+  if (target === null || target.target < 1 || target.target > MAX_RING_PIECES) return null
+  return Array.from({ length: target.target }, (_, index) => index < target.done)
+}
+
+/** The ring's words: "1/3" of the habit's own target, "met" once it is, "—" with nothing due. */
+export function ringWords(target: HabitTarget | null): string {
+  if (target === null) return '—'
+  return ringShare(target) >= 1 ? 'met' : `${target.done}/${target.target}`
 }
 
 /** Whether a row's target went from short of it to met: the moment for the milestone burst. */

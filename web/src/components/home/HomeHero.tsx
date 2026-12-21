@@ -91,7 +91,7 @@ function BackgroundPicture({ shown, ownUrl }: { shown: HeroBackground; ownUrl: s
  * True once the element has scrolled up past the top of the screen: Home then shows the compact
  * clock and docks the focus tools. Never true where the browser has no IntersectionObserver.
  */
-export function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
+function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
   const [past, setPast] = useState(false)
   useEffect(() => {
     const element = ref.current
@@ -169,7 +169,7 @@ function FocusToolButton({
         </span>
         <Icon className={cn('size-5 shrink-0', last && 'text-accent')} aria-hidden />
       </Glass>
-      <span aria-hidden className="hidden text-[11px] font-medium text-muted touch:block">
+      <span aria-hidden className="hidden text-2xs font-medium text-muted touch:block">
         {mode.label}
       </span>
     </div>
@@ -240,7 +240,7 @@ export function HomeHero({
           orb sit side by side under it; on phones the month is left out, so Sleep still starts
           on the first screen. With the orb off (Settings → Appearance) the time and month share
           the row. Panes keep fixed heights, so nothing moves as the time or sound changes. */}
-      <div className="mx-auto w-full max-w-[1480px] px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:px-24 lg:pb-4">
+      <div className="w-full px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:pr-24 lg:pl-6 lg:pb-4">
         <div
           className={cn(
             'grid grid-cols-1 gap-4 md:grid-cols-2',
@@ -257,7 +257,6 @@ export function HomeHero({
             <ClockDigits
               as="time"
               value={face.time}
-              suffix={face.period}
               tone="glass"
               className="text-ink text-[52px] md:text-[72px] xl:text-[84px]"
             />
@@ -265,7 +264,7 @@ export function HomeHero({
             <div className="mt-1">
               <AsOfControl asOf={asOf} onChange={onAsOfChange} variant="hero" />
             </div>
-            <p className="max-w-md font-display text-lg font-semibold text-balance text-ink md:text-xl">
+            <p className="max-w-md font-display text-xl font-semibold text-balance text-ink">
               {lineOfTheDay(today)}
             </p>
           </div>
@@ -295,7 +294,7 @@ export function HomeHero({
           >
             <Glass
               radius={11}
-              className="flex h-12 w-12 items-center justify-center rounded-[11px] font-mono text-[13px] font-semibold text-ink tabular-nums"
+              className="flex h-12 w-12 items-center justify-center rounded-[11px] font-display text-sm font-semibold text-ink tabular-nums"
             >
               <time>{face.time}</time>
             </Glass>
@@ -326,11 +325,7 @@ export function HomeHero({
           radius={14}
           className="squircle-shell flex items-center gap-2 [--pad:0.375rem] [--tile:2.25rem]"
         >
-          <ClockDigits
-            value={face.time}
-            suffix={face.period}
-            className={cn('text-ink text-[28px]', face.period !== null && 'mr-4')}
-          />
+          <ClockDigits value={face.time} className={'text-ink text-[28px]'} />
           <nav aria-label="Quick focus tools" className="flex items-center gap-0.5">
             <span className="mx-1 h-6 w-px bg-line" aria-hidden />
             {FOCUS_MODES.map((mode) => (

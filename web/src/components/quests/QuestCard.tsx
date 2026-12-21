@@ -3,12 +3,12 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
-import type { ItemRef, QuestGoal, QuestTask, SideQuest } from '@/lib/api'
+import type { QuestGoal, QuestTask, SideQuest } from '@/lib/api'
 import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
 import { type AddOption, CornerAdd } from './AddMenu'
-import { LEVEL_TONES, LevelTag, ParentTags, QuestRing, StatusChip } from './QuestVisuals'
+import { LevelEdge, QuestRing, StatusChip } from './QuestVisuals'
 import { useOpenTask } from './TaskDrawer'
 
 type CardItem = {
@@ -21,7 +21,6 @@ type CardItem = {
   done_tasks: number
   total_tasks: number
   next_action: QuestTask | null
-  path: ItemRef[]
 }
 
 function NextAction({ task, href, done }: { task: QuestTask | null; href: string; done: boolean }) {
@@ -59,7 +58,6 @@ function CardShell({
   counts,
   compact = false,
   surface = 'glass',
-  showPath = true,
   actions,
   add,
 }: {
@@ -71,8 +69,6 @@ function CardShell({
   compact?: boolean
   /** `inset` for a card inside a glass panel (an ambition), `glass` for one on the backdrop. */
   surface?: 'glass' | 'inset'
-  /** Show the levels above as tags (off where the section already says it). */
-  showPath?: boolean
   actions?: ReactNode
   /** What the corner "Add" menu offers (a milestone, a task, …). */
   add?: AddOption[]
@@ -81,16 +77,14 @@ function CardShell({
   const done = doneTasksLabel(item.done_tasks, item.total_tasks)
   const body = (
     <>
-      <span
-        aria-hidden
-        className={cn('absolute inset-x-0 top-0 h-1', LEVEL_TONES[kind].solid, 'opacity-70')}
-      />
+      <LevelEdge kind={kind} />
       {add !== undefined && add.length > 0 && <CornerAdd title={item.title} options={add} />}
-      <div className="flex flex-wrap items-center gap-1.5 pr-20">
-        <LevelTag kind={kind} />
-        {showPath && <ParentTags path={item.path} />}
-      </div>
-      <div className="flex items-start gap-3">
+      <div
+        className={cn(
+          'flex items-start gap-3',
+          add !== undefined && add.length > 0 && 'pr-8 sm:pr-20',
+        )}
+      >
         <QuestRing
           kind={kind}
           value={item.progress}
@@ -99,7 +93,7 @@ function CardShell({
           size={compact ? 44 : 52}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[17px] leading-snug font-semibold tracking-tight text-ink">
+          <h3 className="font-display text-base leading-snug font-semibold tracking-tight text-ink">
             <Link
               to={href}
               className="min-w-0 after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
@@ -130,7 +124,7 @@ function CardShell({
     </>
   )
   const shell =
-    'group/card relative flex flex-col gap-3 overflow-hidden p-4 pt-5 transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5'
+    'group/card relative flex flex-col gap-3 overflow-hidden p-4 pl-5 transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5'
   if (surface === 'inset') {
     return (
       <article
@@ -162,14 +156,12 @@ export function GoalCard({
   goal,
   actions,
   surface,
-  showPath,
   onAddMilestone,
   onAddTask,
 }: {
   goal: QuestGoal
   actions?: ReactNode
   surface?: 'glass' | 'inset'
-  showPath?: boolean
   onAddMilestone?: () => void
   onAddTask?: () => void
 }) {
@@ -182,7 +174,6 @@ export function GoalCard({
       actions={actions}
       add={add}
       surface={surface}
-      showPath={showPath}
       kind="goal"
       item={goal}
       href={`/quests/goals/${goal.id}`}

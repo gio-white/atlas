@@ -1,7 +1,6 @@
 import { Archive, ArrowUpRight, Filter, FilterX, Snowflake } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useNavigate } from 'react-router-dom'
-
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,6 +13,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import type { HabitFlag, HabitFreeze, HabitSpanRow } from '@/lib/api'
+import { shortDay } from '@/lib/dates'
 import { FLAG_LOOK, HABIT_FLAGS } from '@/lib/habitFlags'
 import {
   frequencyLabel,
@@ -21,7 +21,6 @@ import {
   ROW_ACTION_LABEL,
   type RowAction,
   rowActions,
-  shortDay,
   streakLabel,
 } from '@/lib/habits'
 import { cn, todayIso } from '@/lib/utils'

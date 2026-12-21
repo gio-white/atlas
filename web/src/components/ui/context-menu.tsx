@@ -75,7 +75,7 @@ function ContextMenuLabel({
   return (
     <ContextMenuPrimitive.Label
       className={cn(
-        'px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase',
+        'px-2.5 pt-2 pb-1 text-2xs font-semibold tracking-wide text-muted uppercase',
         className,
       )}
       {...props}

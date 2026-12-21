@@ -8,8 +8,8 @@
  * a third of a semitone apart.
  */
 export const SPECTRUM_BANDS = 144
-export const LOWEST_HZ = 80
-export const HIGHEST_HZ = 8000
+const LOWEST_HZ = 80
+const HIGHEST_HZ = 8000
 
 /**
  * Loudness in `out.length` bands spaced evenly on a log scale from 80 Hz to 8 kHz (as hearing
