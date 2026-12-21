@@ -139,7 +139,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/habitFlags.ts` | `docs/domain/habits.md` |
 | `web/src/lib/habitMatrix.ts` | `docs/domain/habits.md` |
 | `web/src/components/habits/matrix/*` | `docs/domain/habits.md`, `docs/domain/home.md` |
-| `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0024-habits-glass-matrix.md` |
+| `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0026-habits-glass-matrix.md` |
 | `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
 | `web/src/pages/HealthPage.tsx` | `docs/product/navigation.md` |

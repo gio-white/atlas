@@ -233,7 +233,7 @@ flap (280ms) and the Focus screen's controls fading in and out (500ms), which fo
 pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
 transitions do not run.
 
-Springs come from **Motion** (`motion/react`, [decision 0024](../decisions/0024-habits-glass-matrix.md));
+Springs come from **Motion** (`motion/react`, [decision 0026](../decisions/0026-habits-glass-matrix.md));
 the presets are in `web/src/lib/motion.ts`: `SPRING_PRESS` (stiffness 420, damping 24, mass
 0.8) for a pressed control rebounding, `SPRING_SOFT` for a panel opening or a layout settling,
 `SPRING_PILL` for a lens gliding between options, and `FADE` (150ms, linear), what every one

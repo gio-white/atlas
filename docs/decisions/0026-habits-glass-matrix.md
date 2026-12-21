@@ -1,4 +1,4 @@
-# 0024 — Habits is a Liquid Glass weekly matrix, animated with Motion
+# 0026 — Habits is a Liquid Glass weekly matrix, animated with Motion
 
 Status: accepted (2026-12-21, Giorgio).
 
