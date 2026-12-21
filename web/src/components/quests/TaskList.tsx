@@ -1,9 +1,21 @@
-import { ArrowDown, ArrowUp, Circle, CircleCheck, CircleDot, Plus } from 'lucide-react'
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  Circle,
+  CircleCheck,
+  CircleDot,
+  FolderInput,
+  PanelRightOpen,
+  Plus,
+} from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   createQuestTask,
+  organizeTask,
   type ParentKind,
   type QuestTask,
   type TaskCreate,
@@ -11,18 +23,23 @@ import {
 } from '@/lib/api'
 import {
   estimateLabel,
+  type Positioned,
   pathLabel,
   questDateLabel,
   reorder,
-  shareLabel,
   TASK_STATUS_LABELS,
+  weightTag,
 } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
+import { DragHandle, HOVER_CONTROLS, RowMenu, useDragReorder } from './RowControls'
 import { useOpenTask } from './TaskDrawer'
 import { errorMessage } from './useQuestView'
 
 export type TaskHome = { kind: ParentKind; id: number } | 'standalone'
+
+/** A place a task can move to from its row menu: another chapter, or the milestone itself. */
+export type TaskDestination = { label: string; kind: ParentKind; id: number }
 
 /** Round checkbox: completing a task is always this explicit click (or the drawer). */
 export function TaskCheck({
@@ -36,7 +53,6 @@ export function TaskCheck({
 }) {
   const [busy, setBusy] = useState(false)
   const done = task.status === 'completed'
-  const Icon = done ? CircleCheck : task.status === 'in_progress' ? CircleDot : Circle
   return (
     <button
       type="button"
@@ -58,9 +74,21 @@ export function TaskCheck({
         }
       }}
     >
-      <Icon className="size-5" aria-hidden />
+      <TaskStatusIcon status={task.status} className="size-5" />
     </button>
   )
+}
+
+/** Done = check, in progress = dot, to do = empty circle; the same everywhere a task shows. */
+export function TaskStatusIcon({
+  status,
+  className,
+}: {
+  status: QuestTask['status']
+  className?: string
+}) {
+  const Icon = status === 'completed' ? CircleCheck : status === 'in_progress' ? CircleDot : Circle
+  return <Icon className={className} aria-hidden />
 }
 
 export function TaskRow({
@@ -68,25 +96,28 @@ export function TaskRow({
   onChanged,
   onError,
   showContext = false,
-  showShare = true,
   onMove,
   canMoveUp = false,
   canMoveDown = false,
+  destinations = [],
+  drag,
   compact = false,
 }: {
   task: QuestTask
   onChanged: () => void
   onError?: (message: string) => void
   showContext?: boolean
-  showShare?: boolean
   onMove?: (direction: -1 | 1) => void
   canMoveUp?: boolean
   canMoveDown?: boolean
+  /** Other chapters (or the milestone) this task can move to from its menu. */
+  destinations?: TaskDestination[]
+  drag?: { handle: ReturnType<ReturnType<typeof useDragReorder>['handle']>; target: object }
   compact?: boolean
 }) {
   const openTask = useOpenTask()
   const done = task.status === 'completed'
-  const share = showShare ? shareLabel(task.weight_share) : null
+  const counts = weightTag(task)
   const estimate = estimateLabel(task.estimate_minutes)
   const meta: string[] = []
   if (task.status === 'in_progress') meta.push(TASK_STATUS_LABELS.in_progress)
@@ -95,15 +126,26 @@ export function TaskRow({
   if (estimate !== null) meta.push(`About ${estimate}`)
   const context = showContext && task.path.length > 0 ? pathLabel(task.path) : null
 
+  async function act(action: () => Promise<unknown>, failure: string) {
+    try {
+      await action()
+      onChanged()
+    } catch (caught) {
+      onError?.(errorMessage(caught, failure))
+    }
+  }
+
   return (
     <li
       id={`task-${task.id}`}
+      {...drag?.target}
       className={cn(
-        'group flex scroll-mt-24 items-center gap-1 rounded-xl pr-1 hover:bg-raised/60',
+        'group/row relative flex scroll-mt-24 items-center gap-1 rounded-xl pr-1 hover:bg-raised/60 data-[drop-target]:before:absolute data-[drop-target]:before:inset-x-2 data-[drop-target]:before:-top-px data-[drop-target]:before:h-0.5 data-[drop-target]:before:rounded-full data-[drop-target]:before:bg-accent',
         compact ? 'min-h-10' : 'min-h-12',
       )}
       data-testid="task-row"
     >
+      {drag !== undefined && <DragHandle label={`Reorder ${task.title}`} {...drag.handle} />}
       <TaskCheck task={task} onChanged={onChanged} onError={onError} />
       <button
         type="button"
@@ -124,62 +166,58 @@ export function TaskRow({
           </span>
         )}
       </button>
-      {share !== null && (
+      {counts !== null && (
         <span
           className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums text-muted"
-          title="How much this task counts toward its parent"
+          title="You set how much this task counts toward its milestone"
         >
-          <span className="sr-only">Counts </span>
-          {share}
+          {counts}
         </span>
       )}
-      {onMove !== undefined && (
-        <MoveButtons
-          className="hidden sm:flex"
-          label={task.title}
-          canUp={canMoveUp}
-          canDown={canMoveDown}
-          onMove={onMove}
-        />
-      )}
+      <RowMenu label={`More for ${task.title}`} className={HOVER_CONTROLS}>
+        <DropdownMenuItem onSelect={() => openTask(task.id)}>
+          <PanelRightOpen className="size-4 text-muted" aria-hidden />
+          Open
+        </DropdownMenuItem>
+        {onMove !== undefined && canMoveUp && (
+          <DropdownMenuItem onSelect={() => onMove(-1)}>
+            <ArrowUp className="size-4 text-muted" aria-hidden />
+            Move up
+          </DropdownMenuItem>
+        )}
+        {onMove !== undefined && canMoveDown && (
+          <DropdownMenuItem onSelect={() => onMove(1)}>
+            <ArrowDown className="size-4 text-muted" aria-hidden />
+            Move down
+          </DropdownMenuItem>
+        )}
+        {destinations.map((place) => (
+          <DropdownMenuItem
+            key={`${place.kind}-${place.id}`}
+            onSelect={() =>
+              void act(
+                () => organizeTask(task.id, { parent_kind: place.kind, parent_id: place.id }),
+                "Couldn't move the task.",
+              )
+            }
+          >
+            <FolderInput className="size-4 text-muted" aria-hidden />
+            {place.label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem
+          onSelect={() =>
+            void act(
+              () => updateQuestTask(task.id, { archived: true }),
+              "Couldn't archive the task.",
+            )
+          }
+        >
+          <Archive className="size-4 text-muted" aria-hidden />
+          Archive
+        </DropdownMenuItem>
+      </RowMenu>
     </li>
-  )
-}
-
-export function MoveButtons({
-  label,
-  canUp,
-  canDown,
-  onMove,
-  className,
-}: {
-  label: string
-  canUp: boolean
-  canDown: boolean
-  onMove: (direction: -1 | 1) => void
-  className?: string
-}) {
-  return (
-    <span className={cn('flex shrink-0 items-center', className)}>
-      <button
-        type="button"
-        aria-label={`Move ${label} up`}
-        disabled={!canUp}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30"
-        onClick={() => onMove(-1)}
-      >
-        <ArrowUp className="size-3.5" aria-hidden />
-      </button>
-      <button
-        type="button"
-        aria-label={`Move ${label} down`}
-        disabled={!canDown}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30"
-        onClick={() => onMove(1)}
-      >
-        <ArrowDown className="size-3.5" aria-hidden />
-      </button>
-    </span>
   )
 }
 
@@ -190,7 +228,14 @@ export async function moveSibling(
   direction: -1 | 1,
   save: (id: number, position: number) => Promise<unknown>,
 ) {
-  for (const update of reorder(items, index, direction)) {
+  await savePositions(reorder(items, index, direction), save)
+}
+
+export async function savePositions(
+  updates: Positioned[],
+  save: (id: number, position: number) => Promise<unknown>,
+) {
+  for (const update of updates) {
     await save(update.id, update.position)
   }
 }
@@ -201,9 +246,9 @@ export function TaskList({
   onChanged,
   reorderable = true,
   showContext = false,
-  showShare = true,
   addLabel = 'Add a task',
   emptyHint,
+  destinations = [],
   compact = false,
 }: {
   tasks: QuestTask[]
@@ -212,25 +257,26 @@ export function TaskList({
   onChanged: () => void
   reorderable?: boolean
   showContext?: boolean
-  showShare?: boolean
   addLabel?: string
   emptyHint?: string
+  /** Other places in the same milestone or side quest a task can move to. */
+  destinations?: TaskDestination[]
   compact?: boolean
 }) {
   const [error, setError] = useState<string | null>(null)
+  const save = (id: number, position: number) => updateQuestTask(id, { position })
 
-  async function move(index: number, direction: -1 | 1) {
+  async function commit(updates: Positioned[]) {
     setError(null)
     try {
-      await moveSibling(tasks, index, direction, (id, position) =>
-        updateQuestTask(id, { position }),
-      )
+      await savePositions(updates, save)
     } catch (caught) {
       setError(errorMessage(caught, "Couldn't reorder the tasks."))
     } finally {
       onChanged()
     }
   }
+  const drag = useDragReorder(tasks, commit)
 
   return (
     <div className="flex flex-col gap-1">
@@ -246,9 +292,18 @@ export function TaskList({
               onChanged={onChanged}
               onError={setError}
               showContext={showContext}
-              showShare={showShare}
               compact={compact}
-              onMove={reorderable && tasks.length > 1 ? (dir) => void move(index, dir) : undefined}
+              destinations={destinations}
+              drag={
+                reorderable && tasks.length > 1
+                  ? { handle: drag.handle(index), target: drag.target(index) }
+                  : undefined
+              }
+              onMove={
+                reorderable && tasks.length > 1
+                  ? (dir) => void commit(reorder(tasks, index, dir))
+                  : undefined
+              }
               canMoveUp={index > 0}
               canMoveDown={index < tasks.length - 1}
             />
@@ -265,7 +320,15 @@ export function TaskList({
   )
 }
 
-function AddTask({ home, label, onAdded }: { home: TaskHome; label: string; onAdded: () => void }) {
+export function AddTask({
+  home,
+  label,
+  onAdded,
+}: {
+  home: TaskHome
+  label: string
+  onAdded: () => void
+}) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)

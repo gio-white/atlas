@@ -5,6 +5,7 @@ from atlas.db.engine import (
     init_db,
     init_schema,
     make_session_factory,
+    task_weights_to_percentages,
 )
 from atlas.db.models import (
     Ambition,
@@ -49,6 +50,7 @@ __all__ = [
     "SideQuest",
     "TimeBlock",
     "CURRENT_SCHEMA_VERSION",
+    "task_weights_to_percentages",
     "LibraryTitle",
     "LibraryTitleTopic",
     "LibraryTopic",

@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({
   updateQuestTask: vi.fn(),
   getQuestTask: vi.fn(),
+  createChapter: vi.fn(),
+  createQuestTask: vi.fn(),
 }))
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -61,7 +63,7 @@ function renderTree(onChanged = vi.fn()) {
 }
 
 describe('QuestTree', () => {
-  it('renders chapters with their state and tasks, and direct tasks beside them', () => {
+  it('shows chapters as groups of tasks, then the other tasks, with one add line', () => {
     renderTree()
 
     const chapters = screen.getAllByTestId('chapter')
@@ -69,24 +71,52 @@ describe('QuestTree', () => {
 
     const fundamentals = within(chapters[0])
     expect(fundamentals.getByText('Fundamentals')).toBeTruthy()
-    expect(
-      within(chapters[0].querySelector('header') as HTMLElement).getByText('In progress'),
-    ).toBeTruthy()
+    // A chapter is a grouping: no level tag, no state chip, no share.
+    const header = within(chapters[0].querySelector('header') as HTMLElement)
+    expect(header.queryByText('In progress')).toBeNull()
+    expect(header.queryByText('Chapter')).toBeNull()
+    expect(fundamentals.queryByText('40%')).toBeNull()
     expect(fundamentals.getByText('1 of 2 tasks done')).toBeTruthy()
     expect(fundamentals.getAllByTestId('task-row')).toHaveLength(2)
     expect(fundamentals.getByRole('button', { name: 'Reopen Ownership' })).toBeTruthy()
 
     const empty = within(chapters[1])
-    expect(empty.getByText('Empty')).toBeTruthy()
     expect(empty.queryAllByTestId('task-row')).toHaveLength(0)
-    expect(empty.getByText(/An empty chapter never counts as done/)).toBeTruthy()
+    expect(empty.getByText('No tasks in this chapter yet.')).toBeTruthy()
 
-    expect(screen.getByText('Tasks directly on this milestone')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Other tasks' })).toBeTruthy()
     expect(screen.getByText('Pick a Rust book')).toBeTruthy()
-    // Shares come from the API and are shown as percentages, never recomputed.
-    expect(screen.getByText('20%')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: /Add a task/ })).toHaveLength(3)
-    expect(screen.getByRole('button', { name: /Add a chapter/ })).toBeTruthy()
+    // Shares are hidden unless a weight was set.
+    expect(screen.queryByText(/Counts/)).toBeNull()
+    expect(screen.getAllByRole('textbox', { name: 'Add to this milestone' })).toHaveLength(1)
+  })
+
+  it('adds a chapter when the line starts with #', async () => {
+    api.createChapter.mockResolvedValue(chapter(12, 'Testing'))
+    const onChanged = renderTree()
+
+    const line = screen.getByRole('textbox', { name: 'Add to this milestone' })
+    fireEvent.change(line, { target: { value: '# Testing' } })
+    fireEvent.submit(line.closest('form') as HTMLFormElement)
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(api.createChapter).toHaveBeenCalledWith({ title: 'Testing', milestone_id: 1 })
+  })
+
+  it('shows a set weight as how much the task counts', () => {
+    render(
+      <MemoryRouter>
+        <TaskDrawerProvider onChanged={vi.fn()}>
+          <QuestTree
+            parent={{ kind: 'milestone', id: 1, title: 'Learn Rust' }}
+            chapters={[]}
+            tasks={[task(4, 'Read the book', { weight: 60, weight_share: 0.6 })]}
+            onChanged={vi.fn()}
+          />
+        </TaskDrawerProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Counts 60%')).toBeTruthy()
   })
 
   it('completes a task only through its explicit checkbox', async () => {

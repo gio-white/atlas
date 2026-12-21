@@ -1,17 +1,20 @@
+import { Pencil, Percent } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { PageLoading, PageUnavailable } from '@/components/PageState'
-import { CompletionControl } from '@/components/quests/CompletionControl'
-import { QuestDetailBody, useDetailView, ViewSwitch } from '@/components/quests/QuestDetail'
+import { useCompletion } from '@/components/quests/CompletionControl'
+import { QuestDetailBody } from '@/components/quests/QuestDetail'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import { QuestHero, QuestPage, QuestPanel } from '@/components/quests/QuestHero'
 import { QuestTree } from '@/components/quests/QuestTree'
 import { LevelIcon } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
+import { TaskWeightsDialog } from '@/components/quests/TaskWeightsDialog'
 import { useQuestView } from '@/components/quests/useQuestView'
-import { getSideQuestTree } from '@/lib/api'
-import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { getSideQuestTree, type SideQuestTree } from '@/lib/api'
+import { doneTasksLabel, questDateLabel } from '@/lib/quests'
 
 export function SideQuestPage() {
   const id = Number(useParams().id)
@@ -21,8 +24,6 @@ export function SideQuestPage() {
     "Couldn't load this side quest.",
     `side-quest:${id}`,
   )
-  const [view, setView] = useDetailView()
-  const [editing, setEditing] = useState(false)
   const refresh = useCallback(() => void reload(), [reload])
 
   useEffect(() => {
@@ -34,11 +35,20 @@ export function SideQuestPage() {
   }
   if (data === null || data.side_quest.id !== id) return <PageLoading />
 
+  return <SideQuestBody data={data} onChanged={refresh} />
+}
+
+function SideQuestBody({ data, onChanged }: { data: SideQuestTree; onChanged: () => void }) {
   const { side_quest: quest, chapters, tasks } = data
-  const done = doneTasksLabel(quest.done_tasks, quest.total_tasks)
+  const [editing, setEditing] = useState(false)
+  const [weighting, setWeighting] = useState(false)
+  const completion = useCompletion('side_quest', quest, onChanged)
+  const allTasks = [...chapters.flatMap((group) => group.tasks), ...tasks].filter(
+    (task) => task.archived_at === null,
+  )
 
   return (
-    <TaskDrawerProvider onChanged={refresh}>
+    <TaskDrawerProvider onChanged={onChanged}>
       <QuestPage>
         <QuestHero
           kind="side_quest"
@@ -46,40 +56,58 @@ export function SideQuestPage() {
           item={quest}
           facts={[
             quest.due_on === null ? null : `Due ${questDateLabel(quest.due_on)}`,
-            quest.chapter_count > 0 ? countLabel(quest.chapter_count, 'chapter') : null,
-            done,
+            doneTasksLabel(quest.done_tasks, quest.total_tasks),
           ]}
-          onEdit={() => setEditing(true)}
-          switcher={<ViewSwitch view={view} onChange={setView} />}
-        >
-          <CompletionControl kind="side_quest" item={quest} onChanged={refresh} />
-        </QuestHero>
+          menu={
+            <>
+              <DropdownMenuItem onSelect={() => setEditing(true)}>
+                <Pencil className="size-4 text-muted" aria-hidden />
+                Edit side quest
+              </DropdownMenuItem>
+              {allTasks.length > 1 && (
+                <DropdownMenuItem onSelect={() => setWeighting(true)}>
+                  <Percent className="size-4 text-muted" aria-hidden />
+                  How each task counts…
+                </DropdownMenuItem>
+              )}
+              {completion.menuItems}
+            </>
+          }
+          why={quest.description}
+          pace={quest.pace}
+          onChanged={onChanged}
+        />
+        {completion.error !== null && (
+          <p role="alert" className="text-sm text-bad">
+            {completion.error}
+          </p>
+        )}
 
-        <QuestDetailBody
-          item={{ kind: 'side_quest', id: quest.id, title: quest.title }}
-          version={data}
-          view={view}
-        >
-          <QuestPanel
-            id="side-quest-work"
-            title="Chapters and tasks"
-            icon={<LevelIcon kind="chapter" />}
-          >
+        <QuestDetailBody version={data}>
+          <QuestPanel id="side-quest-work" title="Tasks" icon={<LevelIcon kind="task" />}>
             <QuestTree
               parent={{ kind: 'side_quest', id: quest.id, title: quest.title }}
               chapters={chapters}
               tasks={tasks}
-              onChanged={refresh}
+              onChanged={onChanged}
             />
           </QuestPanel>
         </QuestDetailBody>
       </QuestPage>
+      {completion.dialog}
       <QuestFormDialog
         open={editing}
         onOpenChange={setEditing}
         kind="side_quest"
         item={quest}
-        onSaved={refresh}
+        onSaved={onChanged}
+      />
+      <TaskWeightsDialog
+        open={weighting}
+        onOpenChange={setWeighting}
+        parent={{ kind: 'side_quest', id: quest.id, title: quest.title }}
+        tasks={allTasks}
+        onSaved={onChanged}
       />
     </TaskDrawerProvider>
   )

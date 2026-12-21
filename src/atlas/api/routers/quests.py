@@ -29,6 +29,8 @@ from atlas.api.quest_schemas import (
     TaskOut,
     TaskPromote,
     TaskUpdate,
+    TaskWeights,
+    TaskWeightsOut,
 )
 from atlas.domain import ParentKind, TaskStatus
 from atlas.domain.quests import QuestKind
@@ -46,6 +48,7 @@ from atlas.services.quests import (
     organize_task,
     promote_task,
     reopen_container,
+    set_task_weights,
     update_container,
     update_task,
 )
@@ -177,6 +180,24 @@ _container_routes(
     listable=False,
     completable=False,
 )
+
+
+def _weights_route(kind: QuestKind, prefix: str) -> None:
+    label = kind.value.replace("_", " ")
+
+    def put_weights(session: SessionDep, item_id: int, body: TaskWeights) -> TaskWeightsOut:
+        tasks = set_task_weights(session, kind, item_id, body.weights)
+        return TaskWeightsOut(tasks=[TaskOut.model_validate(task) for task in tasks])
+
+    router.put(
+        f"{prefix}/{{item_id}}/task-weights",
+        response_model=TaskWeightsOut,
+        summary=f"Set the percentage weights of every task in a {label}",
+    )(put_weights)
+
+
+_weights_route(QuestKind.MILESTONE, "/milestones")
+_weights_route(QuestKind.SIDE_QUEST, "/side-quests")
 
 
 @router.get("/tasks", response_model=list[TaskOut], summary="List tasks")

@@ -167,11 +167,15 @@ session blocks are `web/src/components/home/QuestBlocks.tsx`.
 - The week is the one containing the shell date, so it lives in the URL as `?on=`. **Previous**
   and **Next** move `on` by seven days; **This week** removes it.
 - Monday–Sunday columns × 24 hour rows (48 px per hour) in a scrolling panel. It opens scrolled
-  to the hour before now, and on narrow screens sideways so today's column is in view. Today's
+  to the hour before now (another week: the hour before its first session, else 7:00) each time
+  the week changes, and on narrow screens sideways so today's column is in view. The week range
+  above the title is in the app font. Today's
   column is tinted and shows a now line.
 - Blocks are drawn at their local start, clipped to the day; a block across midnight shows in
   both days.
-  - Scheduled: accent left border.
+  - Scheduled: a left border in the colour of the goal or side quest it serves (a stable hue
+    per item, `rootColour` in `lib/quests.ts`), accent for anything else; hovering names the
+    goal or side quest.
   - Unconfirmed: warning colour.
   - Completed: subdued.
   - Didn't happen: dashed warning border, subdued, always shown (it is in the legend).

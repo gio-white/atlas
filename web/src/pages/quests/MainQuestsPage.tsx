@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
-import { CornerAdd, GoalCard } from '@/components/quests/QuestCard'
+import { CornerAdd, NewTaskDialog } from '@/components/quests/AddMenu'
+import { GoalWizard } from '@/components/quests/GoalWizard'
+import { GoalCard } from '@/components/quests/QuestCard'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import {
   LevelIcon,
@@ -23,6 +25,7 @@ type Creating =
   | { kind: 'ambition' }
   | { kind: 'goal'; ambitionId: number | null }
   | { kind: 'milestone'; goalId: number }
+  | { kind: 'task'; parent: { kind: 'ambition' | 'goal'; id: number; title: string } }
   | null
 
 /** Goal titles shown on an ambition card before "+N more". */
@@ -30,7 +33,7 @@ const GOAL_PREVIEW = 3
 
 /**
  * Main quests is a selector: one card per ambition (open it for its goals, milestones, and
- * tasks, as an overview or a tree), then the goals under no ambition.
+ * tasks), then the goals under no ambition.
  */
 export function MainQuestsPage() {
   const { data, error, reload } = useQuestView(
@@ -97,12 +100,22 @@ export function MainQuestsPage() {
               <LevelIcon kind="ambition" />
               Ambitions
             </h2>
-            <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {data.ambitions.map((section) => (
-                <li key={section.ambition.id} className="flex">
+                <li key={section.ambition.id} className="flex min-w-0">
                   <AmbitionCard
                     section={section}
                     onAddGoal={() => setCreating({ kind: 'goal', ambitionId: section.ambition.id })}
+                    onAddTask={() =>
+                      setCreating({
+                        kind: 'task',
+                        parent: {
+                          kind: 'ambition',
+                          id: section.ambition.id,
+                          title: section.ambition.title,
+                        },
+                      })
+                    }
                   />
                 </li>
               ))}
@@ -120,12 +133,18 @@ export function MainQuestsPage() {
               Independent goals
               <span className="text-xs font-normal text-muted">Goals under no ambition</span>
             </h2>
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {data.independent_goals.map((goal) => (
                 <GoalCard
                   key={goal.id}
                   goal={goal}
                   onAddMilestone={() => setCreating({ kind: 'milestone', goalId: goal.id })}
+                  onAddTask={() =>
+                    setCreating({
+                      kind: 'task',
+                      parent: { kind: 'goal', id: goal.id, title: goal.title },
+                    })
+                  }
                 />
               ))}
             </div>
@@ -138,15 +157,16 @@ export function MainQuestsPage() {
         kind="ambition"
         onSaved={refresh}
       />
-      <QuestFormDialog
+      <GoalWizard
         open={creating?.kind === 'goal'}
         onOpenChange={(open) => !open && setCreating(null)}
-        kind="goal"
-        parent={{
-          kind: 'ambition',
-          id: creating?.kind === 'goal' ? creating.ambitionId : null,
-        }}
+        ambitionId={creating?.kind === 'goal' ? creating.ambitionId : null}
         onSaved={refresh}
+      />
+      <NewTaskDialog
+        parent={creating?.kind === 'task' ? creating.parent : null}
+        onOpenChange={(open) => !open && setCreating(null)}
+        onAdded={refresh}
       />
       {creating?.kind === 'milestone' && (
         <QuestFormDialog
@@ -163,9 +183,17 @@ export function MainQuestsPage() {
 
 /**
  * An ambition to pick: its ring, title, facts, and the goals under it at a glance. The whole
- * card opens the ambition; the corner button adds a goal to it.
+ * card opens the ambition; the corner Add menu adds a goal or a task to it.
  */
-function AmbitionCard({ section, onAddGoal }: { section: AmbitionSection; onAddGoal: () => void }) {
+function AmbitionCard({
+  section,
+  onAddGoal,
+  onAddTask,
+}: {
+  section: AmbitionSection
+  onAddGoal: () => void
+  onAddTask: () => void
+}) {
   const { ambition, goals, tasks } = section
   const href = `/quests/ambitions/${ambition.id}`
   const done = doneTasksLabel(ambition.done_tasks, ambition.total_tasks)
@@ -178,18 +206,30 @@ function AmbitionCard({ section, onAddGoal }: { section: AmbitionSection; onAddG
       variant="panel"
       radius={24}
       aria-labelledby={`ambition-${ambition.id}`}
-      className="group/card relative flex w-full flex-col gap-4 overflow-hidden rounded-[24px] p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
+      className="group/card relative flex w-full min-w-0 flex-col gap-4 overflow-hidden rounded-[24px] p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-level-ambition/70" />
-      <CornerAdd label={`Add a goal to ${ambition.title}`} onClick={onAddGoal} />
-      <div className="flex flex-wrap items-center gap-2 pr-10">
+      <CornerAdd
+        title={ambition.title}
+        options={[
+          { kind: 'goal', label: 'Goal', onSelect: onAddGoal },
+          { kind: 'task', label: 'Task', onSelect: onAddTask },
+        ]}
+      />
+      <div className="flex flex-wrap items-center gap-2 pr-20">
         <LevelTag kind="ambition" />
         {ambition.status !== 'active' && (
           <StatusChip status={ambition.status} openItems={ambition.completed_with_open_items} />
         )}
       </div>
       <div className="flex items-start gap-4">
-        <QuestRing kind="ambition" value={ambition.progress} completed={completed} size={64} />
+        <QuestRing
+          kind="ambition"
+          value={ambition.progress}
+          completed={completed}
+          openItems={ambition.completed_with_open_items}
+          size={64}
+        />
         <div className="min-w-0 flex-1">
           <h3
             id={`ambition-${ambition.id}`}
@@ -236,7 +276,7 @@ function AmbitionCard({ section, onAddGoal }: { section: AmbitionSection; onAddG
                 completed={goal.status === 'completed'}
                 className="w-14 shrink-0"
               />
-              <span className="w-9 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">
+              <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted">
                 {goal.progress === null ? '—' : progressLabel(goal.progress)}
               </span>
             </li>

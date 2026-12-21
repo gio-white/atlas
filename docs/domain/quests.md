@@ -20,8 +20,11 @@ Scheduling (time blocks) is in [time blocks](time-blocks.md).
   and direct tasks at the same time.
 - **Side quest** — independent work not tied to a goal ("Tax declaration"). Same shape as a
   milestone: chapters and direct tasks. Has no weight (plan D14).
-- **Chapter** — a coherent batch of tasks (about a week of work), in exactly one milestone **or**
-  side quest. Its state comes from its tasks; it is never completed by hand.
+- **Chapter** — a group of tasks inside exactly one milestone **or** side quest, shown as a
+  heading over its tasks. It is not a level of its own: its tasks count straight toward the
+  milestone or side quest, it has no weight, and the Inbox files and turns tasks into milestones
+  and side quests, not chapters ([decision 0023](../decisions/0023-chapters-are-groups-and-task-weights-are-percentages.md)).
+  Its state comes from its tasks; it is never completed by hand.
 - **Task** — one outcome to achieve ("Understand Rust ownership"), never a time commitment. Has
   at most one parent: an ambition, goal, milestone, chapter, or side quest.
 - **Main quest** (derived) — a goal and everything under it. An ambition alone is not a main
@@ -52,7 +55,7 @@ Common fields:
 | `id`           | int              | primary key; the wire key                                   |
 | `title`        | str              |                                                             |
 | `description`  | str \| None      |                                                             |
-| `weight`       | float \| None    | relative to siblings; `None` counts as 1 (not on side quests) |
+| `weight`       | float \| None    | stored but not used since schema 20: goals and ambitions average their children |
 | `position`     | int              | order among siblings; new rows go last                      |
 | `status`       | enum             | `active \| completed \| archived`                           |
 | `completed_at` | datetime \| None | set by an explicit complete, cleared by reopen              |
@@ -91,7 +94,7 @@ chapter has no stored status.
 | `priority`         | enum             | `low \| normal \| high` (plan D17)                         |
 | `estimate_minutes` | int \| None      | estimated effort, > 0                                      |
 | `due_on`           | date \| None     |                                                            |
-| `weight`           | float \| None    | relative to siblings; `None` counts as 1                   |
+| `weight`           | float \| None    | percent (0–100) of its milestone or side quest; `None` = even split of the rest |
 | `position`         | int              | order among siblings                                       |
 | `ambition_id`, `goal_id`, `milestone_id`, `chapter_id`, `side_quest_id` | int \| None | at most one is set |
 | `organized_at`     | datetime \| None | indexed; empty with no parent = Inbox                      |
@@ -172,19 +175,54 @@ manual or not), or a chapter whose state is `completed`.
 ### Progress (`progress`)
 
 ```text
-progress(task)      = 1 if completed else 0          (in_progress counts 0, plan D10)
-progress(container) = 1     if its stored status is completed (manual or not)
-                    = None  if it has no non-archived children      → "Not broken down yet"
-                    = Σ wᵢ·pᵢ / Σ wᵢ over non-archived children,
-                        wᵢ = child.weight or 1,  pᵢ = progress(child), None counted as 0
+progress(task)                     = 1 if completed else 0      (in_progress counts 0, plan D10)
+progress(milestone \| side quest \| chapter)
+                                   = Σ shareᵢ over its completed tasks, chapters folded in
+                                     (shares from `task_shares` over every non-archived task)
+                                   = 1 if it has no tasks and is completed, else None
+progress(goal \| ambition)          = mean of progress(child) over non-archived milestones,
+                                     goals, and direct tasks, None counted as 0
+                                   = 1 if it has no children and is completed, else None
 ```
 
-- A chapter has no stored status, so it is always computed from its tasks.
-- Weights are relative among siblings (`> 0` when set) and shown normalized as percentages
-  (`normalized_weights`, returned as `weight_share`). Side quests have no weight; their children
-  do.
+- **Task weights are percentages** (`task_shares`). A task's `weight` is how much it counts
+  toward its milestone or side quest (a task in a chapter counts toward the chapter's milestone
+  or side quest). Tasks without a weight split what is left of 100 evenly (nothing once the set
+  weights reach 100). The shares are scaled to add up to 1, so weights that drift from 100
+  after a task moves in or out still read sensibly; all zero gives every task the same share.
+  `weight_share` returns that share (0–1) for a task under a milestone or side quest, `None`
+  elsewhere. Tasks directly on a goal or ambition have no weight.
+- **Containers have no weight.** Goals and ambitions average their children evenly; the stored
+  container and chapter `weight` columns are ignored and their `weight_share` is `None`.
+- Completing a container by hand does not change its progress: a goal completed with open
+  items keeps its real percentage, and the UI shows a check badge instead of 100 %.
+- `PUT /milestones/{id}/task-weights` and `PUT /side-quests/{id}/task-weights` set every
+  task's weight at once (`set_task_weights`): `{"weights": {task_id: percent}}` must name every
+  non-archived task under it, chapters included, each 0–100, adding up to 100 (± 0.5); `null`
+  clears them all (even split). A single task's `weight` in `POST` / `PATCH /tasks` is 0–100.
+- Schema 20 converted stored task weights from relative numbers to percentages of their
+  milestone or side quest (`task_weights_to_percentages`); an import from an older export is
+  converted the same way.
 - `done_tasks` / `total_tasks` count the non-archived tasks under an item, skipping archived
   containers (`task_counts`).
+
+### Pace (`pace`)
+
+Goals, side quests, and milestones with a due date carry `pace`, computed on read against a
+straight line from the day the item was created (local date) to its due date:
+
+```text
+expected  = days elapsed / days from start to due          (clamped to 0..1)
+lag days  = round((expected − progress) × days from start to due)
+```
+
+- `overdue` — today is past the due date and progress is below 1; `days` = days past the date.
+- `behind` — lag > 7 days (`PACE_SLACK_DAYS`); `days` = the lag.
+- `ahead` — lag < −7 days; `days` = how far ahead.
+- `on_pace` — anything between; `days` = 0.
+- `pace` is `null` with no due date, no progress (nothing under it), or once completed.
+  `days_left` = days from today to the due date (negative once passed); `expected` is the
+  straight line's value today.
 
 ### Tree order
 
@@ -212,8 +250,9 @@ Conventions (integer ids, error codes, filters): [api-conventions](../architectu
 Every id is an integer; a task's parent is `parent_kind` (`ambition`, `goal`, `milestone`,
 `chapter`, `side_quest`) plus `parent_id`. Errors: invalid or archived parent → 400; unknown id
 → 404; deleting a container with children, deleting a task outside the Inbox or with blocks, or
-completing an ineligible item without `override` → 409. Bad shapes (an `estimate_minutes` or
-`weight` ≤ 0, an unknown field) → 422.
+completing an ineligible item without `override` → 409. Bad shapes (an `estimate_minutes` ≤ 0,
+a task `weight` outside 0–100, an unknown field) → 422; task weights that do not cover every
+task or do not add up to 100 → 400.
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
@@ -234,12 +273,14 @@ completing an ineligible item without `override` → 409. Bad shapes (an `estima
 | `PATCH` | `/milestones/{id}` | Edit, move to another goal (`goal_id`), archive | implemented |
 | `DELETE` | `/milestones/{id}` | Delete when empty | implemented |
 | `POST` | `/milestones/{id}/complete` / `/reopen` | As for ambitions | implemented |
+| `PUT` | `/milestones/{id}/task-weights` | Set how much each task counts, in percent: `{"weights": {task_id: percent}}` for every task under it (chapters included), adding up to 100; `{"weights": null}` = even split. Returns `{tasks}` | implemented |
 | `GET` | `/side-quests` | List side quests (`include_archived`) | implemented |
 | `POST` | `/side-quests` | Create (`title`, `description`, `due_on`, `position`; no weight) | implemented |
 | `GET` | `/side-quests/{id}` | Read one side quest | implemented |
 | `PATCH` | `/side-quests/{id}` | Edit, archive | implemented |
 | `DELETE` | `/side-quests/{id}` | Delete when empty | implemented |
 | `POST` | `/side-quests/{id}/complete` / `/reopen` | As for ambitions | implemented |
+| `PUT` | `/side-quests/{id}/task-weights` | As for milestones | implemented |
 | `POST` | `/chapters` | Create (`milestone_id` xor `side_quest_id`) | implemented |
 | `GET` | `/chapters/{id}` | Read one chapter with its computed `state` | implemented |
 | `PATCH` | `/chapters/{id}` | Edit, move (give `milestone_id` or `side_quest_id`), archive | implemented |
@@ -267,9 +308,11 @@ The views take `include_archived` (default false). Time blocks, Today (on Home),
 `open_children` (`[{kind, id, title}]`), `next_action` (a task or null), `path` (ancestors from
 the root), and child counts (`goal_count`, `milestone_count`, `chapter_count`, `task_count`).
 Ambitions, goals, milestones, and side quests add `status`, `completed_at`, and
-`completed_with_open_items`; goals, milestones, and chapters add `weight_share` (the normalized
-weight among siblings); chapters add `state`. A task carries its fields plus `parent`, `path`,
-`inbox`, `standalone`, `weight_share`, `planned_minutes`, and `block_count`; `GET /tasks/{id}`
+`completed_with_open_items`; goals, milestones, and side quests add `pace` (`{state, days,
+days_left, expected}` or null, [Pace](#pace-pace)); goals, milestones, and chapters keep a
+`weight_share` field that is always null; chapters add `state`. A task carries its fields plus `parent`, `path`,
+`inbox`, `standalone`, `weight_share` (its share of its milestone or side quest, else null),
+`planned_minutes`, and `block_count`; `GET /tasks/{id}`
 and task writes also return `blocks`.
 
 **Promote rule** (plan D6): only an Inbox task can be turned into something else; title and
@@ -290,6 +333,7 @@ Service functions (each takes an explicit `Session` first, and an optional `now`
 | `complete_container` / `reopen_container` | Explicit completion through `check_can_complete` (`NeedsOverrideError` → `ConflictError`, 409); reopen clears `completed_at`. |
 | `list_tasks` / `get_task` / `create_task` / `update_task` / `delete_task` | Task CRUD. Status changes go through `transition_task`. |
 | `organize_task` / `promote_task` | Organize keeps the task's identity and its first `organized_at`; promote replaces an Inbox task with a new container. |
+| `set_task_weights` | Sets every task's percentage under a milestone or side quest at once, or clears them; validates the task set, the 0–100 range, and the 100 total. |
 | `main_quests_view` / `ambition_view` / `goal_view` / `side_quests_view` / `side_quest_view` / `inbox_view` | Screen read models (`src/atlas/services/quest_views.py`). |
 
 ## Screens
@@ -301,9 +345,10 @@ sessions section of the task drawer are in [time blocks](time-blocks.md#screens)
 
 **The browser computes nothing.** Progress, `weight_share`, chapter state, eligibility, open
 children, and next action are shown exactly as the API returns them. `web/src/lib/quests.ts`
-only labels (status, priority, chapter state, level names), formats dates ("7 Nov 2026") and
-percentages, links items to their page, orders siblings for up/down moves, and searches the
-organize picker. Every screen reloads its view after a change.
+only labels (status, priority, level names, pace), formats dates ("7 Nov 2026") and
+percentages, links items to their page, orders siblings for moves, searches the organize
+picker, keeps edited task weights adding up to 100 before they are sent, and reads the first
+steps and estimate text. Pace comes from the API. Every screen reloads its view after a change.
 
 **Visual language** (`web/src/components/quests/QuestVisuals.tsx`). Every Quests screen sits
 over the background chosen for Home, on liquid glass panels
@@ -313,112 +358,131 @@ Milestone = diamond node, blue; Chapter = bookmark, cyan; Side quest = scroll, m
 round checkbox, neutral. A level is never told by colour alone: its icon and its name go with it.
 
 - **Level tag** (`LevelTag`): the level's name in capitals on a chip of its tone ("◇
-  MILESTONE"), at the top of every ambition section, card, milestone node, chapter, and page
-  head.
+  MILESTONE"), at the top of every ambition card, goal and side quest card, and page head
+  (milestones show theirs only in the breadcrumb and diamond, chapters none).
 - **Parent tags** (`ParentTags`): the levels above an item as chips with their icon and a ring
   in their tone, each linking to its page. Goal cards show them (except inside their own
   ambition), and the breadcrumb of a detail page is **Main quests › [parent tags] › item**.
 - **Shapes**: an ambition is a large panel with a violet edge on the left, its goals inside as
   inset cards; goal and side quest cards have a thin top edge in their tone; milestones are
-  glass panels on a dashed blue path of diamond nodes; chapters are inset blocks with a cyan
-  edge; tasks are rows.
-- Cards carry a progress ring in their level's tone (a dashed empty ring and "Not broken down
-  yet" when `progress` is null); rows carry a thin bar in their tone. Completed items turn
+  glass panels on a dashed blue path of diamond nodes; chapters are headings with a cyan
+  bookmark over their indented tasks; tasks are rows.
+- Cards carry a progress ring in their level's tone (a dashed empty ring and "No tasks yet"
+  when `progress` is null); rows carry a thin bar in their tone. Completed items turn
   `good` green. No tables.
 
 **Selector, then detail.** Main quests and Side quests are selectors: a card per ambition,
-goal, or side quest. The whole card opens it (a stretched link), and a round glass **+** in the
-card's top right corner adds the next level down without opening it (`CornerAdd` in
-`QuestCard.tsx`): a goal on an ambition card, a milestone on a goal card, a chapter on a side
-quest card. The detail page shows everything under the item.
+goal, or side quest. The whole card opens it (a stretched link). A labelled glass **+ Add** in
+the card's top right corner opens a menu of everything that can be created there, without
+opening the card (`CornerAdd` in `AddMenu.tsx`): **Goal** or **Task** on an ambition card,
+**Milestone** or **Task** on a goal card, **Task** or **Chapter (a group of tasks)** on a side
+quest card. A new goal opens the guided flow; a new task (`NewTaskDialog`) asks for a title
+and opens the task drawer once added. The detail page shows everything under the item, in one
+view (no Tree switch).
 
-**Overview / Tree** (`QuestDetail.tsx`, `QuestTreeView.tsx`): the head of every ambition, goal,
-and side quest page has a small glass switch beside **Edit**, its lens sliding to the chosen
-view. **Overview** is the page as described below. **Tree** (kept in the address as
-`?view=tree`) shows the item and everything under it as a tree:
+**Addresses.** Milestones, chapters, and tasks live inside a page, so a link to one adds
+`#kind-id` (`/quests/goals/5#chapter-9`): the page opens its milestones, scrolls the item into
+view, and outlines it (`data-quest-selected`, `QuestDetailBody` in `QuestDetail.tsx`). Every
+milestone, chapter, and task row carries that id.
 
-- One node per item in its level's tone: icon, level name, title, and a thin bar with the API's
-  progress (tasks: a row with the title, struck through when done). Nodes are joined by lines,
-  one step in per level.
-- The root and the next two levels start open (under an ambition: its goals and milestones), so
-  chapters start folded. Each branch folds and opens softly with its chevron (`.fold`, grid rows
-  from 0fr to 1fr); **Open all** and **Fold all** set every branch. A folded branch is `inert`.
-- The tree is built by `buildStructure` in `lib/quests.ts` from the same views the screens read
-  (`GET /views/main-quests`, `/views/side-quests`, and each goal and side quest tree,
-  `questStructure.ts`), and reloads with the page's data.
-- Each node links to the page that shows it. Milestones, chapters, and tasks live inside a page,
-  so their link adds `#kind-id` (`/quests/goals/5#chapter-9`): the page opens in Overview, opens
-  its milestones, scrolls the item into view, and outlines it (`data-quest-selected`). Every
-  milestone, chapter, and task row carries that id. A `#kind-id` address also highlights that
-  node in the Tree and opens the branches above it.
+**Page head** (`QuestHero.tsx`) on every ambition, goal, and side quest page: a glass panel
+with an edge in the level's tone. On a computer: the breadcrumb **Main quests › … › item**, the
+level tag, a 72px ring, the title, the status and facts, and **More** (a "…" menu with **Edit**,
+**How each task counts…** on a side quest, and **Complete** / **Complete anyway…** / **Reopen**
+from `useCompletion`). On a phone the breadcrumb becomes one back link to the parent and the
+ring shrinks to 52px beside the title. Under it, when filled in: **Why it matters** (the
+`description`) and **Done means** (a goal's `success_description`). Then a strip with **Next**
+(the API's next action, with its checkbox to tick it here; the title opens the drawer) and the
+**pace** ("On pace", "3 days behind", "5 days ahead", "Overdue by 2 days") with the time left
+("2 weeks left"). A completed item hides the strip.
+
+**Completed with open items** shows the real progress with a check badge on the ring (never a
+false 100 %) and the status chip "Done · N items left open".
 
 | Screen | Route | What it shows and does |
 | ------ | ----- | ---------------------- |
-| Main quests | `/quests` | **Ambitions**: one card per ambition (two per row, three on very wide screens) with a violet edge, level tag, ring, title, description, counts (goals, direct tasks, done tasks, target date), its first three goals with a bar each ("+N more" after), **Open**, and the corner **+** that adds a goal. An ambition with no goals says "No goals yet". Then **Independent goals** as goal cards with the corner **+** for a milestone. Header buttons: **New ambition**, **New goal** |
-| Ambition | `/quests/ambitions/:id` | Page head (`QuestHero.tsx`, a glass panel with an edge in the level's tone): breadcrumb, level tag, ring, status, counts, target date, **Edit** (title, description, target date, archive). Completion control. Goal cards (corner **+** adds a milestone) with up/down; **Add a goal** (pre-set to this ambition). Its direct tasks with add and reorder |
-| Goal | `/quests/goals/:id` | Page head: breadcrumb **Main quests › Ambition › Goal**; level tag, ring, status, due date, counts, **Edit** (including moving to another ambition or none, weight, archive); **What success looks like**; completion control. **Milestones** panel: a vertical dashed path of diamond milestone nodes. Each node shows its title, done count, due date, chapter count, its share of the goal, a thin bar, edit, and up/down, and expands into its chapters and its direct tasks plus a compact completion control. Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal**. A line under the heading says how tasks fill chapters, milestones, and the goal, and that the percentage beside an item is how much it counts toward the level above |
-| Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, chapter count, done count, next action; the whole card opens it, the corner **+** adds a chapter); **Standalone tasks** with add (created with `standalone: true`) |
-| Side quest | `/quests/side-quests/:id` | Page head: breadcrumb, level tag, ring, status, counts, **Edit**, completion control; then **Chapters and tasks**, the same tree component as a milestone |
+| Main quests | `/quests` | **Ambitions**: one card per ambition (one per row on a phone, two from 768px, three on very wide screens) with a violet edge, level tag, ring, title, description, counts (goals, direct tasks, done tasks, target date), its first three goals with a bar and percentage each ("+N more" after), **Open**, and the corner **+ Add** menu. An ambition with no goals says "No goals yet". Then **Independent goals** as goal cards. Header buttons: **New ambition**, **New goal** (the guided flow) |
+| Ambition | `/quests/ambitions/:id` | Page head (Why it matters, no pace). **Goals**: goal cards (corner **+ Add**: Milestone or Task) that reorder by dragging the grip or with **Move up** / **Move down** in their "…" menu; **New goal** opens the guided flow pre-set to this ambition. Then its direct tasks |
+| Goal | `/quests/goals/:id` | Page head with Why it matters, Done means, Next, and pace. **Milestones**: a vertical dashed path of diamond nodes. Each node shows its title, "3 of 7 tasks done" (or "No tasks yet"), due date, a thin bar with its percentage, and on hover or focus (always on touch screens) a grip to drag it and a "…" menu: **Edit milestone**, **How each task counts…**, **Move up** / **Move down**, **Complete** / **Reopen**. It expands into its chapters and tasks (the tree below). Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal** |
+| Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, done count, next action; corner **+ Add**); **One-off tasks** (single things that belong to nothing else, created with `standalone: true`) |
+| Side quest | `/quests/side-quests/:id` | Page head with Why it matters, Next, and pace; then **Tasks**, the same tree as a milestone |
 | Inbox | `/quests/inbox` | See below |
 | Task drawer | from any task row | See below |
 
 **Shared pieces** (`web/src/components/quests/`):
 
 - **Goal and side quest cards** (`QuestCard.tsx`): title (links to the page), description,
-  ring, status chip (including **Completed with open items**), date, milestone or chapter
-  count, "3 of 7 tasks done", and the **Next** action from the API (opens the task drawer). With
-  no next action an open item shows **Add a task** (links to its page).
-- **Tree** (`QuestTree.tsx`): the inside of a milestone or side quest. Each chapter shows its
-  bookmark, title, state chip (**Empty** dashed, Not started, In progress, Completed), share,
-  bar, done count, edit, up/down, its tasks, and **Add a task**; an empty chapter says it never
-  counts as done. Then the direct tasks ("Tasks directly on this milestone" when there are
-  chapters too) and **Add a chapter**.
+  ring, status chip, date, milestone count, "3 of 7 tasks done", and the **Next** action from
+  the API (opens the task drawer). With no next action an open item shows **Add a task** (links
+  to its page).
+- **Tree** (`QuestTree.tsx`): the inside of a milestone or side quest. Each chapter is a group
+  (`ChapterGroup`): a bookmark heading with its title, done count, and a thin bar, its tasks
+  indented under it, and on hover a grip to drag it and a "…" menu (**Rename**, **Move up** /
+  **Move down**, **Archive chapter**). No level tag, state chip, or share. Then the tasks not in
+  a chapter ("Other tasks" when there are chapters). One add line ends the tree: text adds a
+  task (into the chapter picked beside it when there are chapters), text starting with "#" adds
+  a chapter.
 - **Task rows** (`TaskList.tsx`): a round checkbox (open, half-filled for in progress, checked
   when done). Clicking it is the explicit completion; clicking a done task reopens it to To do.
   The title opens the drawer; the meta line shows In progress, High priority, due date, and
-  estimate; the chip on the right is the task's share of its parent. Up/down arrows reorder
-  (hidden on phones for tasks). **Add a task** opens an inline field: Enter adds and keeps the
-  field open for the next one, Escape closes it.
-- **Reorder** sends `position` for each sibling whose place changed after renumbering 0…n-1
-  in the new order (`reorder` in `lib/quests.ts`), so ties never block a move (plan D16).
-- **Create and edit** (`QuestFormDialog.tsx`): title, description, and per level: target date
-  (ambition), due date (goal, milestone, side quest), success description and ambition
-  (goal), weight (goal, milestone, chapter). The weight hint gives the current share ("It now
-  counts for 40% of …"). Edit also offers **Archive** / **Restore**.
-- **Completion control** (`CompletionControl.tsx`): shows the API's verdict. Eligible:
-  "Everything here is done" and **Complete …**. Not eligible: "N items still open" and
-  **Complete anyway…**, which opens a confirmation listing every open child with its level
-  icon, says they keep their status and that the item will show "Completed with open items",
-  and sends `override: true` only on **Complete anyway**. Completed: the status, the open-items
-  note when it applies, and **Reopen**. Nothing ever completes automatically.
+  estimate. "Counts 60%" shows only when the task has a weight. On hover or focus (always on
+  touch screens): a grip to drag (`useDragReorder` in `RowControls.tsx`) and a "…" menu with
+  **Open**, **Move up** / **Move down**, **Move to** another chapter or out of one, and
+  **Archive**. Controls keep their space while hidden, so nothing moves when they appear.
+- **Reorder** (drag or menu) sends `position` for each sibling whose place changed after
+  renumbering 0…n-1 in the new order (`reorder` and `moveTo` in `lib/quests.ts`), so ties never
+  block a move (plan D16).
+- **How each task counts** (`TaskWeightsDialog.tsx`): every task under the milestone or side
+  quest, chapters included, with a percent field and a slider. Changing one spreads the
+  difference over the others so the total stays 100 (`rebalance`); **Save weights** sends
+  `PUT …/task-weights`, **Even split** clears them.
+- **Guided new goal** (`GoalWizard.tsx`), three short steps with a progress bar: 1. **What do
+  you want to reach?**, **Why it matters**, and the ambition (if any); 2. **Done means** and the
+  due date; 3. **First steps**, one per line, indented lines under a step make it a milestone
+  with tasks (`parseFirstSteps`), previewed as they will be created. Only the title is required;
+  **Skip** passes a step. **Create goal** creates the goal, its milestones, and their tasks,
+  then opens the goal.
+- **Create and edit** (`QuestFormDialog.tsx`): title, **Why it matters** (ambition, goal, side
+  quest; **Notes** elsewhere), and per level: target date (ambition), due date (goal,
+  milestone, side quest), **Done means** and ambition (goal). No weights. Edit also offers
+  **Archive** / **Restore**.
+- **Date and estimate pickers** (`Pickers.tsx`): dates as chips (tasks: Today, Tomorrow, This
+  week, End of month; goals: In 1 month, 3 months, 6 months, 1 year) plus **Pick…** for any day
+  and **Clear**; the chosen date reads "7 Nov 2026". Estimates as chips (15m, 30m, 1h, 2h, Half
+  day) plus **Other…** that reads "1h 30m" (`parseEstimate`).
+- **Completion** (`CompletionControl.tsx`, `useCompletion`): the "…" menus offer **Complete …**
+  when the API says eligible, **Complete anyway…** otherwise (a confirmation lists every open
+  child, says they keep their status, and sends `override: true` only on **Complete anyway**),
+  and **Reopen** when completed. Nothing ever completes automatically.
 - **Organize picker** (`OrganizePicker.tsx`): a search field over every ambition, goal,
-  milestone, chapter, and side quest, read from `GET /views/main-quests`,
+  milestone, and side quest (not chapters), read from `GET /views/main-quests`,
   `GET /views/side-quests`, and each goal and side quest tree. Every typed word must match the
   title, the ancestor path, or the level name. Arrow keys move the highlight; Enter picks. The
-  current parent is marked "Here now" and cannot be picked.
+  current parent is marked "Here now" and cannot be picked. A caller can put other ways to
+  sort above the search (`actions`).
 
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`, `InboxItem.tsx`):
 
 - The page is one centred column (at most 896px). It opens with **Tell Atlas**, where you type
   anything and Atlas splits it into items to review, then the **Processing** and **To review**
-  sections of [capture](capture.md#screens). Below them, **Tasks to organize** lists the Inbox
-  tasks ("3 tasks to organize"), newest first, then **Unlinked notes**. A task without a title
+  sections of [capture](capture.md#screens). Below them, **Tasks to file** lists the Inbox
+  tasks ("3 tasks to file"), newest first, then **Unlinked notes**. A task without a title
   only still comes in from **Add → Task** in the header, or from approving a captured task with
   no place.
-- Each Inbox task is a glass card: title,
-  description, and date added on the left; on the right, in one row, **Organize…** (picker →
-  `POST /tasks/{id}/organize` with the same task id, so its identity, status, and sessions are
-  kept) and **Turn into…** as buttons, then icon buttons with tooltips: **Make standalone**
-  (`{standalone: true}`), **Edit** (title and description inline), details (task drawer), and
-  **Archive**. On a phone the actions wrap under the text.
-- **Turn into…** (`PromoteDialog.tsx`) offers Ambition, Goal, Side quest, Milestone, and
-  Chapter. A goal may go under an ambition; a milestone needs a goal and a chapter needs a
-  milestone or side quest (picked with the organize picker). A task with sessions is refused
-  before sending: "This task already has sessions planned, so it can't become something else.
-  Organize it instead: it keeps its sessions." The server's refusal (400) shows the same text.
-- After each change a line confirms it ("Sorted into …", "Now a standalone task.", "Turned
-  into a side quest: …" with a link). Empty (no tasks, captures, or unlinked notes): "Inbox
-  zero / Everything is sorted. What you capture above lands here first."
+- Each Inbox task is a glass card: title, description, and date added on the left; on the
+  right one primary **File…** and a "…" menu (**Edit** inline, **Open details**, **Archive**).
+  **File…** opens the picker titled **File it** (→ `POST /tasks/{id}/organize` with the same
+  task id, so its identity, status, and sessions are kept), with two buttons above the search:
+  **Make it a goal, side quest, …** (Turn into) and **Keep it as a one-off task**
+  (`{standalone: true}`).
+- **Turn into** (`PromoteDialog.tsx`) offers Ambition, Goal, Side quest, and Milestone. A goal
+  may go under an ambition; a milestone needs a goal (picked with the organize picker). A task
+  with sessions is refused before sending: "This task already has sessions planned, so it
+  can't become something else. Organize it instead: it keeps its sessions." The server's
+  refusal (400) shows the same text.
+- After each change a line confirms it ("Sorted into …", "Now a one-off task.", "Turned into a
+  side quest: …" with a link). Empty (no tasks, captures, or unlinked notes): "Inbox zero /
+  Everything is sorted. What you capture above lands here first."
 - **Inbox count:** every screen calls `notifyInboxChanged()` after a change that can touch the
   Inbox; `Layout` listens for the `atlas:inbox-changed` window event and refetches
   `GET /views/inbox`, besides refreshing on navigation. The count shows on the Quests icon of
@@ -430,13 +494,16 @@ view. **Overview** is the page as described below. **Tree** (kept in the address
 **Task drawer** (`TaskDrawer.tsx`) slides in from the right on any screen that renders tasks
 (each page wraps its content in `TaskDrawerProvider`, and rows call `useOpenTask()`):
 
+- The title row carries the task's status icon (open, half-filled, checked).
 - **Status**: To do / In progress / Done, applied at once; Done is only ever this explicit
   choice (or the row checkbox).
-- **Title, description, priority, due date, estimate (minutes), weight**, saved together with
-  **Save changes**. The weight hint shows the task's share of its parent; weight is disabled
-  while the task has no parent.
-- **Belongs to**: the parent with its level and path (links to its page) and **Move…** (the
-  organize picker), plus **Make it a standalone side quest**.
+- **Title, description, priority, due date, estimate**, saved together with **Save changes**.
+  Due date and estimate use the chip pickers. When the planned sessions add up to more than the
+  estimate, a note says so ("Sessions plan 2h, more than the 1h estimate.").
+- For a task under a milestone or side quest (also through a chapter): "Counts 25% of …" and
+  **Change…**, which opens How each task counts for its milestone or side quest.
+- **Belongs to**: the parent with its level and path (links to its page), or "A one-off task",
+  and **Move…** (the organize picker), plus **Keep it as a one-off task**.
 - **Sessions**: a `data-slot="task-sessions"` section between Belongs to and Archive shows the
   task's sessions with planned time against the estimate, and Schedule
   ([time blocks](time-blocks.md#screens)). It is `TaskDrawerProvider`'s default `extraSection`
@@ -446,21 +513,22 @@ view. **Overview** is the page as described below. **Tree** (kept in the address
 
 ## Tests
 
-- `tests/domain/test_quests.py` — every rule above, pure (acceptance criteria 14–21)
+- `tests/domain/test_quests.py` — every rule above, pure (acceptance criteria 14–21): averages for goals and ambitions, percentage task weights, chapters as groups, pace
 - `tests/db/test_quest_schema.py` — constraints, RESTRICT foreign keys, v10 → v11 migration
-- `tests/services/test_quests.py` — acceptance criteria 1–21 through the services (in-memory SQLite), structure and delete rules, promote, organize, filters
+- `tests/db/test_task_weight_migration.py` — schema 20 turns relative task weights into percentages of their milestone or side quest
+- `tests/services/test_quests.py` — acceptance criteria 1–21 through the services (in-memory SQLite), structure and delete rules, promote, organize, filters, task weights that must cover every task and add up to 100, goal pace
 - `tests/api/test_quests.py` — every endpoint group through `TestClient`, error mapping
 - `tests/services/test_port.py` — quest export/import, v10 exports
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
-- `web/src/lib/quests.test.ts` — labels, links, sibling reorder, organize targets and search, the tree's structure, paths, and `#kind-id` addresses
-- `web/src/components/quests/QuestTreeView.test.tsx` — the Tree view opens the first levels, links each node, highlights a `#kind-id` node with its branches open, folds and opens all
+- `web/src/lib/quests.test.ts` — labels, links, sibling reorder and drag moves, organize targets (no chapters) and search, `#kind-id` addresses, weight tags and rebalancing, pace labels, first steps, estimates
+- `web/src/components/quests/GoalWizard.test.tsx` — the three steps create the goal, its milestones, and their tasks; the title is required
 - `web/src/components/glass/SegmentedNav.test.tsx` — segments link with the kept query, the active one is marked and has the thumb
-- `web/src/components/quests/QuestTree.test.tsx` — tree with mixed children and an empty chapter; completing only through the checkbox
-- `web/src/components/quests/InboxItem.test.tsx` — Inbox capture with only a title, organize keeps the task id, make standalone, Inbox count event
+- `web/src/components/quests/QuestTree.test.tsx` — chapters as groups with no tag, state, or share; one add line, "#" adds a chapter; "Counts 60%" only when a weight is set; completing only through the checkbox
+- `web/src/components/quests/InboxItem.test.tsx` — Inbox capture with only a title, File… keeps the task id and offers no chapters, keep as a one-off, Inbox count event
 - `web/src/components/quests/PromoteDialog.test.tsx` — promote refused when the task has sessions (before sending and on a 400), promote with and without a parent
 - `web/src/components/quests/CompletionControl.test.tsx` — the override confirmation lists open items and sends `override` only on confirm; eligible completion; reopen
 
 ## Status
 
-Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)).
+Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). Design review pass (2026-12-20): chapters as groups, task weights as percentages, pace, the page head with Next and pace, hover controls and drag, the guided new goal, Add menus, one view per page, One-off tasks, the Inbox File button, and date and estimate chips.

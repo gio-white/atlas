@@ -26,8 +26,9 @@ import {
   updateQuestGoal,
   updateSideQuest,
 } from '@/lib/api'
-import { KIND_LABELS, shareLabel } from '@/lib/quests'
+import { KIND_LABELS } from '@/lib/quests'
 
+import { DateField } from './Pickers'
 import { errorMessage } from './useQuestView'
 
 export type ContainerKind = 'ambition' | 'goal' | 'milestone' | 'side_quest' | 'chapter'
@@ -58,7 +59,6 @@ type Fields = {
   date: string
   success: string
   ambition: string
-  weight: string
 }
 
 const DATE_LABEL: Partial<Record<ContainerKind, string>> = {
@@ -68,20 +68,12 @@ const DATE_LABEL: Partial<Record<ContainerKind, string>> = {
   side_quest: 'Due date (optional)',
 }
 
-const HAS_WEIGHT: Record<ContainerKind, boolean> = {
-  ambition: false,
-  goal: true,
-  milestone: true,
-  side_quest: false,
-  chapter: true,
-}
-
 const TITLE_HINT: Record<ContainerKind, string> = {
   ambition: 'A direction, like “Become a better engineer”',
   goal: 'An outcome, like “Move to Copenhagen”',
   milestone: 'An important result on the way',
   side_quest: 'Something on the side, like “Tax declaration”',
-  chapter: 'A batch of tasks, about a week of work',
+  chapter: 'A group of tasks inside it, like “Paperwork”',
 }
 
 type FormProps = {
@@ -91,8 +83,6 @@ type FormProps = {
   parent?: FormParent
   /** The item to edit; omit to create. */
   item?: EditableContainer
-  /** Parent title for the weight hint. */
-  parentTitle?: string
   onSaved: (saved: { id: number }) => void
 }
 
@@ -107,7 +97,7 @@ export function QuestFormDialog({ open, ...props }: FormProps & { open: boolean 
   )
 }
 
-function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: FormProps) {
+function QuestForm({ onOpenChange, kind, parent, item, onSaved }: FormProps) {
   const formId = useId()
   const [fields, setFields] = useState<Fields>(() => fieldsOf(item, parent))
   const [ambitions, setAmbitions] = useState<Ambition[]>([])
@@ -130,14 +120,6 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
       setError('Give it a title.')
       return
     }
-    let weight: number | null = null
-    if (HAS_WEIGHT[kind] && fields.weight.trim() !== '') {
-      weight = Number(fields.weight)
-      if (!Number.isFinite(weight) || weight <= 0) {
-        setError('The weight is a number above zero, or leave it empty.')
-        return
-      }
-    }
     const description = fields.description.trim() === '' ? null : fields.description.trim()
     const date = fields.date === '' ? null : fields.date
     setBusy(true)
@@ -147,7 +129,6 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
         title,
         description,
         date,
-        weight,
         success: fields.success.trim() === '' ? null : fields.success.trim(),
         ambitionId: fields.ambition === '' ? null : Number(fields.ambition),
       })
@@ -176,8 +157,6 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
     }
   }
 
-  const share = item?.weight_share === undefined ? null : shareLabel(item.weight_share ?? null)
-
   return (
     <>
       <DialogHeader>
@@ -197,7 +176,11 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${formId}-description`}>Description (optional)</Label>
+          <Label htmlFor={`${formId}-description`}>
+            {kind === 'goal' || kind === 'side_quest' || kind === 'ambition'
+              ? 'Why it matters (optional)'
+              : 'Notes (optional)'}
+          </Label>
           <textarea
             id={`${formId}-description`}
             rows={2}
@@ -208,7 +191,7 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
         </div>
         {kind === 'goal' && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${formId}-success`}>What success looks like (optional)</Label>
+            <Label htmlFor={`${formId}-success`}>Done means (optional)</Label>
             <textarea
               id={`${formId}-success`}
               rows={2}
@@ -237,39 +220,16 @@ function QuestForm({ onOpenChange, kind, parent, item, parentTitle, onSaved }: F
             </div>
           )}
           {DATE_LABEL[kind] !== undefined && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${formId}-date`}>{DATE_LABEL[kind]}</Label>
-              <Input
-                id={`${formId}-date`}
-                type="date"
+            <div className="sm:col-span-2">
+              <DateField
+                label={DATE_LABEL[kind] ?? 'Date'}
                 value={fields.date}
-                onChange={(event) => setFields({ ...fields, date: event.target.value })}
-              />
-            </div>
-          )}
-          {HAS_WEIGHT[kind] && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${formId}-weight`}>Weight (optional)</Label>
-              <Input
-                id={`${formId}-weight`}
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step="any"
-                placeholder="1"
-                value={fields.weight}
-                onChange={(event) => setFields({ ...fields, weight: event.target.value })}
+                onChange={(date) => setFields({ ...fields, date })}
+                presets="goal"
               />
             </div>
           )}
         </div>
-        {HAS_WEIGHT[kind] && (
-          <p className="-mt-2 text-xs text-muted">
-            Weights are relative to the items beside it. Empty counts as 1.
-            {share !== null &&
-              ` It now counts for ${share}${parentTitle ? ` of ${parentTitle}` : ''}.`}
-          </p>
-        )}
         {error !== null && (
           <p role="alert" className="text-sm text-bad">
             {error}
@@ -321,7 +281,6 @@ function fieldsOf(item?: EditableContainer, parent?: FormParent): Fields {
         : item === undefined && parent?.kind === 'ambition' && parent.id !== null
           ? String(parent.id)
           : '',
-    weight: item?.weight == null ? '' : String(item.weight),
   }
 }
 
@@ -329,7 +288,6 @@ type Values = {
   title: string
   description: string | null
   date: string | null
-  weight: number | null
   success: string | null
   ambitionId: number | null
 }
@@ -340,7 +298,7 @@ function persist(
   parent: FormParent | undefined,
   values: Values,
 ): Promise<{ id: number }> {
-  const { title, description, date, weight, success, ambitionId } = values
+  const { title, description, date, success, ambitionId } = values
   if (kind === 'ambition') {
     const body = { title, description, target_on: date }
     return item ? updateAmbition(item.id, body) : createAmbition(body)
@@ -350,7 +308,6 @@ function persist(
       title,
       description,
       due_on: date,
-      weight,
       success_description: success,
       ambition_id: ambitionId,
     }
@@ -361,12 +318,12 @@ function persist(
     return item ? updateSideQuest(item.id, body) : createSideQuest(body)
   }
   if (kind === 'milestone') {
-    const body = { title, description, due_on: date, weight }
+    const body = { title, description, due_on: date }
     if (item) return updateMilestone(item.id, body)
     if (parent?.kind !== 'goal') throw new Error('A milestone needs a goal')
     return createMilestone({ ...body, goal_id: parent.id })
   }
-  const body = { title, description, weight }
+  const body = { title, description }
   if (item) return updateChapter(item.id, body)
   if (parent?.kind === 'milestone') return createChapter({ ...body, milestone_id: parent.id })
   if (parent?.kind === 'side_quest') return createChapter({ ...body, side_quest_id: parent.id })

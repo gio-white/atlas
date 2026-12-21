@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
+import { NewTaskDialog } from '@/components/quests/AddMenu'
 import { SideQuestCard } from '@/components/quests/QuestCard'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import { QuestPanel } from '@/components/quests/QuestHero'
@@ -20,6 +21,7 @@ export function SideQuestsPage() {
   )
   const [creating, setCreating] = useState(false)
   const [addingChapterTo, setAddingChapterTo] = useState<number | null>(null)
+  const [addingTaskTo, setAddingTaskTo] = useState<{ id: number; title: string } | null>(null)
   const refresh = useCallback(() => void reload(), [reload])
 
   useEffect(() => {
@@ -60,15 +62,16 @@ export function SideQuestsPage() {
           </h2>
           {data.side_quests.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-line px-4 py-4 text-sm text-muted">
-              No side quests yet. Create one for bigger work with its own chapters, like a tax
+              No side quests yet. Create one for bigger work outside your goals, like a tax
               declaration or a move.
             </p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {data.side_quests.map((quest) => (
                 <SideQuestCard
                   key={quest.id}
                   quest={quest}
+                  onAddTask={() => setAddingTaskTo({ id: quest.id, title: quest.title })}
                   onAddChapter={() => setAddingChapterTo(quest.id)}
                 />
               ))}
@@ -78,16 +81,15 @@ export function SideQuestsPage() {
 
         <QuestPanel
           id="standalone-tasks"
-          title="Standalone tasks"
+          title="One-off tasks"
           icon={<LevelIcon kind="task" />}
-          hint="One-off things that stand on their own."
+          hint="Single things to do that belong to nothing else."
         >
           <TaskList
             tasks={data.standalone_tasks}
             home="standalone"
             onChanged={refresh}
-            showShare={false}
-            emptyHint="No standalone tasks."
+            emptyHint="No one-off tasks."
           />
         </QuestPanel>
       </div>
@@ -100,6 +102,11 @@ export function SideQuestsPage() {
           onSaved={refresh}
         />
       )}
+      <NewTaskDialog
+        parent={addingTaskTo === null ? null : { kind: 'side_quest', ...addingTaskTo }}
+        onOpenChange={(open) => !open && setAddingTaskTo(null)}
+        onAdded={refresh}
+      />
       <QuestFormDialog
         open={creating}
         onOpenChange={setCreating}

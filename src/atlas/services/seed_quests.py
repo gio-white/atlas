@@ -140,11 +140,8 @@ def demo_quests(as_of: date, zone: tzinfo) -> dict[str, list[dict[str, Any]]]:
         ambition_id=engineer,
         success_description="Signed an offer and moved by summer",
         due_on=q.day(200),
-        weight=2.0,
     )
-    rust = q.container(
-        "milestones", "Get comfortable with Rust", goal_id=job, due_on=q.day(45), weight=2.0
-    )
+    rust = q.container("milestones", "Get comfortable with Rust", goal_id=job, due_on=q.day(45))
     basics = q.chapter("Rust fundamentals", milestone_id=rust)
     q.chapter("Async Rust", milestone_id=rust)
     q.task("Understand ownership and borrowing", "completed", chapter_id=basics)
@@ -158,8 +155,8 @@ def demo_quests(as_of: date, zone: tzinfo) -> dict[str, list[dict[str, Any]]]:
     q.task("Learn error handling with Result", chapter_id=basics, estimate_minutes=90)
     q.task("Pick a Rust book", "completed", milestone_id=rust)
     apply = q.container("milestones", "Apply to five companies", goal_id=job, due_on=q.day(90))
-    cv = q.task("Update my CV", milestone_id=apply, priority="high", due_on=q.day(3))
-    q.task("Write a cover letter template", milestone_id=apply, estimate_minutes=60)
+    cv = q.task("Update my CV", milestone_id=apply, priority="high", due_on=q.day(3), weight=60.0)
+    q.task("Write a cover letter template", milestone_id=apply, estimate_minutes=60, weight=40.0)
     q.task("Ask Sam about the Copenhagen job market", goal_id=job)
 
     open_source = q.container("goals", "Contribute to an open-source project", ambition_id=engineer)

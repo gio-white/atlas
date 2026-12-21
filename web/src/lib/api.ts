@@ -1038,6 +1038,18 @@ type QuestState = {
   next_action: QuestTask | null
 }
 
+export type PaceState = 'ahead' | 'on_pace' | 'behind' | 'overdue'
+
+/** Whether a dated item keeps up with a straight line from its start to its date (server rule). */
+export type Pace = {
+  state: PaceState
+  /** Days ahead or behind (overdue: days past the date); 0 when on pace. */
+  days: number
+  /** Days from today to the date; negative once it has passed. */
+  days_left: number
+  expected: number
+}
+
 type Completable = QuestState & {
   status: QuestStatus
   completed_at: string | null
@@ -1059,6 +1071,7 @@ export type QuestGoal = Completable & {
   weight_share: number | null
   milestone_count: number
   task_count: number
+  pace: Pace | null
 }
 
 export type QuestMilestone = Completable & {
@@ -1068,12 +1081,14 @@ export type QuestMilestone = Completable & {
   weight_share: number | null
   chapter_count: number
   task_count: number
+  pace: Pace | null
 }
 
 export type SideQuest = Completable & {
   due_on: string | null
   chapter_count: number
   task_count: number
+  pace: Pace | null
 }
 
 export type Chapter = QuestState & {
@@ -1278,6 +1293,17 @@ export function getMilestone(id: number): Promise<QuestMilestone> {
 }
 export function updateMilestone(id: number, body: MilestoneUpdate): Promise<QuestMilestone> {
   return send(`/milestones/${id}`, 'PATCH', body)
+}
+/**
+ * Percentage weights for every task in a milestone or side quest (chapters included), by task
+ * id, adding up to 100; `null` clears them all (an even split).
+ */
+export function setTaskWeights(
+  parent: { kind: 'milestone' | 'side_quest'; id: number },
+  weights: Record<number, number> | null,
+): Promise<{ tasks: QuestTask[] }> {
+  const base = parent.kind === 'milestone' ? 'milestones' : 'side-quests'
+  return send(`/${base}/${parent.id}/task-weights`, 'PUT', { weights })
 }
 export function deleteMilestone(id: number): Promise<void> {
   return send(`/milestones/${id}`, 'DELETE')

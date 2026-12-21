@@ -3,6 +3,7 @@ import { type DragEvent, type MouseEvent, useEffect, useMemo, useRef, useState }
 
 import type { CalendarEvent, ScheduledBlock } from '@/lib/api'
 import { DRAG_TYPE, type DragItem, decodeDrag, encodeDrag, minutesAt, timeOf } from '@/lib/planDrag'
+import { questRootOf, rootColour } from '@/lib/quests'
 import {
   assignLanes,
   BLOCK_STATUS_LABELS,
@@ -83,17 +84,24 @@ export function PlanGrid({
   const timed = useMemo(() => events.filter((event) => !event.all_day), [events])
   const allDay = useMemo(() => events.filter((event) => event.all_day), [events])
 
-  // Open near the current time, and on narrow screens with today's column in view.
+  // Open near the current time (another week: its first session, else 8:00), and on narrow
+  // screens with today's column in view. Runs again when the week changes.
+  const firstHour = useMemo(() => {
+    const hours = visible.map((item) => new Date(item.block.start_at).getHours())
+    return hours.length === 0 ? 8 : Math.min(...hours)
+  }, [visible])
+  const thisWeek = days.includes(today)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll once per week shown, not on every change
   useEffect(() => {
     const element = scroller.current
     if (element === null) return
-    const hour = new Date().getHours()
+    const hour = thisWeek ? new Date().getHours() : firstHour
     element.scrollTop = Math.max(0, (hour - 1) * HOUR_PX - 12)
     const header = todayHeader.current
     if (header !== null && element.scrollWidth > element.clientWidth) {
       element.scrollLeft = Math.max(0, header.offsetLeft - 56)
     }
-  }, [])
+  }, [monday])
 
   const now = new Date()
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
@@ -366,6 +374,8 @@ function DayColumn({
         const short = height < 40
         const state = block.unconfirmed ? 'Unconfirmed' : BLOCK_STATUS_LABELS[block.status]
         const movable = onDrop !== undefined && block.status === 'scheduled'
+        const root = questRootOf(task)
+        const tinted = root !== null && block.status === 'scheduled' && !block.unconfirmed
         return (
           <button
             key={block.id}
@@ -399,7 +409,8 @@ function DayColumn({
               block.overlaps && 'ring-2 ring-warn/60',
               movable && 'cursor-grab active:cursor-grabbing',
             )}
-            style={style}
+            style={tinted ? { ...style, borderLeftColor: rootColour(root) } : style}
+            title={root === null ? undefined : `${task.title} · ${root.title}`}
             aria-label={`${task.title}, ${formatTimeRange(block.start_at, block.end_at)}, ${state}${block.overlaps ? ', overlaps another session' : ''}`}
           >
             <span className={cn('flex items-center gap-1', short && 'truncate')}>

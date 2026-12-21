@@ -29,6 +29,7 @@ from atlas.services.quests import (
     organize_task,
     promote_task,
     reopen_container,
+    set_task_weights,
     update_container,
     update_task,
 )
@@ -283,7 +284,7 @@ def test_criterion_19_manual_goal_completion_preserves_open_children(session):
     assert completed.status is QuestStatus.COMPLETED
     assert completed.completed_at == NOW
     assert completed.completed_with_open_items is True
-    assert completed.progress == 1.0
+    assert completed.progress == 0.0
     assert get_task(session, open_task.id).status is TaskStatus.TODO
     reopened = reopen_container(session, G, goal.id, now=NOW)
     assert reopened.status is QuestStatus.ACTIVE
@@ -293,16 +294,46 @@ def test_criterion_19_manual_goal_completion_preserves_open_children(session):
 
 def test_criterion_20_weighted_progress(session):
     goal = make(session, G, "Ship")
-    heavy = make(session, M, "Build", goal_id=goal.id, weight=3)
-    light = make(session, M, "Launch", goal_id=goal.id)
-    a = task_in(session, ParentKind.MILESTONE, heavy.id, "A")
-    task_in(session, ParentKind.MILESTONE, heavy.id, "B")
-    task_in(session, ParentKind.MILESTONE, light.id, "C")
+    build = make(session, M, "Build", goal_id=goal.id, weight=3)  # weight ignored above tasks
+    launch = make(session, M, "Launch", goal_id=goal.id)
+    a = task_in(session, ParentKind.MILESTONE, build.id, "A")
+    b = task_in(session, ParentKind.MILESTONE, build.id, "B")
+    task_in(session, ParentKind.MILESTONE, launch.id, "C")
     done(session, a.id)
-    view = get_container(session, G, goal.id, now=NOW)
-    assert view.progress == pytest.approx(0.5 * 3 / 4)
+    assert get_container(session, G, goal.id, now=NOW).progress == pytest.approx(0.5 / 2)
     tree = goal_view(session, goal.id, now=NOW)
-    assert [item.milestone.weight_share for item in tree.milestones] == [0.75, 0.25]
+    assert [item.milestone.weight_share for item in tree.milestones] == [None, None]
+    set_task_weights(session, M, build.id, {a.id: 80, b.id: 20}, now=NOW)
+    assert get_container(session, M, build.id, now=NOW).progress == pytest.approx(0.8)
+    assert get_task(session, b.id).weight_share == pytest.approx(0.2)
+    assert get_container(session, G, goal.id, now=NOW).progress == pytest.approx(0.8 / 2)
+
+
+def test_task_weights_must_cover_every_task_and_add_up_to_100(session):
+    goal = make(session, G, "Ship")
+    build = make(session, M, "Build", goal_id=goal.id)
+    group = make(session, C, "Week one", milestone_id=build.id)
+    a = task_in(session, ParentKind.MILESTONE, build.id, "A")
+    b = task_in(session, ParentKind.CHAPTER, group.id, "B")
+    with pytest.raises(ValidationError, match="every task"):
+        set_task_weights(session, M, build.id, {a.id: 100}, now=NOW)
+    with pytest.raises(ValidationError, match="100"):
+        set_task_weights(session, M, build.id, {a.id: 50, b.id: 40}, now=NOW)
+    tasks = set_task_weights(session, M, build.id, {a.id: 25, b.id: 75}, now=NOW)
+    assert {task.id: task.weight_share for task in tasks} == {b.id: 0.75, a.id: 0.25}
+    cleared = set_task_weights(session, M, build.id, None, now=NOW)
+    assert [task.weight for task in cleared] == [None, None]
+    with pytest.raises(ValidationError, match="milestone or side quest"):
+        set_task_weights(session, G, goal.id, None, now=NOW)
+
+
+def test_goal_pace(session):
+    goal = make(session, G, "Ship", due_on=date(2027, 11, 8))
+    task_in(session, ParentKind.GOAL, goal.id, "A")
+    view = get_container(session, G, goal.id, now=NOW)
+    assert view.pace is not None
+    assert view.pace.state.value == "on_pace"
+    assert view.pace.days_left == 365
 
 
 def test_criterion_21_missing_levels_cause_no_errors(session):

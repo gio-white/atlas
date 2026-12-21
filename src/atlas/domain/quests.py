@@ -230,36 +230,64 @@ def check_can_complete(node: QuestNode, *, override: bool) -> CompletionCheck:
 
 # --- Progress (plan §4.5) --------------------------------------------------------------------
 
+WEIGHTED_TASK_ROOTS: frozenset[QuestKind] = frozenset({QuestKind.MILESTONE, QuestKind.SIDE_QUEST})
+"""Containers whose tasks carry percentage weights. A chapter is a group of tasks inside one of
+these: its tasks count straight toward the milestone or side quest, beside its direct tasks."""
+
+
+def task_shares(weights: Sequence[float | None]) -> list[float]:
+    """Each task's share (0..1) of its milestone or side quest, from percentage weights.
+
+    A set weight is a percentage. Tasks with no weight split what is left of 100 evenly (nothing
+    when the set weights already reach 100). The result is scaled to add up to 1, so weights
+    that drift from 100 (a task moved in or out) still give sensible shares; all zero or none
+    set gives every task the same share.
+    """
+    if not weights:
+        return []
+    set_total = sum(max(weight, 0.0) for weight in weights if weight is not None)
+    unset = sum(1 for weight in weights if weight is None)
+    rest = max(100.0 - set_total, 0.0) / unset if unset else 0.0
+    effective = [rest if weight is None else max(weight, 0.0) for weight in weights]
+    total = sum(effective)
+    if total <= 0:
+        return [1.0 / len(weights)] * len(weights)
+    return [weight / total for weight in effective]
+
+
+def as_percentages(weights: Sequence[float | None]) -> list[float | None]:
+    """Convert relative weights (`None` counts as 1) to percentages adding up to 100, rounded to
+    one decimal. All `None` stays all `None` (an even split needs no stored weight)."""
+    if all(weight is None for weight in weights):
+        return list(weights)
+    relative = [1.0 if weight is None else max(weight, 0.0) for weight in weights]
+    total = sum(relative)
+    if total <= 0:
+        return [None] * len(weights)
+    return [round(weight / total * 100, 1) for weight in relative]
+
 
 def progress(node: QuestNode) -> float | None:
-    """Weighted progress in [0, 1], or None when a container has no non-archived children.
+    """Progress in [0, 1], or None when a container has nothing under it.
 
-    A task is 1 when completed, else 0 (in progress counts 0). A completed container is 1. A
-    child's weight defaults to 1 and a child with no progress (None) counts as 0.
+    A task is 1 when completed, else 0 (in progress counts 0). A milestone, side quest, or
+    chapter is the weighted share of its completed tasks (chapters folded in, `task_shares`). A
+    goal or ambition is the plain average of its milestones, goals, and direct tasks; a child
+    with no progress counts 0. Completing a container by hand does not change its progress,
+    except that a completed container with nothing under it counts 1.
     """
     if node.is_task:
         return 1.0 if node.completed else 0.0
-    if node.completed:
-        return 1.0
+    if node.kind in WEIGHTED_TASK_ROOTS or node.kind is QuestKind.CHAPTER:
+        tasks = list(walk_tasks(node))
+        if not tasks:
+            return 1.0 if node.completed else None
+        shares = task_shares([task.weight for task in tasks])
+        return sum(share for share, task in zip(shares, tasks, strict=True) if task.completed)
     children = node.live_children()
     if not children:
-        return None
-    total = 0.0
-    weighted = 0.0
-    for child in children:
-        weight = child.weight if child.weight is not None else 1.0
-        total += weight
-        weighted += weight * (progress(child) or 0.0)
-    return weighted / total if total > 0 else None
-
-
-def normalized_weights(children: Sequence[QuestNode]) -> dict[int, float]:
-    """Share of each non-archived child's weight among its siblings, keyed by position in
-    `children` (shown as a percentage)."""
-    live = [(index, child) for index, child in enumerate(children) if not child.archived]
-    weights = {index: child.weight if child.weight is not None else 1.0 for index, child in live}
-    total = sum(weights.values())
-    return {index: (weight / total if total > 0 else 0.0) for index, weight in weights.items()}
+        return 1.0 if node.completed else None
+    return sum(progress(child) or 0.0 for child in children) / len(children)
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,6 +299,57 @@ class TaskCounts:
 def task_counts(node: QuestNode) -> TaskCounts:
     tasks = list(walk_tasks(node))
     return TaskCounts(done=sum(1 for task in tasks if task.completed), total=len(tasks))
+
+
+# --- Pace -----------------------------------------------------------------------------------
+
+
+class PaceState(StrEnum):
+    AHEAD = "ahead"
+    ON_PACE = "on_pace"
+    BEHIND = "behind"
+    OVERDUE = "overdue"
+
+
+PACE_SLACK_DAYS = 7
+"""How far progress may run ahead of or behind the straight line and still count as on pace."""
+
+
+@dataclass(frozen=True, slots=True)
+class Pace:
+    state: PaceState
+    days: int
+    """Days ahead or behind the straight line (overdue: days past the date); 0 when on pace."""
+    days_left: int
+    """Days from today to the date (negative once it has passed)."""
+    expected: float
+    """Progress the straight line from start to date asks for today, in [0, 1]."""
+
+
+def pace(
+    progress_now: float | None, start: date, due: date | None, today: date, *, completed: bool
+) -> Pace | None:
+    """Whether a dated item is keeping up with a straight line from `start` to `due`.
+
+    None when there is no date, no progress (nothing under it), or it is completed. Past the
+    date with progress below 1: overdue by the days since. Otherwise the lag is (expected −
+    progress) × the days from start to date: more than `PACE_SLACK_DAYS` is behind, less than
+    minus that is ahead, anything between is on pace.
+    """
+    if due is None or progress_now is None or completed:
+        return None
+    span = max((due - start).days, 1)
+    elapsed = min(max((today - start).days, 0), span)
+    expected = elapsed / span
+    days_left = (due - today).days
+    if today > due and progress_now < 1:
+        return Pace(PaceState.OVERDUE, (today - due).days, days_left, 1.0)
+    lag = round((expected - progress_now) * span)
+    if lag > PACE_SLACK_DAYS:
+        return Pace(PaceState.BEHIND, lag, days_left, expected)
+    if lag < -PACE_SLACK_DAYS:
+        return Pace(PaceState.AHEAD, -lag, days_left, expected)
+    return Pace(PaceState.ON_PACE, 0, days_left, expected)
 
 
 # --- Next action (plan §4.6) -----------------------------------------------------------------
