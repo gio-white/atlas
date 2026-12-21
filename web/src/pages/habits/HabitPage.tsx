@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { DayMenu } from '@/components/habits/DayMenu'
 import { FreezeSheet } from '@/components/habits/FreezeSheet'
@@ -9,6 +9,7 @@ import { HistoryGrid } from '@/components/habits/HistoryGrid'
 import { StatusIcon } from '@/components/habits/StatusIcon'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading, PageUnavailable } from '@/components/PageState'
+import { useHeaderTitle } from '@/components/shell/useHeaderTitle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -99,6 +100,9 @@ export function HabitPage() {
     setDetail(await load())
   })
 
+  // The header names the habit: "Habits › Call family".
+  useHeaderTitle(detail?.habit.name)
+
   if (error !== null) return <PageUnavailable title="Habit" message={error} />
   if (detail === null) return <PageLoading />
 
@@ -138,16 +142,10 @@ export function HabitPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link to={{ pathname: '/habits', search }} className="hover:text-ink">
-          Habits
-        </Link>
-      </nav>
-
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{habit.name}</h1>
+            <h2 className="sr-only">{habit.name}</h2>
             {archived && <Badge>Archived</Badge>}
           </div>
           <p className="text-sm text-muted">{ruleSummary(habit)}</p>

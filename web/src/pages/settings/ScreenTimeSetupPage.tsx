@@ -6,7 +6,6 @@ export function ScreenTimeSetupPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        tab
         title="Screen time setup"
         description="Which categories count as Good or Bad, the category of each app, and daily caps."
       />

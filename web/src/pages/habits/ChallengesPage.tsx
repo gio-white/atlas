@@ -163,7 +163,7 @@ export function ChallengesPage() {
     <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
       <ChosenBackdrop />
       <HabitsHeader
-        search={search}
+        title="Challenges"
         action={
           <Button size="sm" onClick={() => setMaking(true)}>
             <Plus className="size-4" aria-hidden />

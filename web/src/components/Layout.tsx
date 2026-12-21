@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useOutlet, useSearchParams } from 'react-router-dom'
 
 import { AmbientLight } from '@/components/glass/AmbientLight'
@@ -9,9 +9,10 @@ import { Dock } from '@/components/shell/Dock'
 import { Header } from '@/components/shell/Header'
 import { PageTransition } from '@/components/shell/PageTransition'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
+import { HeaderTitleContext, type SetHeaderTitle } from '@/components/shell/useHeaderTitle'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
-import { activeDestination, sectionFor } from '@/lib/nav'
+import { activeDestination, pageTitle, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
@@ -94,8 +95,21 @@ export function Layout() {
   const active = activeDestination(pathname)
   // Home's hero runs under the header, so there the header floats over it with no bar behind.
   const overHero = pathname === '/'
-  // Pages over the chosen background (Habits) keep a sticky header, but a clear one.
-  const overBackdrop = pathname === '/habits'
+  // A page's own title for the header (a habit's name), set with `useHeaderTitle`.
+  // Kept with the address it was set on, so a page fading out never names the next one.
+  const [ownTitle, setOwnTitle] = useState<{ id: string; title: string; path: string } | null>(null)
+  const pathRef = useRef(pathname)
+  pathRef.current = pathname
+  const setHeaderTitle = useCallback<SetHeaderTitle>((id, title) => {
+    setOwnTitle((current) =>
+      title !== null ? { id, title, path: pathRef.current } : current?.id === id ? null : current,
+    )
+  }, [])
+  const addressTitle = pageTitle(pathname)
+  const title =
+    ownTitle !== null && ownTitle.path === pathname
+      ? { ...addressTitle, title: ownTitle.title }
+      : addressTitle
 
   function onDateChange(value: string) {
     const next = new URLSearchParams(searchParams)
@@ -121,7 +135,9 @@ export function Layout() {
         mood={active === 'stats' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
       />
       <Header
-        over={overHero ? 'hero' : overBackdrop ? 'backdrop' : 'page'}
+        over={overHero ? 'hero' : 'page'}
+        destination={active}
+        title={title}
         section={sectionFor(pathname)}
         asOf={asOf}
         onDateChange={onDateChange}
@@ -131,9 +147,11 @@ export function Layout() {
         onEntry={() => setLogOpen(true)}
       />
       <main className="relative pb-28">
-        <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
-          <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
-        </PageTransition>
+        <HeaderTitleContext.Provider value={setHeaderTitle}>
+          <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
+            <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+          </PageTransition>
+        </HeaderTitleContext.Provider>
       </main>
       <Dock {...nav} />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />

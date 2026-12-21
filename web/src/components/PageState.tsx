@@ -2,29 +2,26 @@ import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 
+/**
+ * The top of a page's body: an optional kicker and a short description. The page's visible title
+ * is in the app's header (`pageTitle`, `useHeaderTitle`), so here it is a heading for screen
+ * readers only.
+ */
 export function PageHeader({
   title,
   kicker,
   description,
-  tab = false,
 }: {
   title: string
   kicker?: string
   description?: string
-  /** The page is a tab of a section: the section shows the visible title and the tab names
-   * this page, so its own title is kept for screen readers only. */
-  tab?: boolean
 }) {
   return (
     <header className="flex flex-col gap-1">
       {kicker !== undefined && (
         <p className="text-xs font-medium tabular-nums text-muted">{kicker}</p>
       )}
-      {tab ? (
-        <h2 className="sr-only">{title}</h2>
-      ) : (
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-      )}
+      <h2 className="sr-only">{title}</h2>
       {description !== undefined && <p className="text-sm text-muted">{description}</p>}
     </header>
   )
@@ -56,16 +53,14 @@ export function PageUnavailable({
   title,
   description,
   message,
-  tab = false,
 }: {
   title: string
   description?: string
   message: string
-  tab?: boolean
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={title} description={description} tab={tab} />
+      <PageHeader title={title} description={description} />
       <PageError message={message} />
     </div>
   )

@@ -103,9 +103,9 @@ export function QuestHero({
         </span>
         <div className="min-w-0 flex-1">
           <LevelTag kind={kind} className="hidden sm:inline-flex" />
-          <h1 className="font-display text-xl font-semibold tracking-tight break-words text-ink sm:mt-1.5 md:text-3xl">
+          <h2 className="font-display text-xl font-semibold tracking-tight break-words text-ink sm:mt-1.5 md:text-3xl">
             {item.title}
-          </h1>
+          </h2>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             <StatusChip
               status={item.status}

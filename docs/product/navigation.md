@@ -78,24 +78,32 @@ and `/week` redirect to `/habits`.
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (in the header, `Header.tsx`; the pages in `SectionLayout`): on a tab of a
-  destination with sub-pages (Quests, Stats, Settings) the header shows the section's title and,
-  in its centre, the tabs as a glass segmented control (`SegmentedNav`): one capsule, a segment
-  per tab, and the same warm glass pill as the dock under the active tab, gliding when you
-  switch. Quests sets **Plan** apart with a thin divider, and its **Inbox** tab carries the count.
-  Each tab has its own address, so links and the back button work. On a phone the title is for
-  screen readers only and the tabs drop to a second row of the header, scrolling sideways if
-  they must. A tab page keeps its own name as a screen-reader heading (`PageHeader` with `tab`),
-  since the tab already shows it. Detail pages (an ambition, a goal, a side quest, a habit, a
-  Library category) show no tabs; the quest ones keep their breadcrumb. Habits is one page with
-  its own Habits / Challenges control. Quests (`glass`) sits over the background chosen for Home.
-- **Header**: one compact row: the date as a frosted capsule ("Mon, 21 Dec 2026"; "21 Dec 2026"
-  on phones), which is also the **As of** control; the section's title and tabs (above);
-  **Focus**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves under the
+  destination with sub-pages (Quests, Habits, Stats, Settings) the header's centre shows the
+  tabs as a glass segmented control (`SegmentedNav`): one capsule, a segment per tab, and the
+  same warm glass pill as the dock under the active tab, gliding when you switch. Quests sets
+  **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
+  **Habits** and **Challenges**. Each tab has its own address, so links and the back button work.
+  On a phone the tabs take the header's second row and scroll sideways if they must. Detail pages
+  (an ambition, a goal, a side quest, a habit, a Library category) show no tabs; the quest ones
+  keep their breadcrumb inside the page. Quests and Habits sit over the background chosen for Home.
+- **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
+  page but Home shows its title in the header, never in the page body. It is the destination's
+  dock icon on a small warm glass bead, then the title in bold: the section's or destination's
+  name (Quests, Habits, Stats, Settings, Library). A page inside another shows a trail, the page
+  above as a quiet link, a chevron, then its own name: **Quests › Goal** (also Ambition, Side
+  quest), **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
+  **Library › Books** (and the other categories, **Library › Insights**), **Home › Earlier notes**.
+  Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
+  screen-reader heading (`PageHeader`, `HabitsHeader`, Library's `SectionHeader`), then its short
+  description and actions. On a phone the title takes the header's second row; where there are
+  tabs, the tabs take it and the title is for screen readers only.
+- **Header**: the same compact row on every page but Home: the date as a frosted capsule ("Mon,
+  21 Dec 2026"; "21 Dec 2026" on phones), which is also the **As of** control; the page title and
+  section tabs (above); **Focus**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves under the
   clock (still the **As of** control) and the hero's focus tiles stand in for **Focus**, so Home's header holds
   **Style**, **Speak**, and **Add**. It sticks
-  to the top on every page except Home, where it floats over the hero with no bar behind it. On
-  Habits, which sits over Home's chosen background, it sticks with no bar or line, only a light
-  blur.
+  to the top on every page except Home, where it floats over the hero with no bar behind it;
+  elsewhere it has the same frosted bar and fading hairline on every page, Habits included.
   - Pressing the date opens the date picker. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.

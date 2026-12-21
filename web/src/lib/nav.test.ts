@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import APP from '../App.tsx?raw'
-import { activeDestination, DESTINATIONS, INBOX_PATH, SECTIONS, SETTINGS, sectionFor } from './nav'
+import {
+  activeDestination,
+  DESTINATIONS,
+  INBOX_PATH,
+  pageTitle,
+  SECTIONS,
+  SETTINGS,
+  sectionFor,
+} from './nav'
 
 describe('destinations', () => {
   it('lists the five rail destinations in order, with Settings apart', () => {
@@ -88,6 +96,28 @@ describe('sectionFor', () => {
     expect(sectionFor('/stats/sleep')).toBe('stats')
     expect(sectionFor('/settings/devices')).toBe('settings')
     expect(sectionFor('/quests/goals/4')).toBeNull()
-    expect(sectionFor('/habits')).toBeNull()
+    expect(sectionFor('/habits/challenges')).toBe('habits')
+    expect(sectionFor('/habit/run')).toBeNull()
+  })
+})
+
+describe('pageTitle', () => {
+  it('names section tabs and destinations by themselves', () => {
+    expect(pageTitle('/quests/plan')).toEqual({ title: 'Quests', parent: null })
+    expect(pageTitle('/habits/challenges')).toEqual({ title: 'Habits', parent: null })
+    expect(pageTitle('/library')).toEqual({ title: 'Library', parent: null })
+  })
+
+  it('puts the page above before a detail page', () => {
+    expect(pageTitle('/quests/goals/4')).toEqual({
+      title: 'Goal',
+      parent: { label: 'Quests', to: '/quests' },
+    })
+    expect(pageTitle('/habit/run').parent?.label).toBe('Habits')
+    expect(pageTitle('/library/books')).toEqual({
+      title: 'Books',
+      parent: { label: 'Library', to: '/library' },
+    })
+    expect(pageTitle('/journal').parent?.label).toBe('Home')
   })
 })

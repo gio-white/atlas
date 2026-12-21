@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
 
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { ApiError, type Entry, getJournal, listEntries } from '@/lib/api'
@@ -16,9 +15,6 @@ const PAST_DAYS = 90
  */
 export function JournalPage() {
   const asOf = useAsOf()
-  const [params] = useSearchParams()
-  const on = params.get('on')
-  const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [past, setPast] = useState<Entry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,15 +51,10 @@ export function JournalPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <Link to={{ pathname: '/', search }} className="w-fit text-sm text-muted hover:text-ink">
-          Home
-        </Link>
-        <PageHeader
-          title="Earlier notes"
-          description={`Your notes from the last ${PAST_DAYS} days. Write today’s on Home.`}
-        />
-      </div>
+      <PageHeader
+        title="Earlier notes"
+        description={`Your notes from the last ${PAST_DAYS} days. Write today’s on Home.`}
+      />
       {past.length === 0 ? (
         <EmptyState
           title="No earlier notes"
