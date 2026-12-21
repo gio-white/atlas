@@ -1,4 +1,4 @@
-import { ChevronRight, type LucideIcon } from 'lucide-react'
+import { ChevronRight, type LucideIcon, Maximize2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -23,7 +23,8 @@ const TONE_TEXT: Record<BlockTone, string> = {
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
  * ("3 of 6 done") as a small chip, and `control` a small control there (the Day / Week switch).
- * `icon` sits before the title in the block's `tone`.
+ * `icon` sits before the title in the block's `tone`. `expand` adds a small button at the far
+ * right that opens the block's detail window.
  */
 export function HomeBlock({
   id,
@@ -32,6 +33,7 @@ export function HomeBlock({
   action,
   aside,
   control,
+  expand,
   icon: Icon,
   tone = 'ink',
   search,
@@ -45,6 +47,7 @@ export function HomeBlock({
   action?: BlockLink
   aside?: ReactNode
   control?: ReactNode
+  expand?: { label: string; onOpen: () => void }
   icon?: LucideIcon
   tone?: BlockTone
   search: string
@@ -86,7 +89,23 @@ export function HomeBlock({
             {aside}
           </span>
         )}
-        {control}
+        {(control !== undefined || expand !== undefined) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {control}
+            {expand !== undefined && (
+              <button
+                type="button"
+                onClick={expand.onOpen}
+                aria-label={expand.label}
+                title={expand.label}
+                aria-haspopup="dialog"
+                className="squircle flex size-10 items-center justify-center bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <Maximize2 className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        )}
         {action !== undefined && (
           <Link
             to={{ pathname: action.to, search }}
