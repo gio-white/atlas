@@ -58,9 +58,10 @@ its longest side as a JPEG.
   a soft three-note chime plays and the next block is readied, waiting for Start. **Skip** ends the
   block early and readies the next one (a skipped focus block counts toward the long break).
   The label reads "Focus · round 2 of 4", "Short break", or "Long break".
-- **From a habit**: a habit's **Start 25m focus** ([habits](habits.md#screens)) opens
-  `/focus?mode=timer&for=<habit>&minutes=25` (`focusLinkFor`): Timer starts a Pomodoro focus
-  block of that length at once and names the habit after the phase ("Focus · Meditate"). The
+- **From a habit or a task**: a habit's **Start 25m focus** ([habits](habits.md#screens)) or a
+  task's **Start focus** ([quests](quests.md#the-details)) opens
+  `/focus?mode=timer&for=<name>&minutes=25` (`timerLinkFor`): Timer starts a Pomodoro focus
+  block of that length at once and puts the name after the phase ("Focus · Meditate"). The
   length is not saved to your timer settings, and nothing about the block is recorded.
 - **Timer, Countdown**: presets 5, 10, 15, 25, 45, 60 minutes, or 1–180 with the stepper. At zero
   it chimes, reads "Time’s up", and stops; Reset readies it again.

@@ -52,6 +52,9 @@ const REOPEN: Record<CompletableKind, (id: number) => Promise<unknown>> = {
   side_quest: reopenSideQuest,
 }
 
+/** Marks a finished ambition, goal, milestone, or side quest complete. */
+export const completeItem = (kind: CompletableKind, id: number) => COMPLETE[kind](id, false)
+
 /**
  * Completing and reopening, shared by the head's "…" menu and the done strip: `menuItems` are
  * the menu entries, `dialog` the "Complete with open items?" confirmation to render once.

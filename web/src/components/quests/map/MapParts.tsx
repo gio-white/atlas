@@ -81,6 +81,9 @@ export function NodeFacts({ node }: { node: MapNode }) {
   if (node.kind !== 'goal' || node.item === null) return null
   const { pace } = node.item
   const off = pace !== null && pace.state !== 'on_pace' ? pace : null
+  // A goal gone cold says so, unless its date is in trouble.
+  const cold =
+    node.activity?.warmth === 'cold' && off?.state !== 'behind' && off?.state !== 'overdue'
   return (
     <small className="flex flex-wrap gap-x-1.5">
       {node.state === 'done'
@@ -88,8 +91,11 @@ export function NodeFacts({ node }: { node: MapNode }) {
         : node.progress === null
           ? 'No tasks yet'
           : progressLabel(node.progress)}
-      {off !== null && node.state !== 'done' && (
-        <span className={PACE_TONES[off.state]}>{paceLabel(off)}</span>
+      {cold && node.activity !== null ? (
+        <span>Quiet for {Math.round(node.activity.quiet_days / 7)} weeks</span>
+      ) : (
+        off !== null &&
+        node.state !== 'done' && <span className={PACE_TONES[off.state]}>{paceLabel(off)}</span>
       )}
     </small>
   )

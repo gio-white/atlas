@@ -13,11 +13,13 @@ import {
   layoutMap,
   type MapNode,
   moreLabel,
+  newsBetween,
   revealing,
   type Shown,
   shownChildren,
   tableRows,
   toggled,
+  warmthOf,
   withDraft,
 } from './questMap'
 
@@ -90,6 +92,50 @@ describe('level of detail', () => {
       'goal-1',
       'milestone-1',
     ])
+  })
+})
+
+describe('newsBetween', () => {
+  /** The map with the second milestone's only task done, and the milestone reached or not. */
+  function finished(status: 'active' | 'completed') {
+    const map = questMap()
+    const step = map.ambitions[0].goals[0].milestones[1]
+    step.tasks = [task(4, 'CV', { status: 'completed' })]
+    step.milestone = { ...step.milestone, eligible: true, progress: 1, status }
+    return buildMap(map)
+  }
+
+  it('says what was finished and what now can be', () => {
+    const news = newsBetween(buildMap(questMap()), finished('active'))
+    expect(news?.done.map((node) => node.key)).toEqual(['task-4'])
+    expect(news?.ready?.key).toBe('milestone-2')
+  })
+
+  it('says when a milestone is reached, and offers nothing twice', () => {
+    const news = newsBetween(finished('active'), finished('completed'))
+    expect(news?.done.map((node) => node.key)).toEqual(['milestone-2'])
+    expect(news?.ready).toBeNull()
+  })
+
+  it('has nothing to say when nothing was finished, or something was reopened', () => {
+    expect(newsBetween(finished('active'), finished('active'))).toBeNull()
+    expect(newsBetween(finished('completed'), buildMap(questMap()))).toBeNull()
+  })
+
+  it('leaves out what is new on the map', () => {
+    const before = questMap()
+    before.ambitions[0].goals[0].milestones.pop()
+    expect(newsBetween(buildMap(before), finished('completed'))).toBeNull()
+  })
+})
+
+describe('warmthOf', () => {
+  it('is the goal’s, down to its tasks, and nothing outside a goal', () => {
+    const map = questMap()
+    map.items['goal-1'].activity = { last_worked_on: null, quiet_days: 30, warmth: 'cold' }
+    const { byKey } = buildMap(map)
+    expect(warmthOf(byKey.get('task-2') as MapNode)).toBe('cold')
+    expect(warmthOf(byKey.get('task-5') as MapNode)).toBeNull()
   })
 })
 

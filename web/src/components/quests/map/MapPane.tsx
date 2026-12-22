@@ -23,6 +23,7 @@ import {
   KIND_LABELS,
   paceLabel,
   questDateLabel,
+  quietLabel,
   reorder,
   timeLeftLabel,
 } from '@/lib/quests'
@@ -33,6 +34,7 @@ import { QuestFormDialog } from '../QuestFormDialog'
 import { QuestTree } from '../QuestTree'
 import { LevelTag, QuestRing, StatusChip } from '../QuestVisuals'
 import { DragHandle, HOVER_CONTROLS, RowMenu, useDragReorder } from '../RowControls'
+import { StartTask } from '../StartTask'
 import { sessionsSection, useOpenTask } from '../TaskDrawer'
 import { TaskEditor } from '../TaskEditor'
 import { savePositions, TaskCheck, TaskList } from '../TaskList'
@@ -133,13 +135,6 @@ function Say({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function quietLabel(days: number): string {
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 14) return `${days} days ago`
-  return `${Math.round(days / 7)} weeks ago`
-}
-
 function TaskPane({ node, close, map, onChanged, onSelect }: PartProps) {
   const chapter = node.kind === 'task' ? node.chapter : null
   return (
@@ -161,6 +156,9 @@ function TaskPane({ node, close, map, onChanged, onSelect }: PartProps) {
         onChanged={onChanged}
         extraSection={sessionsSection}
       >
+        {node.kind === 'task' && node.item !== null && (
+          <StartTask task={node.item} onChanged={onChanged} />
+        )}
         <WhatItAdds node={node} />
       </TaskEditor>
     </>
@@ -478,7 +476,7 @@ function NextStep({ task, onChanged }: { task: QuestTask; onChanged: () => void 
   const openTask = useOpenTask()
   const [error, setError] = useState<string | null>(null)
   return (
-    <div className="rounded-2xl bg-[var(--glass-inset)] p-1.5">
+    <div className="flex flex-col gap-2 rounded-2xl bg-[var(--glass-inset)] p-1.5">
       <div className="flex items-center gap-1">
         <TaskCheck task={task} onChanged={onChanged} onError={setError} />
         <button
@@ -490,6 +488,7 @@ function NextStep({ task, onChanged }: { task: QuestTask; onChanged: () => void 
           <span className="block text-sm break-words text-ink">{task.title}</span>
         </button>
       </div>
+      <StartTask task={task} onChanged={onChanged} />
       {error !== null && (
         <p role="alert" className="px-3 text-sm text-bad">
           {error}

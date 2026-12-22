@@ -7,9 +7,11 @@ import { Segmented } from '@/components/glass/Segmented'
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { GoalSteps } from '@/components/quests/GoalSteps'
 import '@/components/quests/map/map.css'
+import { completeItem } from '@/components/quests/CompletionControl'
 import { MapPane } from '@/components/quests/map/MapPane'
 import { NodeRing } from '@/components/quests/map/MapParts'
 import { MapTable } from '@/components/quests/map/MapTable'
+import { Moment } from '@/components/quests/map/Moment'
 import { StreamList } from '@/components/quests/map/StreamList'
 import { StreamMap } from '@/components/quests/map/StreamMap'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
@@ -26,6 +28,8 @@ import {
   LEVELS,
   type Level,
   type MapNode,
+  type News,
+  newsBetween,
   OWN_KEY,
   revealing,
   rootOf,
@@ -72,12 +76,28 @@ export function MainQuestsPage() {
   const [newAmbition, setNewAmbition] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
-  const refresh = useCallback(() => void reload(), [reload])
+  // Only what you finish here is celebrated, not what changed elsewhere since the last visit.
+  const acted = useRef(false)
+  const refresh = useCallback(() => {
+    acted.current = true
+    void reload()
+  }, [reload])
   useEffect(() => {
     void reload()
   }, [reload])
 
   const tree = useMemo(() => (data === null ? null : buildMap(data)), [data])
+  const [news, setNews] = useState<News | null>(null)
+  const closeNews = useCallback(() => setNews(null), [])
+  const last = useRef(tree)
+  useEffect(() => {
+    const before = last.current
+    last.current = tree
+    if (tree === null || before === null || before === tree || !acted.current) return
+    acted.current = false
+    setNews(newsBetween(before, tree))
+  }, [tree])
+
   const hashKey = keyFromHash(hash)
   const addressed = hashKey === null ? null : (tree?.byKey.get(hashKey) ?? null)
   const missing = tree !== null && hashKey !== null && addressed === null
@@ -136,6 +156,18 @@ export function MainQuestsPage() {
       await updateQuestTask(node.id, { status: node.state === 'done' ? 'todo' : 'completed' })
     } catch (caught) {
       setProblem(errorMessage(caught, "Couldn't update the task."))
+    } finally {
+      refresh()
+    }
+  }
+
+  async function finish(node: MapNode) {
+    if (node.kind === 'task' || node.kind === 'own') return
+    setProblem(null)
+    try {
+      await completeItem(node.kind, node.id)
+    } catch (caught) {
+      setProblem(errorMessage(caught, `Couldn't complete “${node.title}”.`))
     } finally {
       refresh()
     }
@@ -280,6 +312,9 @@ export function MainQuestsPage() {
             </p>
           )}
           <Glass variant="panel" radius={32} className="map-panel rounded-card">
+            {news !== null && (
+              <Moment news={news} onFinish={(node) => void finish(node)} onClose={closeNews} />
+            )}
             {view === 'table' ? (
               <MapTable
                 {...map}
@@ -300,9 +335,15 @@ export function MainQuestsPage() {
                 </Button>
               </div>
             ) : columns ? (
-              <StreamMap key={shownRoot.key} root={shownRoot} onSelect={choose} {...map} />
+              <StreamMap
+                key={shownRoot.key}
+                root={shownRoot}
+                news={news}
+                onSelect={choose}
+                {...map}
+              />
             ) : (
-              <StreamList root={shownRoot} onSelect={choose} {...map} />
+              <StreamList root={shownRoot} news={news} onSelect={choose} {...map} />
             )}
           </Glass>
           {pane !== null && (
