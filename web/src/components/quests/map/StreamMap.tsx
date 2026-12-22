@@ -19,16 +19,19 @@ import {
   lineage,
   type MapNode,
   modeOf,
+  type News,
   type Place,
   type Shown,
   shownChildren,
   streamPath,
   streamWidth,
+  warmthOf,
   withUnder,
 } from '@/lib/questMap'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
+import { celebrate } from './effects'
 import { NodeDot, NodeFacts, nodeName, Pieces, Pips, TickButton } from './MapParts'
 
 /** How long branches take to glide to a new place. */
@@ -43,6 +46,8 @@ type MapProps = {
   root: MapNode
   detail: Detail
   selected: MapNode | null
+  /** What was just finished, to celebrate it once. */
+  news: News | null
   onSelect: (node: MapNode | null) => void
   onToggle: (node: MapNode) => void
   onTick: (node: MapNode) => void
@@ -53,7 +58,7 @@ type MapProps = {
  * into the ambition on the right. React draws the items; where they sit is set by hand once per
  * frame, so branches can glide when they open and cards can follow the scroll (`follow`).
  */
-export function StreamMap({ root, detail, selected, onSelect, onToggle, onTick }: MapProps) {
+export function StreamMap({ root, detail, selected, news, onSelect, onToggle, onTick }: MapProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
@@ -265,6 +270,20 @@ export function StreamMap({ root, detail, selected, onSelect, onToggle, onTick }
     show(chosen)
   }, [chosen, size.height, show])
 
+  const sky = useRef<SVGGElement>(null)
+  useEffect(() => {
+    if (news === null || still) return
+    return celebrate(news.done, {
+      // A task that folded away as it was finished leaves along its milestone's dotted line.
+      line: (node) =>
+        (
+          lines.current.get(node.key) ?? lines.current.get(`more-${node.parent?.key}`)
+        )?.querySelector('path') ?? null,
+      dot: (node) => boxes.current.get(node.key)?.querySelector('.map-dot') ?? null,
+      sky: sky.current,
+    })
+  }, [news, still])
+
   function toggle(node: MapNode) {
     const box = scroller.current
     const at = drawn.current.get(node.key)
@@ -401,6 +420,7 @@ export function StreamMap({ root, detail, selected, onSelect, onToggle, onTick }
                 />
               ),
             )}
+            <g ref={sky} />
           </svg>
           {layout.nodes.map((node) => (
             <div
@@ -413,6 +433,8 @@ export function StreamMap({ root, detail, selected, onSelect, onToggle, onTick }
               data-kind={node.kind}
               data-state={node.kind === 'more' ? undefined : node.state}
               data-far={far(node.key)}
+              data-warmth={warmthOf(node.kind === 'more' ? node.parent : node) ?? undefined}
+              data-next={node.key === nextKey ? '' : undefined}
               data-selected={node.key === chosen ? '' : undefined}
               data-draft={isDraft(node.kind === 'more' ? node.parent : node) ? '' : undefined}
               style={{ width: layout.places.get(node.key)?.w }}
@@ -505,9 +527,18 @@ function Stream({
       }}
       data-kind={node.kind}
       data-far={far}
+      data-warmth={warmthOf(node.kind === 'more' ? node.parent : node) ?? undefined}
       data-draft={node.kind !== 'more' && isDraft(node) ? '' : undefined}
     >
       <path className="map-bed" strokeWidth={width} />
+      {value > 0 && node.kind === 'goal' && warmthOf(node) === 'warm' && (
+        <path
+          className="map-warm"
+          strokeWidth={width + 12}
+          pathLength={1}
+          strokeDasharray={`${value} 2`}
+        />
+      )}
       {value > 0 && (
         <path
           className="map-lit"

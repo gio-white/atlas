@@ -266,6 +266,40 @@ export function withDraft(root: MapNode, draft: GoalDraft): MapNode {
   return next
 }
 
+// ---------------------------------------------------------------- What just happened
+
+/** What changed between two readings of the map: what was finished, and what now can be. */
+export type News = { done: MapNode[]; ready: MapNode | null }
+
+const canFinish = (node: MapNode) =>
+  node.kind !== 'task' &&
+  node.kind !== 'own' &&
+  node.item !== null &&
+  node.item.status === 'active' &&
+  node.item.eligible
+
+/** The items finished since `before`, and the innermost one whose last open part was among them. */
+export function newsBetween(before: QuestMapTree, after: QuestMapTree): News | null {
+  const nodes = [...new Set(after.byKey.values())]
+  const was = (node: MapNode) => before.byKey.get(node.key)
+  const done = nodes.filter(
+    (node) => node.state === 'done' && (was(node)?.state ?? 'done') !== 'done',
+  )
+  const ready = done
+    .flatMap((node) => lineage(node).slice(1))
+    .find((node) => {
+      const earlier = was(node)
+      return canFinish(node) && earlier !== undefined && !canFinish(earlier)
+    })
+  return done.length === 0 ? null : { done, ready: ready ?? null }
+}
+
+/** How recently the goal an item belongs to was worked on. */
+export function warmthOf(node: MapNode): GoalActivity['warmth'] {
+  const goal = lineage(node).find((item) => item.kind === 'goal')
+  return goal?.kind === 'goal' ? (goal.activity?.warmth ?? null) : null
+}
+
 // ---------------------------------------------------------------- Level of detail
 
 /** The four steps of detail, shared by the map and the table. */

@@ -157,6 +157,8 @@ export function EstimateField({
   const id = useId()
   const custom = value !== null && !ESTIMATES.includes(value)
   const [typing, setTyping] = useState(custom)
+  // A field that was already open is not what you came for, so it doesn't take the focus.
+  const [wasOpen] = useState(custom)
   const [text, setText] = useState(custom && value !== null ? formatMinutes(value) : '')
   const parsed = parseEstimate(text)
   return (
@@ -193,7 +195,7 @@ export function EstimateField({
           </label>
           <input
             id={id}
-            ref={focusOnMount}
+            ref={wasOpen ? undefined : focusOnMount}
             value={text}
             placeholder="Like 1h 30m"
             className="h-10 w-36 rounded-lg border border-line bg-canvas px-3 text-base text-ink sm:text-sm"

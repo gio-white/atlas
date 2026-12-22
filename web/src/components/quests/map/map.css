@@ -322,6 +322,86 @@
   transform: rotate(180deg);
 }
 
+/* The one task to do next breathes, so your eye finds it without looking for it. */
+[data-next] .map-tick::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--map-lit);
+  border-radius: 50%;
+  opacity: 0.5;
+  animation: map-breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes map-breathe {
+  from {
+    opacity: 0.55;
+    scale: 0.86;
+  }
+  to {
+    opacity: 0.12;
+    scale: 1.16;
+  }
+}
+/* A goal nothing happened on for three weeks loses its colour, down to its tasks. */
+.quest-map [data-warmth="cold"] {
+  --quiet: color-mix(in srgb, var(--muted) 60%, var(--surface));
+  --map-lit: color-mix(in srgb, var(--accent) 28%, var(--quiet));
+  --map-done: var(--map-lit);
+}
+.quest-map [data-warmth="cold"]:is([data-kind="goal"], [data-kind="milestone"]) {
+  --tone: var(--map-lit);
+}
+
+/* ── Something reached: a card over the map, never in its way ── */
+.map-panel > .map-moment {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 0.75rem;
+  border-radius: 1.5rem;
+  background: var(--map-solid);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    0 18px 50px -18px rgb(0 0 0 / 0.6);
+  translate: -50% 0;
+  animation: map-moment-in 420ms var(--ease-soft);
+}
+@media (max-width: 899px) {
+  .map-panel > .map-moment {
+    position: fixed;
+    top: 7.75rem;
+  }
+}
+@keyframes map-moment-in {
+  from {
+    opacity: 0;
+    translate: -50% -10px;
+  }
+}
+.map-moment-bead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.map-moment-bead[data-reached] {
+  background: var(--map-done);
+  color: var(--brand-ink);
+}
+.map-moment-bead svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* ── Columns ── */
 .map-panel {
   position: relative;
@@ -373,6 +453,14 @@
 .map-lit {
   stroke: var(--map-lit);
   transition: stroke-dasharray 600ms var(--ease-soft);
+}
+.map-warm {
+  stroke: var(--map-lit);
+  opacity: 0.16;
+}
+.map-light {
+  fill: var(--brand-soft);
+  filter: drop-shadow(0 0 8px var(--brand));
 }
 .map-lines [data-kind="more"] .map-bed {
   stroke-dasharray: 2 6;
@@ -933,7 +1021,8 @@ tr[data-kind="task"][data-state="done"] .map-name {
 
 /* Named three times, so it wins over every rule above. */
 @media (prefers-reduced-motion: reduce) {
-  .quest-map.quest-map.quest-map * {
+  .quest-map.quest-map.quest-map *,
+  .quest-map.quest-map.quest-map *::before {
     animation: none;
     transition: none;
   }

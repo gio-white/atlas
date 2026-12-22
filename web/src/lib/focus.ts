@@ -73,6 +73,11 @@ export function msUntilNextMinute(now: Date): number {
   return 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds())
 }
 
+/** The timer, started on a 25 minute focus block that carries this name. */
+export function timerLinkFor(name: string): string {
+  return `${FOCUS_PATH}?${new URLSearchParams({ mode: 'timer', for: name, minutes: '25' })}`
+}
+
 /** Where Exit goes: the page Focus was opened from, kept in the link's state. */
 export type FocusEntryState = { from?: string }
 

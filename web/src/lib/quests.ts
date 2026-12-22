@@ -375,3 +375,11 @@ export function rootColour(ref: ItemRef): string {
   const salt = ref.kind === 'side_quest' ? 3 : 0
   return ROOT_PALETTE[(ref.id * 5 + salt) % ROOT_PALETTE.length]
 }
+
+/** How long ago something was last worked on: "Today", "3 days ago", "4 weeks ago". */
+export function quietLabel(days: number): string {
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 14) return `${days} days ago`
+  return `${Math.round(days / 7)} weeks ago`
+}

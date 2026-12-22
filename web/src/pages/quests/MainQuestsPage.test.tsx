@@ -3,12 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { questMap } from '@/components/quests/testFixtures'
+import { questMap, task } from '@/components/quests/testFixtures'
 
 const api = vi.hoisted(() => ({
   getQuestMap: vi.fn(),
   updateQuestTask: vi.fn(),
   listAmbitions: vi.fn(),
+  completeMilestone: vi.fn(),
 }))
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -127,6 +128,33 @@ describe('MainQuestsPage', () => {
       expect(api.updateQuestTask).toHaveBeenCalledWith(5, { status: 'completed' }),
     )
     await waitFor(() => expect(api.getQuestMap).toHaveBeenCalledTimes(2))
+  })
+
+  it('offers to finish a milestone when its last task is done, then says it is reached', async () => {
+    const done = questMap()
+    const step = done.ambitions[0].goals[0].milestones[1]
+    step.tasks = [task(4, 'CV', { status: 'completed' })]
+    step.milestone = { ...step.milestone, eligible: true, progress: 1 }
+    const reached = structuredClone(done)
+    reached.ambitions[0].goals[0].milestones[1].milestone.status = 'completed'
+    api.getQuestMap.mockResolvedValueOnce(questMap()).mockResolvedValueOnce(done)
+    api.getQuestMap.mockResolvedValue(reached)
+    api.completeMilestone.mockResolvedValue({})
+    await open()
+    // Nothing is celebrated for just opening the page.
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark CV done' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark it reached' }))
+    expect(api.completeMilestone).toHaveBeenCalledWith(2, false)
+    expect(await screen.findByText('Milestone reached')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText('Milestone reached')).toBeNull()
+  })
+
+  it('starts the timer on the next step, with its name', async () => {
+    await open()
+    fireEvent.click(within(details()).getByRole('button', { name: 'Start focus' }))
+    expect(address()).toBe('/focus?mode=timer&for=Write+a+parser&minutes=25')
   })
 
   it('walks the map with the arrow keys', async () => {

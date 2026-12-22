@@ -8,7 +8,7 @@ import type {
   HabitTarget,
 } from '@/lib/api'
 import { parseIsoDate } from '@/lib/dates'
-import { FOCUS_PATH } from '@/lib/focus'
+import { timerLinkFor } from '@/lib/focus'
 
 /**
  * The Habits matrix (docs/domain/habits.md, Screens): what each day node looks like, the
@@ -195,7 +195,7 @@ export function stepTimes(rule: Pick<HabitRule, 'frequency' | 'times'>, by: numb
 
 /** Focus mode's timer, ready for a 25-minute block on this habit. */
 export function focusLinkFor(habitName: string): string {
-  return `${FOCUS_PATH}?${new URLSearchParams({ mode: 'timer', for: habitName, minutes: '25' })}`
+  return timerLinkFor(habitName)
 }
 
 /** The note shown for a day, if any. */

@@ -1,21 +1,26 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-
 import {
   type Detail,
   isDraft,
   type MapNode,
   modeOf,
+  type News,
   type Shown,
   shownChildren,
+  warmthOf,
 } from '@/lib/questMap'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 
+import { celebrate } from './effects'
 import { NodeDot, NodeFacts, nodeName, Pieces, Pips, TickButton } from './MapParts'
 
 type ListProps = {
   root: MapNode
   detail: Detail
   selected: MapNode | null
+  /** What was just finished, to celebrate it once. */
+  news: News | null
   onSelect: (node: MapNode) => void
   onToggle: (node: MapNode) => void
   onTick: (node: MapNode) => void
@@ -27,7 +32,8 @@ type ListProps = {
  * under the header with its open milestone under it, like headings, until their branch has gone by.
  */
 export function StreamList(props: ListProps) {
-  const { root, selected } = props
+  const { root, selected, news } = props
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const list = useRef<HTMLDivElement>(null)
 
   // An address or the pane can choose an item that is far down the page.
@@ -40,6 +46,15 @@ export function StreamList(props: ListProps) {
     if (bottom > 120 && top < window.innerHeight * 0.6) return
     row.scrollIntoView?.({ block: 'center' })
   }, [chosen])
+
+  useEffect(() => {
+    if (news === null || still) return
+    return celebrate(news.done, {
+      line: () => null,
+      dot: (node) => list.current?.querySelector(`[data-key="${node.key}"] .map-dot`) ?? null,
+      sky: null,
+    })
+  }, [news, still])
 
   return (
     <div ref={list} className="map-list">
@@ -63,6 +78,8 @@ function Rows({ node, ...props }: ListProps & { node: MapNode }) {
           key={child.key}
           data-kind={child.kind}
           data-state={child.kind === 'more' ? undefined : child.state}
+          data-warmth={warmthOf(child.kind === 'more' ? child.parent : child) ?? undefined}
+          data-next={child.key === props.root.next ? '' : undefined}
           data-draft={child.kind !== 'more' && isDraft(child) ? '' : undefined}
         >
           <span
@@ -111,6 +128,7 @@ function Row({ node, selected, children }: ListProps & { node: Shown; children: 
     <div
       className="map-row"
       data-key={node.key}
+      data-warmth={warmthOf(node.kind === 'more' ? node.parent : node) ?? undefined}
       data-kind={node.kind}
       data-state={node.kind === 'more' ? undefined : node.state}
       data-selected={selected?.key === node.key ? '' : undefined}

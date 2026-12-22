@@ -131,15 +131,15 @@ function Stepper({
  * countdown. A chime plays when each block ends; the next Pomodoro block waits for Start. Space
  * starts and pauses while this mode is on screen.
  *
- * Opened from a habit's Start 25m focus (`?for=<habit>&minutes=25`), it starts a Pomodoro focus
- * block of that length at once and names the habit under the phase. That length is not saved.
+ * Opened from a habit's Start 25m focus or a task's Start focus (`?for=<name>&minutes=25`), it starts a Pomodoro focus
+ * block of that length at once and names it after the phase. That length is not saved.
  */
 export function TimerMode({ active, controlsVisible }: FocusModeProps) {
   const [params] = useSearchParams()
   const [preset] = useState(() => {
     const minutes = Number(params.get('minutes'))
     return Number.isFinite(minutes) && minutes > 0
-      ? { minutes: clampSetting('focusMinutes', minutes), habit: params.get('for') }
+      ? { minutes: clampSetting('focusMinutes', minutes), name: params.get('for') }
       : null
   })
   const [settings, setSettings] = useState<TimerSettings>(() => {
@@ -246,7 +246,7 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
       <div className="flex flex-col items-center gap-5 low:gap-2">
         <p className="font-display text-xl font-medium text-ink/75" aria-live="polite">
           {ended ? 'Time’s up' : phaseLabel(timer, settings)}
-          {preset?.habit ? ` · ${preset.habit}` : ''}
+          {preset?.name ? ` · ${preset.name}` : ''}
         </p>
         <p role="timer" aria-label="Time left" className="text-ink">
           <ClockDigits

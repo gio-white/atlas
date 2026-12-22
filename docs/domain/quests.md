@@ -460,12 +460,25 @@ tasks run into milestones, milestones into goals, goals into the ambition on the
 - **Moving.** Scroll, or drag the empty map. **−**, **+**, and **Fit the map**, or Ctrl (⌘) and the
   wheel or a pinch, zoom from 60% to 200%. Arrow keys walk the tree: right to the item above, left to
   the first one under it, up and down among its siblings.
-- **The next step** of the ambition carries a "Next step" tag.
+- **The next step** of the ambition carries a "Next step" tag, and its checkbox breathes with a soft
+  ring of light.
+- **Finishing something** (here or in the details, not what changed elsewhere since your last visit)
+  sends a light up its line, through each item above it, to the ambition (`effects.ts`). A milestone,
+  goal, or ambition that is reached opens a ring of light. On the phone's list, and where a branch is
+  folded, the markers answer in turn instead.
+- **Reached.** A card over the top of the map says "Milestone reached" (or Goal, or Ambition), its name,
+  and how far the item above is; it leaves after 7 seconds (`Moment.tsx`). When you finish the last open
+  part of something, the same card says "Everything here is done" and offers **Mark it reached** (or
+  **Complete goal**); it stays until you answer. Nothing is completed without that press
+  (`newsBetween`).
+- **Warm and cold** ([Activity](#activity-activity)): the line of a warm goal has a soft halo. A cold
+  goal loses its colour down to its tasks and says "Quiet for 4 weeks", unless its date needs the room.
 - **Narrow windows and phones** (under 900px, `StreamList.tsx`): the same tree as a nested list with
   the streams running up its left side into the ambition at the top. The page scrolls, and the goal
   you are in, with its milestone under it, stays under the header like a heading until its branch has
   gone by.
-- With reduced motion nothing glides: branches open in place.
+- With reduced motion nothing glides, no light runs, and the next step's ring is still. The card for
+  something reached still shows.
 
 A map of 400 tasks draws once; scrolling moves only the cards that follow it (`StreamMap.tsx`).
 
@@ -487,7 +500,9 @@ map: a panel on the right, or a sheet at the bottom on a phone, with a close but
 - **Ambition, goal, milestone**: the items above it (links), its ring, title, and status; **Next
   step** with its checkbox; facts (tasks done, due, pace with the time left, and on a goal when it was
   last worked on, from `activity`); **What finishing this adds** to each item above it; Why it matters (Notes on a
-  milestone); Done means (goal). When everything under it is done a button completes it. The "…" menu
+  milestone); Done means (goal). Under the next step, and on a task: **Start focus**, a 25 minute
+  [timer](focus.md) that carries the task's name and records nothing (Exit comes back here), and **Plan
+  a session** ([time blocks](time-blocks.md#screens)) (`StartTask.tsx`). When everything under it is done a button completes it. The "…" menu
   has **Edit**, **How each task counts…** (milestone), **Move up** / **Move down**, and **Complete** /
   **Complete anyway…** / **Reopen**.
 - Below, what is under it, to add, order, and open: an ambition's goals (with **New goal**) and loose
@@ -612,8 +627,8 @@ its content in `TaskDrawerProvider`, or in `OpenTaskProvider` to answer itself, 
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
 - `web/src/lib/quests.test.ts` — labels, links, sibling reorder and drag moves, organize targets (no chapters) and search, `#kind-id` addresses, weight tags and rebalancing, pace labels, first steps, estimates
-- `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, how a card follows the scroll and leaves at its last step, table rows and search
-- `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, table and search, the branch of a goal being written, the phone's list
+- `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, how a card follows the scroll and leaves at its last step, table rows and search, what was just finished, warmth
+- `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, table and search, the branch of a goal being written, the phone's list, finishing a milestone from the card, starting the timer
 - `web/src/components/quests/GoalSteps.test.tsx` — the three steps create the goal, its milestones, and their tasks, and tell the map as they are written; the title is required
 - `web/src/components/glass/SegmentedNav.test.tsx` — segments link with the kept query, the active one is marked and has the thumb
 - `web/src/components/quests/QuestTree.test.tsx` — chapters as groups with no tag, state, or share; one add line, "#" adds a chapter; "Counts 60%" only when a weight is set; completing only through the checkbox
@@ -623,4 +638,4 @@ its content in `TaskDrawerProvider`, or in `OpenTaskProvider` to answer itself, 
 
 ## Status
 
-Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). Design review pass (2026-12-20): chapters as groups, task weights as percentages, pace, the page head with Next and pace, hover controls and drag, the guided new goal, Add menus, one view per page, One-off tasks, the Inbox File button, and date and estimate chips. The map (2026-12-22): Main quests as a map of streams with a nested table and one details pane; the ambition and goal pages are gone; loose tasks count as one part. Next: the light running up a line, the moment when a milestone is reached, warm and cold branches, and starting a session from the map.
+Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). Design review pass (2026-12-20): chapters as groups, task weights as percentages, pace, the page head with Next and pace, hover controls and drag, the guided new goal, Add menus, one view per page, One-off tasks, the Inbox File button, and date and estimate chips. The map (2026-12-22): Main quests as a map of streams with a nested table and one details pane; the ambition and goal pages are gone; loose tasks count as one part. Then the light up the line, the card for something reached, warm and cold goals, and starting a task from the map.
