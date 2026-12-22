@@ -696,6 +696,7 @@ export function PlanPage() {
             <Button
               size="sm"
               variant="ghost"
+              className="shrink-0 whitespace-nowrap"
               onClick={() => setDialog({ kind: 'task', task: armed })}
             >
               Choose a time…
