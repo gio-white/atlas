@@ -1,6 +1,6 @@
 /**
- * Home's liquid glass orb: the pure numbers behind how it looks and moves. The drawing is
- * `components/home/GlassOrb.tsx`; the sound it follows is `SphereListener` (`homeSphere.ts`)
+ * The liquid glass orb: the pure numbers behind how it looks and moves. The drawing is
+ * `components/orb/GlassOrb.tsx`; the sound it follows is `SphereListener` (`homeSphere.ts`)
  * and the header's voice capture (`voiceSignal.ts`). Sound is only measured, as levels, in the
  * browser: nothing is recorded, kept, or sent.
  */

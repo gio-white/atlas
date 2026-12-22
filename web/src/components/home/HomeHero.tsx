@@ -244,7 +244,7 @@ export function HomeHero({
         <div
           className={cn(
             'grid grid-cols-1 gap-4 md:grid-cols-2',
-            sphere.on ? 'lg:grid-cols-[1.6fr_1fr_1fr]' : 'lg:grid-cols-[1.6fr_1fr]',
+            sphere.show !== 'off' ? 'lg:grid-cols-[1.6fr_1fr_1fr]' : 'lg:grid-cols-[1.6fr_1fr]',
           )}
         >
           <div
@@ -274,10 +274,10 @@ export function HomeHero({
             onPick={onAsOfChange}
             className={cn(
               'hero-pane hidden justify-center p-6 md:flex md:h-[19rem] md:px-7',
-              !sphere.on && 'md:col-span-2 lg:col-span-1',
+              sphere.show === 'off' && 'md:col-span-2 lg:col-span-1',
             )}
           />
-          {sphere.on && (
+          {sphere.show !== 'off' && (
             <HeroOrb className="hero-pane p-4 max-md:flex-row max-md:gap-4 md:h-[19rem] md:p-5" />
           )}
         </div>

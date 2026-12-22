@@ -1,7 +1,7 @@
 import { ChevronDown, Mic, Pause, Play } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { GlassOrb, type OrbFrame } from '@/components/home/GlassOrb'
+import { LiveOrb } from '@/components/orb/LiveOrb'
 import {
   Dialog,
   DialogContent,
@@ -15,32 +15,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { brandTones, useBrand } from '@/lib/brand'
-import { readFocusPref, writeFocusPref } from '@/lib/focus'
-import { AMBIENT_SOUNDS, type AmbientSound } from '@/lib/focusAudio'
-import { loudness, ORB_RIBBONS, orbState, orbTones } from '@/lib/glassOrb'
+import { AMBIENT_SOUNDS } from '@/lib/focusAudio'
+import { audioInputs, inputAudio, type SphereSource, useSphereSettings } from '@/lib/homeSphere'
+import { setLargeOrbShown } from '@/lib/orbPlace'
 import {
-  audioInputs,
-  inputAudio,
-  SphereListener,
-  type SphereSource,
-  shareAudio,
-  useSphereSettings,
-  writeSphereSettings,
-} from '@/lib/homeSphere'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+  followSource,
+  playSound,
+  soundLabel,
+  stopSound,
+  stopUnlessFloating,
+  useOrbPlayer,
+} from '@/lib/orbPlayer'
 import { cn } from '@/lib/utils'
-import {
-  toggleVoice,
-  useVoicePhase,
-  type VoicePhase,
-  voiceLevel,
-  voiceSpectrum,
-} from '@/lib/voiceSignal'
+import { toggleVoice, useVoicePhase, type VoicePhase } from '@/lib/voiceSignal'
 
 const PHASE_TEXT: Record<VoicePhase, string> = {
   idle: 'Press Speak to talk',
-  listening: 'Listening… tap to send',
+  listening: 'Listening…',
   thinking: 'Working on it…',
   good: 'Done. It’s in the Inbox',
   warn: 'Kept in the Inbox',
@@ -51,23 +42,8 @@ const PHASE_TEXT: Record<VoicePhase, string> = {
 const BARS = [0, 1, 2, 1, 0] as const
 const BAR_REST = 0.35
 
-function useDocumentHidden(): boolean {
-  const [hidden, setHidden] = useState(() => document.visibilityState === 'hidden')
-  useEffect(() => {
-    const onChange = () => setHidden(document.visibilityState === 'hidden')
-    document.addEventListener('visibilitychange', onChange)
-    return () => document.removeEventListener('visibilitychange', onChange)
-  }, [])
-  return hidden
-}
-
-function storedSound(): AmbientSound {
-  const value = readFocusPref('sound')
-  return AMBIENT_SOUNDS.find((sound) => sound.id === value)?.id ?? 'white'
-}
-
 /**
- * Home's orb panel: a liquid glass orb (`GlassOrb`) with a small player under it. Resting, the
+ * Home's orb panel: a liquid glass orb (`LiveOrb`) with a small player under it. Resting, the
  * orb breathes slowly in muted slate-peach. Play a sound (Atlas's own, an input on this
  * computer, or a tab or screen) and it swells with the volume in warm amber-peach. While the
  * header's Speak listens it turns cyan-blue and quickens with your voice, then violet while
@@ -76,54 +52,27 @@ function storedSound(): AmbientSound {
 export function HeroOrb({ className }: { className?: string }) {
   const settings = useSphereSettings()
   const phase = useVoicePhase()
-  const brandId = useBrand()
-  const brand = useMemo(() => brandTones(brandId), [brandId])
-  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const hidden = useDocumentHidden()
+  const { playing, sound, sourceName, problem } = useOrbPlayer()
   const box = useRef<HTMLDivElement>(null)
   const bars = useRef<(HTMLSpanElement | null)[]>([])
-  const listener = useRef<SphereListener | null>(null)
-  const bands = useRef(new Float32Array(ORB_RIBBONS))
   const [inView, setInView] = useState(true)
-  const [playing, setPlaying] = useState(false)
-  const [sound, setSound] = useState(storedSound)
-  const [sourceName, setSourceName] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-  const state = orbState(playing, phase)
+  useEffect(() => stopUnlessFloating, [])
 
-  listener.current ??= new SphereListener()
-  useEffect(() => {
-    const current = listener.current
-    if (current === null) return
-    current.onEnded = () => {
-      setPlaying(false)
-      setSourceName(null)
-    }
-    return () => current.stop()
-  }, [])
-
-  // Draw only while the orb is on screen.
+  // Draw only while the orb is on screen; the floating one shows when it is not.
   useEffect(() => {
     const element = box.current
     if (element === null || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting))
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting)
+      setLargeOrbShown(entry.isIntersecting)
+    })
     observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  const read = useCallback((): OrbFrame => {
-    const into = bands.current
-    let level = 0
-    if (state === 'voice') {
-      if (!voiceSpectrum(into)) into.fill(0)
-      level = voiceLevel()
-    } else {
-      listener.current?.bands(into)
-      level = loudness(listener.current?.level() ?? 0)
+    return () => {
+      observer.disconnect()
+      setLargeOrbShown(false)
     }
-    return { state, phase, tones: orbTones(state, phase, brand), level, bands: into }
-  }, [state, phase, brand])
+  }, [])
 
   // The waveform bars follow the same level and bands as the orb, written straight to the DOM.
   const onLevel = useCallback((level: number, parts: ArrayLike<number>) => {
@@ -135,51 +84,17 @@ export function HeroOrb({ className }: { className?: string }) {
     })
   }, [])
 
-  function playAtlas(next: AmbientSound) {
-    const volume = Number(readFocusPref('volume')) || 0.5
-    listener.current?.playAtlas(next, volume)
-    setSound(next)
-    writeFocusPref('sound', next)
-    writeSphereSettings({ source: 'atlas' })
-    setSourceName(null)
-    setProblem(null)
-    setPlaying(true)
-  }
-
-  async function follow(source: SphereSource, deviceId: string | null = settings.deviceId) {
-    setProblem(null)
-    try {
-      const stream = source === 'share' ? await shareAudio() : await inputAudio(deviceId)
-      listener.current?.listen(stream)
-      const track = stream.getAudioTracks()[0]
-      setSourceName(track?.label || (source === 'share' ? 'Shared audio' : 'Input'))
-      writeSphereSettings(source === 'input' ? { source, deviceId } : { source })
-      setPlaying(true)
-    } catch (caught) {
-      setPlaying(false)
-      setProblem(
-        caught instanceof Error && caught.message === 'no-audio'
-          ? 'Nothing to hear: turn on “Share audio” when you pick.'
-          : 'Couldn’t get that sound. Check the browser’s permission.',
-      )
-    }
-  }
-
   function toggle() {
     if (playing) {
-      listener.current?.stop()
-      setPlaying(false)
-      setSourceName(null)
+      stopSound()
       return
     }
-    if (settings.source === 'atlas') playAtlas(sound)
-    else void follow(settings.source)
+    if (settings.source === 'atlas') playSound(sound)
+    else void followSource(settings.source)
   }
 
-  const paused = hidden || !inView
-  const soundLabel = AMBIENT_SOUNDS.find((option) => option.id === sound)?.label ?? 'White noise'
   const nowLabel =
-    settings.source === 'atlas' ? soundLabel : (sourceName ?? sourceLabel(settings.source))
+    settings.source === 'atlas' ? soundLabel(sound) : (sourceName ?? sourceLabel(settings.source))
   const voice = phase !== 'idle'
 
   return (
@@ -191,10 +106,8 @@ export function HeroOrb({ className }: { className?: string }) {
         aria-label={phase === 'listening' ? 'Send what you said' : 'Talk to Atlas'}
         className="hero-orb relative aspect-square w-[min(100%,11.5rem)] shrink-0 rounded-full max-md:w-24 focus-visible:outline-none"
       >
-        <GlassOrb
-          read={read}
-          paused={paused}
-          still={still}
+        <LiveOrb
+          paused={!inView}
           onLevel={onLevel}
           className="absolute -inset-[12%] size-[124%] touch-none"
         />
@@ -206,10 +119,10 @@ export function HeroOrb({ className }: { className?: string }) {
         <div className="hero-pill flex h-11 w-[13.5rem] max-w-full items-center gap-1 rounded-full p-1.5">
           {voice ? (
             <p
-              className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm text-voice"
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 text-sm text-ink"
               aria-live="polite"
             >
-              <Mic className="size-4 shrink-0" aria-hidden />
+              <Mic className="voice-ink size-4 shrink-0" aria-hidden />
               <span className="truncate">{PHASE_TEXT[phase]}</span>
             </p>
           ) : (
@@ -239,13 +152,13 @@ export function HeroOrb({ className }: { className?: string }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                   {AMBIENT_SOUNDS.map((option) => (
-                    <DropdownMenuItem key={option.id} onSelect={() => playAtlas(option.id)}>
+                    <DropdownMenuItem key={option.id} onSelect={() => playSound(option.id)}>
                       {option.label}
                     </DropdownMenuItem>
                   ))}
                   <div className="my-1 h-px bg-line" />
                   <DropdownMenuItem onSelect={() => setPicking(true)}>An input…</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void follow('share')}>
+                  <DropdownMenuItem onSelect={() => void followSource('share')}>
                     A tab or screen…
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -276,7 +189,7 @@ export function HeroOrb({ className }: { className?: string }) {
         onOpenChange={setPicking}
         onPick={(id) => {
           setPicking(false)
-          void follow('input', id)
+          void followSource('input', id)
         }}
       />
     </div>

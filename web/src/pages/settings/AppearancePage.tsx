@@ -13,7 +13,7 @@ import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
 import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
-import { useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
+import { ORB_SHOWS, useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -22,17 +22,12 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'light', label: 'Light' },
 ]
 
-const ON_OFF = [
-  { id: 'on', label: 'On' },
-  { id: 'off', label: 'Off' },
-] as const
-
 /** Settings → Appearance: how Atlas looks on this device, and the name it greets you with. */
 export function AppearancePage() {
   const [theme, setThemeState] = useState(currentTheme)
   const surface = useCardSurface()
   const dock = useDockMode()
-  const { on: orb } = useSphereSettings()
+  const { show: orb } = useSphereSettings()
 
   return (
     <SettingsPage title="Appearance" description="How Atlas looks on this device.">
@@ -70,16 +65,16 @@ export function AppearancePage() {
       <SettingsGroup title="Home and navigation">
         <NameRow />
         <SettingsRow
-          label="Home orb"
-          hint="The glass orb on Home, which moves with music and your voice."
+          label="Orb"
+          hint="It moves with sound and your voice, and opens a menu to talk, play a sound or focus. Drag it anywhere."
         >
           <Segmented
             kind="choice"
             size="md"
-            label="Home orb"
-            options={ON_OFF}
-            value={orb ? 'on' : 'off'}
-            onChange={(next) => writeSphereSettings({ on: next === 'on' })}
+            label="Orb"
+            options={ORB_SHOWS}
+            value={orb}
+            onChange={(show) => writeSphereSettings({ show })}
           />
         </SettingsRow>
         <SettingsRow

@@ -122,8 +122,10 @@ and `/week` redirect to `/habits`.
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
+- **The orb** floats on every page but Focus, wherever you last dropped it: talk, a focus timer,
+  Focus, and sounds ([home](../domain/home.md)).
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
-  a reach away. The display name, theme, colour, clock style, cards (Frosted or Solid), the Home orb (On or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
+  a reach away. The display name, theme, colour, clock style, cards (Frosted or Solid), the orb (Every page, Home only, or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
@@ -149,7 +151,7 @@ and `/week` redirect to `/habits`.
 | `/library` | Library → Shelf: covers in three rows, In progress, Wishlist, Finished lately; add from a link or by hand ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), Home orb (On or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |
