@@ -100,7 +100,8 @@ appears once.
   from xl, on translucent glass tiles (`tone="glass"`: white at 17 → 8% in dark, a crisp split
   line), then the date and the line of the day. The date is the *As of* control (`AsOfControl`
   with `variant="hero"`): a frosted pill with a calendar icon, "Monday, 21 December 2026", the
-  same format as the header on other pages; pressing it opens the date picker, and on another day
+  same format as the header on other pages; pressing it opens the
+  [small calendar](calendar-view.md#screens), and on another day
   it reads "As of 15 Dec 2026" with **Back to today**. The line of the day is one of a fixed list
   of short lines, the same all day and the next one tomorrow (`lineOfTheDay`), set large and bold.
   The time is always now, also on another *As of* day.
@@ -110,7 +111,7 @@ appears once.
   the day Home shows, when it is not today, has a thin ring. Pressing the pane opens the large
   [calendar](calendar-view.md): on the day you press, or on the day Home shows from the heading
   (which has an expand icon) and anywhere else. A day lifts a little on hover and dips on press.
-  A phone has no month pane; an expand button beside the date opens the same calendar. To show
+  A phone has no month pane; there the date's small calendar opens the same one. To show
   Home as of another day, use the date under the clock, or **Show Home on this day** in the
   calendar.
 - **Orb pane** (`HeroOrb.tsx`; the orb is `components/orb/LiveOrb.tsx`, drawing in `components/orb/GlassOrb.tsx`,

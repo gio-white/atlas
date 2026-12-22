@@ -1,5 +1,5 @@
 import type { DayFigures } from '@/lib/api'
-import { parseIsoDate } from '@/lib/dates'
+import { parseIsoDate, shortDay } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { countLabel } from '@/lib/quests'
 import { addDays } from '@/lib/timeBlocks'
@@ -41,6 +41,24 @@ export function shiftMonth(month: string, delta: number): string {
 /** The same day `delta` months away, or that month's last day when it is shorter. */
 export function sameDayInMonth(day: string, month: string): string {
   return `${month}-${pad(Math.min(Number(day.slice(8)), daysInMonth(month)))}`
+}
+
+const KEY_DAYS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+}
+
+/**
+ * The day a key moves to: arrows by a day or a week, Page Up and Page Down to the month before or
+ * after the one shown. Null for any other key.
+ */
+export function stepDay(key: string, day: string, month: string): string | null {
+  if (key === 'PageUp') return sameDayInMonth(day, shiftMonth(month, -1))
+  if (key === 'PageDown') return sameDayInMonth(day, shiftMonth(month, 1))
+  const days = KEY_DAYS[key]
+  return days === undefined ? null : addDays(day, days)
 }
 
 function daysInMonth(month: string): number {
@@ -204,6 +222,18 @@ export function heatSummary(measure: HeatMeasure, days: DayFigures[]): string {
         'task',
       )} done, on ${countLabel(count, 'day')}`
   }
+}
+
+/** The line under a coloured calendar: the day pointed at ("Mon 21 Dec: 7h 12m asleep"), else the
+ * shown days summed up. */
+export function heatReading(
+  measure: HeatMeasure,
+  day: DayFigures | undefined,
+  shown: DayFigures[],
+): string {
+  if (day === undefined) return heatSummary(measure, shown)
+  const value = heatLevel(measure, day) === null ? 'nothing recorded' : MEASURES[measure].long(day)
+  return `${shortDay(day.day)}: ${value}`
 }
 
 /** The heat map last chosen, kept on this device. */

@@ -83,15 +83,15 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function open(day = '2026-12-22') {
-  const onShowHome = vi.fn()
+function open(day = '2026-12-22', place = 'Home') {
+  const onShow = vi.fn()
   const onClose = vi.fn()
   render(
     <MemoryRouter>
-      <CalendarDialog open day={day} from={null} onClose={onClose} onShowHome={onShowHome} />
+      <CalendarDialog open day={day} place={place} from={null} onClose={onClose} onShow={onShow} />
     </MemoryRouter>,
   )
-  return { onShowHome, onClose, dialog: screen.getByRole('dialog') }
+  return { onShow, onClose, dialog: screen.getByRole('dialog') }
 }
 
 /** A day's button on the page shown (one leaving may still be fading out). */
@@ -140,7 +140,7 @@ describe('CalendarDialog', () => {
   })
 
   it('shows what the day you press holds, and Home as of it', async () => {
-    const { dialog, onShowHome } = open()
+    const { dialog, onShow } = open()
     expect(await within(dialog).findByText('Nothing recorded on this day.')).toBeInTheDocument()
 
     fireEvent.click(dayButton('2026-12-10'))
@@ -155,7 +155,13 @@ describe('CalendarDialog', () => {
       '/habits?on=2026-12-10',
     )
     fireEvent.click(within(panel).getByRole('button', { name: 'Show Home on this day' }))
-    expect(onShowHome).toHaveBeenCalledWith('2026-12-10')
+    expect(onShow).toHaveBeenCalledWith('2026-12-10')
+  })
+
+  it('names the section it was opened over on the button that shows it', () => {
+    const { dialog, onShow } = open('2026-12-22', 'Habits')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Show Habits for today' }))
+    expect(onShow).toHaveBeenCalledWith('')
   })
 
   it('moves the chosen day with the arrow keys, onto the month it is in', () => {

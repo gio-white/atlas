@@ -108,6 +108,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/Layout.tsx` | `docs/product/navigation.md` |
 | `web/src/lib/nav.ts` | `docs/product/navigation.md` |
 | `web/src/components/shell/*` | `docs/product/navigation.md`, `docs/product/design-system.md` |
+| `web/src/components/shell/AsOfControl.tsx` | `docs/domain/calendar-view.md`, `docs/product/navigation.md` |
 | `web/src/pages/HomePage.tsx` | `docs/domain/home.md` |
 | `web/src/components/calendar/*` | `docs/domain/calendar-view.md` |
 | `web/src/lib/calendar.ts` | `docs/domain/calendar-view.md` |

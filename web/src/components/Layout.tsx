@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useOutlet, useSearchParams } from 'react-router-dom'
 
+import { CalendarDialog } from '@/components/calendar/CalendarDialog'
 import { AmbientLight } from '@/components/glass/AmbientLight'
 import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { useSpecularLight } from '@/components/glass/useSpecularLight'
@@ -22,8 +23,8 @@ import {
   type SetHeaderTitle,
 } from '@/components/shell/useHeaderTitle'
 import { getInbox } from '@/lib/api'
-import type { ShellContext } from '@/lib/asOf'
-import { activeDestination, pageTitle, sectionFor } from '@/lib/nav'
+import type { OpenCalendar, ShellContext } from '@/lib/asOf'
+import { activeDestination, destinationLabel, pageTitle, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
@@ -104,6 +105,27 @@ function useScrollToTop(pathname: string): boolean {
 }
 
 /**
+ * The large calendar: whether it is open, the day it opens on and the pane it grows out of. It
+ * closes when you go somewhere from it (a heading in the chosen day).
+ */
+function useCalendar() {
+  const { pathname, search } = useLocation()
+  const [calendar, setCalendar] = useState<{ day: string; from: DOMRect | null; open: boolean }>({
+    day: todayIso(),
+    from: null,
+    open: false,
+  })
+  const open = useCallback<OpenCalendar>((day, from) => setCalendar({ day, from, open: true }), [])
+  const close = useCallback(() => setCalendar((before) => ({ ...before, open: false })), [])
+  useEffect(() => {
+    void pathname
+    void search
+    close()
+  }, [pathname, search, close])
+  return { calendar, open, close }
+}
+
+/**
  * The app shell: your background (`ChosenBackdrop`; Home's hero draws its own) and the slow
  * ambient light behind every page (`AmbientLight`), the header (date,
  * section title and tabs, Focus, Speak, Add: `Header`), the page, which changes with a short
@@ -123,6 +145,7 @@ export function Layout() {
   const [displayName, setDisplayNameState] = useState(readDisplayName)
   const [logOpen, setLogOpen] = useState(false)
   const [taskOpen, setTaskOpen] = useState(false)
+  const { calendar, open: openCalendar, close: closeCalendar } = useCalendar()
   const leaveAtOnce = useScrollToTop(pathname)
   const inboxCount = useInboxCount()
   const active = activeDestination(pathname)
@@ -173,6 +196,7 @@ export function Layout() {
     inboxCount,
     openLog: () => setLogOpen(true),
     setAsOf: onDateChange,
+    openCalendar,
   } satisfies ShellContext)
 
   return (
@@ -188,6 +212,7 @@ export function Layout() {
         section={sectionFor(pathname)}
         asOf={asOf}
         onDateChange={onDateChange}
+        onOpenCalendar={openCalendar}
         search={search}
         inboxCount={inboxCount}
         pageActions={pageAdds?.actions ?? []}
@@ -212,6 +237,15 @@ export function Layout() {
       </main>
       <Dock {...nav} />
       <FloatingOrb />
+      <CalendarDialog
+        {...calendar}
+        place={destinationLabel(active)}
+        onClose={closeCalendar}
+        onShow={(day) => {
+          closeCalendar()
+          onDateChange(day)
+        }}
+      />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />
       <QuickTaskDialog open={taskOpen} onOpenChange={setTaskOpen} />
     </div>

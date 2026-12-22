@@ -103,6 +103,11 @@ export function activeDestination(pathname: string): DestinationId {
   return DESTINATIONS.find((destination) => owns(destination, path))?.id ?? 'home'
 }
 
+/** A destination's name as the dock shows it. */
+export function destinationLabel(id: DestinationId): string {
+  return DESTINATIONS.find((destination) => destination.id === id)?.label ?? SETTINGS.label
+}
+
 /**
  * The section whose tab a page is, so the header can show the section's title and tabs. A
  * detail page inside a destination (a goal, a side quest) is no tab, so it gets `null`.

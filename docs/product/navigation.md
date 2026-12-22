@@ -104,7 +104,8 @@ and `/week` redirect to `/habits`.
   **Style**, **Full screen**, **Speak**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it;
   elsewhere it has the same frosted bar and fading hairline on every page, Habits included.
-  - Pressing the date opens the date picker. While another date is chosen it reads
+  - Pressing the date opens a [small calendar](../domain/calendar-view.md#screens) under it: pick
+    a day, or **Open calendar** for the large one. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
     screens). The date is kept in the address as `?on=`.
   - **Style** (Home only) is a palette icon, named "Style" on hover and to a screen reader; it

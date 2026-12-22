@@ -186,7 +186,7 @@ work against it: a container whose corners look tighter or looser than its conte
   composited layer.
 
 The header (`Header.tsx`) is the same compact row on every page but Home: the date in a frosted
-capsule (the As of control, amber while another date is chosen), the page title (`TitleTrail`:
+capsule (the As of control, which unfolds a small glass calendar; amber while another date is chosen), the page title (`TitleTrail`:
 the destination's dock icon in amber-peach on a small warm glass bead, `.title-bead`, then the
 title in bold Space Grotesk, with the page above as a quiet link and a chevron on a detail page:
 "Library › Books"), the section's tabs centred as a glass segmented control

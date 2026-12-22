@@ -99,7 +99,7 @@ async function loadHome(
  * section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
-  const { asOf, displayName, setAsOf } = useShell()
+  const { asOf, displayName, setAsOf, openCalendar } = useShell()
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
@@ -143,7 +143,13 @@ export function HomePage() {
 
   return (
     <div className="relative isolate flex flex-col">
-      <HomeHero displayName={displayName} greeting={greeting} asOf={asOf} onAsOfChange={setAsOf} />
+      <HomeHero
+        displayName={displayName}
+        greeting={greeting}
+        asOf={asOf}
+        onAsOfChange={setAsOf}
+        onOpenCalendar={openCalendar}
+      />
       {data === null ? (
         <PageLoading />
       ) : (

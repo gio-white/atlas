@@ -1,5 +1,8 @@
 import { useOutletContext } from 'react-router-dom'
 
+/** Opens the large calendar on a `YYYY-MM-DD` day, growing out of the pane at `from`. */
+export type OpenCalendar = (day: string, from: DOMRect | null) => void
+
 export type ShellContext = {
   asOf: string
   displayName: string
@@ -10,6 +13,7 @@ export type ShellContext = {
   openLog: () => void
   /** Shows another day (`YYYY-MM-DD`), or today again with `''`. */
   setAsOf: (value: string) => void
+  openCalendar: OpenCalendar
 }
 
 export function useShell(): ShellContext {
