@@ -271,7 +271,7 @@ transition with no duration of its own takes **150ms** on a long ease-out,
 `--default-transition-timing-function`), and the `ease-out` and `ease-soft` utilities are the
 same curve. The answer to a tap takes at most **200ms**: a switch's sliding thumb, colour and
 fill changes, a chevron turning, a folding branch (`.fold`, rows 220ms and fade 180ms), the
-outline on a quest picked in the tree. Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
+outline on a quest picked on the map (its branches glide to a new place over 420ms). Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
 where it was opened over 160ms and fades away over 160ms (`.menu-pop`). Layout changes ease too
 where the browser can (the Habits page's panel width and chart columns,
 `transition-[grid-template-columns]`). Kept longer on purpose: the flip clock's

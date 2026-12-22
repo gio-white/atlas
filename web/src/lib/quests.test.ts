@@ -46,18 +46,18 @@ describe('labels', () => {
 })
 
 describe('links', () => {
-  it('links pages directly and milestones and chapters to the nearest page above them', () => {
-    expect(itemHref({ kind: 'goal', id: 4, title: 'G' })).toBe('/quests/goals/4')
-    expect(itemHref({ kind: 'ambition', id: 2, title: 'A' })).toBe('/quests/ambitions/2')
+  it('opens main quests on the map with the item chosen, and side quests on their page', () => {
+    expect(itemHref({ kind: 'goal', id: 4, title: 'G' })).toBe('/quests#goal-4')
+    expect(itemHref({ kind: 'ambition', id: 2, title: 'A' })).toBe('/quests#ambition-2')
+    expect(itemHref({ kind: 'milestone', id: 7, title: 'M' })).toBe('/quests#milestone-7')
     expect(itemHref({ kind: 'side_quest', id: 3, title: 'S' })).toBe('/quests/side-quests/3')
     expect(
       itemHref({ kind: 'chapter', id: 9, title: 'C' }, [
-        { kind: 'ambition', id: 1, title: 'A' },
         { kind: 'goal', id: 5, title: 'G' },
         { kind: 'milestone', id: 7, title: 'M' },
       ]),
-    ).toBe('/quests/goals/5')
-    expect(itemHref({ kind: 'milestone', id: 7, title: 'M' })).toBeNull()
+    ).toBe('/quests#chapter-9')
+    expect(itemHref({ kind: 'task', id: 1, title: 'Inbox thing' })).toBeNull()
   })
 
   it('finds where a task lives, or nothing for Inbox tasks', () => {
@@ -67,7 +67,7 @@ describe('links', () => {
       { kind: 'chapter' as const, id: 8, title: 'Collect' },
     ]
     expect(taskContextHref(task(1, 'Receipts', { parent: path[1], path }))).toBe(
-      '/quests/side-quests/2',
+      '/quests/side-quests/2#chapter-8',
     )
   })
 })

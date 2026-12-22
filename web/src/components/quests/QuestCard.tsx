@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
 import type { QuestGoal, QuestTask, SideQuest } from '@/lib/api'
-import { countLabel, doneTasksLabel, questDateLabel } from '@/lib/quests'
+import { doneTasksLabel, questDateLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
 import { type AddOption, CornerAdd } from './AddMenu'
@@ -149,37 +149,6 @@ function CardShell({
     >
       {body}
     </Glass>
-  )
-}
-
-export function GoalCard({
-  goal,
-  actions,
-  surface,
-  onAddMilestone,
-  onAddTask,
-}: {
-  goal: QuestGoal
-  actions?: ReactNode
-  surface?: 'glass' | 'inset'
-  onAddMilestone?: () => void
-  onAddTask?: () => void
-}) {
-  const add: AddOption[] = []
-  if (onAddMilestone !== undefined)
-    add.push({ kind: 'milestone', label: 'Milestone', onSelect: onAddMilestone })
-  if (onAddTask !== undefined) add.push({ kind: 'task', label: 'Task', onSelect: onAddTask })
-  return (
-    <CardShell
-      actions={actions}
-      add={add}
-      surface={surface}
-      kind="goal"
-      item={goal}
-      href={`/quests/goals/${goal.id}`}
-      date={goal.due_on === null ? null : `Due ${questDateLabel(goal.due_on)}`}
-      counts={[countLabel(goal.milestone_count, 'milestone')]}
-    />
   )
 }
 

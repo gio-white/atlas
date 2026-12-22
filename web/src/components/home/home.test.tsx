@@ -311,7 +311,7 @@ describe('Quests', () => {
 
     expect(screen.getByRole('link', { name: /Move to Copenhagen/ })).toHaveAttribute(
       'href',
-      '/quests/goals/4?on=2026-11-12',
+      '/quests?on=2026-11-12#goal-4',
     )
     expect(screen.getByText('Book a viewing trip')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Done: Book a viewing trip' })).toBeInTheDocument()

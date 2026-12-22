@@ -57,6 +57,15 @@ def test_quest_tree_crud_and_views(client):
     assert tree["milestones"][0]["chapters"][0]["tasks"][0]["id"] == task["id"]
     assert tree["goal"]["next_action"]["id"] == task["id"]
 
+    quest_map = ok(client.get("/views/quest-map"))
+    assert quest_map["ambitions"][0]["goals"][0] == tree
+    assert quest_map["items"][f"task-{task['id']}"]["above"][-1] == {
+        "item": {"kind": "ambition", "id": ambition["id"], "title": "Become a better engineer"},
+        "share": 1.0,
+        "adds": 1.0,
+    }
+    assert quest_map["items"][f"goal-{goal['id']}"]["activity"]["warmth"] is None
+
     main = ok(client.get("/views/main-quests"))
     assert main["ambitions"][0]["goals"][0]["milestone_count"] == 1
     assert main["independent_goals"] == []

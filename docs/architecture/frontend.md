@@ -28,7 +28,7 @@ Package manager is pnpm (`web/pnpm-lock.yaml`, `packageManager` in `web/package.
 Opening a page, going back to one, or flipping a toggle never drops back to the loading skeleton
 once the page has been shown in this tab. `web/src/lib/viewCache.ts` keeps the last answer of
 each read view in memory, by a key made of the view and what picks it (`sleep:week:2026-12-16`,
-`screen:day:2026-12-16`, `habits:week:…`, `home:…`, `plan:<monday>`, `quest:goal:7`,
+`screen:day:2026-12-16`, `habits:week:…`, `home:…`, `plan:<monday>`, `quest-map`,
 `tree:goal-7`; at most 64, the oldest dropped first). `useRememberedView(key)` is the page's
 `useState` for its view: it opens on the remembered answer, and when the key changes (a new
 period, range, date, or item) it shows the remembered answer for the new key or, when there is

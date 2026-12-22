@@ -34,6 +34,7 @@ from atlas.domain import (
 from atlas.domain.quests import (
     TAKES_NO_TIME,
     WEIGHTED_TASK_ROOTS,
+    Activity,
     BlockView,
     NeedsOverrideError,
     Pace,
@@ -42,12 +43,14 @@ from atlas.domain.quests import (
     QuestNode,
     QuestRuleError,
     TaskTimes,
+    activity,
     as_utc,
     block_minutes,
     check_can_complete,
     check_parent,
     completed_with_open_items,
     completion_check,
+    finishing_adds,
     frees_on_close,
     is_unconfirmed,
     next_action,
@@ -55,6 +58,7 @@ from atlas.domain.quests import (
     pace,
     planned_minutes,
     progress,
+    shares_above,
     task_counts,
     task_shares,
     transition_task,
@@ -198,6 +202,17 @@ class PromoteResult:
 
 
 # --- The index -------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Above:
+    """How an item counts toward one item above it."""
+
+    item: ItemRef
+    share: float
+    """How much of it this item is, 0..1."""
+    adds: float
+    """What finishing this item adds to its progress, 0..1."""
 
 
 class QuestIndex:
@@ -389,6 +404,40 @@ class QuestIndex:
             chapter_count=sum(1 for key in live if key[0] is QuestKind.CHAPTER),
             task_count=sum(1 for key in live if key[0] is QuestKind.TASK),
         )
+
+    def above(self, kind: QuestKind, item_id: int) -> list[Above]:
+        """How this item counts toward each item above it, nearest first (chapters left out:
+        their tasks count straight toward the milestone or side quest)."""
+        path = self.path(kind, self.row(kind, item_id))
+        refs = [ref for ref in reversed(path) if ref.kind is not QuestKind.CHAPTER]
+        chain = [self.node(kind, item_id), *(self.node(ref.kind, ref.id) for ref in refs)]
+        return [
+            Above(item=ref, share=share, adds=added)
+            for ref, share, added in zip(
+                refs, shares_above(chain), finishing_adds(chain), strict=True
+            )
+        ]
+
+    def activity(self, kind: QuestKind, item_id: int, now: datetime) -> Activity:
+        """How recently anything under this item was worked on, in local days."""
+        row = self.row(kind, item_id)
+        node = self.node(kind, item_id)
+        moments: list[datetime] = []
+        for task in walk_tasks(node):
+            task_row = self.row(QuestKind.TASK, task.id)
+            moments += [at for at in (task_row.started_at, task_row.completed_at) if at is not None]
+            moments += [
+                block.end_at for block in task.blocks if block.status is TimeBlockStatus.COMPLETED
+            ]
+        return activity(
+            [self._local_day(moment) for moment in moments],
+            self._local_day(row.created_at),
+            self._local_day(now),
+            completed=node.completed,
+        )
+
+    def _local_day(self, moment: datetime) -> date:
+        return as_utc(moment).astimezone(self.timezone).date()
 
     def _pace(self, kind: QuestKind, row: Any, node: QuestNode, now: datetime) -> Pace | None:
         if kind not in (QuestKind.GOAL, QuestKind.SIDE_QUEST, QuestKind.MILESTONE):
