@@ -189,13 +189,13 @@ describe('Screen Time page', () => {
     )
   })
 
-  it('colours categories apart even when they share a judgment', async () => {
+  it('colours a category by what it counts as', async () => {
     vi.mocked(api.getScreenDashboard).mockResolvedValue(dashboard())
     renderPage(<ScreenPage />)
 
-    const social = (await screen.findByText('Social')).closest('li')?.querySelector('span')
-    const video = screen.getByText('Video').closest('li')?.querySelector('span')
-    expect(social?.className).not.toEqual(video?.className)
+    const categories = await screen.findByRole('list', { name: 'Categories' })
+    const social = within(categories).getByText('Social').closest('li')
+    expect(social?.querySelector('.bg-data-bad')).not.toBeNull()
   })
 
   it('explains the empty state when no device has sent data', async () => {

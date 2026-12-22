@@ -1,6 +1,6 @@
 import { Ban, CalendarCheck, CircleAlert, Pencil } from 'lucide-react'
 
-import type { SessionActions } from '@/components/quests/time/SessionRow'
+import type { SessionActions } from '@/components/quests/time/useSessionActions'
 import type { ScheduledBlock, TodayQuests } from '@/lib/api'
 import { formatBlockDay, utcToLocal } from '@/lib/timeBlocks'
 
@@ -13,7 +13,7 @@ type QuestBlockProps = {
 }
 
 /**
- * Sessions whose time has passed without an answer, one compact line each: when, what, and
+ * Sessions from earlier days without an answer, one compact line each: when, what, and
  * Done / Didn't happen / Edit. Shown only when there are some.
  */
 export function ToConfirmBlock({
@@ -22,8 +22,11 @@ export function ToConfirmBlock({
   actions,
   className,
 }: QuestBlockProps & { actions: SessionActions }) {
-  if (today === null || today.unconfirmed.length === 0) return null
-  const count = today.unconfirmed.length
+  // The As of day's own sessions are answered in This week, so they never show twice.
+  const waiting =
+    today?.unconfirmed.filter((item) => utcToLocal(item.block.start_at).date < today.date) ?? []
+  if (waiting.length === 0) return null
+  const count = waiting.length
   return (
     <HomeBlock
       id="to-confirm"
@@ -35,7 +38,7 @@ export function ToConfirmBlock({
       className={className}
     >
       <ol className="grid grid-cols-1 gap-1.5 lg:grid-cols-2 2xl:grid-cols-3">
-        {today.unconfirmed.map((item) => (
+        {waiting.map((item) => (
           <ConfirmLine key={item.block.id} item={item} actions={actions} />
         ))}
       </ol>
@@ -48,15 +51,18 @@ function ConfirmLine({ item, actions }: { item: ScheduledBlock; actions: Session
   return (
     <li
       data-testid={`confirm-${block.id}`}
-      className="flex min-h-11 items-center gap-3 rounded-lg bg-raised py-1 pr-1 pl-3"
+      className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-lg bg-raised py-1.5 pr-1 pl-3 sm:flex-nowrap sm:py-1"
     >
-      <span className="w-[5.5rem] shrink-0 text-xs text-muted">
-        <span className="block">{formatBlockDay(block.start_at)}</span>
-        <span className="font-mono text-ink tabular-nums">
+      <span className="flex min-w-0 flex-1 gap-1.5 text-xs text-muted sm:block sm:w-[5.5rem] sm:flex-none">
+        <span className="sm:block">{formatBlockDay(block.start_at)}</span>
+        <span className="text-ink tabular-nums">
           {utcToLocal(block.start_at).time}–{utcToLocal(block.end_at).time}
         </span>
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm text-ink" title={task.title}>
+      <span
+        className="min-w-0 flex-1 truncate text-sm text-ink max-sm:order-first max-sm:basis-full max-sm:pt-1"
+        title={task.title}
+      >
         {task.title}
       </span>
       <button
@@ -65,9 +71,9 @@ function ConfirmLine({ item, actions }: { item: ScheduledBlock; actions: Session
         onClick={() => actions.onSessionDone(item)}
         aria-label={`Done: ${task.title}`}
         title="Session done"
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink hover:bg-surface hover:text-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink hover:bg-surface hover:text-done focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
       >
-        <CalendarCheck className="size-4 text-good" aria-hidden />
+        <CalendarCheck className="size-4 text-done" aria-hidden />
         <span className="hidden sm:inline">Done</span>
       </button>
       <button

@@ -11,11 +11,11 @@ import { rms } from '@/lib/glassOrb'
 import { spectrumBands } from '@/lib/spectrum'
 
 /** Music follows a sound; Voice follows the header's voice capture. */
-export type SphereMode = 'music' | 'voice'
+type SphereMode = 'music' | 'voice'
 /** Where Music hears from: Atlas's own sounds, an input on this computer, or a shared tab or screen. */
 export type SphereSource = 'atlas' | 'input' | 'share'
 
-export const SPHERE_SOURCES: readonly { id: SphereSource; label: string; hint: string }[] = [
+const SPHERE_SOURCES: readonly { id: SphereSource; label: string; hint: string }[] = [
   { id: 'atlas', label: 'Atlas sounds', hint: 'Rain, waves or noise, played here.' },
   {
     id: 'input',
@@ -67,7 +67,7 @@ export function parseSphereSettings(raw: string | null): SphereSettings {
 let cachedRaw: string | null | undefined
 let cached: SphereSettings = DEFAULT_SPHERE
 
-export function readSphereSettings(): SphereSettings {
+function readSphereSettings(): SphereSettings {
   let raw: string | null = null
   try {
     raw = localStorage.getItem(SPHERE_STORAGE_KEY)

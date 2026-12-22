@@ -1,15 +1,14 @@
-import { PageHeader } from '@/components/PageState'
 import { ScreenTimeSettings } from '@/components/settings/ScreenTimeSettings'
+import { SettingsPage } from '@/components/settings/SettingsList'
 
 /** Settings → Screen time setup: configuration only. The data itself is on Stats → Screen time. */
 export function ScreenTimeSetupPage() {
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Screen time setup"
-        description="Which categories count as Good or Bad, the category of each app, and daily caps."
-      />
+    <SettingsPage
+      title="Screen time setup"
+      description="Which categories count as Good or Bad, the category of each app, and daily caps."
+    >
       <ScreenTimeSettings />
-    </div>
+    </SettingsPage>
   )
 }

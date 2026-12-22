@@ -128,7 +128,7 @@ export function catalogTotalLine(total: { target: number; unit: string | null })
 }
 
 /** How many days after its end a finished challenge still shows on Home, to celebrate it. */
-export const HOME_RESULT_DAYS = 3
+const HOME_RESULT_DAYS = 3
 
 /** The challenges Home shows: those running or waiting, and those that ended in the last few
  * days (not abandoned ones). */

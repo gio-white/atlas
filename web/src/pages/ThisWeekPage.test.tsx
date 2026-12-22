@@ -86,6 +86,20 @@ const WEEK: ThisWeek = {
     { slug: 'read', name: 'Read', done: 4, target: 5 },
     { slug: 'run', name: 'Run', done: 1, target: 3 },
   ],
+  days: [
+    {
+      day: '2026-11-02',
+      sessions_kept: 1,
+      sessions_total: 2,
+      habits_done: 3,
+      habits_total: 4,
+      sleep_minutes: 400,
+      screen_good: 60,
+      screen_neutral: 0,
+      screen_bad: 30,
+      titles_finished: 1,
+    },
+  ],
 }
 
 afterEach(cleanup)
@@ -105,11 +119,11 @@ describe('ThisWeekPage', () => {
     }
     const quests = screen.getByRole('region', { name: 'Quests' })
     expect(within(quests).getByText('5 of 7')).toBeInTheDocument()
-    expect(within(quests).getByText('Last week 4 of 6')).toBeInTheDocument()
+    expect(within(quests).getByText('Sessions kept · Last week 4 of 6')).toBeInTheDocument()
     expect(within(quests).getByText('+2 vs last week')).toBeInTheDocument()
     const habits = screen.getByRole('region', { name: 'Habits' })
     expect(within(habits).getByText('82%')).toBeInTheDocument()
-    expect(within(habits).getByText('+5 points vs last week')).toBeInTheDocument()
+    expect(within(habits).getByText('Habits kept · +5 points vs last week')).toBeInTheDocument()
     expect(within(habits).getByText('Read')).toBeInTheDocument()
     expect(within(habits).getByText('Run')).toBeInTheDocument()
     expect(within(habits).getByText('4 of 5')).toBeInTheDocument()
@@ -119,7 +133,7 @@ describe('ThisWeekPage', () => {
       expect.stringMatching(/^\/habit\/run/),
     )
     const sleep = screen.getByRole('region', { name: 'Sleep' })
-    expect(within(sleep).getByText('+35m vs last week')).toBeInTheDocument()
+    expect(within(sleep).getByText('A night, on average · +35m vs last week')).toBeInTheDocument()
     expect(within(sleep).getByText('23:40')).toBeInTheDocument()
     expect(within(sleep).getByText('20m later than last week')).toBeInTheDocument()
     const screenTime = screen.getByRole('region', { name: 'Screen time' })
@@ -127,6 +141,10 @@ describe('ThisWeekPage', () => {
     expect(within(screenTime).getByText('Good 8h 20m')).toBeInTheDocument()
     const library = screen.getByRole('region', { name: 'Library' })
     expect(within(library).getByText('2')).toBeInTheDocument()
+    // The seven days: what a day held, and a day with nothing yet.
+    expect(within(quests).getByText('Mon: 1 of 2 sessions kept')).toBeInTheDocument()
+    expect(within(screenTime).getByText('Mon: 1h 30m')).toBeInTheDocument()
+    expect(within(sleep).getByText('Sun: still to come')).toBeInTheDocument()
   })
 
   it('shows empty states for sleep and screen time without data', async () => {

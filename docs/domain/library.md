@@ -108,7 +108,29 @@ Service functions (in `src/atlas/services/`, each taking an explicit `Session` f
 
 ## Screens
 
-The section is **Library** at `/library`, the same name as its API (`/library/…`) and code; the old `/entertainment/…` addresses redirect. `/library` is the library home: an add-from-link bar and one tile per category (Videos = film/series/anime/video, Books, Podcasts, Music, Other; caption = saved count, accent badge = in progress) above a dock with Everything and Insights. Tiles are inline SVG (`CategoryIcon`), not image files: the same neutral tile with the category's glyph in the accent, so categories differ by glyph, not colour. A title with no poster shows a neutral tile with a film icon. Insights donuts use the shared chart colours ([design system](../product/design-system.md#colour)). `/library/:category` (`videos`, `books`, `podcasts`, `music`, `other`, or `all`) is a library table from `GET /library/titles` with status chips, tag and minimum-rating filters, free-text search, and sortable columns (`?sort=` / `?dir=`). Status and rating are edited inline; the title opens an add/edit dialog (tags typed free-form, link, notes, poster, delete). Pasting a link into the dialog (or the home bar) calls `POST /library/lookup` and prefills name, kind, creator, and poster; a link already saved is flagged. `/library/insights` is the period dashboard from `GET /library/dashboard`. Legacy `?cat=` and `?view=insights` URLs redirect. Category grouping, filtering, and sorting are client-side view logic in `web/src/lib/library.ts`; counts on Insights stay server-computed.
+The section is **Library** at `/library`, the same name as its API (`/library/…`) and code; the old
+`/entertainment/…` addresses redirect. The header's tabs are Shelf · Videos · Books · Podcasts ·
+Music · Insights, and its **Add** starts with **Title**.
+
+- **Shelf** (`/library`, `LibraryPage.tsx`): an add-from-link bar with **Add from link** and **Add by
+  hand**, then your titles as covers in three rows (`shelf` in `web/src/lib/library.ts`): **In
+  progress**, **Wishlist**, **Finished lately**. An empty row is left out. A cover (`Cover` in
+  `Posters.tsx`) shows its picture at 4:5, or its kind's icon, then its name, who made it, and your
+  progress or the day you finished; pressing it opens the title. At the bottom, links to
+  **Everything** and, when there are any, **Other**.
+- **A category** (`/library/:category`: `videos` = film, series, anime, video; `books`, `podcasts`,
+  `music`, `other`, or `all`): a table from `GET /library/titles` with status chips, tag and
+  minimum-rating filters, free-text search, and sortable columns (`?sort=` / `?dir=`); a list on a
+  phone. Status and rating are edited inline; the title opens the add / edit dialog (tags typed
+  free-form, link, notes, poster, delete).
+- **Adding from a link** (the dialog or the shelf's bar) calls `POST /library/lookup` and prefills
+  name, kind, creator, and poster; a link already saved is flagged.
+- **Insights** (`/library/insights`): the period dashboard from `GET /library/dashboard`, with the Day
+  / Week / Month switch and arrows shared with Screen time (`PeriodBar`): finished by kind and by tag
+  as named bars, and what you finished last. Counts are computed by the server.
+
+Old `?cat=` and `?view=insights` addresses redirect. Category grouping, the shelf, filtering, and
+sorting are client-side view logic in `web/src/lib/library.ts`.
 
 Route inventory with status: [navigation](../product/navigation.md).
 

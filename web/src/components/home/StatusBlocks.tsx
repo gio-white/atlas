@@ -1,6 +1,7 @@
 import { BedDouble, Check, ChevronRight, Smartphone, Target } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Segmented } from '@/components/glass/Segmented'
 import type { HabitsToday } from '@/components/home/HabitsTodayBlock'
 import { LEVEL_TONES, LevelIcon, QuestBar } from '@/components/quests/QuestVisuals'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,6 @@ import { addDays } from '@/lib/timeBlocks'
 import { cn } from '@/lib/utils'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
-import { Segmented } from './Segmented'
 import {
   Bars,
   barScale,
@@ -38,7 +38,7 @@ import {
 } from './StatusCharts'
 import { ScreenDetails, SleepDetails } from './StatusDetails'
 
-export { deltaLabel, lastSevenDays } from './StatusCharts'
+export { deltaLabel } from './StatusCharts'
 
 type BlockProps = { search: string; className?: string }
 
@@ -137,8 +137,8 @@ function StatusBody({
 }) {
   return (
     <div className="group/body relative @container">
-      <div className="flex flex-col gap-4 @min-[20rem]:flex-row @min-[20rem]:items-end @min-[20rem]:gap-5">
-        <div className="flex shrink-0 flex-col justify-between gap-3 self-stretch @min-[20rem]:w-44">
+      <div className="flex flex-col gap-4 @min-[17rem]:flex-row @min-[17rem]:items-end @min-[17rem]:gap-3 @min-[22rem]:gap-5">
+        <div className="flex shrink-0 flex-col justify-between gap-3 self-stretch @min-[17rem]:w-[8.25rem] @min-[22rem]:w-44">
           {figure}
           {legend}
         </div>
@@ -172,14 +172,14 @@ export function SleepCard({
   className,
 }: BlockProps & {
   sleep: SleepView | null
-  /** Minutes: drawn as a line; nights under it are orange (`sleepGoal`). */
+  /** Minutes, written in the caption; nights under it are a paler blue (`sleepGoal`). */
   goal?: number
   asOf: string
 }) {
   const [view, setView] = useState<CardView>(() => readCardView('sleep'))
   const [open, setOpen] = useState(false)
   const byDay = sleepByDay(sleep)
-  const line = { minutes: goal, label: `${formatMinutes(goal)} goal` }
+  const goalText = `goal ${formatMinutes(goal)}`
 
   const render = (shown: CardView) => {
     let figure: ReactNode
@@ -193,7 +193,7 @@ export function SleepCard({
         ) : (
           <Figure
             value={formatMinutes(night.asleep_minutes)}
-            caption="Last night"
+            caption={`Last night · ${goalText}`}
             delta={
               previous === null ? null : deltaLabel(night.asleep_minutes - previous.asleep_minutes)
             }
@@ -210,7 +210,7 @@ export function SleepCard({
         ) : (
           <Figure
             value={formatMinutes(current.average.asleep)}
-            caption={`Average of ${countLabel(current.days, 'night')} this week`}
+            caption={`${countLabel(current.days, 'night')} this week · ${goalText}`}
             delta={
               previous === null
                 ? null
@@ -224,7 +224,7 @@ export function SleepCard({
     return (
       <StatusBody
         figure={figure}
-        bars={<Bars bars={bars} scale={barScale(bars, SLEEP_SCALE_MINUTES)} line={line} />}
+        bars={<Bars bars={bars} scale={barScale(bars, SLEEP_SCALE_MINUTES)} />}
         onOpen={() => setOpen(true)}
         label="Sleep details"
       />
@@ -466,10 +466,7 @@ export function QuestsCard({
                   <span className="flex min-w-0 flex-1 flex-col">
                     {ambition !== undefined && (
                       <span
-                        className={cn(
-                          'truncate text-[11px] font-medium',
-                          LEVEL_TONES.ambition.text,
-                        )}
+                        className={cn('truncate text-2xs font-medium', LEVEL_TONES.ambition.text)}
                       >
                         {ambition}
                       </span>
@@ -478,9 +475,7 @@ export function QuestsCard({
                       {goal.title}
                     </span>
                   </span>
-                  <span
-                    className={cn('shrink-0 font-mono text-xs tabular-nums', LEVEL_TONES.goal.text)}
-                  >
+                  <span className={cn('shrink-0 text-xs tabular-nums', LEVEL_TONES.goal.text)}>
                     {goal.progress === null ? '—' : progressLabel(goal.progress)}
                   </span>
                   <ChevronRight
@@ -497,7 +492,7 @@ export function QuestsCard({
                       onClick={() => void tick(next.id)}
                       aria-label={`Done: ${next.title}`}
                       title="Mark done"
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted ring-1 ring-line ring-inset hover:text-good hover:ring-good focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted ring-1 ring-line ring-inset hover:text-done hover:ring-done focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
                     >
                       <Check className="size-3.5" aria-hidden />
                     </button>

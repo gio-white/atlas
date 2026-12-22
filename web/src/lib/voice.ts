@@ -6,7 +6,7 @@
 
 import { spectrumBands } from '@/lib/spectrum'
 
-export const SPEECH_RATE = 16000
+const SPEECH_RATE = 16000
 /** A capture is a thought, not a meeting: recording stops by itself after five minutes. */
 export const MAX_RECORDING_MS = 5 * 60 * 1000
 

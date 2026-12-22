@@ -2,7 +2,6 @@ import { Archive, Check, Flame, Minus, Pencil, Plus, Timer, Trophy, X } from 'lu
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-
 import {
   ApiError,
   getHabitDetail,
@@ -14,6 +13,7 @@ import {
   setHabitNote,
   updateHabit,
 } from '@/lib/api'
+import { shortDay } from '@/lib/dates'
 import type { FocusEntryState } from '@/lib/focus'
 import {
   focusLinkFor,
@@ -28,7 +28,6 @@ import {
   DAY_STATUS_LABEL,
   frequencyLabel,
   notifyHabitsChanged,
-  shortDay,
   shortStreak,
   TIME_OF_DAY_LABEL,
 } from '@/lib/habits'
@@ -73,7 +72,8 @@ export function HabitDetailPane({
   row: HabitSpanRow
   span: HabitSpan
   asOf: string
-  onClose: () => void
+  /** Closes the pane; left out on the habit's own page. */
+  onClose?: () => void
   onEdit?: () => void
   onArchive?: () => void
   /** After a change the pane made (target, note): reload what shows the habit. */
@@ -110,19 +110,26 @@ export function HabitDetailPane({
       className={cn('flex min-w-0 flex-col gap-4 p-4 sm:p-5', className)}
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 id={titleId} className="min-w-0 truncate text-lg font-semibold text-ink">
+        <h3
+          id={titleId}
+          // On the habit's own page the header already names it.
+          className={cn(
+            'min-w-0 truncate text-xl font-semibold text-ink',
+            onClose === undefined && 'sr-only',
+          )}
+        >
           {habit.name}
         </h3>
-        <span className="rounded-full bg-[var(--hm-well-hover)] px-2.5 py-0.5 text-[11px] font-medium text-muted">
+        <span className="rounded-full bg-[var(--hm-well-hover)] px-2.5 py-0.5 text-2xs font-medium text-muted">
           {habit.time_of_day === 'anytime' ? 'Anytime' : TIME_OF_DAY_LABEL[habit.time_of_day]} ·{' '}
           {frequencyLabel(habit.rule)}
         </span>
-        <span className="hm-streak inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+        <span className="hm-streak inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold">
           <Flame className="size-3" aria-hidden />
           <RollingNumber value={shortStreak(streak)} />
           <span className="font-medium opacity-80">now</span>
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--hm-well-hover)] px-2 py-0.5 text-[11px] font-semibold text-muted">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--hm-well-hover)] px-2 py-0.5 text-2xs font-semibold text-muted">
           <Trophy className="size-3" aria-hidden />
           <span className="tabular-nums">{shortStreak({ ...streak, count: best })}</span> best
         </span>
@@ -137,9 +144,11 @@ export function HabitDetailPane({
               <Archive className="size-3.5" aria-hidden />
             </PaneButton>
           )}
-          <PaneButton label="Close" onClick={onClose}>
-            <X className="size-3.5" aria-hidden />
-          </PaneButton>
+          {onClose && (
+            <PaneButton label="Close" onClick={onClose}>
+              <X className="size-3.5" aria-hidden />
+            </PaneButton>
+          )}
         </div>
       </header>
 
@@ -170,11 +179,17 @@ export function HabitDetailPane({
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <TargetBar row={row} span={span} detail={detail} onChanged={onChanged} />
-          <Sparkline trend={trend} span={span} />
+          {/* An archived habit has no target to meet and no recent weeks to draw. */}
+          {habit.archived_at === null && (
+            <>
+              <TargetBar row={row} span={span} detail={detail} onChanged={onChanged} />
+              <Sparkline trend={trend} span={span} />
+            </>
+          )}
           <Link
             to={focusLinkFor(habit.name)}
             state={{ from } satisfies FocusEntryState}
+            hidden={habit.archived_at !== null}
             className="hm-cta inline-flex h-10 items-center justify-center gap-2 self-start rounded-full px-4 text-sm font-semibold motion-safe:transition-transform hover:scale-[1.02] active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <Timer className="size-4" aria-hidden />
@@ -226,10 +241,10 @@ function Heatmap({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+        <h4 className="text-2xs font-semibold tracking-wider text-muted uppercase">
           Last 13 weeks
         </h4>
-        <p className="min-h-4 truncate text-right text-[11px] text-muted" aria-live="polite">
+        <p className="min-h-4 truncate text-right text-2xs text-muted" aria-live="polite">
           {hover?.text ?? 'Pick a day to write its note'}
         </p>
       </div>
@@ -322,14 +337,14 @@ function NoteField({
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+        <span className="text-2xs font-semibold tracking-wider text-muted uppercase">
           Note · {shortDay(day)}
         </span>
         <AnimatePresence>
           {saved > 0 && (
             <motion.span
               key={saved}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--hm-peach)]"
+              className="inline-flex items-center gap-1 text-2xs font-medium text-accent"
               initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -415,7 +430,7 @@ function TargetBar({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-[11px] font-semibold tracking-wider text-muted uppercase">Target</h4>
+        <h4 className="text-2xs font-semibold tracking-wider text-muted uppercase">Target</h4>
         {canStep && (
           <fieldset className="flex items-center gap-1">
             <legend className="sr-only">Change the target</legend>
@@ -539,7 +554,7 @@ function Sparkline({ trend, span }: { trend: HabitSpanRow['trend']; span: HabitS
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <h4 className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+        <h4 className="text-2xs font-semibold tracking-wider text-muted uppercase">
           {span === 'month' ? 'Last 6 months' : 'Last 8 weeks'}
         </h4>
         <span className="text-xs text-muted">

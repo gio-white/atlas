@@ -70,7 +70,7 @@ export function CatalogCard({ entry, onJoin }: { entry: CatalogEntry; onJoin: ()
             Join
           </Button>
         ) : (
-          <span className="text-xs font-medium text-good">Joined</span>
+          <span className="text-xs font-medium text-done">Joined</span>
         )}
       </div>
     </Glass>

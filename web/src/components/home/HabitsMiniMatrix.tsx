@@ -5,16 +5,9 @@ import { HabitDetailDialog } from '@/components/habits/matrix/HabitDetailDialog'
 import { TargetRing } from '@/components/habits/matrix/TargetRing'
 import type { useDayActions } from '@/components/habits/useDayActions'
 import type { HabitFreeze, HabitsSpanView } from '@/lib/api'
-import { parseIsoDate } from '@/lib/dates'
+import { parseIsoDate, shortDay } from '@/lib/dates'
 import { priorityFirst } from '@/lib/habitFlags'
-import {
-  cellAction,
-  DAY_STATUS_LABEL,
-  ownDayFreeze,
-  reasonLine,
-  rowActions,
-  shortDay,
-} from '@/lib/habits'
+import { cellAction, DAY_STATUS_LABEL, ownDayFreeze, reasonLine, rowActions } from '@/lib/habits'
 import { cn } from '@/lib/utils'
 
 /**
@@ -42,11 +35,11 @@ export function HabitsMiniMatrix({
     <div className="flex flex-col gap-1.5">
       <div
         aria-hidden
-        className="grid grid-cols-[minmax(0,1fr)_repeat(7,1rem)_1.75rem] items-end gap-x-[3px] px-2.5 text-center text-[10px] text-muted"
+        className="grid grid-cols-[minmax(0,1fr)_repeat(7,1rem)_1.75rem] items-end gap-x-[3px] px-2.5 text-center text-2xs text-muted"
       >
         <span />
         {days.map((day) => (
-          <span key={day} className={cn('font-medium', day === today && 'text-[var(--hm-peach)]')}>
+          <span key={day} className={cn('font-medium', day === today && 'text-accent')}>
             {parseIsoDate(day).toLocaleDateString('en-GB', { weekday: 'narrow' })}
           </span>
         ))}
@@ -58,12 +51,12 @@ export function HabitsMiniMatrix({
           return (
             <li
               key={habit.slug}
-              className="hm-glass grid grid-cols-[minmax(0,1fr)_repeat(7,1rem)_1.75rem] items-center gap-x-[3px] rounded-[16px] px-2.5 py-1.5"
+              className="hm-row grid grid-cols-[minmax(0,1fr)_repeat(7,1rem)_1.75rem] items-center gap-x-[3px] rounded-[16px] px-2.5 py-1.5"
             >
               <button
                 type="button"
                 onClick={() => setOpen(habit.slug)}
-                className="mr-1.5 min-w-0 truncate rounded-lg py-0.5 text-left text-sm font-medium text-ink hover:text-[var(--hm-peach)] focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none"
+                className="mr-1.5 min-w-0 truncate rounded-lg py-0.5 text-left text-sm font-medium text-ink hover:text-accent focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none"
               >
                 {habit.name}
               </button>

@@ -43,7 +43,7 @@ export function DifficultyPips({ difficulty }: { difficulty: ChallengeDifficulty
 /** Who set the challenge: the catalog's author, or you. */
 export function AuthorChip({ author }: { author: string | null }) {
   return (
-    <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[11px] text-muted">
+    <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-2xs text-muted">
       {author === null ? 'Your own' : `By ${author}`}
     </span>
   )
@@ -54,7 +54,7 @@ function PartRow({ name, figure, share }: { name: string; figure: string; share:
     <li className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 truncate text-ink">{name}</span>
-        <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{figure}</span>
+        <span className="shrink-0 text-xs text-muted tabular-nums">{figure}</span>
       </div>
       <div className="h-1 rounded-full bg-line/70" aria-hidden>
         <div
@@ -130,7 +130,7 @@ export function ChallengeCard({
         </div>
         {challenge.state !== 'upcoming' && (
           <div className="shrink-0 text-right">
-            <p className="font-mono text-2xl font-semibold text-ink tabular-nums">
+            <p className="font-display text-xl font-semibold text-ink tabular-nums">
               {percent(challenge.completion)}
             </p>
             {earned && challenge.tier !== null ? (

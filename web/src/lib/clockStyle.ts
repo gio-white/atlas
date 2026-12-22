@@ -14,7 +14,7 @@ export const CLOCK_STYLES: readonly { id: ClockStyle; label: string }[] = [
 ]
 
 export const CLOCK_STYLE_STORAGE_KEY = 'atlas-clock-style'
-export const DEFAULT_CLOCK_STYLE: ClockStyle = 'flip'
+const DEFAULT_CLOCK_STYLE: ClockStyle = 'flip'
 /** One flip, top half falling then bottom half landing. */
 export const FLIP_MS = 560
 

@@ -14,7 +14,7 @@ export const DOCK_MODES: readonly { id: DockMode; label: string }[] = [
 ]
 
 export const DOCK_STORAGE_KEY = 'atlas-dock'
-export const DEFAULT_DOCK_MODE: DockMode = 'auto'
+const DEFAULT_DOCK_MODE: DockMode = 'auto'
 
 const CHANGE_EVENT = 'atlas-dock'
 

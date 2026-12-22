@@ -50,8 +50,6 @@ function FlipCard({ char }: { char: string }) {
 export type ClockDigitsProps = {
   /** The time as written, such as "09:41" or "24:59". */
   value: string
-  /** Set beside the digits, smaller: "AM" / "PM". */
-  suffix?: string | null
   /** The element the face is drawn in (`time` for a clock, `span` inside a timer). */
   as?: 'time' | 'span'
   /**
@@ -71,7 +69,6 @@ export type ClockDigitsProps = {
  */
 export function ClockDigits({
   value,
-  suffix = null,
   as: Tag = 'span',
   tone = 'theme',
   styleOverride,
@@ -93,11 +90,6 @@ export function ClockDigits({
         data-clock-style="plain"
       >
         {steady}
-        {suffix !== null && (
-          <span className="absolute top-[0.2em] left-full ml-[0.15em] text-[0.25em] font-normal tracking-normal opacity-70">
-            {suffix}
-          </span>
-        )}
       </Tag>
     )
   }
@@ -109,10 +101,7 @@ export function ClockDigits({
       data-clock-style="flip"
       data-tone={tone}
     >
-      <span className="sr-only">
-        {value}
-        {suffix !== null && ` ${suffix}`}
-      </span>
+      <span className="sr-only">{value}</span>
       <span className="flip-row" aria-hidden>
         {clockCells(steady).map((cell) =>
           cell.kind === 'colon' ? (
@@ -121,7 +110,6 @@ export function ClockDigits({
             <FlipCard key={cell.key} char={cell.char} />
           ),
         )}
-        {suffix !== null && <span className="flip-suffix">{suffix}</span>}
       </span>
     </Tag>
   )

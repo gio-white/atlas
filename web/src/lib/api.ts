@@ -6,7 +6,7 @@ export type Comparator = 'at_least' | 'at_most' | 'exactly'
 /** How often a habit is due (docs/domain/habits.md). */
 export type HabitFrequency = 'every_day' | 'specific_days' | 'times_a_week' | 'times_a_month'
 /** Ticked by you, or read from a source (sleep, screen time, planned sessions). */
-export type HabitCheck = 'manual' | 'data'
+type HabitCheck = 'manual' | 'data'
 export type HabitSource =
   | 'wake_time'
   | 'bedtime'
@@ -18,11 +18,11 @@ export type HabitSource =
   | 'sessions_planned'
 export type HabitThreshold = 'at_least' | 'at_most' | 'before' | 'after'
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime'
-export type Source = 'cli' | 'api' | 'import'
+type Source = 'cli' | 'api' | 'import'
 
 /** How a metric came to exist. Only `manual` ones are set up by hand; `screen` ones are written by
  * device data. */
-export type MetricOrigin = 'manual' | 'habit' | 'screen' | 'journal'
+type MetricOrigin = 'manual' | 'habit' | 'screen' | 'journal'
 
 export type Metric = {
   id: number
@@ -234,8 +234,8 @@ export type HabitFreeze = {
 }
 
 export type ScreenJudgment = 'useful' | 'waste' | 'neutral'
-export type ScreenScoreBand = 'good' | 'ok' | 'poor'
-export type ScreenInsightKind =
+type ScreenScoreBand = 'good' | 'ok' | 'poor'
+type ScreenInsightKind =
   | 'weekend_spike'
   | 'waste_share'
   | 'late_night'
@@ -244,7 +244,7 @@ export type ScreenInsightKind =
   | 'budget'
 export type ScreenBudgetTargetKind = 'judgment' | 'category' | 'total'
 
-export type ScreenJudgmentTotals = {
+type ScreenJudgmentTotals = {
   useful: number | null
   waste: number | null
   neutral: number | null
@@ -281,7 +281,7 @@ export type ScreenBudgetStatus = {
   as_of: string
 }
 
-export type ScreenAppShare = {
+type ScreenAppShare = {
   slug: string
   name: string
   category: string
@@ -291,7 +291,7 @@ export type ScreenAppShare = {
   share: number
 }
 
-export type ScreenCategoryShare = {
+type ScreenCategoryShare = {
   slug: string
   name: string
   judgment: ScreenJudgment
@@ -300,7 +300,7 @@ export type ScreenCategoryShare = {
   apps: ScreenAppShare[]
 }
 
-export type ScreenDeviceShare = {
+type ScreenDeviceShare = {
   slug: string
   name: string
   minutes: number
@@ -315,22 +315,22 @@ export type ScreenDayBar = {
   total: number
 }
 
-export type ScreenComparisonPoint = {
+type ScreenComparisonPoint = {
   current: number
   previous: number
 }
 
-export type ScreenTrendPoint = {
+type ScreenTrendPoint = {
   week_start: string
   daily_average: number | null
 }
 
-export type ScreenLongestDay = {
+type ScreenLongestDay = {
   date: string
   minutes: number
 }
 
-export type ScreenInsight = {
+type ScreenInsight = {
   kind: ScreenInsightKind
   summary: string
   prescription: string
@@ -393,7 +393,7 @@ export type SleepStage = 'awake' | 'rem' | 'light' | 'deep'
 
 export type SleepStageMinutes = Record<SleepStage, number>
 
-export type SleepSegment = {
+type SleepSegment = {
   stage: SleepStage
   start_offset: number
   end_offset: number
@@ -452,7 +452,7 @@ export type LibraryTopic = {
   archived_at: string | null
 }
 
-export type LibraryTopicRef = {
+type LibraryTopicRef = {
   slug: string
   name: string
 }
@@ -484,20 +484,20 @@ export type LibraryLinkSuggestion = {
   existing: string | null
 }
 
-export type LibraryKindCount = {
+type LibraryKindCount = {
   kind: LibraryKind
   count: number
   share: number
 }
 
-export type LibraryTopicCount = {
+type LibraryTopicCount = {
   slug: string
   name: string
   count: number
   share: number
 }
 
-export type LibraryShelves = {
+type LibraryShelves = {
   queued: LibraryTitle[]
   in_progress: LibraryTitle[]
   done: LibraryTitle[]
@@ -931,10 +931,6 @@ export function getJournal(asOf?: string): Promise<JournalDay> {
   return request(`/journal${queryString({ as_of: asOf })}`)
 }
 
-export function logJournal(body: { text: string; occurred_on?: string | null }): Promise<Entry> {
-  return request('/journal', { method: 'POST', body: JSON.stringify(body) })
-}
-
 export function logEntry(body: EntryCreate): Promise<Entry> {
   return request('/entries', { method: 'POST', body: JSON.stringify(body) })
 }
@@ -1052,7 +1048,7 @@ type QuestState = {
   next_action: QuestTask | null
 }
 
-export type PaceState = 'ahead' | 'on_pace' | 'behind' | 'overdue'
+type PaceState = 'ahead' | 'on_pace' | 'behind' | 'overdue'
 
 /** Whether a dated item keeps up with a straight line from its start to its date (server rule). */
 export type Pace = {
@@ -1253,14 +1249,8 @@ export function listAmbitions(includeArchived?: boolean): Promise<Ambition[]> {
 export function createAmbition(body: AmbitionCreate): Promise<Ambition> {
   return send('/ambitions', 'POST', body)
 }
-export function getAmbition(id: number): Promise<Ambition> {
-  return request(`/ambitions/${id}`)
-}
 export function updateAmbition(id: number, body: AmbitionUpdate): Promise<Ambition> {
   return send(`/ambitions/${id}`, 'PATCH', body)
-}
-export function deleteAmbition(id: number): Promise<void> {
-  return send(`/ambitions/${id}`, 'DELETE')
 }
 export function completeAmbition(id: number, override = false): Promise<Ambition> {
   return send(`/ambitions/${id}/complete`, 'POST', { override })
@@ -1268,29 +1258,11 @@ export function completeAmbition(id: number, override = false): Promise<Ambition
 export function reopenAmbition(id: number): Promise<Ambition> {
   return send(`/ambitions/${id}/reopen`, 'POST')
 }
-
-export function listQuestGoals(filters?: {
-  ambition_id?: number
-  include_archived?: boolean
-}): Promise<QuestGoal[]> {
-  return request(
-    `/goals${queryString({
-      ambition_id: filters?.ambition_id,
-      include_archived: filters?.include_archived || undefined,
-    })}`,
-  )
-}
 export function createQuestGoal(body: GoalCreate): Promise<QuestGoal> {
   return send('/goals', 'POST', body)
 }
-export function getQuestGoal(id: number): Promise<QuestGoal> {
-  return request(`/goals/${id}`)
-}
 export function updateQuestGoal(id: number, body: GoalUpdate): Promise<QuestGoal> {
   return send(`/goals/${id}`, 'PATCH', body)
-}
-export function deleteQuestGoal(id: number): Promise<void> {
-  return send(`/goals/${id}`, 'DELETE')
 }
 export function completeQuestGoal(id: number, override = false): Promise<QuestGoal> {
   return send(`/goals/${id}/complete`, 'POST', { override })
@@ -1301,9 +1273,6 @@ export function reopenQuestGoal(id: number): Promise<QuestGoal> {
 
 export function createMilestone(body: MilestoneCreate): Promise<QuestMilestone> {
   return send('/milestones', 'POST', body)
-}
-export function getMilestone(id: number): Promise<QuestMilestone> {
-  return request(`/milestones/${id}`)
 }
 export function updateMilestone(id: number, body: MilestoneUpdate): Promise<QuestMilestone> {
   return send(`/milestones/${id}`, 'PATCH', body)
@@ -1319,30 +1288,17 @@ export function setTaskWeights(
   const base = parent.kind === 'milestone' ? 'milestones' : 'side-quests'
   return send(`/${base}/${parent.id}/task-weights`, 'PUT', { weights })
 }
-export function deleteMilestone(id: number): Promise<void> {
-  return send(`/milestones/${id}`, 'DELETE')
-}
 export function completeMilestone(id: number, override = false): Promise<QuestMilestone> {
   return send(`/milestones/${id}/complete`, 'POST', { override })
 }
 export function reopenMilestone(id: number): Promise<QuestMilestone> {
   return send(`/milestones/${id}/reopen`, 'POST')
 }
-
-export function listSideQuests(includeArchived?: boolean): Promise<SideQuest[]> {
-  return request(`/side-quests${archivedQuery(includeArchived)}`)
-}
 export function createSideQuest(body: SideQuestCreate): Promise<SideQuest> {
   return send('/side-quests', 'POST', body)
 }
-export function getSideQuest(id: number): Promise<SideQuest> {
-  return request(`/side-quests/${id}`)
-}
 export function updateSideQuest(id: number, body: SideQuestUpdate): Promise<SideQuest> {
   return send(`/side-quests/${id}`, 'PATCH', body)
-}
-export function deleteSideQuest(id: number): Promise<void> {
-  return send(`/side-quests/${id}`, 'DELETE')
 }
 export function completeSideQuest(id: number, override = false): Promise<SideQuest> {
   return send(`/side-quests/${id}/complete`, 'POST', { override })
@@ -1354,14 +1310,8 @@ export function reopenSideQuest(id: number): Promise<SideQuest> {
 export function createChapter(body: ChapterCreate): Promise<Chapter> {
   return send('/chapters', 'POST', body)
 }
-export function getChapter(id: number): Promise<Chapter> {
-  return request(`/chapters/${id}`)
-}
 export function updateChapter(id: number, body: ChapterUpdate): Promise<Chapter> {
   return send(`/chapters/${id}`, 'PATCH', body)
-}
-export function deleteChapter(id: number): Promise<void> {
-  return send(`/chapters/${id}`, 'DELETE')
 }
 
 export function listQuestTasks(filters?: TaskFilters): Promise<QuestTask[]> {
@@ -1376,22 +1326,11 @@ export function getQuestTask(id: number): Promise<QuestTaskDetail> {
 export function updateQuestTask(id: number, body: TaskUpdate): Promise<QuestTaskDetail> {
   return send(`/tasks/${id}`, 'PATCH', body)
 }
-export function deleteQuestTask(id: number): Promise<void> {
-  return send(`/tasks/${id}`, 'DELETE')
-}
 export function organizeTask(id: number, body: TaskOrganize): Promise<QuestTaskDetail> {
   return send(`/tasks/${id}/organize`, 'POST', body)
 }
 export function promoteTask(id: number, body: TaskPromote): Promise<PromoteResult> {
   return send(`/tasks/${id}/promote`, 'POST', body)
-}
-
-export function listTimeBlocks(filters?: {
-  start?: string
-  end?: string
-  task_id?: number
-}): Promise<TimeBlock[]> {
-  return request(`/time-blocks${queryString({ ...filters })}`)
 }
 export function createTimeBlock(body: {
   task_id: number
@@ -1550,11 +1489,25 @@ export type WeekNumbers = {
 }
 
 /** An active habit on This week with its part of Habits kept (Done, capped, over the target). */
-export type WeekHabit = {
+type WeekHabit = {
   slug: string
   name: string
   done: number
   target: number
+}
+
+/** One day of the week, for the cards' seven bars. */
+export type WeekDay = {
+  day: string
+  sessions_kept: number
+  sessions_total: number
+  habits_done: number
+  habits_total: number
+  sleep_minutes: number | null
+  screen_good: number
+  screen_neutral: number
+  screen_bad: number
+  titles_finished: number
 }
 
 export type ThisWeek = {
@@ -1565,6 +1518,8 @@ export type ThisWeek = {
   current: WeekNumbers
   previous: WeekNumbers
   habits: WeekHabit[]
+  /** Monday to the As of day; the page draws the days still to come as empty places. */
+  days: WeekDay[]
 }
 
 export function getThisWeek(asOf?: string): Promise<ThisWeek> {
@@ -1575,13 +1530,13 @@ export function getThisWeek(asOf?: string): Promise<ThisWeek> {
 
 export type ChallengeDifficulty = 'easy' | 'normal' | 'hard' | 'epic'
 export type ChallengeTier = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond'
-export type ChallengeState = 'upcoming' | 'running' | 'waiting' | 'finished' | 'abandoned'
-export type ChallengeTotalKind = 'session_minutes' | 'metric_sum'
+type ChallengeState = 'upcoming' | 'running' | 'waiting' | 'finished' | 'abandoned'
+type ChallengeTotalKind = 'session_minutes' | 'metric_sum'
 
 /** A tier's threshold in percent of completion. */
 export type TierStep = { tier: ChallengeTier; threshold: number }
 
-export type ChallengeHabit = {
+type ChallengeHabit = {
   slug: string
   name: string
   archived: boolean
@@ -1653,7 +1608,7 @@ export type CatalogHabit = {
   time_of_day: TimeOfDay
 }
 
-export type CatalogTotal = {
+type CatalogTotal = {
   key: string
   kind: ChallengeTotalKind
   label: string
@@ -1752,7 +1707,7 @@ export function deleteChallenge(id: number): Promise<void> {
 
 // --- Capture -----------------------------------------------------------------------------------
 
-export type CaptureStatus = 'recorded' | 'transcribing' | 'parsing' | 'ready' | 'failed'
+type CaptureStatus = 'recorded' | 'transcribing' | 'parsing' | 'ready' | 'failed'
 export type CaptureItemKind =
   | 'task'
   | 'note'
@@ -1883,7 +1838,7 @@ export function undoCaptureItem(id: number): Promise<Capture> {
 
 // --- Notes -------------------------------------------------------------------------------------
 
-export type NoteLink = { kind: PlaceKind; id: number; key: string; label: string }
+type NoteLink = { kind: PlaceKind; id: number; key: string; label: string }
 
 export type Note = {
   id: number

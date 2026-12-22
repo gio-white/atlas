@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Stats → This week, at `/stats/week`: one Monday–Sunday week in five blocks (Quests, Habits,
+Stats → This week, at `/stats/week`: one Monday–Sunday week in five cards (Quests, Habits,
 Sleep, Screen time, Library), each compared with the week before. It replaces a weekly review
 ritual: the numbers do the reviewing ([redesign brief](../plans/redesign-brief.md) §8, decision
 D5). Home's **This week so far** is four of these numbers ([home](home.md)).
@@ -35,6 +35,10 @@ sleep sessions, screen sessions, and library titles.
   `as_of − 7 days` (`previous`), `week_start` / `week_end` (Monday and Sunday), `complete`
   (`as_of` is the Sunday), and each active habit's part of Habits kept (`habits`).
 - `week_so_far` is Home's subset of `week_numbers`.
+- `week_days(session, as_of, now)` gives one `WeekDay` per day from Monday to `as_of`, for the bars:
+  sessions kept and total, habits done and scheduled (`habits_by_day`, `habit_views.py`), minutes
+  asleep (none without a night), Good / Neutral / Bad minutes, and titles finished
+  (`titles_finished_by_day`, `library.py`). Days still to come are not listed.
 
 Each number, per window:
 
@@ -54,7 +58,7 @@ Each number, per window:
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
-| `GET` | `/views/this-week` | `as_of`, `week_start`, `week_end`, `complete`, `current` and `previous` (each: `sessions_kept` / `sessions_total`, `tasks_completed`, `milestones_completed`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes`, `sleep_average_bedtime`, `sleep_average_wake`, `sleep_nights`, `sleep_missing_nights`, `screen_total`, `screen_daily_average`, `screen_score`, `screen_good` / `screen_neutral` / `screen_bad`, `titles_finished`, plus `as_of` / `week_start`), and `habits` (`slug`, `name`, `done`, `target`) (`as_of`) | implemented |
+| `GET` | `/views/this-week` | `as_of`, `week_start`, `week_end`, `complete`, `current` and `previous` (each: `sessions_kept` / `sessions_total`, `tasks_completed`, `milestones_completed`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes`, `sleep_average_bedtime`, `sleep_average_wake`, `sleep_nights`, `sleep_missing_nights`, `screen_total`, `screen_daily_average`, `screen_score`, `screen_good` / `screen_neutral` / `screen_bad`, `titles_finished`, plus `as_of` / `week_start`), `habits` (`slug`, `name`, `done`, `target`), and `days` (one per day up to `as_of`: `day`, `sessions_kept` / `sessions_total`, `habits_done` / `habits_total`, `sleep_minutes`, `screen_good` / `screen_neutral` / `screen_bad`, `titles_finished`) (`as_of`) | implemented |
 
 ## Screens
 
@@ -68,25 +72,27 @@ tab; `/stats` opens it.
 - **Previous week** and **Next week** move by whole weeks: they set `?on=` to that week's Sunday,
   and remove it for the week holding today. Next week is off on the week holding today. Like
   everywhere, `?on=` is the *As of* date, so the header shows it.
-- **Five blocks**. From 1024px, two columns that stack on their own: Quests, Sleep, Library on
-  the left; Habits and Screen time on the right. Below, one column in the order Quests, Habits,
-  Sleep, Screen time, Library (`order-*`, as on Home). Each heading links to its section, keeping
-  `?on=`.
-  - **Quests** (to Main quests): Sessions kept "5 of 7" with "Last week 4 of 6"; Tasks completed;
-    Milestones completed.
-  - **Habits** (to Habits): Habits kept "84%", then one row per active habit: its name, a link
-    to its page, and its part of Habits kept, "4 of 5" (`done` / `target`, Done capped at what
-    was due so far; "—" when nothing was due yet). Empty: "No habits yet."
-  - **Sleep** (to Stats → Sleep): Time asleep, average; Bedtime, average; Wake time, average;
+- **Five cards** (`WeekFigure`): Quests and Habits side by side, then Sleep, Screen time, and
+  Library in a row (two columns from 768px, one on a phone). Each heading links to its section,
+  keeping `?on=`. Each card has one large figure, its caption with the change from last week, and
+  its seven days as bars (`DayBars`, Monday to Sunday; a day without data or still to come keeps a
+  stub; each bar is labelled "Mon: 6h 40m"). The other numbers fold under **Details**.
+  - **Quests** (to Main quests): Sessions kept "5 of 7", "Last week 4 of 6"; bars: kept out of
+    planned. Details: Tasks completed, Milestones completed.
+  - **Habits** (to Habits): Habits kept "84%"; bars: done out of scheduled. Details: one row per
+    active habit, its name, a link to its page, and its part of Habits kept, "4 of 5" (`done` /
+    `target`, Done capped at what was due so far; "—" when nothing was due yet). Empty: "No habits
+    yet."
+  - **Sleep** (to Stats → Sleep): average time asleep; bars in blue. Details: Bedtime, Wake time,
     Missing nights. Empty: "No sleep data this week."
-  - **Screen time** (to Stats → Screen time): Total, Daily average, Score, and a Good / Neutral /
-    Bad bar with minutes. Empty: "No screen time data this week."
-  - **Library** (to Library): Titles finished.
-- **Changes from last week**, under a number, in muted text: "+35m vs last week", "+2 vs last
+  - **Screen time** (to Stats → Screen time): the daily average; bars split into Good, Neutral, and
+    Bad. Details: Total, Score, and the week's split as one bar with minutes. Empty: "No screen time
+    data this week."
+  - **Library** (to Library): Titles finished; bars: titles finished each day.
+- **Changes from last week**, beside the caption or under a number, in muted text: "+35m vs last week", "+2 vs last
   week", "+5 points vs last week" (a share), "20m later than last week" (a time of day), or "Same
   as last week". None when either week has no number. Missing nights shows no change.
 
-Home's **This week so far** has the link **This week** to this page.
 
 ## Tests
 

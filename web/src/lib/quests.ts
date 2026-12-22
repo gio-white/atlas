@@ -3,7 +3,6 @@
 // those. These helpers only label, link, order, and search what the API sent.
 
 import type {
-  ChapterState,
   GoalTree,
   ItemRef,
   MainQuests,
@@ -36,13 +35,6 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Low',
   normal: 'Normal',
   high: 'High',
-}
-
-export const CHAPTER_STATE_LABELS: Record<ChapterState, string> = {
-  empty: 'Empty',
-  not_started: 'Not started',
-  in_progress: 'In progress',
-  completed: 'Completed',
 }
 
 export const NOT_BROKEN_DOWN = 'Not broken down yet'
@@ -199,7 +191,7 @@ export function evenWeights(ids: number[]): Record<number, number> {
 }
 
 /** "3 weeks" / "5 days": whole weeks from two weeks up. */
-export function spanLabel(days: number): string {
+function spanLabel(days: number): string {
   const abs = Math.abs(days)
   if (abs >= 14) {
     const weeks = Math.round(abs / 7)
@@ -359,13 +351,6 @@ export function notifyInboxChanged(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(INBOX_CHANGED_EVENT))
 }
 
-// --- Anchors -----------------------------------------------------------------------------------
-
-/** The map's key for an item, also the anchor id the item carries on its page. */
-export function questKey(ref: { kind: QuestKind; id: number }): string {
-  return `${ref.kind}-${ref.id}`
-}
-
 /** The item a `#kind-id` address points at, or null for any other hash. */
 export function keyFromHash(hash: string): string | null {
   const match = /^#(ambition|goal|milestone|chapter|side_quest|task)-(\d+)$/.exec(hash)
@@ -380,7 +365,7 @@ export function questRootOf(task: { path: ItemRef[] }): ItemRef | null {
 }
 
 /** Eight hues far enough apart to tell sessions of different goals apart in both themes. */
-export const ROOT_PALETTE = [
+const ROOT_PALETTE = [
   'oklch(0.68 0.16 35)',
   'oklch(0.65 0.15 250)',
   'oklch(0.68 0.15 150)',

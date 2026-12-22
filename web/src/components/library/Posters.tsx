@@ -1,48 +1,79 @@
-import { Clapperboard } from 'lucide-react'
+import {
+  BookOpen,
+  Clapperboard,
+  Disc3,
+  type LucideIcon,
+  Podcast,
+  Sparkles,
+  SquarePlay,
+} from 'lucide-react'
 
-import { RatingStars } from '@/components/library/RatingStars'
-import type { LibraryTitle } from '@/lib/api'
+import type { LibraryKind, LibraryTitle } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
 import { KIND_LABEL } from '@/lib/library'
 
-export function Thumb({ title }: { title: LibraryTitle }) {
+const KIND_ICON: Record<LibraryKind, LucideIcon> = {
+  film: Clapperboard,
+  series: Clapperboard,
+  anime: Clapperboard,
+  video: SquarePlay,
+  book: BookOpen,
+  podcast: Podcast,
+  music: Disc3,
+  other: Sparkles,
+}
+
+/** A title's picture, or its kind's icon where it has none. */
+function Picture({ title, icon }: { title: LibraryTitle; icon: string }) {
   if (title.image) {
-    return <img src={title.image} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+    return (
+      <img
+        src={title.image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="size-full object-cover"
+      />
+    )
   }
+  const Icon = KIND_ICON[title.kind]
   return (
-    <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-muted">
-      <Clapperboard className="size-4" aria-hidden />
-    </div>
+    <span className="flex size-full items-center justify-center bg-raised text-muted">
+      <Icon className={icon} aria-hidden />
+    </span>
   )
 }
 
-export function PosterCard({ title }: { title: LibraryTitle }) {
+export function Thumb({ title }: { title: LibraryTitle }) {
   return (
-    <article className="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-card)]">
-      <div className="relative aspect-[16/10]">
-        {title.image ? (
-          <img src={title.image} alt="" className="size-full object-cover" />
-        ) : (
-          <div className="flex size-full items-center justify-center bg-raised text-muted">
-            <Clapperboard className="size-8" aria-hidden />
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
-          <p className="font-medium leading-tight">{title.name}</p>
-          <p className="mt-0.5 text-xs text-white/80">
-            {KIND_LABEL[title.kind]}
-            {title.creator ? ` · ${title.creator}` : ''}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-2 p-3">
-        {title.finished_on ? (
-          <p className="text-xs text-muted">Finished {shortDateLabel(title.finished_on)}</p>
-        ) : (
-          <span />
-        )}
-        {title.rating !== null ? <RatingStars value={title.rating} label="rating" /> : null}
-      </div>
-    </article>
+    <span className="size-10 shrink-0 overflow-hidden rounded-md">
+      <Picture title={title} icon="size-4" />
+    </span>
+  )
+}
+
+/** A title on the shelf: its cover, with its name, who made it, and where you are in it. Opens
+ * the title. */
+export function Cover({ title, onOpen }: { title: LibraryTitle; onOpen: () => void }) {
+  const under = [
+    title.creator ?? KIND_LABEL[title.kind],
+    title.status === 'done' && title.finished_on !== null
+      ? shortDateLabel(title.finished_on)
+      : title.progress,
+  ].filter(Boolean)
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="group flex w-full cursor-pointer flex-col gap-2 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      <span className="aspect-[4/5] block w-full overflow-hidden rounded-2xl shadow-[var(--card-shadow)] motion-safe:transition-transform motion-safe:duration-200 group-hover:-translate-y-0.5">
+        <Picture title={title} icon="size-8" />
+      </span>
+      <span className="min-w-0 px-0.5">
+        <span className="line-clamp-2 text-sm font-medium text-ink">{title.name}</span>
+        <span className="block truncate text-xs text-muted">{under.join(' · ')}</span>
+      </span>
+    </button>
   )
 }

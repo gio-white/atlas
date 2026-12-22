@@ -357,19 +357,16 @@ over the background chosen for Home, on liquid glass panels
 Milestone = diamond node, blue; Chapter = bookmark, cyan; Side quest = scroll, magenta; Task =
 round checkbox, neutral. A level is never told by colour alone: its icon and its name go with it.
 
-- **Level tag** (`LevelTag`): the level's name in capitals on a chip of its tone ("◇
-  MILESTONE"), at the top of every ambition card, goal and side quest card, and page head
-  (milestones show theirs only in the breadcrumb and diamond, chapters none).
-- **Parent tags** (`ParentTags`): the levels above an item as chips with their icon and a ring
-  in their tone, each linking to its page. Goal cards show them (except inside their own
-  ambition), and the breadcrumb of a detail page is **Main quests › [parent tags] › item**.
+- **Edge and name, once** (`LevelEdge`, `LevelTag`): every ambition, goal, and side quest card and
+  page head has a coloured left edge in its level's tone and its level's name ("◇ MILESTONE") at the top.
+  Nothing else on the card repeats the level or the levels above it.
 - **Shapes**: an ambition is a large panel with a violet edge on the left, its goals inside as
-  inset cards; goal and side quest cards have a thin top edge in their tone; milestones are
+  inset cards; milestones are
   glass panels on a dashed blue path of diamond nodes; chapters are headings with a cyan
   bookmark over their indented tasks; tasks are rows.
 - Cards carry a progress ring in their level's tone (a dashed empty ring and "No tasks yet"
   when `progress` is null); rows carry a thin bar in their tone. Completed items turn
-  `good` green. No tables.
+  `done`, your colour. No tables.
 
 **Selector, then detail.** Main quests and Side quests are selectors: a card per ambition,
 goal, or side quest. The whole card opens it (a stretched link). A labelled glass **+ Add** in
@@ -386,11 +383,10 @@ view, and outlines it (`data-quest-selected`, `QuestDetailBody` in `QuestDetail.
 milestone, chapter, and task row carries that id.
 
 **Page head** (`QuestHero.tsx`) on every ambition, goal, and side quest page: a glass panel
-with an edge in the level's tone. On a computer: the breadcrumb **Main quests › … › item**, the
+with an edge in the level's tone. The way back up is in the app header only (**Quests › Learn Rust ›**, [navigation](../product/navigation.md#shell)). On a computer: the
 level tag, a 72px ring, the title, the status and facts, and **More** (a "…" menu with **Edit**,
 **How each task counts…** on a side quest, and **Complete** / **Complete anyway…** / **Reopen**
-from `useCompletion`). On a phone the breadcrumb becomes one back link to the parent and the
-ring shrinks to 52px beside the title. Under it, when filled in: **Why it matters** (the
+from `useCompletion`). On a phone the ring shrinks to 52px beside the title. Under it, when filled in: **Why it matters** (the
 `description`) and **Done means** (a goal's `success_description`). Then a strip with **Next**
 (the API's next action, with its checkbox to tick it here; the title opens the drawer) and the
 **pace** ("On pace", "3 days behind", "5 days ahead", "Overdue by 2 days") with the time left
@@ -401,10 +397,10 @@ false 100 %) and the status chip "Done · N items left open".
 
 | Screen | Route | What it shows and does |
 | ------ | ----- | ---------------------- |
-| Main quests | `/quests` | **Ambitions**: one card per ambition (one per row on a phone, two from 768px, three on very wide screens) with a violet edge, level tag, ring, title, description, counts (goals, direct tasks, done tasks, target date), its first three goals with a bar and percentage each ("+N more" after), **Open**, and the corner **+ Add** menu. An ambition with no goals says "No goals yet". Then **Independent goals** as goal cards. Header buttons: **New ambition**, **New goal** (the guided flow) |
+| Main quests | `/quests` | **Ambitions**: one card per ambition (one per row on a phone, two from 768px, three on very wide screens) with a violet edge, level tag, ring, title, description, counts (goals, direct tasks, done tasks, target date), its first three goals with a bar and percentage each ("+N more" after), **Open**, and the corner **+ Add** menu. An ambition with no goals says "No goals yet". Then **Independent goals** as goal cards. The header's **Add** starts with **Goal** (the guided flow) and **Ambition** |
 | Ambition | `/quests/ambitions/:id` | Page head (Why it matters, no pace). **Goals**: goal cards (corner **+ Add**: Milestone or Task) that reorder by dragging the grip or with **Move up** / **Move down** in their "…" menu; **New goal** opens the guided flow pre-set to this ambition. Then its direct tasks |
 | Goal | `/quests/goals/:id` | Page head with Why it matters, Done means, Next, and pace. **Milestones**: a vertical dashed path of diamond nodes. Each node shows its title, "3 of 7 tasks done" (or "No tasks yet"), due date, a thin bar with its percentage, and on hover or focus (always on touch screens) a grip to drag it and a "…" menu: **Edit milestone**, **How each task counts…**, **Move up** / **Move down**, **Complete** / **Reopen**. It expands into its chapters and tasks (the tree below). Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal** |
-| Side quests | `/quests/side-quests` | **New side quest**; compact side quest cards (ring, status, due date, done count, next action; corner **+ Add**); **One-off tasks** (single things that belong to nothing else, created with `standalone: true`) |
+| Side quests | `/quests/side-quests` | **Side quest** in the header's Add; compact side quest cards (ring, status, due date, done count, next action; corner **+ Add**); **One-off tasks** (single things that belong to nothing else, created with `standalone: true`) |
 | Side quest | `/quests/side-quests/:id` | Page head with Why it matters, Next, and pace; then **Tasks**, the same tree as a milestone |
 | Inbox | `/quests/inbox` | See below |
 | Task drawer | from any task row | See below |

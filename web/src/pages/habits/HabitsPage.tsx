@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { Glass } from '@/components/glass/Glass'
 import type { HabitMenuHandlers } from '@/components/habits/HabitMenu'
 import { HabitSheet } from '@/components/habits/HabitSheet'
@@ -233,8 +232,7 @@ export function HabitsPage() {
   }
 
   return (
-    <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
-      <ChosenBackdrop />
+    <div className="flex flex-col gap-5">
       <HabitsHeader title="Habits" action={<NewHabitButton size="sm" />} />
       {body}
     </div>

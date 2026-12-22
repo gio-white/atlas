@@ -17,25 +17,27 @@ export type Destination = {
 }
 
 /** The five destinations, in rail order. Settings is separate: it sits apart on the rail. */
+// Stats and Settings open their first tab directly: through the redirect the page would fade in
+// twice.
 export const DESTINATIONS: readonly Destination[] = [
   // Earlier notes (`/journal`) is reached from Home's note, so it lights Home up.
   { id: 'home', label: 'Home', to: '/', owns: ['/journal'] },
   { id: 'quests', label: 'Quests', to: '/quests', owns: ['/quests'] },
   { id: 'habits', label: 'Habits', to: '/habits', owns: ['/habits', '/habit'] },
-  { id: 'stats', label: 'Stats', to: '/stats', owns: ['/stats'] },
+  { id: 'stats', label: 'Stats', to: '/stats/week', owns: ['/stats'] },
   { id: 'library', label: 'Library', to: '/library', owns: ['/library'] },
 ]
 
 export const SETTINGS: Destination = {
   id: 'settings',
   label: 'Settings',
-  to: '/settings',
+  to: '/settings/appearance',
   owns: ['/settings'],
 }
 
-export type SectionId = 'quests' | 'habits' | 'stats' | 'settings'
+export type SectionId = 'quests' | 'habits' | 'library' | 'stats' | 'settings'
 
-export type Tab = { label: string; to: string }
+type Tab = { label: string; to: string }
 
 export type Section = { title: string; tabs: readonly Tab[] }
 
@@ -54,6 +56,17 @@ export const SECTIONS: Record<SectionId, Section> = {
     tabs: [
       { label: 'Habits', to: '/habits' },
       { label: 'Challenges', to: '/habits/challenges' },
+    ],
+  },
+  library: {
+    title: 'Library',
+    tabs: [
+      { label: 'Shelf', to: '/library' },
+      { label: 'Videos', to: '/library/videos' },
+      { label: 'Books', to: '/library/books' },
+      { label: 'Podcasts', to: '/library/podcasts' },
+      { label: 'Music', to: '/library/music' },
+      { label: 'Insights', to: '/library/insights' },
     ],
   },
   stats: {
@@ -107,11 +120,14 @@ export type PageTitle = {
   title: string
   /** The page above this one (a detail page's list), shown before the title as a link. */
   parent: { label: string; to: string } | null
+  /** Set when the title is the page above and the page names itself (a goal's card holds its own
+   * name): the title is then a link, followed by a chevron. */
+  to?: string
 }
 
 /**
  * The header's title for a page, from its address alone: the section's name on a section's tab,
- * the destination's name on a destination, and "parent › page" on a page inside one (a goal, a
+ * the destination's name on a destination, and "parent › page" on a page inside one (a
  * habit, a Library category, earlier notes). A page that knows a better name once its data is in
  * (a habit's name) passes it with `useHeaderTitle`.
  */
@@ -122,12 +138,14 @@ export function pageTitle(pathname: string): PageTitle {
   const quests = { label: 'Quests', to: '/quests' }
   const habits = { label: 'Habits', to: '/habits' }
   const library = { label: 'Library', to: '/library' }
-  if (path.startsWith('/quests/ambitions/')) return { title: 'Ambition', parent: quests }
-  if (path.startsWith('/quests/goals/')) return { title: 'Goal', parent: quests }
-  if (path.startsWith('/quests/side-quests/')) return { title: 'Side quest', parent: quests }
+  // These pages hold their own name, large, so the header only leads back up. A goal in an
+  // ambition names the ambition here (`useHeaderTitle`).
+  if (path.startsWith('/quests/ambitions/') || path.startsWith('/quests/goals/'))
+    return { title: 'Quests', parent: null, to: '/quests' }
+  if (path.startsWith('/quests/side-quests/'))
+    return { title: 'Side quests', parent: quests, to: '/quests/side-quests' }
   if (path.startsWith('/habit/')) return { title: 'Habit', parent: habits }
   if (path === '/journal') return { title: 'Earlier notes', parent: { label: 'Home', to: '/' } }
-  if (path === '/library/insights') return { title: 'Insights', parent: library }
   if (path.startsWith('/library/')) {
     const category = categoryFromPath(path.slice('/library/'.length))
     if (category !== null) return { title: categoryFor(category).label, parent: library }

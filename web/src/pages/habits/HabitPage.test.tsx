@@ -5,12 +5,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, type HabitDetail } from '@/lib/api'
+import { ApiError, type HabitDetail, type HabitSpanRow } from '@/lib/api'
 
 import { dayResult, READ, WAKE } from './testFixtures'
 
 const api = vi.hoisted(() => ({
   getHabitDetail: vi.fn(),
+  getHabitsSpan: vi.fn(),
   archiveHabit: vi.fn(),
   restoreHabit: vi.fn(),
   deleteHabit: vi.fn(),
@@ -64,6 +65,20 @@ const DETAIL: HabitDetail = {
   ],
 }
 
+const KEPT = DETAIL.kept_last_4_weeks
+const ROW: HabitSpanRow = {
+  habit: WAKE,
+  days: DETAIL.recent,
+  progress: null,
+  streak: DETAIL.current_streak,
+  target: { period: 'day', done: 4, target: 7, expected: 6, left: 1, pace: 'behind' },
+  best_streak: DETAIL.best_streak,
+  kept: KEPT,
+  kept_previous: KEPT,
+  kept_last_4_weeks: KEPT,
+  trend: [],
+}
+
 function renderPage(slug = 'wake') {
   return render(
     <MemoryRouter initialEntries={[`/habit/${slug}`]}>
@@ -77,6 +92,7 @@ function renderPage(slug = 'wake') {
 
 beforeEach(() => {
   api.getHabitDetail.mockResolvedValue(DETAIL)
+  api.getHabitsSpan.mockResolvedValue({ rows: [ROW] })
   api.archiveHabit.mockResolvedValue({})
   api.restoreHabit.mockResolvedValue({})
   api.deleteHabit.mockResolvedValue(undefined)
@@ -90,17 +106,16 @@ afterEach(() => {
 })
 
 describe('HabitPage', () => {
-  it('shows the rule, the three figures, history, recent days, and freezes', async () => {
+  it('shows the rule, the same detail as on Habits, recent days, and freezes', async () => {
     renderPage()
-    expect(await screen.findByRole('heading', { name: 'Wake up early' })).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Wake up early' })).toBeVisible()
     expect(
       screen.getByText('Every day · From your data: wake time before 07:00 · Morning'),
     ).toBeVisible()
-    expect(screen.getByText('Current streak').nextSibling).toHaveTextContent('12 days')
-    expect(screen.getByText('Best streak').nextSibling).toHaveTextContent('21 days')
-    expect(screen.getByText('Kept, last 4 weeks').nextSibling).toHaveTextContent('86%')
-    expect(screen.getByText('24 of 28 days')).toBeVisible()
-    expect(screen.getByText('1 of 1 days kept in the last 12 weeks.')).toBeInTheDocument()
+    expect(screen.getByText('12d')).toBeInTheDocument()
+    expect(screen.getByText('21d')).toBeInTheDocument()
+    expect(await screen.findByText('86%')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
     expect(
       screen.getByRole('button', { name: 'Fri 13 Nov: Done · 06:48 · from sleep' }),
     ).toBeVisible()

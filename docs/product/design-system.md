@@ -1,8 +1,8 @@
 # Design system
 
 Colour tokens, typography, theme, the shell, and shared UI states. Component primitives live in
-`web/src/components/ui/`; theme logic in `web/src/lib/theme.ts`; tokens in `web/src/index.css`;
-chart colours in `web/src/lib/chartColors.ts`.
+`web/src/components/ui/`; theme logic in `web/src/lib/theme.ts`; your colour in
+`web/src/lib/brand.ts`; tokens in `web/src/index.css`.
 
 ## Visual system
 
@@ -11,12 +11,27 @@ The Cadence look (Giorgio's Home sketch, December 2026), now in Liquid Glass
 deep obsidian-slate canvas (#0B0D11 at the top to #12151C at the bottom) with slow ambient light
 pools, frosted glass cards with a specular rim, 32px card corners (`rounded-card`), capsule
 buttons and tabs, glossy amber glass beads for counts (`.bead`), tabular numerals in headings,
-one orange accent, and two section tones (blue for sleep, cyan for screen time).
-Type is three self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and
-big figures (`font-display`; `h1`–`h3` use it by default), **Ubuntu** for body text
-(`font-sans`), and **Space Mono** for small figures and chips (`font-mono`). Lora (`@fontsource/lora`, 400) stays for the
-goal page's success description only; its file loads only on a page that uses it. Light mode uses the same palette's light values. Home's hero is the one
-place with a picture and a gradient. Theme is stored as `atlas-theme` and applied in
+one accent in your colour (peach unless you pick another), and two section tones (blue for sleep, cyan for screen time).
+Every page in the shell sits over the background chosen for Home, on the same calm cards
+([decision 0027](../decisions/0027-one-colour-one-look.md)).
+
+Type is two self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and
+big figures (`font-display`; `h1`–`h3` use it by default) and **Ubuntu** for everything else
+(`font-sans`). There are six text sizes and no others (Tailwind's own scale is switched off):
+
+| Class | Size | Use |
+| ----- | ---- | --- |
+| `text-2xs` | 11px | chart labels, badges, small capitals |
+| `text-xs` | 12px | captions, notes, meta lines |
+| `text-sm` | 14px | rows, controls, most text |
+| `text-base` | 16px | card titles, body text |
+| `text-xl` | 20px | page headings, section titles |
+| `text-3xl` | 32px | the one big figure of a card |
+
+Clocks and the Focus space's displays set their own size. Days read "Mon 21 Dec" (`shortDay` in
+`web/src/lib/dates.ts`) and times are 24-hour ("07:05"), whatever the device's locale.
+
+Light mode uses the same palette's light values. Home's hero adds the time, the month, and the orb over that background. Theme is stored as `atlas-theme` and applied in
 `index.html` before paint; first visit follows `prefers-color-scheme`; it is changed in
 Settings → Appearance. Display name is local-only (`atlas-display-name`, default Alex) and
 edited in the same place.
@@ -31,8 +46,16 @@ or a hex value.
 **Surfaces and text** — `canvas`, `surface` (cards), `raised` (tiles and tracks inside a card),
 `sidebar`, `ink`, `muted`, `line`. The card shadow (`--shadow-card`) is neutral in both modes.
 
-**One accent** — `accent` (orange: `#994200` light, `#ffb68f` dark) with `on-accent` for text
-on it, and `accent-strong` (`#c05500` / `#ea6c10`) for fills: progress bars and rings, the
+**Your colour** — `--brand` (`#e87a3e`, Peach) is the only warm colour written down. The accent,
+the active pill (`--pill-*`), beads, glows, the lights behind the page, and the orb are all derived
+from it, each with a fixed lightness, so contrast holds for any choice. **Settings → Appearance →
+Colour** offers Peach, Gold, Rose, Violet, and Teal (`BRANDS` in `web/src/lib/brand.ts`), kept on the
+device as `atlas-colour` and applied in `index.html` before paint. To change the default, change
+`--brand` in `index.css` and `DEFAULT_BRAND` in `brand.ts`; to offer another, add a line to
+`BRANDS`.
+
+**One accent** — `accent` (your colour, dark on light and pale on dark) with `on-accent` for text
+on it, and `accent-strong` for fills: progress bars and rings, the
 selected day, the active dock tile's tint and outline, badges with a count. It marks what you
 can act on or where you are: primary buttons, links, the active dock item and tab, selection,
 focus rings (`:focus-visible` and `ring-accent`), progress, the now line, rating stars. It is the
@@ -43,16 +66,16 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
-**Sphere thinking** — `sphere-think`, the violet of `level-ambition`, kept from Home's point
-sphere. Home's glass orb has its own fixed palette in `web/src/lib/glassOrb.ts` (slate-peach at
-rest, amber-peach #F5B084 / #E87A3E with sound, cyan-blue #38BDF8 while listening, violet while
+**The orb** — drawn on a canvas, so its tones are in `web/src/lib/glassOrb.ts` and
+`brandTones` (`brand.ts`): your colour greyed with slate at rest, your colour with sound, then fixed
+ones ( cyan-blue #38BDF8 while listening, violet while
 Atlas works, then green / amber / red), since it is drawn on a canvas and reads the same in both
 themes ([home](../domain/home.md)).
 
 **Quest level tones** — one per quest level, used only on Quests and always beside the level's
 icon or name (a `LevelTag` chip, an icon, a bar or ring of that level): `level-ambition`
 (violet), `level-goal` (the accent), `level-milestone` (the blue tone), `level-chapter` (the cyan
-tone), `level-side-quest` (magenta), `level-task` (muted). Completed still reads `good`.
+tone), `level-side-quest` (magenta), `level-task` (muted). Completed reads `done`.
 
 Challenge tiers each have a metal, always beside the tier's name or on its badge: `tier-bronze`,
 `tier-silver`, `tier-gold`, `tier-platinum`, `tier-diamond` (lighter in dark mode). A badge not
@@ -63,38 +86,29 @@ or a label that says the same thing.
 
 | Token | Means | Example |
 | ----- | ----- | ------- |
-| `good` (green) | done or kept | Session done ✓, habit "Done", Outcome achieved |
+| `done` (your colour) | done or kept | a ticked habit, a finished task, Session done ✓ |
+| `good` (green) | good or ahead, never done | "Ahead", a change for the better, Good screen time |
 | `warn` (amber) | needs attention | Unconfirmed sessions, the As of date while another day is chosen, skipped |
 | `bad` (red) | overdue, over a cap, or an error | "Overdue · 12 Nov", screen total over its cap, `role="alert"` messages |
 
-**Chart colours** — used only inside charts and their legends, defined once in
-`index.css` and listed in order in `web/src/lib/chartColors.ts` (`SERIES`, `seriesColor`).
+**Chart colours** — used only inside charts and their legends, defined once in `index.css`.
 
 | Token | Light | Dark | Use |
 | ----- | ----- | ---- | --- |
-| `series-1` | `#2a78d6` | `#3987e5` | first series; a single-series chart (daily screen time, time asleep, trends, the hours heatmap) |
-| `series-2` … `series-8` | `#eb6834` `#1baf7a` `#eda100` `#e87ba4` `#008300` `#6250d6` `#e34948` | `#d95926` `#199e70` `#c98500` `#d55181` `#0ca30c` `#9085e9` `#e66767` | further series, in this order |
-| `data-good` / `data-neutral` / `data-bad` | `#1baf7a` / `#a8a29e` / `#e34948` | `#199e70` / `#64748b` / `#e66767` | Good / Neutral / Bad screen time in charts and the This week split |
-| `stage-deep` / `stage-light` / `stage-rem` / `stage-awake` | series 7 / 3 / 1 / 4 | same slots | sleep stages |
+| `series-1` | `#2a78d6` | `#3987e5` | time asleep on Stats → Sleep |
+| `data-good` / `data-neutral` / `data-bad` | `#1baf7a` / `#a8a29e` / `#e34948` | `#199e70` / `#64748b` / `#e66767` | Good / Neutral / Bad screen time |
+| `stage-deep` / `stage-light` / `stage-rem` / `stage-awake` | `#6250d6` / `#1baf7a` / `#2a78d6` / `#eda100` | `#9085e9` / `#199e70` / `#3987e5` / `#c98500` | sleep stages |
 
 Rules for charts:
 
-- Series take colours in the fixed order and never cycle. A ninth slice is drawn in
-  `data-neutral` (`seriesColor` returns it past the eighth).
-- A colour follows the thing, not its rank: screen categories are coloured by their place in the
-  alphabetical list of category slugs, so a category keeps its colour when the ranking changes.
-- Charts never use the accent or a meaning colour for a series, so a series never reads as a
-  judgment. The one status mark in a chart, the screen score ring, uses the meaning colours with
-  its "Good / OK / Poor" label.
-- Every chart with two or more series has a legend, and text stays in `ink` / `muted`, never in
-  a series colour.
-- A night with no stages, and a missing value, is drawn in `data-neutral`, not in a stage colour.
-
-The palette is the validated categorical set: it passed the lightness, chroma, colour-blind
-separation, and normal-vision checks on the earlier surfaces (`#fffdf8` light, `#121826` dark),
-which are close to today's (`#ffffff`, `#0b0e14`). In light
-mode aqua, yellow, and pink sit below 3:1 against the card, so they are always shown with a
-labelled legend.
+- Bars, not donuts: shares of a whole are named bars, longest first (`ShareBars`), and a week is
+  seven small bars on one scale (`DayBars`), both in `web/src/components/stats/Bars.tsx`.
+- Screen time is always coloured by its judgment, Good, Neutral, or Bad, on every page.
+- What was done or kept is drawn in `done`, sleep in the blue tone, devices in the cyan tone.
+- Every chart with two or more colours has a legend, and text stays in `ink` / `muted`, never in
+  a chart colour.
+- A night with no stages, and a missing value, is drawn in `data-neutral` or a quiet stub, not in
+  a stage colour.
 
 ## Clock face
 
@@ -181,9 +195,10 @@ title in bold Space Grotesk, with the page above as a quiet link and a chevron o
 (`web/src/components/glass/SegmentedNav.tsx`, one capsule, a segment per tab, the warm
 `MorphPill` under the active one, an etched `.glass-divider` before Quests' Plan, the Inbox count
 on a bead), then **Focus** (a round glass icon button), **Speak** (a cyan glass pill,
-`.voice-pill`) and **Add** (an amber glass pill, `.add-pill`); in dark they are tinted glass with
-a back-glow (#38BDF8 and #F59E0B at 25% fill, 40% border), in light the solid voice and accent
-colours. Pages never repeat their title in their body; they open with their description and
+`.voice-pill`) and **Add** (a quiet pill, `.add-pill`, so it never competes with the page's own filled
+button); in dark Speak is tinted glass with a back-glow (#38BDF8 at 25% fill, 40% border), in light
+the solid voice colour. The header's rows keep one height on every page, and Home reserves the same
+room, so changing page never moves the page under it. Pages never repeat their title in their body; they open with their description and
 actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
 fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
 outside the shell and uses only theme tokens ([focus](../domain/focus.md)). Behaviour and
@@ -196,10 +211,8 @@ open a dialog is not modal, so the page stays clickable after the dialog closes.
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
 (`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
-tool tiles, Home's cards, the Habits page's panels, and every Quests screen (`variant="panel"`);
-other pages' cards
-stay solid until they are restyled. A page restyled this way sits over the background chosen for
-Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads that choice (a scene,
+tool tiles, and every card on every page (`Card`, `variant="panel"`). Every page in the shell sits
+over the background chosen for Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads that choice (a scene,
 your own photo, or Plain) and fixes it behind the whole screen with a soft wash, and the shell's
 header there is clear (no bar, only a light blur). Back to front:
 
@@ -225,7 +238,11 @@ header there is clear (no bar, only a light blur). Back to front:
 - **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
   near-solid surface.
-- **Solid cards**: **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
+- **Calm pages**: on every page but Home the picture is drawn once, 72 pixels wide, and stretched,
+  which blurs it for free, and the cards there do not blur (`main[data-calm]`). They look the same
+  and scrolling costs about a quarter of what it did (Habits: 138ms to 30ms a frame in a
+  software-drawn test).
+- **Solid cards** (Home): **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
   drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, sheen, and
   shadow; the background shows through sharp. Re-blurring what is behind every panel on each
   frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
@@ -254,22 +271,22 @@ transition with no duration of its own takes **150ms** on a long ease-out,
 `--default-transition-timing-function`), and the `ease-out` and `ease-soft` utilities are the
 same curve. The answer to a tap takes at most **200ms**: a switch's sliding thumb, colour and
 fill changes, a chevron turning, a folding branch (`.fold`, rows 220ms and fade 180ms), the
-outline on a quest picked in the tree, and a week or month coming in (`.habits-enter`, a 4px rise
-over 200ms). Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
+outline on a quest picked in the tree. Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
 where it was opened over 160ms and fades away over 160ms (`.menu-pop`). Layout changes ease too
 where the browser can (the Habits page's panel width and chart columns,
-`transition-[grid-template-columns]`). Scroll-linked motion follows the scroll softly rather than
-1:1 (Home's field of view, [home](../domain/home.md)). Kept longer on purpose: the flip clock's
+`transition-[grid-template-columns]`). Kept longer on purpose: the flip clock's
 flap (280ms) and the Focus screen's controls fading in and out (500ms), which follow time or the
 pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
 transitions do not run.
 
 **Liquid Glass motion** ([decision 0024](../decisions/0024-liquid-glass-design-system.md)):
-springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). Changing page
+springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). A page opened from
+a link starts at its top; Back and Forward return to where you were. Changing page
 shifts a pane of glass (`PageTransition`): the new page fades in, rising 8px and coming into
-focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was; once in
+focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was (at once when it was scrolled, since
+the window returns to the top); once in
 place the page keeps no transform or filter. Behind every page two ambient light pools drift
-over about a minute (`AmbientLight`, `.ambient`): warm peach (#F5B084) for focus and progress,
+over about a minute (`AmbientLight`, `.ambient`): your colour for focus and progress,
 cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue, Settings dims
 both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain
 cross-fade, the pills jump, icons do not play or sink, and the pools hold still.
@@ -278,8 +295,7 @@ Shared spring presets ([decision 0026](../decisions/0026-habits-glass-matrix.md)
 0.8) for a pressed control rebounding, `SPRING_SOFT` for a panel opening or a layout settling,
 `SPRING_PILL` for a lens gliding between options, and `FADE` (150ms, linear), what every one
 of them becomes under *reduce motion*. The Habits matrix's glass, pills, column, rings, and
-light pools are the `hm-` classes at the end of `web/src/index.css`, on two colours: peach
-`#F5B084` and amber `#E87A3E` ([habits](../domain/habits.md#screens)).
+light pools are the `hm-` classes at the end of `web/src/index.css`, in your colour ([habits](../domain/habits.md#screens)).
 
 ## Layout stability
 
@@ -323,11 +339,26 @@ page's length; what sits above it and beside it does not move. The check is the 
 Layout Instability API: a Playwright script clicks each switch, tab, and arrow on every page at
 desktop and phone width and lists the elements that moved.
 
-## Library tiles
+## Buttons and switches
 
-The Library home's category tiles (`web/src/components/library/CategoryIcon.tsx`) are the same
-neutral rounded tile (`raised` fill, `line` border) with the category's glyph in the accent;
-categories differ by glyph only. A title without a poster shows a neutral tile with a film icon.
+- **Buttons** (`ui/button.tsx`) are capsules. A page has at most one filled button (the accent), its
+  own main action, such as **New goal** or **New habit**. The rest, the header's **Add** included, are
+  quiet fills or text. An icon alone in a page keeps the
+  squircle tile ([Shell](#shell)).
+- **Switch between a few options**: always `Segmented` (`web/src/components/glass/Segmented.tsx`), a
+  glass capsule with the warm pill under the chosen option (Day / Week, Week / Month, theme, cards).
+- **Filter chips** stay chips: they add up, a switch does not.
+
+## Settings pages
+
+`web/src/components/settings/SettingsList.tsx`: `SettingsPage` is one centred column, 760px wide;
+`SettingsGroup` is a titled card of rows; `SettingsRow` has its name (and a hint) on the left and
+its control on the right, or the control under it when it is wide (`stacked`).
+
+## Pictures in the Library
+
+A title without a cover shows its kind's icon on a `raised` tile (`Cover` and `Thumb` in
+`web/src/components/library/Posters.tsx`): a clapperboard, a book, a disc.
 
 ## Status, empty, loading, and error states
 

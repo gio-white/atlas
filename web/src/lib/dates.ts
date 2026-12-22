@@ -41,23 +41,12 @@ export function shiftPeriodDate(
   return `${year}-${month}-${day}`
 }
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0')
+/** "Mon 21 Dec": how the app writes a day (decision 0027). */
+export function shortDay(isoDate: string): string {
+  return `${weekdayLabel(isoDate)} ${shortDateLabel(isoDate)}`
 }
 
-/** ISO instant → the browser-local `YYYY-MM-DDTHH:mm` a datetime-local input expects. */
-export function toLocalInput(iso: string): string {
-  const date = new Date(iso)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-/** "7 Nov 2026": the short form every date in the UI uses. */
-/** "Mon, 21 Dec 2026": the header's date pill. */
-export function headerDateLabel(isoDate: string): string {
-  const weekday = parseIsoDate(isoDate).toLocaleDateString('en-GB', { weekday: 'short' })
-  return `${weekday}, ${dayLabel(isoDate)}`
-}
-
+/** "7 Nov 2026": a date whose year matters. */
 export function dayLabel(isoDate: string): string {
   return parseIsoDate(isoDate).toLocaleDateString('en-GB', {
     day: 'numeric',

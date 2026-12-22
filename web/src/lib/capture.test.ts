@@ -15,7 +15,6 @@ import {
   runningLabel,
   takesPlace,
   voiceOutcome,
-  waitingCount,
 } from './capture'
 
 describe('capture helpers', () => {
@@ -57,7 +56,6 @@ describe('capture helpers', () => {
     const mixed = capture({
       items: [captureItem(), captureItem({ id: 2, state: 'auto_filed', kind: 'note' })],
     })
-    expect(waitingCount([mixed, capture()])).toBe(2)
     expect(captureSummary(mixed)).toBe('1 to review · 1 filed')
   })
 

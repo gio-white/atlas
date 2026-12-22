@@ -1,17 +1,17 @@
 import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-
 import { DayMenu } from '@/components/habits/DayMenu'
 import { FreezeSheet } from '@/components/habits/FreezeSheet'
 import { HabitSheet } from '@/components/habits/HabitSheet'
-import { HistoryGrid } from '@/components/habits/HistoryGrid'
+import { HabitDetailPane } from '@/components/habits/matrix/HabitDetailPane'
 import { StatusIcon } from '@/components/habits/StatusIcon'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading, PageUnavailable } from '@/components/PageState'
 import { useHeaderTitle } from '@/components/shell/useHeaderTitle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -25,23 +25,23 @@ import {
   deleteFreeze,
   deleteHabit,
   getHabitDetail,
+  getHabitsSpan,
   type HabitDetail,
   type HabitFreeze,
+  type HabitSpanRow,
   restoreHabit,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
+import { shortDay } from '@/lib/dates'
 import {
   dateRangeLabel,
   dayLine,
-  keptFigure,
   notifyHabitsChanged,
   ownDayFreeze,
   progressShare,
   rowActions,
   ruleSummary,
-  shortDay,
   splitFreezes,
-  streakFigure,
 } from '@/lib/habits'
 import { viewKey } from '@/lib/pageViews'
 import { useRememberedView } from '@/lib/viewCache'
@@ -50,9 +50,26 @@ function message(caught: unknown, fallback: string): string {
   return caught instanceof ApiError ? caught.message : fallback
 }
 
+/** An archived habit's row: it is in no week, so it has its streaks and nothing due. */
+function archivedRow(detail: HabitDetail): HabitSpanRow {
+  const nothing = { done: 0, target: 0, share: null }
+  return {
+    habit: detail.habit,
+    days: [],
+    progress: null,
+    streak: detail.current_streak,
+    target: null,
+    best_streak: detail.best_streak,
+    kept: nothing,
+    kept_previous: nothing,
+    kept_last_4_weeks: detail.kept_last_4_weeks,
+    trend: [],
+  }
+}
+
 /**
- * One habit (habits brief §8): its rule in one line, Current streak, Best streak, Kept last 4
- * weeks, 12 weeks of history, the last 14 days (each opens the row menu), and its freezes, with
+ * One habit's own page: its rule in one line, the same detail its row opens on Habits
+ * (`HabitDetailPane`), the last 14 days (each opens the row menu), and its freezes, with
  * Archive or Restore and Delete. As of the shell's `?on=` date.
  */
 export function HabitPage() {
@@ -61,6 +78,7 @@ export function HabitPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useRememberedView<HabitDetail>(viewKey.habit(slug, asOf))
+  const [row, setRow] = useState<HabitSpanRow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pageError, setPageError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -96,9 +114,21 @@ export function HabitPage() {
     }
   }, [load, setDetail])
 
-  const actions = useDayActions(async () => {
+  // The detail panel draws the habit's row of the week, which only active habits have.
+  const active = detail !== null && detail.habit.archived_at === null
+  const loadRow = useCallback(async () => {
+    const week = await getHabitsSpan('week', asOf)
+    setRow(week.rows.find((item) => item.habit.slug === slug) ?? null)
+  }, [slug, asOf])
+  useEffect(() => {
+    if (active) void loadRow().catch(() => undefined)
+  }, [active, loadRow])
+
+  const refresh = async () => {
     setDetail(await load())
-  })
+    if (active) await loadRow()
+  }
+  const actions = useDayActions(refresh)
 
   // The header names the habit: "Habits › Call family".
   useHeaderTitle(detail?.habit.name)
@@ -108,7 +138,7 @@ export function HabitPage() {
 
   const { habit } = detail
   const archived = habit.archived_at !== null
-  const period = detail.current_streak.period
+  const shown = archived ? archivedRow(detail) : row
   const freezes = splitFreezes(detail.freezes, detail.as_of)
 
   async function save(write: () => Promise<unknown>, fallback: string) {
@@ -136,9 +166,6 @@ export function HabitPage() {
       setConfirmDelete(false)
     }
   }
-
-  const unit = period === 'day' ? 'days' : period === 'week' ? 'weeks' : 'months'
-  const kept = detail.kept_last_4_weeks
 
   return (
     <div className="flex flex-col gap-6">
@@ -191,107 +218,100 @@ export function HabitPage() {
 
       {archived && (
         <p className="-mt-3 text-sm text-muted">
-          Archived habits are hidden everywhere except the Archived list on the Week tab. Restore it
-          to track it again; the days it was archived are frozen.
+          Archived habits are hidden everywhere except the Archived list at the bottom of Habits.
+          Restore it to track it again; the days it was archived are frozen.
         </p>
       )}
 
       {pageError !== null && <PageError message={pageError} />}
       {actions.error !== null && <PageError message={actions.error} />}
 
-      <dl className="grid grid-cols-3 gap-3">
-        <Figure label="Current streak" value={streakFigure(detail.current_streak.count, period)} />
-        <Figure label="Best streak" value={streakFigure(detail.best_streak, period)} />
-        <Figure
-          label="Kept, last 4 weeks"
-          value={keptFigure(kept)}
-          note={kept.target === 0 ? undefined : `${kept.done} of ${kept.target} ${unit}`}
-        />
-      </dl>
-
-      <section aria-labelledby="habit-history" className="flex flex-col gap-3">
-        <h2 id="habit-history" className="text-base font-semibold text-ink">
-          History
-        </h2>
-        <HistoryGrid history={detail.history} asOf={detail.as_of} />
-      </section>
-
-      <section aria-labelledby="habit-recent" className="flex flex-col gap-2">
-        <h2 id="habit-recent" className="text-base font-semibold text-ink">
-          Recent days
-        </h2>
-        <ul className="-mx-2 flex flex-col">
-          {detail.recent.map((result) => {
-            const row = { habit, result }
-            const line = dayLine(row)
-            const content = (
-              <>
-                <span className="flex size-8 shrink-0 items-center justify-center">
-                  <StatusIcon status={result.status} share={progressShare(row)} />
-                </span>
-                <span className="w-24 shrink-0 text-sm text-ink tabular-nums">
-                  {shortDay(result.day)}
-                </span>
-                <span className="min-w-0 truncate text-sm text-muted">{line}</span>
-              </>
-            )
-            const menu =
-              !archived && result.status !== 'not_scheduled' && result.status !== 'upcoming'
-            return (
-              <li key={result.day}>
-                {menu ? (
-                  <DayMenu
-                    actions={rowActions(
-                      result,
-                      ownDayFreeze(detail.freezes, habit.slug, result.day) !== undefined,
-                    ).filter((action) => action !== 'open')}
-                    onAction={(action) =>
-                      actions.act(habit.slug, result.day, action, detail.freezes)
-                    }
-                    disabled={actions.isBusy(habit.slug, result.day)}
-                  >
-                    <button
-                      type="button"
-                      aria-label={`${shortDay(result.day)}: ${line}`}
-                      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                    >
-                      {content}
-                    </button>
-                  </DayMenu>
-                ) : (
-                  <div className="flex min-h-11 items-center gap-3 px-2">{content}</div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section aria-labelledby="habit-freezes" className="flex flex-col gap-2">
-        <h2 id="habit-freezes" className="text-base font-semibold text-ink">
-          Freezes
-        </h2>
-        {detail.freezes.length === 0 ? (
-          <p className="text-sm text-muted">
-            No freezes. Freeze a day from its row menu to keep the streak through it.
-          </p>
+      <Card className="p-0">
+        {shown === null ? (
+          <div className="h-72" />
         ) : (
-          <>
-            <FreezeList
-              title="Upcoming"
-              freezes={freezes.upcoming}
-              disabled={saving}
-              onRemove={(id) => save(() => deleteFreeze(id), 'Couldn’t remove the freeze.')}
-            />
-            <FreezeList
-              title="Past"
-              freezes={freezes.past}
-              disabled={saving}
-              onRemove={(id) => save(() => deleteFreeze(id), 'Couldn’t remove the freeze.')}
-            />
-          </>
+          <HabitDetailPane row={shown} span="week" asOf={detail.as_of} onChanged={refresh} />
         )}
-      </section>
+      </Card>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <Card role="region" aria-labelledby="habit-recent" className="flex flex-col gap-2">
+          <h2 id="habit-recent" className="text-base font-semibold text-ink">
+            Recent days
+          </h2>
+          <ul className="-mx-2 flex flex-col">
+            {detail.recent.map((result) => {
+              const row = { habit, result }
+              const line = dayLine(row)
+              const content = (
+                <>
+                  <span className="flex size-8 shrink-0 items-center justify-center">
+                    <StatusIcon status={result.status} share={progressShare(row)} />
+                  </span>
+                  <span className="w-24 shrink-0 text-sm text-ink tabular-nums">
+                    {shortDay(result.day)}
+                  </span>
+                  <span className="min-w-0 truncate text-sm text-muted">{line}</span>
+                </>
+              )
+              const menu =
+                !archived && result.status !== 'not_scheduled' && result.status !== 'upcoming'
+              return (
+                <li key={result.day}>
+                  {menu ? (
+                    <DayMenu
+                      actions={rowActions(
+                        result,
+                        ownDayFreeze(detail.freezes, habit.slug, result.day) !== undefined,
+                      ).filter((action) => action !== 'open')}
+                      onAction={(action) =>
+                        actions.act(habit.slug, result.day, action, detail.freezes)
+                      }
+                      disabled={actions.isBusy(habit.slug, result.day)}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`${shortDay(result.day)}: ${line}`}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                      >
+                        {content}
+                      </button>
+                    </DayMenu>
+                  ) : (
+                    <div className="flex min-h-11 items-center gap-3 px-2">{content}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+
+        <Card role="region" aria-labelledby="habit-freezes" className="flex flex-col gap-2">
+          <h2 id="habit-freezes" className="text-base font-semibold text-ink">
+            Freezes
+          </h2>
+          {detail.freezes.length === 0 ? (
+            <p className="text-sm text-muted">
+              No freezes. Freeze a day from its row menu to keep the streak through it.
+            </p>
+          ) : (
+            <>
+              <FreezeList
+                title="Upcoming"
+                freezes={freezes.upcoming}
+                disabled={saving}
+                onRemove={(id) => save(() => deleteFreeze(id), 'Couldn’t remove the freeze.')}
+              />
+              <FreezeList
+                title="Past"
+                freezes={freezes.past}
+                disabled={saving}
+                onRemove={(id) => save(() => deleteFreeze(id), 'Couldn’t remove the freeze.')}
+              />
+            </>
+          )}
+        </Card>
+      </div>
 
       <HabitSheet
         open={editing}
@@ -299,9 +319,7 @@ export function HabitPage() {
         habit={habit}
         onSaved={() => {
           notifyHabitsChanged()
-          void load()
-            .then(setDetail)
-            .catch(() => undefined)
+          void refresh().catch(() => undefined)
         }}
       />
       <FreezeSheet
@@ -310,9 +328,7 @@ export function HabitPage() {
         habit={habit}
         day={detail.as_of}
         onSaved={() => {
-          void load()
-            .then(setDetail)
-            .catch(() => undefined)
+          void refresh().catch(() => undefined)
         }}
       />
 
@@ -336,16 +352,6 @@ export function HabitPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-3 py-3">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-lg font-semibold text-ink tabular-nums">{value}</dd>
-      {note !== undefined && <dd className="text-xs text-muted tabular-nums">{note}</dd>}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { CalendarDays, X } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatMinutes } from '@/lib/format'
 import { parseEstimate, questDateLabel } from '@/lib/quests'
@@ -26,7 +27,7 @@ function endOfMonth(date: string): string {
 }
 
 /** Short dates for tasks, longer horizons for goals, milestones, and side quests. */
-export const DATE_PRESETS: Record<'task' | 'goal', Preset[]> = {
+const DATE_PRESETS: Record<'task' | 'goal', Preset[]> = {
   task: [
     { label: 'Today', date: (today) => today },
     { label: 'Tomorrow', date: (today) => addDays(today, 1) },
@@ -109,12 +110,12 @@ export function DateField({
           <Label htmlFor={id} className="sr-only">
             {label}
           </Label>
-          <input
+          <Input
             id={id}
             type="date"
             ref={focusOnMount}
             value={value}
-            className="h-10 rounded-lg border border-line bg-canvas px-3 text-base text-ink sm:text-sm"
+            className="h-10 w-48"
             onChange={(event) => onChange(event.target.value)}
           />
         </div>

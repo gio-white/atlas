@@ -21,19 +21,11 @@ describe('focus modes', () => {
 describe('clockFace', () => {
   const evening = new Date(2026, 11, 6, 21, 5, 30)
 
-  it('writes a 24-hour clock without a period', () => {
-    expect(clockFace(evening, 'en-GB')).toEqual({
+  it('writes a 24-hour clock and a short date, whatever the device speaks', () => {
+    expect(clockFace(evening)).toEqual({
       time: '21:05',
-      period: null,
-      date: 'Sunday 6 December',
+      date: 'Sun 6 Dec',
     })
-  })
-
-  it('splits off AM / PM where the locale uses a 12-hour clock', () => {
-    const face = clockFace(evening, 'en-US')
-    expect(face.time).toBe('9:05')
-    expect(face.period).toBe('PM')
-    expect(face.date).toBe('Sunday, December 6')
   })
 })
 

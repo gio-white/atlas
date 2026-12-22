@@ -73,7 +73,9 @@ export function MusicMode(_: FocusModeProps) {
         <p className="text-sm font-medium tracking-wide text-muted uppercase" aria-live="polite">
           {playing ? 'Playing' : 'Paused'}
         </p>
-        <p className="text-4xl font-light tracking-tight text-ink md:text-6xl">{current?.label}</p>
+        <p className="font-display text-[36px] font-light tracking-tight text-ink md:text-[60px]">
+          {current?.label}
+        </p>
       </div>
 
       <button

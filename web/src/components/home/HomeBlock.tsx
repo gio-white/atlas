@@ -19,7 +19,7 @@ const TONE_TEXT: Record<BlockTone, string> = {
 }
 
 /**
-&It is a liquid glass card over Home's background. It loads and fails on its own: with `unavailable` it shows a one-line
+ * A card with a heading. It is a liquid glass card over Home's background. It loads and fails on its own: with `unavailable` it shows a one-line
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
  * ("3 of 6 done") as a small chip, and `control` a small control there (the Day / Week switch).
@@ -62,7 +62,7 @@ export function HomeBlock({
       variant="panel"
       radius={32}
       aria-labelledby={headingId}
-      className={cn('relative flex flex-col gap-4 rounded-card p-5 md:p-6', className)}
+      className={cn('relative flex flex-col gap-3 rounded-card p-4 md:gap-4 md:p-6', className)}
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -85,7 +85,7 @@ export function HomeBlock({
           )}
         </h2>
         {aside !== undefined && (
-          <span className="shrink-0 rounded-full border border-line bg-raised px-2.5 py-0.5 font-mono text-xs text-muted tabular-nums">
+          <span className="shrink-0 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs text-muted tabular-nums">
             {aside}
           </span>
         )}

@@ -27,27 +27,24 @@ export type CategoryId = 'all' | 'videos' | 'books' | 'podcasts' | 'music' | 'ot
 export type Category = {
   id: CategoryId
   label: string
-  tagline: string
   kinds: LibraryKind[]
 }
 
-export const CATEGORIES: Category[] = [
-  { id: 'all', label: 'Everything', tagline: 'The whole library in one table.', kinds: KINDS },
+const CATEGORIES: Category[] = [
+  { id: 'all', label: 'Everything', kinds: KINDS },
   {
     id: 'videos',
     label: 'Videos',
-    tagline: 'Films, series, anime, and videos.',
     kinds: ['film', 'series', 'anime', 'video'],
   },
-  { id: 'books', label: 'Books', tagline: 'Read, reading, and to read.', kinds: ['book'] },
+  { id: 'books', label: 'Books', kinds: ['book'] },
   {
     id: 'podcasts',
     label: 'Podcasts',
-    tagline: 'Shows and episodes worth the time.',
     kinds: ['podcast'],
   },
-  { id: 'music', label: 'Music', tagline: 'Albums, tracks, and playlists.', kinds: ['music'] },
-  { id: 'other', label: 'Other', tagline: 'Games, talks, and everything else.', kinds: ['other'] },
+  { id: 'music', label: 'Music', kinds: ['music'] },
+  { id: 'other', label: 'Other', kinds: ['other'] },
 ]
 
 /** A category id from a route segment, or null when the segment is not one. */
@@ -74,10 +71,6 @@ const STATUS_ORDER: Record<LibraryStatus, number> = {
   queued: 1,
   done: 2,
   dropped: 3,
-}
-
-export function parseCategory(raw: string | null): CategoryId {
-  return CATEGORIES.some((category) => category.id === raw) ? (raw as CategoryId) : 'all'
 }
 
 export function categoryFor(id: CategoryId): Category {
@@ -118,14 +111,7 @@ export function filterTitles(
 export type SortKey = 'name' | 'kind' | 'status' | 'rating' | 'finished_on' | 'created_at'
 export type SortDir = 'asc' | 'desc'
 
-export const SORT_KEYS: SortKey[] = [
-  'name',
-  'kind',
-  'status',
-  'rating',
-  'finished_on',
-  'created_at',
-]
+const SORT_KEYS: SortKey[] = ['name', 'kind', 'status', 'rating', 'finished_on', 'created_at']
 
 export function parseSortKey(raw: string | null): SortKey {
   return SORT_KEYS.includes(raw as SortKey) ? (raw as SortKey) : 'created_at'
@@ -188,7 +174,7 @@ export function tagsIn(titles: LibraryTitle[]): { slug: string; name: string }[]
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export function slugify(text: string): string {
+function slugify(text: string): string {
   return text
     .trim()
     .toLowerCase()
@@ -215,4 +201,23 @@ export function parseTags(text: string): string[] {
     .map(slugify)
     .filter((slug) => slug !== '')
   return [...new Set(slugs)]
+}
+
+/** How many titles the shelf shows of the wishlist and of the finished ones. */
+const SHELF_LIMIT = 12
+
+/** The Library's front page: everything in progress, the newest of the wishlist, and the titles
+ * finished last. */
+export function shelf(titles: LibraryTitle[]) {
+  const by = (status: LibraryStatus, key: SortKey) =>
+    sortTitles(
+      titles.filter((title) => title.status === status),
+      key,
+      'desc',
+    )
+  return {
+    inProgress: by('in_progress', 'created_at'),
+    wishlist: by('queued', 'created_at').slice(0, SHELF_LIMIT),
+    finished: by('done', 'finished_on').slice(0, SHELF_LIMIT),
+  }
 }

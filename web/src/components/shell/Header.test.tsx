@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -21,6 +21,7 @@ function renderHeader(path: string, inboxCount = 3) {
         asOf="2026-12-21"
         onDateChange={() => undefined}
         search=""
+        pageActions={[]}
         inboxCount={inboxCount}
         onTask={() => undefined}
         onEntry={() => undefined}
@@ -40,15 +41,21 @@ describe('Header', () => {
   })
 
   it('titles a page outside a section, with no tabs', () => {
-    renderHeader('/library')
-    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeInTheDocument()
+    renderHeader('/')
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Focus' })).toBeInTheDocument()
   })
 
   it('shows the page above a detail page as a link before its title', () => {
-    renderHeader('/library/books')
-    expect(screen.getByRole('heading', { level: 1, name: 'Books' })).toBeInTheDocument()
+    renderHeader('/library/all')
+    expect(screen.getByRole('heading', { level: 1, name: 'Everything' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
+  })
+
+  it('leads back up from a page that holds its own name', () => {
+    renderHeader('/quests/goals/4')
+    const title = screen.getByRole('heading', { level: 1, name: 'Quests' })
+    expect(within(title).getByRole('link')).toHaveAttribute('href', '/quests')
   })
 })

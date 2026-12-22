@@ -10,8 +10,9 @@ import {
   useState,
 } from 'react'
 
+import { Segmented } from '@/components/glass/Segmented'
 import type { HabitDayResult, HabitFreeze, HabitSpan, HabitSpanRow } from '@/lib/api'
-import { parseIsoDate } from '@/lib/dates'
+import { parseIsoDate, shortDay } from '@/lib/dates'
 import { FLAG_LOOK } from '@/lib/habitFlags'
 import { type PaintMode, paintChanges, paintModeFor, stepsBetween } from '@/lib/habitMatrix'
 import {
@@ -22,11 +23,10 @@ import {
   type RowAction,
   reasonLine,
   rowActions,
-  shortDay,
   shortStreak,
 } from '@/lib/habits'
 import { SPAN_WORD } from '@/lib/habitsPage'
-import { FADE, PAINT_STAGGER_MS, SPRING_PILL, SPRING_SOFT } from '@/lib/motion'
+import { FADE, PAINT_STAGGER_MS, SPRING_SOFT } from '@/lib/motion'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
@@ -41,7 +41,7 @@ import { useSheen } from './useSheen'
 /** Name, each day, and the target ring: the same columns for the header and every row (rows
  * are subgrids). The day count comes from `--days`. */
 const COLUMNS: Record<HabitSpan, string> = {
-  week: 'minmax(13rem,1fr) repeat(var(--days),minmax(2.75rem,5.5rem)) 5.5rem',
+  week: 'minmax(13rem,20rem) repeat(var(--days),minmax(2.75rem,1fr)) 5rem',
   month: 'minmax(11rem,14rem) repeat(var(--days),minmax(0,1fr)) 4.25rem',
 }
 
@@ -298,24 +298,30 @@ export function HabitMatrix({
   return (
     <section
       aria-labelledby="habits-matrix"
-      className="hm-glass relative isolate flex min-w-0 flex-col gap-5 overflow-hidden rounded-card p-4 sm:p-6"
+      className="glass glass-panel relative isolate flex min-w-0 flex-col gap-4 overflow-hidden rounded-card p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start gap-2">
+        <div className="flex min-w-0 flex-col items-start gap-0.5">
           <h2
             id="habits-matrix"
-            className="text-2xl font-semibold tracking-tight whitespace-nowrap text-ink sm:text-[1.75rem]"
+            className="text-xl font-semibold tracking-tight whitespace-nowrap text-ink"
           >
             {month ? 'Monthly calendar' : 'Weekly calendar'}
           </h2>
-          <span className="hm-glass rounded-full px-3 py-1 text-xs font-medium text-muted tabular-nums">
+          <span className="text-sm text-muted tabular-nums">
             {month
               ? parseIsoDate(start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
               : dateRangeLabel(start, end)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SpanSwitch span={span} onSpan={onSpan} />
+          <Segmented
+            label="Show"
+            size="md"
+            options={(['week', 'month'] as const).map((id) => ({ id, label: SPAN_WORD[id].label }))}
+            value={span}
+            onChange={onSpan}
+          />
           <nav aria-label={word.label} className="flex items-center gap-1.5">
             <CapsuleButton label={`Previous ${span}`} onClick={() => onStep(steps.previous)}>
               <ChevronLeft className="size-4" aria-hidden />
@@ -349,7 +355,7 @@ export function HabitMatrix({
             animate="center"
             exit="exit"
             transition={reduce ? FADE : SPRING_SOFT}
-            className="relative flex flex-col gap-2.5 sm:grid sm:gap-x-0 sm:gap-y-2.5"
+            className="relative flex flex-col gap-2 sm:grid sm:gap-x-0 sm:gap-y-1.5"
             style={style}
             // The column over today catches the light where the pointer is (`--sy`).
             onPointerMove={sheen}
@@ -362,16 +368,16 @@ export function HabitMatrix({
             {wide && (
               <div
                 aria-hidden
-                className="grid grid-cols-subgrid items-end px-4 pb-1"
+                className="grid grid-cols-subgrid items-end px-3 pb-1"
                 style={{ gridColumn: '1 / -1', gridRow: 1 }}
               >
-                <span className="pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <span className="pb-1 text-2xs font-semibold tracking-wider text-muted uppercase">
                   Habit
                 </span>
                 {days.map((day) => (
                   <DayHeader key={day} day={day} today={day === today} month={month} />
                 ))}
-                <span className="pb-1 text-center text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <span className="pb-1 text-center text-2xs font-semibold tracking-wider text-muted uppercase">
                   Target
                 </span>
               </div>
@@ -491,43 +497,6 @@ function useGlideDirection(span: HabitSpan, start: string): number {
   return direction
 }
 
-/** Week · Month: a glass capsule with a peach lens that springs to the chosen option. */
-function SpanSwitch({ span, onSpan }: { span: HabitSpan; onSpan: (span: HabitSpan) => void }) {
-  const reduce = useReducedMotion()
-  return (
-    <fieldset className="hm-glass relative grid h-10 grid-cols-2 rounded-full p-1">
-      <legend className="sr-only">Show</legend>
-      {(['week', 'month'] as const).map((option) => (
-        <label
-          key={option}
-          className={cn(
-            'relative flex cursor-pointer items-center justify-center rounded-full px-4 text-sm font-medium motion-safe:transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--hm-peach)]',
-            span === option ? 'text-[var(--hm-peach)]' : 'text-muted hover:text-ink',
-          )}
-        >
-          {span === option && (
-            <motion.span
-              layoutId="habits-span-lens"
-              aria-hidden
-              className="absolute inset-0 -z-10 rounded-full bg-[var(--hm-peach)]/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_0_14px_-4px_var(--hm-peach)] ring-1 ring-[var(--hm-peach)]/35 ring-inset"
-              transition={reduce ? FADE : SPRING_PILL}
-            />
-          )}
-          <input
-            type="radio"
-            name="habits-span"
-            value={option}
-            checked={span === option}
-            onChange={() => onSpan(option)}
-            className="sr-only"
-          />
-          {SPAN_WORD[option].label}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
 function CapsuleButton({
   label,
   disabled = false,
@@ -550,7 +519,7 @@ function CapsuleButton({
       onClick={onClick}
       whileTap={reduce || disabled ? undefined : { scale: 0.92 }}
       className={cn(
-        'hm-glass grid h-10 min-w-10 place-items-center rounded-[14px] text-ink/85 motion-safe:transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:text-muted disabled:opacity-70',
+        'grid h-9 min-w-9 place-items-center rounded-full bg-[var(--quiet-fill)] text-ink/85 motion-safe:transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:text-muted disabled:opacity-70',
         className,
       )}
     >
@@ -565,16 +534,16 @@ function DayHeader({ day, today, month }: { day: string; today: boolean; month: 
     <span
       className={cn(
         'relative z-[3] flex flex-col items-center pb-1 leading-tight',
-        today ? 'text-[var(--hm-peach)]' : 'text-muted',
+        today ? 'text-accent' : 'text-muted',
       )}
     >
-      <span className={month ? 'text-[9px]' : 'text-[13px]'}>
+      <span className={month ? 'text-2xs' : 'text-sm'}>
         {date.toLocaleDateString('en-GB', { weekday: month ? 'narrow' : 'short' })}
       </span>
       <span
         className={cn(
           'font-semibold tabular-nums',
-          month ? 'text-[11px]' : 'text-base',
+          month ? 'text-2xs' : 'text-base',
           !today && 'text-ink',
         )}
       >
@@ -639,8 +608,7 @@ function MatrixRowGroup({
       <motion.div
         data-open={open}
         className={cn(
-          'group/row hm-glass hm-sheen relative flex flex-wrap items-center gap-x-2 gap-y-2.5 overflow-hidden rounded-[22px] px-3 py-3 sm:grid sm:grid-cols-subgrid sm:gap-y-0 sm:px-4 sm:py-2.5',
-          month && 'sm:py-2',
+          'group/row hm-row hm-sheen relative flex flex-wrap items-center gap-x-2 gap-y-2.5 overflow-hidden rounded-[18px] px-3 py-3 sm:grid sm:grid-cols-subgrid sm:gap-y-0 sm:px-3 sm:py-[7px]',
           habit.flag && FLAG_LOOK[habit.flag].wash,
         )}
         style={wide ? { gridColumn: '1 / -1', gridRow } : undefined}
@@ -683,7 +651,7 @@ function MatrixRowGroup({
               tabIndex={cursor.row === rowIndex && cursor.col === -1 ? 0 : -1}
               onKeyDown={onCellKey}
               onClick={onOpen}
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 text-left select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none"
+              className="flex min-w-0 max-sm:flex-1 items-center gap-3 rounded-xl py-0.5 text-left select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none"
             >
               <span
                 aria-hidden
@@ -698,7 +666,8 @@ function MatrixRowGroup({
               <span
                 className={cn(
                   'min-w-0 truncate font-medium text-ink',
-                  month ? 'text-sm' : 'text-[15px]',
+                  'text-sm sm:text-base',
+                  month && 'sm:text-sm',
                 )}
               >
                 {habit.name}
@@ -731,7 +700,7 @@ function MatrixRowGroup({
               style={{
                 gridColumn: `2 / span ${days.length}`,
                 gridRow: 1,
-                height: month ? '1.75rem' : '2.75rem',
+                height: month ? '1.75rem' : '2.375rem',
                 alignSelf: 'center',
               }}
             />
@@ -797,7 +766,7 @@ function MatrixRowGroup({
           <TargetRing
             target={target}
             span={span}
-            size={!wide ? 40 : month ? 42 : 54}
+            size={38}
             onReached={() => !reduce && setShimmer((count) => count + 1)}
           />
         </div>
@@ -814,7 +783,7 @@ function MatrixRowGroup({
             exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
             transition={reduce ? FADE : SPRING_SOFT}
           >
-            <div className="hm-glass mx-2 rounded-[18px]">{drawer}</div>
+            <div className="hm-row mx-2 rounded-[18px]">{drawer}</div>
           </motion.div>
         )}
       </AnimatePresence>

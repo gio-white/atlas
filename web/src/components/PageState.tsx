@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 /**
  * The top of a page's body: an optional kicker and a short description. The page's visible title
@@ -17,7 +18,13 @@ export function PageHeader({
   description?: string
 }) {
   return (
-    <header className="flex flex-col gap-1">
+    <header
+      className={cn(
+        'flex flex-col gap-1',
+        // Nothing to see: out of the page's flow, so it leaves no gap.
+        kicker === undefined && description === undefined && 'absolute',
+      )}
+    >
       {kicker !== undefined && (
         <p className="text-xs font-medium tabular-nums text-muted">{kicker}</p>
       )}
@@ -86,24 +93,6 @@ export function EmptyState({
           <Link to={actionTo}>{actionLabel}</Link>
         </Button>
       )}
-    </div>
-  )
-}
-
-export function ProgressBar({ value }: { value: number | null }) {
-  const pct = value === null ? 0 : Math.round(Math.min(1, Math.max(0, value)) * 100)
-  return (
-    <div
-      className="h-1.5 overflow-hidden rounded-full bg-raised"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={value === null ? undefined : pct}
-    >
-      <div
-        className="h-full rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-200"
-        style={{ width: `${pct}%` }}
-      />
     </div>
   )
 }

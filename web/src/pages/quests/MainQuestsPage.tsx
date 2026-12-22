@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight, Compass, Flag, Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -9,14 +9,15 @@ import { GoalWizard } from '@/components/quests/GoalWizard'
 import { GoalCard } from '@/components/quests/QuestCard'
 import { QuestFormDialog } from '@/components/quests/QuestFormDialog'
 import {
+  LevelEdge,
   LevelIcon,
-  LevelTag,
   QuestBar,
   QuestRing,
   StatusChip,
 } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { useQuestView } from '@/components/quests/useQuestView'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import { type AmbitionSection, getMainQuests } from '@/lib/api'
 import { countLabel, doneTasksLabel, progressLabel, questDateLabel } from '@/lib/quests'
@@ -43,6 +44,10 @@ export function MainQuestsPage() {
   )
   const [creating, setCreating] = useState<Creating>(null)
   const refresh = useCallback(() => void reload(), [reload])
+  useHeaderAdd([
+    { label: 'Goal', icon: Flag, onSelect: () => setCreating({ kind: 'goal', ambitionId: null }) },
+    { label: 'Ambition', icon: Compass, onSelect: () => setCreating({ kind: 'ambition' }) },
+  ])
 
   useEffect(() => {
     void reload()
@@ -72,11 +77,7 @@ export function MainQuestsPage() {
               <LevelIcon kind="ambition" />
               New ambition
             </Button>
-            <Button
-              type="button"
-              className="bg-accent hover:bg-accent/90"
-              onClick={() => setCreating({ kind: 'goal', ambitionId: null })}
-            >
+            <Button type="button" onClick={() => setCreating({ kind: 'goal', ambitionId: null })}>
               <Plus className="size-4" aria-hidden />
               New goal
             </Button>
@@ -94,7 +95,7 @@ export function MainQuestsPage() {
           <section aria-labelledby="ambitions" className="flex flex-col gap-3">
             <h2
               id="ambitions"
-              className="flex items-center gap-2 px-1 text-lg font-semibold tracking-tight text-ink"
+              className="flex items-center gap-2 px-1 text-xl font-semibold tracking-tight text-ink"
             >
               <LevelIcon kind="ambition" />
               Ambitions
@@ -126,7 +127,7 @@ export function MainQuestsPage() {
           <section aria-labelledby="independent-goals" className="flex flex-col gap-3">
             <h2
               id="independent-goals"
-              className="flex items-center gap-2 px-1 text-lg font-semibold tracking-tight text-ink"
+              className="flex items-center gap-2 px-1 text-xl font-semibold tracking-tight text-ink"
             >
               <LevelIcon kind="goal" />
               Independent goals
@@ -207,7 +208,7 @@ function AmbitionCard({
       aria-labelledby={`ambition-${ambition.id}`}
       className="group/card relative flex w-full min-w-0 flex-col gap-4 overflow-hidden rounded-card p-5 pl-6 transition-transform duration-200 hover:-translate-y-0.5"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-level-ambition/70" />
+      <LevelEdge kind="ambition" />
       <CornerAdd
         title={ambition.title}
         options={[
@@ -215,13 +216,12 @@ function AmbitionCard({
           { kind: 'task', label: 'Task', onSelect: onAddTask },
         ]}
       />
-      <div className="flex flex-wrap items-center gap-2 pr-20">
-        <LevelTag kind="ambition" />
-        {ambition.status !== 'active' && (
+      {ambition.status !== 'active' && (
+        <div className="flex pr-8 sm:pr-20">
           <StatusChip status={ambition.status} openItems={ambition.completed_with_open_items} />
-        )}
-      </div>
-      <div className="flex items-start gap-4">
+        </div>
+      )}
+      <div className="flex items-start gap-4 pr-8 sm:pr-20">
         <QuestRing
           kind="ambition"
           value={ambition.progress}

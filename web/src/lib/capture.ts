@@ -101,13 +101,6 @@ export function captureSections(captures: Capture[]): {
   return { processing, review }
 }
 
-export function waitingCount(captures: Capture[]): number {
-  return captures.reduce(
-    (sum, capture) => sum + capture.items.filter((item) => item.state === 'proposed').length,
-    0,
-  )
-}
-
 export const STATE_LABELS: Record<Exclude<CaptureItemState, 'proposed'>, string> = {
   auto_filed: 'Filed',
   approved: 'Filed',

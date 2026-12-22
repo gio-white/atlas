@@ -4,10 +4,10 @@
 import type { QuestTask, RescheduleReason, TimeBlock } from '@/lib/api'
 import { addDays, formatBlockDay, formatTime, localToUtc } from '@/lib/timeBlocks'
 
-export const SNAP_MINUTES = 15
-export const DEFAULT_SESSION_MINUTES = 60
-export const MIN_SESSION_MINUTES = 15
-export const MAX_DEFAULT_MINUTES = 4 * 60
+const SNAP_MINUTES = 15
+const DEFAULT_SESSION_MINUTES = 60
+const MIN_SESSION_MINUTES = 15
+const MAX_DEFAULT_MINUTES = 4 * 60
 const DAY_MINUTES = 24 * 60
 
 /** The drag payload type: a task from the tray, or a session moved on the grid. */

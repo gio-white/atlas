@@ -25,7 +25,7 @@ Uses `GET /entries` (with `include_automatic`), `PATCH /entries/{id}`, and `DELE
 
 `/settings/entries` (Settings → All entries, formerly History at `/history`) lists entries from `GET /entries` grouped by day (last 30 days by default; `?metric=`, `?from=`, `?to=`) with inline edit of value, day, and note (`PATCH /entries/{id}`, only changed fields) and a confirmed delete.
 
-A **Hide automatic data** switch is on by default and sends `include_automatic=false`, so Screen Time minutes don't flood the list. Turning it off is kept in the URL as `?automatic=show`. When one metric is picked in the filter, that metric is always shown and the switch is disabled.
+The page is the 760px Settings column. A **Hide automatic data** switch is on by default and sends `include_automatic=false`, so Screen Time minutes don't flood the list. Turning it off is kept in the URL as `?automatic=show`. When one metric is picked in the filter, that metric is always shown and the switch is disabled.
 
 Route inventory with status: [navigation](../product/navigation.md).
 

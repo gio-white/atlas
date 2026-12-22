@@ -45,7 +45,9 @@ The UI speaks about your life, not about the database. Nothing below may appear 
 - Every enum shown in a select, chip, or badge goes through one label map in the web app
   (`web/src/lib/labels.ts`: value type, how a day's values combine, and which way is better so
   far; other enums still have their own maps next to their pages). Do not inline raw values.
-- Dates read as "7 Nov 2026"; times as "07:05".
+- A day near today reads "Mon 21 Dec"; a date that needs its year, "7 Nov 2026"; times are
+  24-hour, "07:05", on every device.
+- One of something is singular ("1 cup", "1 session").
 - Units sit next to the value ("40 reps", "75 kg"), not in a separate column header only.
 
 ## Checking a change

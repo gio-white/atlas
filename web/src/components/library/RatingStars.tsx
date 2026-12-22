@@ -45,5 +45,5 @@ export function RatingStars({
 }
 
 function starTone(value: number | null, star: number): string {
-  return value !== null && star <= value ? 'fill-accent text-accent' : 'text-line'
+  return value !== null && star <= value ? 'fill-accent text-accent' : 'text-muted/50'
 }

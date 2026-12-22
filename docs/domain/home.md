@@ -85,16 +85,17 @@ appears once.
   and the orb pane is a short row (orb beside its player), so Sleep still starts near the first
   screen. With the orb off (Settings → Appearance → **Home orb**) the clock pane and the month
   share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
-  Content runs up to 1480px wide, with room on the right for the focus tiles.
-- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): 28px corners, blur 40px
-  with saturation 180%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
+  Content fills the screen, 24px from its left edge (16px on phones), with room on the right for
+  the focus tiles. The hero, the cards, and the header share that edge.
+- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): the corners of every card (32px), blur 24px
+  with saturation 140%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
   dark), a 1px specular rim (`--glass-rim-top` / `--glass-rim-bottom`: white 18% along the top,
   6% along the bottom in dark, drawn as inset shadows so it adds no size), a short glint in the
   middle of the top edge, and a soft drop shadow. The clock pane has a faint warm light pool in
   its top-left corner. With Solid cards (Settings → Appearance) the panes do not blur.
 - **Clock pane**: "Good evening, Alex" (the page's `h1`, ink at 70%), the time on the shared clock
-  face (flip cards by default, [design system](../product/design-system.md#clock-face); the
-  device's 12- or 24-hour style, turning over each minute) at 52px on phones, 72px from md and 84px
+  face (flip cards by default, [design system](../product/design-system.md#clock-face); 24-hour on
+  every device, turning over each minute) at 52px on phones, 72px from md and 84px
   from xl, on translucent glass tiles (`tone="glass"`: white at 17 → 8% in dark, a crisp split
   line), then the date and the line of the day. The date is the *As of* control (`AsOfControl`
   with `variant="hero"`): a frosted pill with a calendar icon, "Monday, 21 December 2026", the
@@ -104,7 +105,7 @@ appears once.
   The time is always now, also on another *As of* day.
 - **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
   capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
-  amber glass bead (the shared `.bead`: #F5B084 → #E87A3E, with a warm glow, `aria-current="date"`);
+  glass bead in your colour (the shared `.bead`, with a warm glow, `aria-current="date"`);
   the day Home shows, when it is not today, has a thin ring. Every day is a button (named with
   its long date) that lifts a little on hover and dips on press with a soft spring; pressing a day
   shows Home as of that day, and pressing today goes back to today.
@@ -114,8 +115,8 @@ appears once.
   tinted glass body lit in its main colour on one side and a counter colour on the other, three
   ribbons of fine strands turning slowly inside (each follows one part of the sound: low, mid,
   high), a halo, a darker edge for thickness, and a specular highlight with a bright rim.
-  - **States**: resting, muted slate-peach (#D9A386 / #7D8FB3), breathing 1.0 → 1.03 over 5 s.
-    With a sound playing, warm amber-peach (#F5B084 / #E87A3E), growing with the volume
+  - **States**: resting, your colour greyed with slate (`brandTones` in `lib/brand.ts`), breathing 1.0 → 1.03 over 5 s.
+    With a sound playing, your colour, growing with the volume
     (1 + level × 0.18), its ribbons turning and rippling faster. While the header's **Speak**
     listens, cyan-blue (#38BDF8, the Speak colour), leaning in a little and quickening and growing
     with your voice; while Atlas works, violet; then green, amber or red with the result. Colours
@@ -174,42 +175,28 @@ appears once.
 **Habits**: one column on a phone; from `md` Sleep and Screen time are wide and stacked one above
 the other, with This week and Habits side by side under them; from `xl` three columns (widths
 1.3 : 1.35 : 1.05), Sleep over Screen time on the left and This week and Habits each as tall as
-the two stacked cards, where they form a **field of view**. Then To confirm, the Challenge event card while one
+the two stacked cards. Then To confirm, the Challenge event card while one
 runs, and Quests, each full width. Each card is a pane of liquid glass over the background
-(`HomeBlock` with `Glass` `panel`, [design system](../product/design-system.md#liquid-glass)),
+(`HomeBlock`, [design system](../product/design-system.md#liquid-glass)),
 with no drawn edge; solid surfaces inside it, such as a session row, turn translucent and lose
 their outline. Every card has an icon and a title (one line), which links into its section where
 there is one, and a small chip on the right. In reading order (the order on a phone):
 
-- **Field of view** (`FieldOfView.tsx`, `.fov-*` in `index.css`), from `xl`: at the top of Home
-  the outer columns, Sleep and Screen time on the left and Habits on the right, turn gently
-  inward, hinged on their inner edges (8°, with perspective 1400px), around This week, which
-  sits 8px higher. As you scroll
-  they turn flat, gentle at both ends (a smootherstep, `tiltFor`), and are fully flat once the
-  field has risen to 72px from the top of the screen (over 320–720px of scrolling). The panels
-  don't track the scroll position 1:1: each frame the shown tilt moves part of the way toward it
-  (`followTilt`, a 160ms time constant), so a flick of the wheel turns them softly. One number,
-  `--fov` (1 tilted, 0 flat), is written at most once a frame, and the panels follow it with
-  transforms only, so the layout never changes.
-- **Card sizes** in the field: from `xl` there are two rows of one fixed height (14rem each).
+- **Card sizes** from `xl`: there are two rows of one fixed height (14rem each).
   Sleep and Screen time fill one row each; This week and Habits span both. Once a Sleep or
   Screen time card is at least 20rem wide inside (from `md`), its figure, with the change on
   one line under the caption and Screen time's legend under that, sits on the left (11rem) and
   the bars (4.5rem tall, 4rem on a phone) fill the rest beside it. This week's sessions and
   the Habits list scroll inside, the last rows fading at the bottom edge (`.scroll-fade`), so no
-  card grows, shrinks, or pushes another. Below `xl` each card has its natural height, the grid
-  is flat from the start and nothing listens to scroll. With reduce motion the panels don't
-  turn: they are tilted at the top and flat once you have scrolled halfway (`tiltFor` with
-  `lessMotion`).
+  card grows, shrinks, or pushes another. Below `xl` each card has its natural height.
 
 1. **Sleep** (blue; `StatusBlocks.tsx`) — a **Day / Week** switch in the heading (one device
    setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
    Both views share one box (`StableSwap`), so the card is as tall as its taller view and
    switching never moves the card below (Screen time does the same).
    - **Sleep goal** (`sleepGoal`): the value of an active "time asleep, at least" habit, else 7h.
-     A dashed line crosses the bars at the goal, labelled "7h goal" under it at the right; a
-     night (or a week's average) under the goal is orange (accent) instead of blue, so short
-     nights stand out without reading heights. The bars scale to at least 9h.
+     A dashed line crosses the bars at the goal, labelled "7h goal" under it at the right; every bar is
+     blue, sleep's tone, also under the goal: the line shows which nights fell short. The bars scale to at least 9h.
    - *Day*: time asleep last night (caption "Last night"), the change from the night before
      ("↑ 32m / vs. night before", "Same"), and a bar per night for the seven days ending on the
      *As of* day, that day in the brighter tone; a past day without data shows a dash in its
@@ -266,10 +253,10 @@ there is one, and a small chip on the right. In reading order (the order on a ph
      bottom **Open Screen time** goes to Stats → Screen time.
 
    Links to Stats → Screen time.
-3. **This week** (`WeekCard.tsx`; in the field of view on `xl`, where its day tiles sit above the day's sessions; side by side once the card is 36rem wide) — the chip reads "5 of 7 sessions kept" (Sessions kept, from This week
-   so far) on the current week. Monday to Sunday as day tiles, each with two thin bars: green, the
+3. **This week** (`WeekCard.tsx`; on `xl` its day tiles sit above the day's sessions; side by side once the card is 36rem wide) — the chip reads "5 of 7 sessions kept" (Sessions kept, from This week
+   so far) on the current week. Monday to Sunday as day tiles, each with two thin bars in your colour: soft, the
    share of that day's scheduled habits done (from the Habits card's read, `HabitsDay.week`, so
-   only on the *As of* week); orange, the minutes of sessions planned that day, full at 4h
+   only on the *As of* week); strong, the minutes of sessions planned that day, full at 4h
    (`plannedMinutesByDay`, cancelled sessions left out); the *As of* day is chosen to start with, and choosing another tile shows that day's
    sessions. The arrows (**Previous week**, **Next week**) move a week at a time; another week's
    heading is its range ("16–22 Nov 2026"), and coming back lands on the *As of* day. Each
@@ -279,9 +266,9 @@ there is one, and a small chip on the right. In reading order (the order on a ph
    ([time blocks](time-blocks.md#screens)). The *As of* day's sessions come from
    `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
    sessions on this day." **Plan a session**, beside the day's name, opens the session dialog. The
-   day's sessions keep one height (11rem; 8rem in the `xl` field) and scroll inside, so neither the button nor the cards
+   day's sessions keep one height (11rem; filling the card on `xl`) and scroll inside, so neither the button nor the cards
    below move as you choose days.
-4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`; on `xl` the right of the field of view) — the chip "3 of 6 done" is the card's only total; then a
+4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`) — the chip "3 of 6 done" is the card's only total; then a
    **mini matrix** (`HabitsMiniMatrix.tsx`, on `GET /views/habits/week` for the *As of* week,
    read with the day): a row of weekday letters, then one small glass row per habit (Priority
    first) with its name, the week's days as small pills in the Habits matrix's style (Done peach
@@ -295,8 +282,8 @@ there is one, and a small chip on the right. In reading order (the order on a ph
    change Home reloads the cards habits move; a failed write shows its message in the card. Empty: "No habits yet"
    with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
    day." for another *As of* day).
-5. **To confirm** — only when there are unconfirmed sessions, full width, right after the
-   field, with the chip "1 session" / "3 sessions". One compact line each (two columns from lg,
+5. **To confirm** — only when sessions from **earlier days** still need an answer (the *As of* day's own are answered
+   in This week, so none shows twice), full width, right after the cards above, with the chip "1 session" / "3 sessions". One compact line each (two columns from lg,
    three from 2xl): the day and time ("Tue 15 Dec / 20:00–21:00"), the task, **Done**, and icon
    buttons **Didn't happen** and **Edit session** (`QuestBlocks.tsx`).
    **Challenge** (event card) — only while a challenge runs or waits for data, and for 3 days
@@ -353,8 +340,6 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/components/home/HomeHero.test.tsx` — the three glass panes, the orb's player and its
   Off setting, pressing the orb starts Speak, pressing a day in the month sets As of; the date as the As of picker; the greeting, the focus tool glass tiles and
   their links with the last tool's icon in the accent, picking and remembering the background
-- `web/src/components/home/FieldOfView.test.tsx` — the tilt from the top to flat, its easing
-  and scroll range, tilted-then-flat with less motion; tilting only on wide screens
 - `web/src/components/home/WeekCard.test.tsx` — planned minutes per day, the day tiles, another day's sessions
   from the plan, moving a week at a time
 - `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day

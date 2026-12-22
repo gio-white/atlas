@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Scroll } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
@@ -10,6 +10,7 @@ import { LevelIcon } from '@/components/quests/QuestVisuals'
 import { TaskDrawerProvider } from '@/components/quests/TaskDrawer'
 import { TaskList } from '@/components/quests/TaskList'
 import { useQuestView } from '@/components/quests/useQuestView'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import { getSideQuestsView } from '@/lib/api'
 
@@ -20,6 +21,7 @@ export function SideQuestsPage() {
     'side-quests',
   )
   const [creating, setCreating] = useState(false)
+  useHeaderAdd([{ label: 'Side quest', icon: Scroll, onSelect: () => setCreating(true) }])
   const [addingChapterTo, setAddingChapterTo] = useState<number | null>(null)
   const [addingTaskTo, setAddingTaskTo] = useState<{ id: number; title: string } | null>(null)
   const refresh = useCallback(() => void reload(), [reload])
@@ -41,11 +43,7 @@ export function SideQuestsPage() {
             title="Side quests"
             description="Work that matters but isn't part of a goal."
           />
-          <Button
-            type="button"
-            className="bg-accent hover:bg-accent/90"
-            onClick={() => setCreating(true)}
-          >
+          <Button type="button" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden />
             New side quest
           </Button>
@@ -54,7 +52,7 @@ export function SideQuestsPage() {
         <section aria-labelledby="structured-side-quests" className="flex flex-col gap-3">
           <h2
             id="structured-side-quests"
-            className="flex items-center gap-2 px-1 text-lg font-semibold tracking-tight text-ink"
+            className="flex items-center gap-2 px-1 text-xl font-semibold tracking-tight text-ink"
           >
             <LevelIcon kind="side_quest" />
             Side quests

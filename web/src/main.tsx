@@ -17,7 +17,6 @@ const FIRST_FACES = [
   '500 1em "Space Grotesk"',
   '600 1em "Space Grotesk"',
   '700 1em "Space Grotesk"',
-  '400 1em "Space Mono"',
 ]
 const FONT_WAIT_MS = 400
 

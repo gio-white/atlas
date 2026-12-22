@@ -9,7 +9,7 @@ const STORE = 'images'
 /** Which picture: Focus → Image's own photo, or Home's background. */
 export type ImageSlot = 'own' | 'home'
 /** Longest side kept: sharp on a large screen, small enough to load at once. */
-export const MAX_IMAGE_SIDE = 2560
+const MAX_IMAGE_SIDE = 2560
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

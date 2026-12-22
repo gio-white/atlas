@@ -26,7 +26,6 @@ function TimeOverlay() {
       as="time"
       tone="image"
       value={face.time}
-      suffix={face.period}
       className="text-[clamp(3rem,13vw,9rem)]"
     />
   )

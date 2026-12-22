@@ -1,7 +1,6 @@
 import { ChevronDown, Mic, Pause, Play } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { LESS_MOTION_QUERY } from '@/components/home/FieldOfView'
 import { GlassOrb, type OrbFrame } from '@/components/home/GlassOrb'
 import {
   Dialog,
@@ -16,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { brandTones, useBrand } from '@/lib/brand'
 import { readFocusPref, writeFocusPref } from '@/lib/focus'
 import { AMBIENT_SOUNDS, type AmbientSound } from '@/lib/focusAudio'
 import { loudness, ORB_RIBBONS, orbState, orbTones } from '@/lib/glassOrb'
@@ -28,6 +28,7 @@ import {
   useSphereSettings,
   writeSphereSettings,
 } from '@/lib/homeSphere'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import {
   toggleVoice,
@@ -49,21 +50,6 @@ const PHASE_TEXT: Record<VoicePhase, string> = {
 /** The player's waveform: this many bars, each answering to one part of the sound. */
 const BARS = [0, 1, 2, 1, 0] as const
 const BAR_REST = 0.35
-
-export function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(
-    () => typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-  )
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const list = window.matchMedia(query)
-    const onChange = () => setMatches(list.matches)
-    onChange()
-    list.addEventListener('change', onChange)
-    return () => list.removeEventListener('change', onChange)
-  }, [query])
-  return matches
-}
 
 function useDocumentHidden(): boolean {
   const [hidden, setHidden] = useState(() => document.visibilityState === 'hidden')
@@ -90,7 +76,9 @@ function storedSound(): AmbientSound {
 export function HeroOrb({ className }: { className?: string }) {
   const settings = useSphereSettings()
   const phase = useVoicePhase()
-  const still = useMedia(LESS_MOTION_QUERY)
+  const brandId = useBrand()
+  const brand = useMemo(() => brandTones(brandId), [brandId])
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const hidden = useDocumentHidden()
   const box = useRef<HTMLDivElement>(null)
   const bars = useRef<(HTMLSpanElement | null)[]>([])
@@ -134,8 +122,8 @@ export function HeroOrb({ className }: { className?: string }) {
       listener.current?.bands(into)
       level = loudness(listener.current?.level() ?? 0)
     }
-    return { state, phase, tones: orbTones(state, phase), level, bands: into }
-  }, [state, phase])
+    return { state, phase, tones: orbTones(state, phase, brand), level, bands: into }
+  }, [state, phase, brand])
 
   // The waveform bars follow the same level and bands as the orb, written straight to the DOM.
   const onLevel = useCallback((level: number, parts: ArrayLike<number>) => {

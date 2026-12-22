@@ -6,6 +6,7 @@ import { Thumb } from '@/components/library/Posters'
 import { RatingStars } from '@/components/library/RatingStars'
 import { EmptyState } from '@/components/PageState'
 import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { type LibraryStatus, type LibraryTitle, updateLibraryTitle } from '@/lib/api'
@@ -26,6 +27,7 @@ import {
   statusCounts,
   tagsIn,
 } from '@/lib/library'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 /** Filterable, sortable table of one category; status and rating edit inline. */
@@ -46,6 +48,7 @@ export function LibraryTable({
     params.get('dir') === 'asc' || params.get('dir') === 'desc'
       ? (params.get('dir') as SortDir)
       : defaultDir(sortKey)
+  const wide = useMediaQuery('(min-width: 768px)')
   const [filter, setFilter] = useState<LibraryFilter>({
     status: null,
     tag: null,
@@ -78,6 +81,32 @@ export function LibraryTable({
     await updateLibraryTitle(slug, body)
     await onRefresh()
   }
+
+  const statusSelect = (title: LibraryTitle) => (
+    <Select
+      aria-label={`Status for ${title.name}`}
+      className="h-8 w-32"
+      value={title.status}
+      onChange={(event) =>
+        void patch(title.slug, {
+          status: event.target.value as LibraryStatus,
+        })
+      }
+    >
+      {STATUSES.map((status) => (
+        <option key={status.id} value={status.id}>
+          {status.label}
+        </option>
+      ))}
+    </Select>
+  )
+  const rating = (title: LibraryTitle) => (
+    <RatingStars
+      value={title.rating}
+      label={`rating for ${title.name}`}
+      onChange={(rating) => void patch(title.slug, { rating })}
+    />
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -154,8 +183,23 @@ export function LibraryTable({
               : 'Clear a filter or search for something else.'
           }
         />
+      ) : !wide ? (
+        // On a phone the columns don't fit, so each title is a small card row instead.
+        <Card className="p-0">
+          <ul className="divide-y divide-line">
+            {rows.map((title) => (
+              <li key={title.slug} className="flex flex-col gap-2 p-4">
+                <NameCell title={title} onOpen={() => onOpen(title)} />
+                <div className="flex items-center justify-between gap-3">
+                  {statusSelect(title)}
+                  {rating(title)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[44rem] text-sm">
             <thead className="border-b border-line text-left text-xs text-muted">
               <tr>
@@ -213,63 +257,13 @@ export function LibraryTable({
                   className="border-b border-line/60 last:border-0 hover:bg-raised/60"
                 >
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-3">
-                      <Thumb title={title} />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            className="cursor-pointer truncate text-left font-medium text-ink hover:underline"
-                            onClick={() => onOpen(title)}
-                          >
-                            {title.name}
-                          </button>
-                          {title.link ? (
-                            <a
-                              href={title.link}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-muted hover:text-ink"
-                              aria-label={`Open ${title.name}`}
-                            >
-                              <ExternalLink className="size-3.5" aria-hidden />
-                            </a>
-                          ) : null}
-                        </div>
-                        <p className="truncate text-xs text-muted">
-                          {[title.creator, title.progress].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                    </div>
+                    <NameCell title={title} onOpen={() => onOpen(title)} />
                   </td>
                   {showKind ? (
                     <td className="px-3 py-2 text-muted">{KIND_LABEL[title.kind]}</td>
                   ) : null}
-                  <td className="px-3 py-2">
-                    <Select
-                      aria-label={`Status for ${title.name}`}
-                      className="h-8 w-32"
-                      value={title.status}
-                      onChange={(event) =>
-                        void patch(title.slug, {
-                          status: event.target.value as LibraryStatus,
-                        })
-                      }
-                    >
-                      {STATUSES.map((status) => (
-                        <option key={status.id} value={status.id}>
-                          {status.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </td>
-                  <td className="px-3 py-2">
-                    <RatingStars
-                      value={title.rating}
-                      label={`rating for ${title.name}`}
-                      onChange={(rating) => void patch(title.slug, { rating })}
-                    />
-                  </td>
+                  <td className="px-3 py-2">{statusSelect(title)}</td>
+                  <td className="px-3 py-2">{rating(title)}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {title.topics.map((topic) => (
@@ -294,8 +288,42 @@ export function LibraryTable({
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
+    </div>
+  )
+}
+
+/** A title's picture, name (opens it), link, and who made it. */
+function NameCell({ title, onOpen }: { title: LibraryTitle; onOpen: () => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Thumb title={title} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            className="cursor-pointer truncate text-left font-medium text-ink hover:underline"
+            onClick={onOpen}
+          >
+            {title.name}
+          </button>
+          {title.link ? (
+            <a
+              href={title.link}
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted hover:text-ink"
+              aria-label={`Open ${title.name}`}
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          ) : null}
+        </div>
+        <p className="truncate text-xs text-muted">
+          {[title.creator, title.progress].filter(Boolean).join(' · ')}
+        </p>
+      </div>
     </div>
   )
 }
@@ -316,8 +344,8 @@ function StatusChip({
       type="button"
       aria-pressed={active}
       className={cn(
-        'cursor-pointer rounded-full border px-3 py-1 text-xs motion-safe:transition-colors',
-        active ? 'border-accent bg-accent/12 text-ink' : 'border-line text-muted hover:text-ink',
+        'min-h-8 cursor-pointer rounded-full px-3 text-xs motion-safe:transition-colors',
+        active ? 'bg-accent/20 text-ink' : 'bg-[var(--quiet-fill)] text-muted hover:text-ink',
       )}
       onClick={onClick}
     >

@@ -4,9 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { BlockEmpty, HomeBlock } from '@/components/home/HomeBlock'
 import { PageError, PageLoading } from '@/components/PageState'
+import { type BarPart, type DayBar, DayBars } from '@/components/stats/Bars'
 import { Button } from '@/components/ui/button'
-import { ApiError, getThisWeek, type ThisWeek, type WeekNumbers } from '@/lib/api'
+import { ApiError, getThisWeek, type ThisWeek, type WeekDay, type WeekNumbers } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
+import { weekdayLabel } from '@/lib/dates'
 import { formatMinutes, formatPercent } from '@/lib/format'
 import { viewKey } from '@/lib/pageViews'
 import { formatClock } from '@/lib/sleep'
@@ -19,12 +21,13 @@ import {
   weekSteps,
   weekTitle,
 } from '@/lib/thisWeek'
+import { addDays } from '@/lib/timeBlocks'
 import { cn, todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
 /**
- * Stats → This week: one Monday–Sunday week in five blocks, each compared with the same days of
- * the week before. The week is the one holding the shell's `?on=` date, counted up to that day.
+ * Stats → This week: one Monday–Sunday week in five cards, each with one figure, its change from
+ * the same days of the week before, its seven days, and the rest folded below. The week is the one holding the shell's `?on=` date, counted up to that day.
  */
 export function ThisWeekPage() {
   const { asOf } = useShell()
@@ -65,6 +68,17 @@ export function ThisWeekPage() {
   }
 
   const { current: now, previous: before } = week
+  // Seven places, Monday to Sunday; a day still to come keeps an empty one.
+  const byDay = new Map(week.days.map((day) => [day.day, day]))
+  const bars = (read: (day: WeekDay) => { text: string; parts: BarPart[] }): DayBar[] =>
+    Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(week.week_start, index)
+      const day = byDay.get(date)
+      const name = weekdayLabel(date)
+      if (day === undefined) return { day: date, name, label: `${name}: still to come`, parts: [] }
+      const { text, parts } = read(day)
+      return { day: date, name, label: `${name}: ${text}`, parts }
+    })
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,160 +118,237 @@ export function ThisWeekPage() {
         Compared with the same days last week.
       </p>
 
-      {/* Two columns that stack on their own from 1024px; below, one list in block order. */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <HomeBlock
-            id="week-quests"
-            title="Quests"
-            to="/quests"
-            search={search}
-            className="order-1 lg:order-none"
-          >
-            <Numbers>
-              <NumberRow
-                label="Sessions kept"
-                value={
-                  now.sessions_total === 0 ? '—' : `${now.sessions_kept} of ${now.sessions_total}`
-                }
-                change={
-                  before.sessions_total === 0
-                    ? null
-                    : `Last week ${before.sessions_kept} of ${before.sessions_total}`
-                }
-              />
-              <NumberRow
-                label="Tasks completed"
-                value={String(now.tasks_completed)}
-                change={countChange(now.tasks_completed, before.tasks_completed)}
-              />
-              <NumberRow
-                label="Milestones completed"
-                value={String(now.milestones_completed)}
-                change={countChange(now.milestones_completed, before.milestones_completed)}
-              />
-            </Numbers>
-          </HomeBlock>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <WeekFigure
+          title="Quests"
+          to="/quests"
+          search={search}
+          className="xl:col-span-3"
+          figure={now.sessions_total === 0 ? '—' : `${now.sessions_kept} of ${now.sessions_total}`}
+          caption="Sessions kept"
+          change={
+            before.sessions_total === 0
+              ? null
+              : `Last week ${before.sessions_kept} of ${before.sessions_total}`
+          }
+          bars={bars((day) => ({
+            text:
+              day.sessions_total === 0
+                ? 'no sessions'
+                : `${day.sessions_kept} of ${day.sessions_total} sessions kept`,
+            parts: doneParts(day.sessions_kept, day.sessions_total),
+          }))}
+        >
+          <Numbers>
+            <NumberRow
+              label="Tasks completed"
+              value={String(now.tasks_completed)}
+              change={countChange(now.tasks_completed, before.tasks_completed)}
+            />
+            <NumberRow
+              label="Milestones completed"
+              value={String(now.milestones_completed)}
+              change={countChange(now.milestones_completed, before.milestones_completed)}
+            />
+          </Numbers>
+        </WeekFigure>
 
-          <HomeBlock
-            id="week-sleep"
-            title="Sleep"
-            to="/stats/sleep"
-            search={search}
-            className="order-3 lg:order-none"
-          >
-            {now.sleep_nights === 0 ? (
-              <BlockEmpty>No sleep data this week.</BlockEmpty>
-            ) : (
-              <Numbers>
-                <NumberRow
-                  label="Time asleep, average"
-                  value={formatMinutes(now.sleep_average_minutes)}
-                  change={minutesChange(now.sleep_average_minutes, before.sleep_average_minutes)}
-                />
-                <NumberRow
-                  label="Bedtime, average"
-                  value={formatClock(now.sleep_average_bedtime)}
-                  change={clockChange(now.sleep_average_bedtime, before.sleep_average_bedtime)}
-                />
-                <NumberRow
-                  label="Wake time, average"
-                  value={formatClock(now.sleep_average_wake)}
-                  change={clockChange(now.sleep_average_wake, before.sleep_average_wake)}
-                />
-                <NumberRow label="Missing nights" value={String(now.sleep_missing_nights)} />
-              </Numbers>
-            )}
-          </HomeBlock>
+        <WeekFigure
+          title="Habits"
+          to="/habits"
+          search={search}
+          className="xl:col-span-3"
+          figure={formatPercent(now.habits_kept_share)}
+          caption="Habits kept"
+          change={shareChange(now.habits_kept_share, before.habits_kept_share)}
+          bars={bars((day) => ({
+            text:
+              day.habits_total === 0
+                ? 'nothing scheduled'
+                : `${day.habits_done} of ${day.habits_total} done`,
+            parts: doneParts(day.habits_done, day.habits_total),
+          }))}
+        >
+          {week.habits.length === 0 ? (
+            <BlockEmpty>No habits yet.</BlockEmpty>
+          ) : (
+            <ul className="flex flex-col gap-2.5 text-sm">
+              {week.habits.map((row) => (
+                <li key={row.slug} className="flex items-baseline justify-between gap-3">
+                  <Link
+                    to={{ pathname: `/habit/${row.slug}`, search }}
+                    className="min-w-0 truncate text-ink hover:text-accent"
+                  >
+                    {row.name}
+                  </Link>
+                  {/* Its part of Habits kept: Done, capped, over what was due so far. */}
+                  <span className="shrink-0 text-muted tabular-nums">
+                    {row.target === 0 ? '—' : `${row.done} of ${row.target}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </WeekFigure>
 
-          <HomeBlock
-            id="week-library"
-            title="Library"
-            to="/library"
-            search={search}
-            className="order-5 lg:order-none"
-          >
-            <Numbers>
-              <NumberRow
-                label="Titles finished"
-                value={String(now.titles_finished)}
-                change={countChange(now.titles_finished, before.titles_finished)}
-              />
-            </Numbers>
-          </HomeBlock>
-        </div>
-        <div className="contents lg:flex lg:flex-col lg:gap-5">
-          <HomeBlock
-            id="week-habits"
-            title="Habits"
-            to="/habits"
-            search={search}
-            className="order-2 lg:order-none"
-          >
-            <Numbers>
-              <NumberRow
-                label="Habits kept"
-                value={formatPercent(now.habits_kept_share)}
-                change={shareChange(now.habits_kept_share, before.habits_kept_share)}
-              />
-            </Numbers>
-            {week.habits.length === 0 ? (
-              <BlockEmpty>No habits yet.</BlockEmpty>
-            ) : (
-              <ul className="flex flex-col divide-y divide-line border-t border-line text-sm">
-                {week.habits.map((row) => (
-                  <li key={row.slug} className="flex items-baseline justify-between gap-3 py-2">
-                    <Link
-                      to={{ pathname: `/habit/${row.slug}`, search }}
-                      className="min-w-0 truncate text-ink hover:text-accent"
-                    >
-                      {row.name}
-                    </Link>
-                    {/* Its part of Habits kept: Done, capped, over what was due so far. */}
-                    <span className="shrink-0 text-muted tabular-nums">
-                      {row.target === 0 ? '—' : `${row.done} of ${row.target}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </HomeBlock>
+        <WeekFigure
+          title="Sleep"
+          to="/stats/sleep"
+          search={search}
+          className="xl:col-span-2"
+          empty={now.sleep_nights === 0 ? 'No sleep data this week.' : undefined}
+          figure={formatMinutes(now.sleep_average_minutes)}
+          caption="A night, on average"
+          change={minutesChange(now.sleep_average_minutes, before.sleep_average_minutes)}
+          bars={bars((day) => ({
+            text: day.sleep_minutes === null ? 'no data' : formatMinutes(day.sleep_minutes),
+            parts:
+              day.sleep_minutes === null
+                ? []
+                : [{ key: 'asleep', value: day.sleep_minutes, className: 'bg-blue' }],
+          }))}
+        >
+          <Numbers>
+            <NumberRow
+              label="Bedtime"
+              value={formatClock(now.sleep_average_bedtime)}
+              change={clockChange(now.sleep_average_bedtime, before.sleep_average_bedtime)}
+            />
+            <NumberRow
+              label="Wake time"
+              value={formatClock(now.sleep_average_wake)}
+              change={clockChange(now.sleep_average_wake, before.sleep_average_wake)}
+            />
+            <NumberRow label="Missing nights" value={String(now.sleep_missing_nights)} />
+          </Numbers>
+        </WeekFigure>
 
-          <HomeBlock
-            id="week-screen"
-            title="Screen time"
-            to="/stats/screen-time"
-            search={search}
-            className="order-4 lg:order-none"
-          >
-            {now.screen_total === null ? (
-              <BlockEmpty>No screen time data this week.</BlockEmpty>
-            ) : (
-              <>
-                <Numbers>
-                  <NumberRow
-                    label="Total"
-                    value={formatMinutes(now.screen_total)}
-                    change={minutesChange(now.screen_total, before.screen_total)}
-                  />
-                  <NumberRow
-                    label="Daily average"
-                    value={formatMinutes(now.screen_daily_average)}
-                    change={minutesChange(now.screen_daily_average, before.screen_daily_average)}
-                  />
-                  <NumberRow
-                    label="Score"
-                    value={now.screen_score === null ? '—' : String(now.screen_score)}
-                    change={countChange(now.screen_score, before.screen_score)}
-                  />
-                </Numbers>
-                <ScreenSplit numbers={now} />
-              </>
-            )}
-          </HomeBlock>
-        </div>
+        <WeekFigure
+          title="Screen time"
+          to="/stats/screen-time"
+          search={search}
+          className="xl:col-span-2"
+          empty={now.screen_total === null ? 'No screen time data this week.' : undefined}
+          figure={formatMinutes(now.screen_daily_average)}
+          caption="A day, on average"
+          change={minutesChange(now.screen_daily_average, before.screen_daily_average)}
+          bars={bars((day) => {
+            const total = day.screen_good + day.screen_neutral + day.screen_bad
+            return {
+              text: total === 0 ? 'no data' : formatMinutes(total),
+              parts: SPLIT.map((part) => ({
+                key: part.key,
+                value: day[part.key],
+                className: part.bar,
+              })),
+            }
+          })}
+        >
+          <Numbers>
+            <NumberRow
+              label="Total"
+              value={formatMinutes(now.screen_total)}
+              change={minutesChange(now.screen_total, before.screen_total)}
+            />
+            <NumberRow
+              label="Score"
+              value={now.screen_score === null ? '—' : String(now.screen_score)}
+              change={countChange(now.screen_score, before.screen_score)}
+            />
+          </Numbers>
+          <ScreenSplit numbers={now} />
+        </WeekFigure>
+
+        <WeekFigure
+          title="Library"
+          to="/library"
+          search={search}
+          className="md:col-span-2 xl:col-span-2"
+          figure={String(now.titles_finished)}
+          caption={now.titles_finished === 1 ? 'Title finished' : 'Titles finished'}
+          change={countChange(now.titles_finished, before.titles_finished)}
+          bars={bars((day) => ({
+            text: `${day.titles_finished} finished`,
+            parts: [{ key: 'finished', value: day.titles_finished, className: 'bg-done' }],
+          }))}
+        />
       </div>
     </div>
+  )
+}
+
+/** Done out of what was due, as a full part and a quiet one. */
+function doneParts(done: number, total: number) {
+  return [
+    { key: 'done', value: done, className: 'bg-done' },
+    { key: 'open', value: total - done, className: 'bg-[var(--quiet-fill-hover)]' },
+  ]
+}
+
+/** One card: the figure the week comes down to, its change, the seven days, and the other
+ * numbers folded below. */
+function WeekFigure({
+  title,
+  to,
+  search,
+  figure,
+  caption,
+  change,
+  bars,
+  empty,
+  className,
+  children,
+}: {
+  title: string
+  to: string
+  search: string
+  figure: string
+  caption: string
+  change: string | null
+  bars: DayBar[]
+  /** Shown instead of everything else when the week has no data here. */
+  empty?: string
+  className?: string
+  children?: ReactNode
+}) {
+  return (
+    <HomeBlock
+      id={`week-${title.toLowerCase().replace(' ', '-')}`}
+      title={title}
+      to={to}
+      search={search}
+      className={className}
+    >
+      {empty !== undefined ? (
+        <BlockEmpty>{empty}</BlockEmpty>
+      ) : (
+        <>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="font-display text-3xl font-semibold tracking-tight text-ink tabular-nums">
+                {figure}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {change === null ? caption : `${caption} · ${change}`}
+              </p>
+            </div>
+            <DayBars days={bars} label={`${title}, each day`} />
+          </div>
+          {children !== undefined && (
+            <details className="group mt-auto border-t border-line pt-3">
+              <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 group-open:rotate-90 motion-safe:transition-transform"
+                />
+                Details
+              </summary>
+              <div className="flex flex-col gap-3 pt-3">{children}</div>
+            </details>
+          )}
+        </>
+      )}
+    </HomeBlock>
   )
 }
 

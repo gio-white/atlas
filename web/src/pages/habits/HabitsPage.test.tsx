@@ -280,14 +280,14 @@ describe('HabitsPage', () => {
       })),
       days: monthDays.map((day) => ({ day, done: 1, total: 3 })),
     })
-    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Month' }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('view=month'))
     await waitFor(() => expect(api.getHabitsSpan).toHaveBeenLastCalledWith('month', '2026-11-14'))
     expect(await screen.findByText('Monthly calendar')).toBeVisible()
     expect(screen.getByText('November 2026')).toBeVisible()
     expect(screen.getByText('Kept this month')).toBeVisible()
     expect(screen.getByTitle('Read 30 minutes, Mon 30 Nov: Upcoming')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked()
+    expect(screen.getByRole('tab', { name: 'Month' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('says when there are no habits yet', async () => {

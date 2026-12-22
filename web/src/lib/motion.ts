@@ -11,9 +11,6 @@ export const SPRING_PRESS: Transition = { type: 'spring', stiffness: 420, dampin
 /** A panel opening or a layout settling: soft, no visible bounce. */
 export const SPRING_SOFT: Transition = { type: 'spring', stiffness: 260, damping: 32, mass: 0.9 }
 
-/** A selection lens gliding between options (Week / Month). */
-export const SPRING_PILL: Transition = { type: 'spring', stiffness: 380, damping: 28, mass: 0.9 }
-
 /** What every animation becomes under reduced motion. */
 export const FADE: Transition = { duration: 0.15, ease: 'linear' }
 

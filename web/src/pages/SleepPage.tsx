@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { Segmented } from '@/components/home/Segmented'
+import { Segmented } from '@/components/glass/Segmented'
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import {
   AsleepTrend,
@@ -142,7 +142,7 @@ function SleepDisplay({ view }: { view: SleepView }) {
                 </div>
               </CardHeader>
               <AsleepTrend view={view} />
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-muted">
                 <span className="flex items-center gap-1.5">
                   <span className="size-2 rounded-sm bg-series-1" aria-hidden />
                   Asleep
@@ -200,7 +200,7 @@ function Stat({ title, value, hint }: { title: string; value: string; hint: stri
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
-      <p className="text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="font-display text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
       <p className="mt-1 text-sm text-muted">{hint}</p>
     </Card>
   )
@@ -209,7 +209,7 @@ function Stat({ title, value, hint }: { title: string; value: string; hint: stri
 function NightsList({ view }: { view: SleepView }) {
   return (
     <section className="flex flex-col gap-3" aria-labelledby="sleep-nights">
-      <h2 id="sleep-nights" className="text-lg font-semibold text-ink">
+      <h2 id="sleep-nights" className="text-xl font-semibold text-ink">
         Nights
       </h2>
       <ul

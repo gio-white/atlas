@@ -72,6 +72,7 @@ describe('Settings → Metrics', () => {
     api.createMetric.mockResolvedValue(metric('glasses-of-water', 'Glasses of water'))
     render(<MetricsPage />)
 
+    fireEvent.click(await screen.findByRole('button', { name: 'New metric' }))
     fireEvent.change(await screen.findByLabelText('Name'), {
       target: { value: '  Glasses of water ' },
     })
@@ -95,6 +96,7 @@ describe('Settings → Metrics', () => {
     api.createMetric.mockResolvedValue(metric('gratitude', 'Gratitude'))
     render(<MetricsPage />)
 
+    fireEvent.click(await screen.findByRole('button', { name: 'New metric' }))
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Gratitude' } })
     fireEvent.change(screen.getByLabelText('What you record'), { target: { value: 'text' } })
     expect(screen.getByLabelText('Several values in one day')).toBeDisabled()
@@ -111,6 +113,7 @@ describe('Settings → Metrics', () => {
     api.createMetric.mockRejectedValue(new ApiError(409, "metric 'pushups' already exists"))
     render(<MetricsPage />)
 
+    fireEvent.click(await screen.findByRole('button', { name: 'New metric' }))
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Pushups' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add metric' }))
 

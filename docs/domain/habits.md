@@ -442,9 +442,9 @@ plus `GET /freezes` and `GET /habits` (for the archived ones). The page sits ove
 liquid glass panels, like Home ([design system](../product/design-system.md#liquid-glass)).
 
 - **Matrix** (`web/src/components/habits/matrix/HabitMatrix.tsx`), the main element, a Liquid
-  Glass slab over the app's ambient light pools. "Weekly calendar" with the
-  week as a frosted range pill ("21–27 Dec 2026", `dateRangeLabel`); on the right the **Week /
-  Month** switch, whose peach lens springs to the chosen option (Motion `layoutId`), and ‹ **This
+  glass panel like every other card. "Weekly calendar" with the
+  week under it ("21–27 Dec 2026", `dateRangeLabel`); on the right the **Week /
+  Month** switch (`Segmented`), and ‹ **This
   week** › (`weekSteps`: the other week's Sunday, so it is judged whole; none past today's week;
   This week clears `?on=` and is dimmed while the week holding today is shown). Month is kept in
   the address (`?view=month`, `HABIT_SPAN_PARAM`). Changing the span or the period glides the new
@@ -452,20 +452,21 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   The header names each day ("Mon / 21"). A glass column, edged in warm peach, runs over the As of
   day from its header to the last row (broken around an open detail); it catches the light where
   the pointer is.
-- **Rows**: one Liquid Glass row per habit (radius 22px), in the view's order with Priority
+- **Rows**: one row per habit (`hm-row`, radius 18px, about 54px tall, no blur of its own), in the view's order with Priority
   habits first (`priorityFirst`). Left: the time-of-day icon (sunrise, sun, moon, repeat), with
   the flag badge (star, eye, leaf) on a flagged habit and the row washed in its flag's colour; the
   name; and a glowing streak pill ("🔥 14d", `shortStreak`; its place kept when there is none).
   Centre: a recessed track holding a pill per day. Right: the **target ring**
-  (`TargetRing.tsx`): its stroke fills to Done ÷ target with a spring, "80%" over "Done" in
-  tabular figures that roll to the new value, "100%" over "Kept" once met, "—" over "Off" when the
-  period asks nothing; the pace sentence (`paceSentence`) is its label. A highlight follows the
+  (`TargetRing.tsx`), measured against the habit's own target: one piece for
+  each day the target asks for (three for a habit you do three times a week, `ringPieces`), filled as
+  you do them, with "1/3" in the middle, and a check once the target is met; one unbroken ring when the
+  target is large. The pace sentence (`paceSentence`) is its label. A highlight follows the
   pointer along the row's rim.
 - **Day pills** (`DayNode.tsx`, `NODE_LOOK` in `web/src/lib/habitMatrix.ts`): Done is a lit
   peach-amber glass pill with a dark check and a warm glow, and Done days side by side are joined
   by a glowing link. A day you can still answer (Open) is a dark recessed well with a faint peach
   edge; a day still to come is the same well; both brighten when the row is hovered. Missed (Not
-  done, Blank) is a fainter, low-contrast well with a short dash. In progress and Waiting are wells
+  done, Blank) is a fainter, low-contrast well, empty. In progress and Waiting are wells
   with a peach edge; Frozen is icy blue with a snowflake; Not scheduled is a short dash. Each pill
   is labelled "Run, Tue 10 Nov: Done" (with the reason, `reasonLine`). Pressing a pill sinks it
   (scale 0.88, deeper inner shadow) and it rebounds on a spring (stiffness 420, damping 24, mass
@@ -565,7 +566,7 @@ load; otherwise it is a mini matrix ([home](home.md)).
   habit (`progressLabel`), then the accent flame and the streak, "12 days", "1 week", "2 months"
   (`streakLabel`; nothing for no streak), then "…". On a phone the period figure and the streak
   stack, so the name keeps its room.
-- **Status icons** (`StatusIcon.tsx`, brief §13): Done a filled check in the success green; Not
+- **Status icons** (`StatusIcon.tsx`, brief §13): Done a filled check in `done`, your colour; Not
   done a quiet grey cross (never red); In progress an accent ring filled to the share of the
   rule's value (`progressShare`); Waiting a grey clock; Frozen a grey snowflake; Open an empty
   circle; Blank a faint dashed circle.
@@ -590,18 +591,11 @@ load; otherwise it is a mini matrix ([home](home.md)).
 `GET /views/habit/{slug}`. Reached from a name on the Habits page's calendar or list, or Open
 habit in a row menu; the "Habits" link above goes back to the Habits page.
 
-- **Header**: the name ("Archived" beside it when archived) and one line from `ruleSummary`:
+- **Header**: the name is in the app header; the page opens with one line from `ruleSummary`:
   "Every day · From your data: wake time before 07:00 · Morning".
-- **Figures**: Current streak and Best streak in the habit's period ("12 days", "0 weeks",
-  `streakFigure`), and Kept, last 4 weeks as a share with "24 of 28 days" under it.
-- **History** (`HistoryGrid.tsx`): for a habit judged per day, a calendar of one square per day,
-  Monday-first columns from the habit's first week (at most 12 weeks back) to the As of week;
-  days it was not scheduled are empty. For a weekly or monthly habit, one square per period,
-  with the first and last period's dates under the row. Squares: Done or Kept in the success
-  green, Not done or Missed a quiet grey (never red), Today or In progress an accent outline,
-  Waiting a dashed outline, Frozen a grey snowflake, Upcoming a faint outline; each has a tooltip
-  ("Tue 10 Nov: Done", "Week of 9 Nov 2026: Kept, 3 of 3", `periodLabel`), a legend names the
-  states shown, and screen readers get "20 of 24 days kept in the last 12 weeks."
+- **Detail**: the same `HabitDetailPane` its row opens on the Habits page, without Close: streaks, the
+  last 13 weeks, the day note, the target, and the trend. An archived habit has no target, trend,
+  or Start 25m focus, and carries an "Archived" badge.
 - **Recent days**: the last 14 days, newest first (from the habit's first day), each with its
   status icon, "Sat 14 Nov", and a line (`dayLine`): "Done · 06:48 · from sleep", "Not done · No
   data received", "Frozen", or for a Blank day its reason or "No tick". Each row opens the day's

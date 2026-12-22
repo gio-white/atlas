@@ -147,7 +147,7 @@ export function PlanGrid({
                     {dayEvents.slice(0, ALL_DAY_SHOWN).map((event) => (
                       <li
                         key={`${event.calendar_id}-${event.uid}`}
-                        className="truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium text-ink"
+                        className="truncate rounded-md px-1.5 py-0.5 text-2xs font-medium text-ink"
                         style={eventTint(calendars.get(event.calendar_id)?.color)}
                         title={`${event.title} · ${calendars.get(event.calendar_id)?.name ?? ''}`}
                       >
@@ -156,7 +156,7 @@ export function PlanGrid({
                     ))}
                     {dayEvents.length > ALL_DAY_SHOWN && (
                       <li
-                        className="px-1.5 text-[11px] text-muted"
+                        className="px-1.5 text-2xs text-muted"
                         title={dayEvents
                           .slice(ALL_DAY_SHOWN)
                           .map((event) => event.title)
@@ -175,7 +175,7 @@ export function PlanGrid({
             {HOURS.map((hour) => (
               <div
                 key={hour}
-                className="relative pr-2 text-right text-[11px] tabular-nums text-muted"
+                className="relative pr-2 text-right text-2xs tabular-nums text-muted"
                 style={{ height: HOUR_PX }}
               >
                 {hour > 0 && <span className="absolute -top-2 right-2">{hourLabel(hour)}</span>}

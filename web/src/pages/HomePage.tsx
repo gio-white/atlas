@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChallengeBlock } from '@/components/home/ChallengeBlock'
-import { FieldOfView } from '@/components/home/FieldOfView'
 import {
   type HabitsToday,
   HabitsTodayBlock,
@@ -85,7 +84,7 @@ const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
 const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
 
 /** Loads `keys` (every source by default); a source that fails is null. */
-export async function loadHome(
+async function loadHome(
   asOf: string,
   keys: (keyof HomeData)[] = ALL_SOURCES,
 ): Promise<Partial<HomeData>> {
@@ -148,25 +147,24 @@ export function HomePage() {
       {data === null ? (
         <PageLoading />
       ) : (
-        <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
+        <div className="mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
           <StatusToast message={status} />
           {error !== null && <PageError message={error} />}
 
           {/* Your day at a glance: Sleep, Screen time, This week, and Habits. One column on a
               phone. From md, Sleep and Screen time are wide and stacked one above the other,
-              with This week and Habits side by side under them. From xl they form a field of
-              view in three columns: Sleep over Screen time on the left, This week in the
-              centre and Habits on the right, both as tall as the two stacked cards. The outer
-              columns turn gently inward at the top of Home and flatten as you scroll
-              (`FieldOfView`). There the rows have fixed heights and every card fills its cell:
-              lists scroll inside, so no card grows, shrinks, or pushes another. */}
-          <FieldOfView className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1.05fr)] xl:grid-rows-[14rem_14rem]">
+              with This week and Habits side by side under them. From xl they make
+              three columns: Sleep over Screen time on the left, This week in the centre and
+              Habits on the right, both as tall as the two stacked cards. There the rows have
+              fixed heights and every card fills its cell: lists scroll inside, so no card grows,
+              shrinks, or pushes another. */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1.05fr)] xl:grid-rows-[14rem_14rem]">
             <SleepCard
               sleep={data.sleep}
               goal={sleepGoal(data.habits)}
               asOf={asOf}
               search={search}
-              className="fov-left md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:h-full"
+              className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:h-full"
             />
             <ScreenCard
               today={data.screen}
@@ -174,7 +172,7 @@ export function HomePage() {
               limit={screenLimit(data.screen, data.habits)}
               asOf={asOf}
               search={search}
-              className="fov-left md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-2 xl:h-full"
+              className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-2 xl:h-full"
             />
             <WeekCard
               today={data.today}
@@ -184,17 +182,17 @@ export function HomePage() {
               actions={actions}
               onPlan={() => schedule(null)}
               habitsWeek={data.habits?.view.week ?? null}
-              className="fov-centre xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full"
+              className="xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full"
             />
             <HabitsTodayBlock
               habits={data.habits}
               search={search}
               onChanged={refreshHabits}
-              className="fov-right xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:h-full"
+              className="xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:h-full"
             />
-          </FieldOfView>
+          </div>
 
-          {/* Sessions waiting for an answer come right after the field, as compact rows. */}
+          {/* Earlier days' sessions waiting for an answer come right after, as compact rows. */}
           <ToConfirmBlock today={data.today} search={search} actions={actions} />
           {data.challenges !== null && (
             <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />

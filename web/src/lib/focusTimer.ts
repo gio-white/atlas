@@ -72,7 +72,7 @@ export function parseTimerSettings(raw: string | null): TimerSettings {
   return settings
 }
 
-export function phaseMinutes(phase: TimerPhase, settings: TimerSettings): number {
+function phaseMinutes(phase: TimerPhase, settings: TimerSettings): number {
   switch (phase) {
     case 'countdown':
       return settings.countdownMinutes

@@ -1,8 +1,8 @@
 import { Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-
 import { ClockDigits } from '@/components/clock/ClockDigits'
+import { Segmented } from '@/components/glass/Segmented'
 import type { FocusModeProps } from '@/lib/focus'
 import { readFocusPref, writeFocusPref } from '@/lib/focus'
 import { audio, playChime } from '@/lib/focusAudio'
@@ -190,24 +190,15 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
 
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center md:gap-8">
-      <div className={cn('inline-flex gap-1 rounded-full bg-raised p-1', secondary)}>
-        {KINDS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={settings.kind === option.id}
-            className={cn(
-              pill,
-              settings.kind === option.id
-                ? 'bg-surface text-ink shadow-sm'
-                : 'text-muted hover:text-ink',
-            )}
-            onClick={() => changeSettings({ kind: option.id })}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Timer"
+        kind="choice"
+        size="lg"
+        className={secondary}
+        options={KINDS}
+        value={settings.kind}
+        onChange={(kind) => changeSettings({ kind })}
+      />
 
       <div className="flex flex-col items-center gap-3">
         <p className="text-sm font-medium tracking-wide text-muted uppercase" aria-live="polite">

@@ -1,5 +1,5 @@
 import type { SleepNight, SleepStageMinutes, SleepView } from '@/lib/api'
-import { shortDateLabel, weekdayLabel } from '@/lib/dates'
+import { shortDateLabel, shortDay, weekdayLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import {
   asleepAxis,
@@ -18,7 +18,7 @@ const PAD_TOP = 8
 const FOOT = 16
 
 function dayLabel(date: string, count: number): string {
-  return count <= 7 ? weekdayLabel(date).slice(0, 2) : shortDateLabel(date)
+  return count <= 7 ? weekdayLabel(date) : shortDateLabel(date)
 }
 
 /** Which day columns get an x-axis label: every day for a week, then spaced from the newest. */
@@ -69,7 +69,7 @@ function GapColumn({
           y={top + height / 2}
           textAnchor="middle"
           dominantBaseline="middle"
-          className="fill-muted text-[9px]"
+          className="fill-muted text-2xs"
         >
           {NO_DATA}
         </text>
@@ -89,7 +89,7 @@ export function GapLegend() {
 
 export function StageLegend({ withGap = false }: { withGap?: boolean }) {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted" aria-label="Stages">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-2xs text-muted" aria-label="Stages">
       {SLEEP_STAGES.map((stage) => (
         <li key={stage} className="flex items-center gap-1.5">
           <span className={cn('size-2 rounded-sm', SLEEP_STAGE_META[stage].bg)} aria-hidden />
@@ -102,75 +102,6 @@ export function StageLegend({ withGap = false }: { withGap?: boolean }) {
         </li>
       )}
     </ul>
-  )
-}
-
-const HYPNO_STAGES = ['awake', 'rem', 'light', 'deep'] as const
-const HYPNO_WIDTH = 300
-const HYPNO_LABEL = 40
-const HYPNO_LANE = 14
-const HYPNO_GAP = 4
-
-export function Hypnogram({ night }: { night: SleepNight }) {
-  const span = Math.max(1, night.wake_offset - night.bed_offset)
-  const plot = HYPNO_WIDTH - HYPNO_LABEL
-  const height = HYPNO_STAGES.length * (HYPNO_LANE + HYPNO_GAP) + 12
-  const x = (offset: number) => HYPNO_LABEL + ((offset - night.bed_offset) / span) * plot
-  return (
-    <svg
-      viewBox={`0 0 ${HYPNO_WIDTH} ${height}`}
-      className="h-auto w-full"
-      role="img"
-      aria-label="Sleep stages through the night"
-    >
-      <title>Sleep stages through the night</title>
-      {HYPNO_STAGES.map((stage, lane) => {
-        const y = lane * (HYPNO_LANE + HYPNO_GAP)
-        return (
-          <g key={stage}>
-            <rect
-              x={HYPNO_LABEL}
-              y={y}
-              width={plot}
-              height={HYPNO_LANE}
-              rx="3"
-              className="fill-raised"
-            />
-            <text x="0" y={y + HYPNO_LANE - 3} className="fill-muted text-[10px]">
-              {SLEEP_STAGE_META[stage].label}
-            </text>
-          </g>
-        )
-      })}
-      {night.segments.map((segment) => {
-        const lane = HYPNO_STAGES.indexOf(segment.stage)
-        const start = x(segment.start_offset)
-        const width = Math.max(1, x(segment.end_offset) - start)
-        return (
-          <rect
-            key={`${segment.stage}-${segment.start_offset}`}
-            x={start}
-            y={lane * (HYPNO_LANE + HYPNO_GAP)}
-            width={width}
-            height={HYPNO_LANE}
-            rx="2"
-            className={SLEEP_STAGE_META[segment.stage].fill}
-          >
-            <title>
-              {SLEEP_STAGE_META[segment.stage].label} {formatClock(segment.start_offset)}–
-              {formatClock(segment.end_offset)} ·{' '}
-              {formatMinutes(segment.end_offset - segment.start_offset)}
-            </title>
-          </rect>
-        )
-      })}
-      <text x={HYPNO_LABEL} y={height - 1} className="fill-muted text-[10px]">
-        {formatClock(night.bed_offset)}
-      </text>
-      <text x={HYPNO_WIDTH} y={height - 1} textAnchor="end" className="fill-muted text-[10px]">
-        {formatClock(night.wake_offset)}
-      </text>
-    </svg>
   )
 }
 
@@ -216,7 +147,7 @@ export function NightsChart({
             x="0"
             y={y(tick)}
             dominantBaseline="middle"
-            className="fill-muted text-[10px] tabular-nums"
+            className="fill-muted text-2xs tabular-nums"
           >
             {formatClock(tick)}
           </text>
@@ -250,7 +181,7 @@ export function NightsChart({
               <text
                 {...axisLabelPosition(cx, width)}
                 y={height - 2}
-                className={cn('text-[10px]', index === count - 1 ? 'fill-ink' : 'fill-muted')}
+                className={cn('text-2xs', index === count - 1 ? 'fill-ink' : 'fill-muted')}
               >
                 {dayLabel(day.date, count)}
               </text>
@@ -293,8 +224,8 @@ function NightBar({
   return (
     <g>
       <title>
-        {weekdayLabel(date)} {shortDateLabel(date)} · {formatClock(night.bed_offset)} →{' '}
-        {formatClock(night.wake_offset)} · {formatMinutes(night.asleep_minutes)} asleep
+        {shortDay(date)} · {formatClock(night.bed_offset)} → {formatClock(night.wake_offset)} ·{' '}
+        {formatMinutes(night.asleep_minutes)} asleep
       </title>
       {night.segments.length === 0 ? (
         <rect
@@ -363,7 +294,7 @@ export function AsleepTrend({
             x="0"
             y={y(tick)}
             dominantBaseline="middle"
-            className="fill-muted text-[10px] tabular-nums"
+            className="fill-muted text-2xs tabular-nums"
           >
             {tick / 60}h
           </text>
@@ -378,7 +309,7 @@ export function AsleepTrend({
               <text
                 {...axisLabelPosition(cx, width)}
                 y={height - 2}
-                className={cn('text-[10px]', index === count - 1 ? 'fill-ink' : 'fill-muted')}
+                className={cn('text-2xs', index === count - 1 ? 'fill-ink' : 'fill-muted')}
               >
                 {dayLabel(day.date, count)}
               </text>
@@ -402,8 +333,7 @@ export function AsleepTrend({
                 className="fill-series-1"
               >
                 <title>
-                  {weekdayLabel(day.date)} {shortDateLabel(day.date)} ·{' '}
-                  {formatMinutes(night.asleep_minutes)} asleep
+                  {shortDay(day.date)} · {formatMinutes(night.asleep_minutes)} asleep
                 </title>
               </rect>
             )}

@@ -89,7 +89,7 @@ export function useCompletion(kind: CompletableKind, item: CompletableItem, onCh
       </DropdownMenuItem>
     ) : item.eligible ? (
       <DropdownMenuItem onSelect={() => complete(false)}>
-        <CircleCheck className="size-4 text-good" aria-hidden />
+        <CircleCheck className="size-4 text-done" aria-hidden />
         Complete {level}
       </DropdownMenuItem>
     ) : (
@@ -181,10 +181,10 @@ export function CompletionControl({
       <div
         className={cn(
           'flex flex-wrap items-center gap-3',
-          !compact && 'rounded-xl border border-good/30 bg-good/8 px-4 py-3',
+          !compact && 'rounded-xl border border-done/30 bg-done/8 px-4 py-3',
         )}
       >
-        <CircleCheck className="size-5 shrink-0 text-good" aria-hidden />
+        <CircleCheck className="size-5 shrink-0 text-done" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-ink">
             {item.completed_with_open_items ? 'Completed with open items' : 'Completed'}
@@ -236,7 +236,7 @@ export function CompletionControl({
         <Button
           type="button"
           size="sm"
-          className="bg-good hover:bg-good/90"
+          className="bg-done hover:bg-done/90"
           disabled={completion.busy}
           onClick={() => completion.complete(false)}
         >

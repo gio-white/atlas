@@ -1,7 +1,8 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useOutlet, useSearchParams } from 'react-router-dom'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigationType, useOutlet, useSearchParams } from 'react-router-dom'
 
 import { AmbientLight } from '@/components/glass/AmbientLight'
+import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { useSpecularLight } from '@/components/glass/useSpecularLight'
 import { LogDialog } from '@/components/LogDialog'
 import { PageLoading } from '@/components/PageState'
@@ -9,14 +10,26 @@ import { Dock } from '@/components/shell/Dock'
 import { Header } from '@/components/shell/Header'
 import { PageTransition } from '@/components/shell/PageTransition'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
-import { HeaderTitleContext, type SetHeaderTitle } from '@/components/shell/useHeaderTitle'
+import {
+  type AddAction,
+  HeaderAddContext,
+  type SetHeaderAdd,
+} from '@/components/shell/useHeaderAdd'
+import {
+  type HeaderTitle,
+  HeaderTitleContext,
+  type SetHeaderTitle,
+} from '@/components/shell/useHeaderTitle'
 import { getInbox } from '@/lib/api'
 import type { ShellContext } from '@/lib/asOf'
 import { activeDestination, pageTitle, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
-import { cn, todayIso } from '@/lib/utils'
+import { todayIso } from '@/lib/utils'
+
+/** The header's height: two rows on a phone, one from `md`. */
+const HEADER_SPACE = 'h-[7.125rem] md:h-[4.25rem]'
 
 /**
  * Number of Inbox items for the Quests badge; refreshed on every navigation and whenever a
@@ -73,7 +86,25 @@ function usePreloadPageViews(asOf: string) {
 }
 
 /**
- * The app shell: the slow ambient light behind every page (`AmbientLight`), the header (date,
+ * A page opened from a link starts at its top, wherever the last one was scrolled to; Back and
+ * Forward keep the browser's own place. Returns whether the page being left was scrolled: it would
+ * jump while fading, so it leaves at once instead (`PageTransition`).
+ */
+function useScrollToTop(pathname: string): boolean {
+  const navigation = useNavigationType()
+  const shown = useRef(pathname)
+  const changed = shown.current !== pathname
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    if (navigation !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigation])
+  return changed && window.scrollY > 0
+}
+
+/**
+ * The app shell: your background (`ChosenBackdrop`; Home's hero draws its own) and the slow
+ * ambient light behind every page (`AmbientLight`), the header (date,
  * section title and tabs, Focus, Speak, Add: `Header`), the page, which changes with a short
  * glass-pane transition (`PageTransition`), and the navigation dock (a liquid glass capsule at
  * the bottom centre that hides until you reach for it, `Dock`). Glass anywhere catches a
@@ -91,13 +122,18 @@ export function Layout() {
   const [displayName, setDisplayNameState] = useState(readDisplayName)
   const [logOpen, setLogOpen] = useState(false)
   const [taskOpen, setTaskOpen] = useState(false)
+  const leaveAtOnce = useScrollToTop(pathname)
   const inboxCount = useInboxCount()
   const active = activeDestination(pathname)
   // Home's hero runs under the header, so there the header floats over it with no bar behind.
   const overHero = pathname === '/'
   // A page's own title for the header (a habit's name), set with `useHeaderTitle`.
   // Kept with the address it was set on, so a page fading out never names the next one.
-  const [ownTitle, setOwnTitle] = useState<{ id: string; title: string; path: string } | null>(null)
+  const [ownTitle, setOwnTitle] = useState<{
+    id: string
+    title: HeaderTitle
+    path: string
+  } | null>(null)
   const pathRef = useRef(pathname)
   pathRef.current = pathname
   const setHeaderTitle = useCallback<SetHeaderTitle>((id, title) => {
@@ -105,10 +141,19 @@ export function Layout() {
       title !== null ? { id, title, path: pathRef.current } : current?.id === id ? null : current,
     )
   }, [])
+  // What the open page adds to the header's Add menu, set with `useHeaderAdd`.
+  const [pageAdds, setPageAdds] = useState<{ id: string; actions: AddAction[] } | null>(null)
+  const setHeaderAdd = useCallback<SetHeaderAdd>((id, actions) => {
+    setPageAdds((current) =>
+      actions !== null ? { id, actions } : current?.id === id ? null : current,
+    )
+  }, [])
   const addressTitle = pageTitle(pathname)
   const title =
     ownTitle !== null && ownTitle.path === pathname
-      ? { ...addressTitle, title: ownTitle.title }
+      ? typeof ownTitle.title === 'string'
+        ? { ...addressTitle, title: ownTitle.title }
+        : ownTitle.title
       : addressTitle
 
   function onDateChange(value: string) {
@@ -131,6 +176,7 @@ export function Layout() {
 
   return (
     <div className="relative isolate min-h-svh">
+      {!overHero && <ChosenBackdrop />}
       <AmbientLight
         mood={active === 'stats' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
       />
@@ -143,15 +189,25 @@ export function Layout() {
         onDateChange={onDateChange}
         search={search}
         inboxCount={inboxCount}
+        pageActions={pageAdds?.actions ?? []}
         onTask={() => setTaskOpen(true)}
         onEntry={() => setLogOpen(true)}
       />
-      <main className="relative pb-28">
-        <HeaderTitleContext.Provider value={setHeaderTitle}>
-          <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
-            <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
-          </PageTransition>
-        </HeaderTitleContext.Provider>
+      {/* Home's header floats, so this holds its place: the page starts at the same height on every
+          page, and Home pulls its hero up under the header. */}
+      {overHero && <div className={HEADER_SPACE} aria-hidden />}
+      <main className="relative flow-root pb-28" data-calm={!overHero || undefined}>
+        <HeaderAddContext.Provider value={setHeaderAdd}>
+          <HeaderTitleContext.Provider value={setHeaderTitle}>
+            <PageTransition
+              id={pathname}
+              leaveAtOnce={leaveAtOnce}
+              className={overHero ? '-mt-[7.125rem] md:-mt-[4.25rem]' : 'px-4 pt-5 md:px-6'}
+            >
+              <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+            </PageTransition>
+          </HeaderTitleContext.Provider>
+        </HeaderAddContext.Provider>
       </main>
       <Dock {...nav} />
       <LogDialog open={logOpen} onOpenChange={setLogOpen} occurredOn={asOf} />

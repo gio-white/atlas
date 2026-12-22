@@ -90,7 +90,7 @@ export function TaskWeightsDialog({
               <li key={task.id} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
                 <TaskStatusIcon
                   status={task.status}
-                  className={task.status === 'completed' ? 'size-4 text-good' : 'size-4 text-muted'}
+                  className={task.status === 'completed' ? 'size-4 text-done' : 'size-4 text-muted'}
                 />
                 <label htmlFor={`weight-${task.id}`} className="min-w-0 flex-1 text-sm text-ink">
                   {task.title}

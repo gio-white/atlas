@@ -5,9 +5,9 @@ import {
   categoryFromPath,
   filterTitles,
   type LibraryFilter,
-  parseCategory,
   parseSortKey,
   parseTags,
+  shelf,
   sortTitles,
   statusCounts,
   tagsIn,
@@ -95,8 +95,6 @@ describe('helpers', () => {
   })
 
   it('parses URL params with safe fallbacks', () => {
-    expect(parseCategory('books')).toBe('books')
-    expect(parseCategory('nope')).toBe('all')
     expect(categoryFromPath('music')).toBe('music')
     expect(categoryFromPath('insights')).toBeNull()
     expect(parseSortKey('rating')).toBe('rating')
@@ -111,5 +109,20 @@ describe('helpers', () => {
 
   it('splits typed tags into unique slugs', () => {
     expect(parseTags('Sci-Fi, space opera,, sci-fi ')).toEqual(['sci-fi', 'space-opera'])
+  })
+})
+
+describe('shelf', () => {
+  it('puts what you are in the middle of, the newest wishes, and the last finished in rows', () => {
+    const rows = shelf([
+      title({ slug: 'old', name: 'Old wish', created_at: '2026-01-01T12:00:00+00:00' }),
+      title({ slug: 'new', name: 'New wish', created_at: '2026-09-01T12:00:00+00:00' }),
+      title({ slug: 'now', name: 'Now', status: 'in_progress' }),
+      title({ slug: 'may', name: 'May', status: 'done', finished_on: '2026-05-01' }),
+      title({ slug: 'june', name: 'June', status: 'done', finished_on: '2026-06-01' }),
+    ])
+    expect(rows.inProgress.map((item) => item.slug)).toEqual(['now'])
+    expect(rows.wishlist.map((item) => item.slug)).toEqual(['new', 'old'])
+    expect(rows.finished.map((item) => item.slug)).toEqual(['june', 'may'])
   })
 })

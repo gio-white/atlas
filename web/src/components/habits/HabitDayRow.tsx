@@ -91,7 +91,7 @@ export function HabitDayRow({
               {streakText !== null && (
                 <span
                   className={cn(
-                    'shrink-0 font-mono text-xs tabular-nums',
+                    'shrink-0 text-xs tabular-nums',
                     result.status === 'done' || result.status === 'frozen'
                       ? 'text-muted'
                       : 'text-accent',

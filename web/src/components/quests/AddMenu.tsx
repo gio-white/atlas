@@ -36,10 +36,10 @@ export function CornerAdd({ title, options }: { title: string; options: AddOptio
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Add to ${title}`}
-        className="glass absolute top-3 right-3 z-10 squircle inline-flex h-9 items-center gap-1 px-2.5 text-sm text-muted transition-colors duration-200 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:text-ink"
+        className="absolute top-3 right-3 z-10 inline-flex h-8 items-center gap-1 rounded-full bg-[var(--quiet-fill)] px-2 text-xs sm:px-3 font-medium text-ink transition-colors duration-200 hover:bg-[var(--quiet-fill-hover)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:text-ink"
       >
         <Plus className="size-4" aria-hidden />
-        Add
+        <span className="max-sm:sr-only">Add</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel className="text-xs font-normal text-muted">

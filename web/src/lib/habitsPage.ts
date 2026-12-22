@@ -57,26 +57,6 @@ export function weekBands(days: string[]): number[] {
   )
 }
 
-/** ISO week number of a day, for the month's week labels ("W49"). */
-export function isoWeek(day: string): number {
-  const date = parseIsoDate(day)
-  const thursday = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() + 3 - ((date.getDay() + 6) % 7),
-  )
-  const firstThursday = new Date(thursday.getFullYear(), 0, 4)
-  return (
-    1 +
-    Math.round(
-      ((thursday.getTime() - firstThursday.getTime()) / 864e5 -
-        3 +
-        ((firstThursday.getDay() + 6) % 7)) /
-        7,
-    )
-  )
-}
-
 export const PACE_LABEL: Record<HabitPace, string> = {
   kept: 'Kept',
   on_track: 'On track',
@@ -113,23 +93,6 @@ export const BAR_TONE: Record<HabitDayStatus, BarTone> = {
   not_scheduled: 'off',
 }
 
-/** The legend under the calendar, in reading order. */
-export const BAR_LEGEND: { tone: BarTone; label: string }[] = [
-  { tone: 'done', label: 'Done' },
-  { tone: 'partial', label: 'In progress' },
-  { tone: 'open', label: 'To do today' },
-  { tone: 'missed', label: 'Missed' },
-  { tone: 'waiting', label: 'Waiting for data' },
-  { tone: 'frozen', label: 'Frozen' },
-  { tone: 'scheduled', label: 'Scheduled' },
-  { tone: 'off', label: 'Not scheduled' },
-]
-
-/** "4/7"; the target's own figure. */
-export function targetFigure(target: HabitTarget): string {
-  return `${target.done}/${target.target}`
-}
-
 /** "this week", or "this month" in the Month view or for a monthly habit (its target is the
  * month's). */
 export function targetPeriodWord(target: HabitTarget, span: HabitSpan = 'week'): string {
@@ -157,7 +120,7 @@ export function shareDelta(now: HabitKept, before: HabitKept): number | null {
 }
 
 /** One day under the calendar: its share done, or the habit's own status when filtered. */
-export type StatsDay = { day: string; share: number | null; status: HabitDayStatus | null }
+type StatsDay = { day: string; share: number | null; status: HabitDayStatus | null }
 
 export type HabitsStats = {
   /** The habit the figures are for; null for every active habit together. */

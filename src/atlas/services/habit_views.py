@@ -533,6 +533,21 @@ def habits_kept_by_habit(
     return out
 
 
+def habits_by_day(
+    session: Session,
+    start: date,
+    end: date,
+    *,
+    now: datetime | None = None,
+    data: HabitData | None = None,
+) -> list[DayCount]:
+    """How many of each day's scheduled habits were done, from `start` to `end` ("today")."""
+    clock = habit_clock(end, now)
+    results = habit_results(session, _active(session), end, clock, data, since=start)
+    days = (end - start).days + 1
+    return [_count(results, start + timedelta(days=offset)) for offset in range(days)]
+
+
 def _kept(results: Sequence[HabitResults], start: date, end: date) -> KeptFigure:
     done = target = 0
     for item in results:

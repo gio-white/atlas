@@ -111,11 +111,18 @@ def test_document_navigation_to_shadowed_pages_gets_the_spa(tmp_path):
     (dist / "index.html").write_text("<!doctype html><title>Atlas</title>", encoding="utf-8")
     client = _client(spa_dir=dist)
 
-    for path in ("/journal", "/habits", "/habits/week", "/side-quests", "/side-quests/1"):
+    for path in (
+        "/journal",
+        "/habits",
+        "/habits/week",
+        "/habits/challenges",
+        "/side-quests",
+        "/side-quests/1",
+    ):
         page = client.get(path, headers={"Accept": "text/html,application/xhtml+xml"})
         assert page.status_code == 200
         assert "text/html" in page.headers["content-type"]
-        assert page.headers["vary"] == "Accept, Sec-Fetch-Dest"
+        assert page.headers["vary"].startswith("Accept, Sec-Fetch-Dest")
         assert page.headers["cache-control"] == "no-cache"
 
     for path in ("/journal", "/habits", "/side-quests"):
@@ -123,7 +130,7 @@ def test_document_navigation_to_shadowed_pages_gets_the_spa(tmp_path):
         assert api.status_code == 200
         assert "application/json" in api.headers["content-type"]
         # The page's own fetch of the same URL must not be answered from the cached page.
-        assert api.headers["vary"] == "Accept, Sec-Fetch-Dest"
+        assert api.headers["vary"].startswith("Accept, Sec-Fetch-Dest")
         assert api.headers["cache-control"] == "no-cache"
 
     # The Week tab's address is also GET /habits/{slug}; a fetch still reaches the API.
@@ -146,3 +153,19 @@ def test_api_404_is_not_replaced_by_the_spa(tmp_path):
     page = client.get("/quests/goals/99999")
     assert page.status_code == 200
     assert "Atlas" in page.text
+
+
+def test_built_files_are_kept_and_text_is_compressed(tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>Atlas</title>", encoding="utf-8")
+    (dist / "assets" / "app-abc123.js").write_text("console.log('atlas');" * 200, encoding="utf-8")
+    client = _client(spa_dir=dist)
+
+    script = client.get("/assets/app-abc123.js", headers={"Accept-Encoding": "gzip"})
+    page = client.get("/quests", headers={"Accept": "text/html"})
+
+    assert "immutable" in script.headers["cache-control"]
+    assert script.headers["content-encoding"] == "gzip"
+    assert script.text.startswith("console.log")
+    assert page.headers["cache-control"] == "no-cache"

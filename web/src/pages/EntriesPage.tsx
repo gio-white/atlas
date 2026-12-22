@@ -2,14 +2,10 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import {
-  EmptyState,
-  PageError,
-  PageHeader,
-  PageLoading,
-  PageUnavailable,
-} from '@/components/PageState'
+import { EmptyState, PageError, PageLoading, PageUnavailable } from '@/components/PageState'
+import { SettingsPage } from '@/components/settings/SettingsList'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -108,12 +104,11 @@ export function EntriesPage() {
   if (entries === null) return <PageLoading />
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="All entries"
-        description="Everything you have logged. Fix a value, move it to another day, or delete it — streaks and goals recompute on their own."
-      />
-      <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <SettingsPage
+      title="All entries"
+      description="Everything you have logged. Fix a value, move it to another day, or delete it."
+    >
+      <div className="grid items-end gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <Label htmlFor="history-metric">Metric</Label>
           <Select
@@ -166,18 +161,22 @@ export function EntriesPage() {
         <div className="flex flex-col gap-5">
           {days.map((day) => (
             <section key={day.day} className="flex flex-col gap-2" aria-label={day.day}>
-              <h2 className="text-sm font-medium text-muted">{longDateLabel(day.day)}</h2>
-              <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
-                {day.entries.map((entry) => (
-                  <EntryRow
-                    key={entry.id}
-                    entry={entry}
-                    metric={bySlug.get(entry.metric)}
-                    onSave={(body) => run(() => amendEntry(entry.id, body), 'Could not save entry')}
-                    onDelete={() => run(() => deleteEntry(entry.id), 'Could not delete entry')}
-                  />
-                ))}
-              </ul>
+              <h2 className="px-5 text-xs font-medium text-muted">{longDateLabel(day.day)}</h2>
+              <Card className="p-0">
+                <ul className="flex flex-col divide-y divide-line">
+                  {day.entries.map((entry) => (
+                    <EntryRow
+                      key={entry.id}
+                      entry={entry}
+                      metric={bySlug.get(entry.metric)}
+                      onSave={(body) =>
+                        run(() => amendEntry(entry.id, body), 'Could not save entry')
+                      }
+                      onDelete={() => run(() => deleteEntry(entry.id), 'Could not delete entry')}
+                    />
+                  ))}
+                </ul>
+              </Card>
             </section>
           ))}
           {entries.length >= 500 && (
@@ -185,7 +184,7 @@ export function EntriesPage() {
           )}
         </div>
       )}
-    </div>
+    </SettingsPage>
   )
 }
 
@@ -339,11 +338,11 @@ function EntryRow({
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="text-sm text-ink">
           <span className="font-medium">{name}</span>{' '}
-          <span className="font-mono text-muted">{entryValueLabel(entry, metric)}</span>
+          <span className="text-muted">{entryValueLabel(entry, metric)}</span>
         </p>
         {entry.note !== null && <p className="text-sm text-muted">{entry.note}</p>}
       </div>

@@ -1,5 +1,5 @@
-export const DISPLAY_NAME_KEY = 'atlas-display-name'
-export const DEFAULT_DISPLAY_NAME = 'Alex'
+const DISPLAY_NAME_KEY = 'atlas-display-name'
+const DEFAULT_DISPLAY_NAME = 'Alex'
 
 export function normalizeDisplayName(value: string): string {
   const trimmed = value.trim()
@@ -22,10 +22,4 @@ export function persistDisplayName(value: string): string {
     // private mode / disabled storage
   }
   return name
-}
-
-export function initials(name: string): string {
-  const parts = normalizeDisplayName(name).split(/\s+/).filter(Boolean)
-  const letters = parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '')
-  return letters.join('') || 'A'
 }

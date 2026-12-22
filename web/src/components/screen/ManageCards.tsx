@@ -219,7 +219,7 @@ function BudgetEditForm({
         />
       </div>
       <div className="flex items-end">
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" variant="secondary">
           Save
         </Button>
       </div>

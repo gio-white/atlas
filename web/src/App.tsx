@@ -4,17 +4,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
 import { Redirect } from '@/components/shell/Redirect'
 import { SectionLayout } from '@/components/shell/SectionLayout'
-import { FocusPage } from '@/pages/FocusPage'
-import { HealthPage } from '@/pages/HealthPage'
 import { HomePage } from '@/pages/HomePage'
-import { ChallengesPage } from '@/pages/habits/ChallengesPage'
-import { HabitPage } from '@/pages/habits/HabitPage'
 import { HabitsPage } from '@/pages/habits/HabitsPage'
-import { JournalPage } from '@/pages/JournalPage'
-import { AppearancePage } from '@/pages/settings/AppearancePage'
 
-// Home, Habits, and a few small pages are in the main bundle; every other page is in its own
-// chunk (Layout and SectionLayout wrap pages in Suspense). Chunks are fetched ahead of time when
+// Home and Habits are in the main bundle; every other page is in its own chunk
+// (Layout and SectionLayout wrap pages in Suspense). Chunks are fetched ahead of time when
 // the browser is idle; a page whose chunk has arrived renders straight away, without suspending
 // (React.lazy would still suspend for a moment on its first render, flashing the skeleton).
 const pageLoaders: (() => Promise<unknown>)[] = []
@@ -38,6 +32,12 @@ function lazyPage<K extends string>(
   return Page
 }
 
+const FocusPage = lazyPage(() => import('@/pages/FocusPage'), 'FocusPage')
+const HealthPage = lazyPage(() => import('@/pages/HealthPage'), 'HealthPage')
+const ChallengesPage = lazyPage(() => import('@/pages/habits/ChallengesPage'), 'ChallengesPage')
+const HabitPage = lazyPage(() => import('@/pages/habits/HabitPage'), 'HabitPage')
+const JournalPage = lazyPage(() => import('@/pages/JournalPage'), 'JournalPage')
+const AppearancePage = lazyPage(() => import('@/pages/settings/AppearancePage'), 'AppearancePage')
 const DevicesPage = lazyPage(() => import('@/pages/settings/DevicesPage'), 'DevicesPage')
 const MetricsPage = lazyPage(() => import('@/pages/settings/MetricsPage'), 'MetricsPage')
 const ScreenTimeSetupPage = lazyPage(
@@ -90,7 +90,7 @@ export default function App() {
             <Route index element={<HomePage />} />
             <Route path="/journal" element={<JournalPage />} />
 
-            <Route element={<SectionLayout section="quests" glass />}>
+            <Route element={<SectionLayout section="quests" />}>
               <Route path="/quests" element={<MainQuestsPage />} />
               <Route path="/quests/side-quests" element={<SideQuestsPage />} />
               <Route path="/quests/inbox" element={<InboxPage />} />

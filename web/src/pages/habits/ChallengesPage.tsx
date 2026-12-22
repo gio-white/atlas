@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Trophy } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -7,9 +7,9 @@ import { CatalogCard } from '@/components/challenges/CatalogCard'
 import { ChallengeCard } from '@/components/challenges/ChallengeCard'
 import { JoinDialog } from '@/components/challenges/JoinDialog'
 import { EditChallengeDialog, OwnChallengeDialog } from '@/components/challenges/OwnChallengeDialog'
-import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { HabitsHeader } from '@/components/habits/HabitsHeader'
 import { PageError, PageLoading } from '@/components/PageState'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import {
   ApiError,
@@ -51,6 +51,7 @@ export function ChallengesPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [joining, setJoining] = useState<CatalogEntry | null>(null)
   const [making, setMaking] = useState(false)
+  useHeaderAdd([{ label: 'Challenge', icon: Trophy, onSelect: () => setMaking(true) }])
   const [editing, setEditing] = useState<Challenge | null>(null)
 
   const load = useCallback((): Promise<Loaded> => loadChallengesPage(asOf), [asOf])
@@ -142,7 +143,7 @@ export function ChallengesPage() {
                     size={64}
                   />
                   <span className="text-xs font-medium text-ink">{challenge.title}</span>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-2xs text-muted">
                     {challenge.state === 'abandoned'
                       ? 'Abandoned'
                       : challenge.tier === null
@@ -160,8 +161,7 @@ export function ChallengesPage() {
   }
 
   return (
-    <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
-      <ChosenBackdrop />
+    <div className="flex flex-col gap-5">
       <HabitsHeader
         title="Challenges"
         action={

@@ -46,8 +46,7 @@ its longest side as a JPEG.
 - **Leaving**: Exit, or Esc, leaves full screen and goes back to the page Focus was opened from
   (kept in the link's state; Home when there is none, such as a page load at `/focus`). In full
   screen the browser takes the first Esc to leave full screen; the next one leaves Focus.
-- **Clock**: hours and minutes as the device's locale writes them (24-hour, or 12-hour with AM /
-  PM set smaller beside the time), and the date underneath ("Sunday 6 December"). It turns over
+- **Clock**: hours and minutes, 24-hour on every device, and the date underneath ("Sunday 6 December"). It turns over
   on the minute and catches up as soon as the tab is visible again (`clockFace`,
   `msUntilNextMinute`).
 - **Timer, Pomodoro** (`web/src/lib/focusTimer.ts`): focus 25 min, short break 5, long break 15,
@@ -112,7 +111,7 @@ None. Focus reads and writes nothing on the server.
 ## Tests
 
 - `web/src/lib/focus.test.ts`: which mode opens, the clock face in a
-  24-hour and a 12-hour locale, time to the next minute.
+  24-hour time in any locale, time to the next minute.
 - `web/src/lib/focusTimer.test.ts`: start, pause, resume from the clock; a block ending readies
   the break; the long break after every fourth block; countdown stops at zero; skip; stored
   settings clamped; time left format and round label.

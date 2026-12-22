@@ -1,7 +1,6 @@
 import {
   Bookmark,
   Check,
-  ChevronRight,
   Circle,
   CircleCheck,
   CircleDot,
@@ -12,14 +11,13 @@ import {
   Scroll,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 
-import type { ItemRef, QuestKind, QuestStatus } from '@/lib/api'
-import { itemHref, KIND_LABELS, NOT_BROKEN_DOWN, progressLabel } from '@/lib/quests'
+import type { QuestKind, QuestStatus } from '@/lib/api'
+import { KIND_LABELS, NOT_BROKEN_DOWN, progressLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
 /** Levels are told apart by icon and shape (plan §6 visual direction), and each has a tone. */
-export const LEVEL_ICONS: Record<QuestKind, LucideIcon> = {
+const LEVEL_ICONS: Record<QuestKind, LucideIcon> = {
   ambition: Compass,
   goal: Flag,
   milestone: Diamond,
@@ -77,13 +75,27 @@ export const LEVEL_TONES: Record<
   },
 }
 
+/**
+ * A card's level as one coloured edge down its left side, the same on every quest card. It says
+ * the level without words where a section's title already names it ("Goals"); where nothing
+ * does (a page's head, a mixed list) a `LevelTag` goes with it.
+ */
+export function LevelEdge({ kind }: { kind: QuestKind }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('absolute inset-y-0 left-0 w-1 opacity-80', LEVEL_TONES[kind].solid)}
+    />
+  )
+}
+
 /** The level's name on a chip in its tone, with its icon: "◇ MILESTONE". */
 export function LevelTag({ kind, className }: { kind: QuestKind; className?: string }) {
   const tone = LEVEL_TONES[kind]
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold tracking-wide whitespace-nowrap uppercase',
         tone.soft,
         tone.text,
         className,
@@ -92,45 +104,6 @@ export function LevelTag({ kind, className }: { kind: QuestKind; className?: str
       <LevelIcon kind={kind} className="size-3" />
       {KIND_LABELS[kind]}
     </span>
-  )
-}
-
-/**
- * The levels above an item as chips in their tones, each linking to its page: the tags that
- * say where something sits ("◎ Become a better engineer › ⚑ Land a job").
- */
-export function ParentTags({ path, className }: { path: ItemRef[]; className?: string }) {
-  if (path.length === 0) return null
-  return (
-    <ol aria-label="Belongs to" className={cn('flex flex-wrap items-center gap-1', className)}>
-      {path.map((ref, index) => {
-        const href = itemHref(ref, path.slice(0, index))
-        const chip = (
-          <>
-            <LevelIcon kind={ref.kind} className="size-3" />
-            <span className="sr-only">{KIND_LABELS[ref.kind]}: </span>
-            <span className="max-w-48 truncate">{ref.title}</span>
-          </>
-        )
-        const chipClass = cn(
-          'inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ring-1 ring-inset',
-          LEVEL_TONES[ref.kind].ring,
-          'bg-[var(--glass-inset)] text-ink',
-        )
-        return (
-          <li key={`${ref.kind}-${ref.id}`} className="inline-flex items-center gap-1">
-            {index > 0 && <ChevronRight className="size-3 text-muted" aria-hidden />}
-            {href === null ? (
-              <span className={chipClass}>{chip}</span>
-            ) : (
-              <Link to={href} className={cn(chipClass, 'hover:bg-[var(--glass-fill-hover)]')}>
-                {chip}
-              </Link>
-            )}
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 
@@ -199,7 +172,7 @@ export function QuestRing({
           r={radius}
           fill="none"
           strokeWidth="4"
-          className="stroke-raised"
+          className="stroke-[var(--quiet-fill-hover)]"
           strokeDasharray={value === null ? '3 4' : undefined}
         />
         {value !== null && (
@@ -215,7 +188,7 @@ export function QuestRing({
             className={cn(
               'motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-soft',
               completed
-                ? 'stroke-good'
+                ? 'stroke-done'
                 : kind === undefined
                   ? 'stroke-accent'
                   : LEVEL_TONES[kind].stroke,
@@ -233,7 +206,7 @@ export function QuestRing({
         <span
           aria-hidden
           title={openItems ? 'Completed with open items' : 'Completed'}
-          className="absolute -right-0.5 -bottom-0.5 inline-flex size-[38%] max-h-6 max-w-6 min-h-4 min-w-4 items-center justify-center rounded-full bg-good text-white ring-2 ring-[var(--color-surface)]"
+          className="absolute -right-0.5 -bottom-0.5 inline-flex size-[38%] max-h-6 max-w-6 min-h-4 min-w-4 items-center justify-center rounded-full bg-done text-on-accent ring-2 ring-[var(--color-surface)]"
         >
           <Check className="size-[70%]" strokeWidth={3} />
         </span>
@@ -268,7 +241,7 @@ export function QuestBar({
       <div
         className={cn(
           'h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-soft',
-          completed ? 'bg-good' : kind === undefined ? 'bg-accent' : LEVEL_TONES[kind].solid,
+          completed ? 'bg-done' : kind === undefined ? 'bg-accent' : LEVEL_TONES[kind].solid,
         )}
         style={{ width: `${pct}%` }}
       />
@@ -294,7 +267,7 @@ export function StatusChip({
         ? 'open items'
         : `${openCount} ${openCount === 1 ? 'item' : 'items'} left open`
     return (
-      <Chip tone="good">
+      <Chip tone="done">
         <CircleCheck className="size-3" aria-hidden />
         {openItems ? `Done · ${left}` : 'Done'}
       </Chip>
@@ -308,12 +281,12 @@ export function StatusChip({
   )
 }
 
-export function Chip({
+function Chip({
   tone = 'muted',
   children,
   className,
 }: {
-  tone?: 'muted' | 'accent' | 'good' | 'warn'
+  tone?: 'muted' | 'accent' | 'done' | 'warn'
   children: ReactNode
   className?: string
 }) {
@@ -323,48 +296,12 @@ export function Chip({
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
         tone === 'muted' && 'bg-raised text-muted',
         tone === 'accent' && 'bg-accent/12 text-accent',
-        tone === 'good' && 'bg-good/12 text-good',
+        tone === 'done' && 'bg-done/12 text-done',
         tone === 'warn' && 'bg-warn/15 text-warn',
         className,
       )}
     >
       {children}
     </span>
-  )
-}
-
-/**
- * Where you are: the root tab, then the levels above as chips in their tones (`ParentTags`),
- * then the item itself. Each step links to its page.
- */
-export function QuestBreadcrumb({
-  root,
-  path,
-  current,
-}: {
-  root: { label: string; to: string }
-  path: ItemRef[]
-  current: string
-}) {
-  return (
-    <nav aria-label="Breadcrumb" className="text-sm text-muted">
-      <ol className="flex flex-wrap items-center gap-1">
-        <li>
-          <Link to={root.to} className="rounded-full px-1 hover:text-ink">
-            {root.label}
-          </Link>
-        </li>
-        {path.length > 0 && (
-          <li className="inline-flex items-center gap-1">
-            <ChevronRight className="size-3.5" aria-hidden />
-            <ParentTags path={path} />
-          </li>
-        )}
-        <li aria-current="page" className="inline-flex items-center gap-1 font-medium text-ink">
-          <ChevronRight className="size-3.5 text-muted" aria-hidden />
-          <span className="max-w-64 truncate">{current}</span>
-        </li>
-      </ol>
-    </nav>
   )
 }

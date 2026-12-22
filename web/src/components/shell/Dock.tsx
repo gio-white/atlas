@@ -188,7 +188,7 @@ function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: 
                 : { scale: 0, opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }
             }
             transition={{ type: 'spring', stiffness: 520, damping: 13 }}
-            className="bead absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none md:h-5 md:min-w-5 md:text-xs"
+            className="bead absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-2xs leading-none md:h-5 md:min-w-5 md:text-xs"
           >
             {count}
           </motion.span>

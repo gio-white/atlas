@@ -30,7 +30,7 @@ function Event({ challenge }: { challenge: Challenge }) {
           <p className="text-xs text-muted">{statusLine(challenge)}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="font-mono text-xl font-semibold text-ink tabular-nums">
+          <p className="font-display text-xl font-semibold text-ink tabular-nums">
             {percent(challenge.completion)}
           </p>
           {earned && challenge.tier !== null ? (

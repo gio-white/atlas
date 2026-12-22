@@ -8,9 +8,19 @@ import {
   type ScheduledBlock,
 } from '@/lib/api'
 
-import type { SessionActions } from './SessionRow'
 import { TimeBlockDialog } from './TimeBlockDialog'
 import { useOutcomeAchieved } from './useOutcome'
+
+/** What a session row can do; each opens its own question or saves at once. */
+export type SessionActions = {
+  onSessionDone: (item: ScheduledBlock) => void
+  onCancel: (item: ScheduledBlock) => void
+  /** Didn't happen: for a session whose start has passed. */
+  onMissed: (item: ScheduledBlock) => void
+  onOutcome: (item: ScheduledBlock) => void
+  onEdit: (item: ScheduledBlock) => void
+  busy: boolean
+}
 
 /**
  * The session controls Home and Plan share. "Session done" calls only the block-complete

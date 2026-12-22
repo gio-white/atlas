@@ -31,10 +31,10 @@ import { KIND_LABELS } from '@/lib/quests'
 import { DateField } from './Pickers'
 import { errorMessage } from './useQuestView'
 
-export type ContainerKind = 'ambition' | 'goal' | 'milestone' | 'side_quest' | 'chapter'
+type ContainerKind = 'ambition' | 'goal' | 'milestone' | 'side_quest' | 'chapter'
 
 /** The stored fields the form reads when editing; computed fields are ignored. */
-export type EditableContainer = {
+type EditableContainer = {
   id: number
   title: string
   description: string | null
@@ -47,7 +47,7 @@ export type EditableContainer = {
   weight_share?: number | null
 }
 
-export type FormParent =
+type FormParent =
   | { kind: 'ambition'; id: number | null }
   | { kind: 'goal'; id: number }
   | { kind: 'milestone'; id: number }

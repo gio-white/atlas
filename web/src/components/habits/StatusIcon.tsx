@@ -28,7 +28,7 @@ export function StatusIcon({
         <span
           className={cn(
             box,
-            'flex items-center justify-center rounded-full bg-good text-on-accent',
+            'flex items-center justify-center rounded-full bg-done text-on-accent',
           )}
         >
           <Check className={small ? 'size-3.5' : 'size-4'} strokeWidth={3} aria-hidden />

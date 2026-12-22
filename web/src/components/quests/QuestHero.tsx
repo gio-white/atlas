@@ -1,8 +1,6 @@
-import { ChevronLeft, Ellipsis, Gauge } from 'lucide-react'
+import { Ellipsis, Gauge } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router-dom'
 
-import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { Glass } from '@/components/glass/Glass'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,23 +9,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { ItemRef, Pace, QuestKind, QuestStatus, QuestTask } from '@/lib/api'
-import { itemHref, paceLabel, timeLeftLabel } from '@/lib/quests'
+import { paceLabel, timeLeftLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
-import { LEVEL_TONES, LevelTag, QuestBreadcrumb, QuestRing, StatusChip } from './QuestVisuals'
+import { LevelEdge, LevelTag, QuestRing, StatusChip } from './QuestVisuals'
 import { useOpenTask } from './TaskDrawer'
 import { TaskCheck } from './TaskList'
 
 /**
- * The head of an ambition, goal, or side quest page: a glass panel in the level's tone with the
- * breadcrumb, ring, title, facts, and a "…" menu (Edit, Complete, …). Under it, when there is
+ * The head of an ambition, goal, or side quest page: a card with the level's coloured edge,
+ * its tag, ring, title, facts, and a "…" menu (Edit, Complete, …). Under it, when there is
  * something to say: why it matters and what done means, then a strip with the Next task (tick it
- * here) and the pace. On a phone the breadcrumb shrinks to one back link and the ring sits
- * beside the title.
+ * here) and the pace. The way back up is in the app's header (`useHeaderTitle`).
  */
 export function QuestHero({
   kind,
-  root,
   item,
   facts,
   menu,
@@ -38,14 +34,12 @@ export function QuestHero({
   children,
 }: {
   kind: Exclude<QuestKind, 'task' | 'chapter' | 'milestone'>
-  root: { label: string; to: string }
   item: {
     title: string
     progress: number | null
     status: QuestStatus
     completed_with_open_items: boolean
     open_children: ItemRef[]
-    path: ItemRef[]
     next_action: QuestTask | null
   }
   facts: (string | null)[]
@@ -58,30 +52,15 @@ export function QuestHero({
   children?: ReactNode
 }) {
   const completed = item.status === 'completed'
-  const back = item.path.at(-1)
-  const backHref = back === undefined ? root.to : (itemHref(back) ?? root.to)
   const showStrip = !completed && (item.next_action !== null || (pace ?? null) !== null)
   return (
     <Glass
       as="header"
       variant="panel"
       radius={32}
-      className="relative flex flex-col gap-3 overflow-hidden rounded-card p-4 pt-5 md:gap-4 md:p-6"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-card p-4 pl-5 md:gap-4 md:p-6 md:pl-7"
     >
-      <span
-        aria-hidden
-        className={cn('absolute inset-x-0 top-0 h-1.5 opacity-70', LEVEL_TONES[kind].solid)}
-      />
-      <div className="hidden sm:block">
-        <QuestBreadcrumb root={root} path={item.path} current={item.title} />
-      </div>
-      <Link
-        to={backHref}
-        className="-ml-1 inline-flex min-h-8 max-w-full items-center gap-1 self-start rounded-lg px-1 text-sm text-muted hover:text-ink sm:hidden"
-      >
-        <ChevronLeft className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{back?.title ?? root.label}</span>
-      </Link>
+      <LevelEdge kind={kind} />
       <div className="flex items-start gap-3 md:gap-4">
         <span className="sm:hidden">
           <QuestRing
@@ -102,8 +81,8 @@ export function QuestHero({
           />
         </span>
         <div className="min-w-0 flex-1">
-          <LevelTag kind={kind} className="hidden sm:inline-flex" />
-          <h2 className="font-display text-xl font-semibold tracking-tight break-words text-ink sm:mt-1.5 md:text-3xl">
+          <LevelTag kind={kind} />
+          <h2 className="font-display text-xl font-semibold tracking-tight break-words text-ink mt-1.5 md:text-3xl">
             {item.title}
           </h2>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -212,12 +191,7 @@ function NextAndPace({
 
 /** A quest detail page over your Home background, as wide as the Quests tabs. */
 export function QuestPage({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative isolate mx-auto flex w-full max-w-[1352px] flex-col gap-5">
-      <ChosenBackdrop />
-      {children}
-    </div>
-  )
+  return <div className="flex flex-col gap-5">{children}</div>
 }
 
 /** A titled glass panel for a page section (Quest map, tasks directly on a goal, …). */
@@ -250,7 +224,7 @@ export function QuestPanel({
         <div className="min-w-0">
           <h2
             id={id}
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
+            className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink"
           >
             {icon}
             {title}

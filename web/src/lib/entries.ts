@@ -7,7 +7,7 @@ export type EntryDay = { day: string; entries: Entry[] }
 
 export type EntryDraft = { raw: string; boolValue: boolean; occurredOn: string; note: string }
 
-export const HISTORY_DAYS = 30
+const HISTORY_DAYS = 30
 
 export function historyRange(asOf: string, days = HISTORY_DAYS): { start: string; end: string } {
   let start = asOf
@@ -26,10 +26,16 @@ export function groupEntriesByDay(entries: Entry[]): EntryDay[] {
   return days
 }
 
+/** A unit for one of it: "cups" → "cup", "glasses" → "glass"; short symbols ("ms") stay. */
+function singular(unit: string): string {
+  if (unit.length <= 2 || !unit.endsWith('s') || unit.endsWith('ss')) return unit
+  return /(ss|sh|ch|x)es$/.test(unit) ? unit.slice(0, -2) : unit.slice(0, -1)
+}
+
 export function entryValueLabel(entry: Entry, metric: Metric | undefined): string {
   const value = formatEntryValue(entry.value_num, entry.value_bool, entry.value_text)
   if (entry.value_num === null || metric?.unit == null) return value
-  return `${value} ${metric.unit}`
+  return `${value} ${entry.value_num === 1 ? singular(metric.unit) : metric.unit}`
 }
 
 export function draftFromEntry(entry: Entry): EntryDraft {

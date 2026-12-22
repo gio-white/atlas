@@ -1,9 +1,18 @@
+import { Plus, Ruler } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 
-import { EmptyState, PageError, PageHeader, PageLoading } from '@/components/PageState'
+import { EmptyState, PageError, PageLoading } from '@/components/PageState'
+import { SettingsGroup, SettingsPage } from '@/components/settings/SettingsList'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -47,6 +56,8 @@ function saveError(caught: unknown): string {
 export function MetricsPage() {
   const [metrics, setMetrics] = useState<Metric[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  useHeaderAdd([{ label: 'Metric', icon: Ruler, onSelect: () => setCreating(true) }])
 
   const load = useCallback(async () => {
     const metricRows = await listMetrics()
@@ -64,35 +75,44 @@ export function MetricsPage() {
   }, [load])
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
-      <PageHeader
-        title="Metrics"
-        description="The things you measure. To log a value, use Add, then Entry."
-      />
+    <SettingsPage
+      title="Metrics"
+      description="The things you measure. To log a value, use Add, then Entry."
+      action={
+        <Button type="button" onClick={() => setCreating(true)}>
+          <Plus className="size-4" aria-hidden />
+          New metric
+        </Button>
+      }
+    >
       {error !== null && <PageError message={error} />}
       {metrics === null ? (
         error === null && <PageLoading />
+      ) : metrics.length === 0 ? (
+        <EmptyState title="No metrics yet" hint="Use New metric to add one." />
       ) : (
-        <>
-          <NewMetric onCreated={load} />
-          {metrics.length === 0 ? (
-            <EmptyState title="No metrics yet" hint="Add one above." />
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {metrics.map((metric) => (
-                <li key={metric.slug}>
-                  <MetricRow metric={metric} onChanged={load} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <SettingsGroup>
+          <ul className="divide-y divide-line">
+            {metrics.map((metric) => (
+              <MetricRow key={metric.slug} metric={metric} onChanged={load} />
+            ))}
+          </ul>
+        </SettingsGroup>
       )}
-    </div>
+      <NewMetric open={creating} onOpenChange={setCreating} onCreated={load} />
+    </SettingsPage>
   )
 }
 
-function NewMetric({ onCreated }: { onCreated: () => Promise<void> }) {
+function NewMetric({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCreated: () => Promise<void>
+}) {
   const [name, setName] = useState('')
   const [valueType, setValueType] = useState<ValueType>('count')
   const [aggregation, setAggregation] = useState<Aggregation>('sum')
@@ -123,6 +143,7 @@ function NewMetric({ onCreated }: { onCreated: () => Promise<void> }) {
       })
       setName('')
       setUnit('')
+      onOpenChange(false)
       await onCreated()
     } catch (caught) {
       setError(saveError(caught))
@@ -132,86 +153,89 @@ function NewMetric({ onCreated }: { onCreated: () => Promise<void> }) {
   }
 
   return (
-    <Card>
-      <form className="flex flex-col gap-3" onSubmit={onSubmit} aria-labelledby="new-metric">
-        <h3 id="new-metric" className="text-base font-semibold text-ink">
-          New metric
-        </h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="metric-name">Name</Label>
-            <Input
-              id="metric-name"
-              value={name}
-              placeholder="Glasses of water"
-              onChange={(event) => setName(event.target.value)}
-            />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New metric</DialogTitle>
+          <DialogDescription>Something you want to measure over time.</DialogDescription>
+        </DialogHeader>
+        <form className="flex flex-col gap-3" onSubmit={onSubmit}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="metric-name">Name</Label>
+              <Input
+                id="metric-name"
+                value={name}
+                placeholder="Glasses of water"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="metric-unit">Unit (optional)</Label>
+              <Input
+                id="metric-unit"
+                value={unit}
+                placeholder="glasses"
+                onChange={(event) => setUnit(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="metric-type">What you record</Label>
+              <Select
+                id="metric-type"
+                value={valueType}
+                onChange={(event) => chooseType(event.target.value as ValueType)}
+              >
+                {VALUE_TYPES.map((value) => (
+                  <option key={value} value={value}>
+                    {VALUE_TYPE_LABEL[value]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="metric-aggregation">Several values in one day</Label>
+              <Select
+                id="metric-aggregation"
+                value={aggregation}
+                disabled={valueType === 'text'}
+                onChange={(event) => setAggregation(event.target.value as Aggregation)}
+              >
+                {AGGREGATIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {AGGREGATION_LABEL[value]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="metric-direction">Which way is better</Label>
+              <Select
+                id="metric-direction"
+                value={direction}
+                onChange={(event) => setDirection(event.target.value as Direction)}
+              >
+                {DIRECTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {DIRECTION_LABEL[value]}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="metric-unit">Unit (optional)</Label>
-            <Input
-              id="metric-unit"
-              value={unit}
-              placeholder="glasses"
-              onChange={(event) => setUnit(event.target.value)}
-            />
+          {error !== null && (
+            <p className="text-sm text-bad" role="alert">
+              {error}
+            </p>
+          )}
+          <div>
+            <Button type="submit" disabled={pending || name.trim() === ''}>
+              Add metric
+            </Button>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="metric-type">What you record</Label>
-            <Select
-              id="metric-type"
-              value={valueType}
-              onChange={(event) => chooseType(event.target.value as ValueType)}
-            >
-              {VALUE_TYPES.map((value) => (
-                <option key={value} value={value}>
-                  {VALUE_TYPE_LABEL[value]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="metric-aggregation">Several values in one day</Label>
-            <Select
-              id="metric-aggregation"
-              value={aggregation}
-              disabled={valueType === 'text'}
-              onChange={(event) => setAggregation(event.target.value as Aggregation)}
-            >
-              {AGGREGATIONS.map((value) => (
-                <option key={value} value={value}>
-                  {AGGREGATION_LABEL[value]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="metric-direction">Which way is better</Label>
-            <Select
-              id="metric-direction"
-              value={direction}
-              onChange={(event) => setDirection(event.target.value as Direction)}
-            >
-              {DIRECTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {DIRECTION_LABEL[value]}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-        {error !== null && (
-          <p className="text-sm text-bad" role="alert">
-            {error}
-          </p>
-        )}
-        <div>
-          <Button type="submit" disabled={pending || name.trim() === ''}>
-            Add metric
-          </Button>
-        </div>
-      </form>
-    </Card>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -258,7 +282,7 @@ function MetricRow({ metric, onChanged }: { metric: Metric; onChanged: () => Pro
   }
 
   return (
-    <Card className="flex flex-col gap-3">
+    <li className="flex flex-col gap-3 px-5 py-4">
       {mode === 'edit' ? (
         <form className="flex flex-col gap-3" onSubmit={onSave} aria-label={`Edit ${metric.name}`}>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -358,6 +382,6 @@ function MetricRow({ metric, onChanged }: { metric: Metric; onChanged: () => Pro
           {error}
         </p>
       )}
-    </Card>
+    </li>
   )
 }

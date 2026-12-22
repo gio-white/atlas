@@ -1,7 +1,6 @@
 import { Maximize, Minimize, X } from 'lucide-react'
 import { type ComponentType, useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-
 import { ClockMode } from '@/components/focus/ClockMode'
 import { ImageMode } from '@/components/focus/ImageMode'
 import { MusicMode } from '@/components/focus/MusicMode'
@@ -14,6 +13,7 @@ import {
   useIsFullscreen,
   useWakeLock,
 } from '@/components/focus/useFocusShell'
+import { Segmented } from '@/components/glass/Segmented'
 import {
   FOCUS_MODES,
   type FocusEntryState,
@@ -113,23 +113,15 @@ export function FocusPage() {
         <button type="button" className={controlButton} aria-label="Exit focus" onClick={leave}>
           <X className="size-5" aria-hidden />
         </button>
-        <fieldset className="mx-auto inline-flex gap-1 rounded-full border border-line bg-surface/80 p-1 backdrop-blur-md">
-          <legend className="sr-only">Focus tool</legend>
-          {FOCUS_MODES.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={mode === option.id}
-              className={cn(
-                'min-h-9 rounded-full px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none md:px-4',
-                mode === option.id ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink',
-              )}
-              onClick={() => chooseMode(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </fieldset>
+        <Segmented
+          label="Focus tool"
+          kind="choice"
+          size="lg"
+          className="mx-auto bg-canvas/60 backdrop-blur-md"
+          options={FOCUS_MODES}
+          value={mode}
+          onChange={chooseMode}
+        />
         {fullscreenSupported() ? (
           <button
             type="button"

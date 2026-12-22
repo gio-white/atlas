@@ -1,8 +1,8 @@
 """This week: the numbers of one Monday-to-`as_of` window, each from its section's own rule.
 
 `week_numbers` computes one window; `this_week` adds the same window one week earlier for the
-comparison and each habit's part of Habits kept; `week_so_far` is Home's four of them. Nothing
-here is stored.
+comparison, each habit's part of Habits kept, and each day (`week_days`); `week_so_far` is
+Home's four of them. Nothing here is stored.
 """
 
 from dataclasses import dataclass
@@ -15,12 +15,17 @@ from atlas.domain import Period, QuestStatus, TaskStatus
 from atlas.domain.quests import as_utc, sessions_kept
 from atlas.services.clock import resolve_today
 from atlas.services.habit_data import HabitData
-from atlas.services.habit_views import habits_kept, habits_kept_by_habit, load_habit_data
-from atlas.services.library import library_dashboard
+from atlas.services.habit_views import (
+    habits_by_day,
+    habits_kept,
+    habits_kept_by_habit,
+    load_habit_data,
+)
+from atlas.services.library import library_dashboard, titles_finished_by_day
 from atlas.services.quest_views import local_day_bounds
 from atlas.services.quests import block_view
-from atlas.services.screen import screen_period_math
-from atlas.services.sleep import sleep_view
+from atlas.services.screen import screen_daily, screen_period_math
+from atlas.services.sleep import sleep_night_readings, sleep_view
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +67,24 @@ class WeekHabit:
 
 
 @dataclass(frozen=True, slots=True)
+class WeekDay:
+    """One day of the week for the cards' seven bars, by the same rules as `WeekNumbers`."""
+
+    day: date
+    sessions_kept: int
+    sessions_total: int
+    habits_done: int
+    habits_total: int
+    """The day's scheduled habits, as in the Day view's strip."""
+    sleep_minutes: float | None
+    """The night you woke up from that day; None when it has no data."""
+    screen_good: float
+    screen_neutral: float
+    screen_bad: float
+    titles_finished: int
+
+
+@dataclass(frozen=True, slots=True)
 class ThisWeek:
     """The week holding `as_of`, counted up to `as_of`, against the same days a week earlier.
 
@@ -76,6 +99,8 @@ class ThisWeek:
     current: WeekNumbers
     previous: WeekNumbers
     habits: list[WeekHabit]
+    days: list[WeekDay]
+    """Monday to `as_of`, in order."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +186,46 @@ def week_numbers(
     )
 
 
+def week_days(
+    session: Session, *, as_of: date, now: datetime | None = None, habit_data: HabitData | None
+) -> list[WeekDay]:
+    """Each day from the Monday of `as_of`'s week to `as_of`, one read per section."""
+    monday = as_of - timedelta(days=as_of.weekday())
+    dates = [monday + timedelta(days=offset) for offset in range((as_of - monday).days + 1)]
+    bounds = [local_day_bounds(day) for day in dates]
+    now = min(as_utc(now) if now is not None else datetime.now(UTC), bounds[-1][1])
+    rows = session.exec(
+        select(TimeBlock).where(
+            col(TimeBlock.start_at) >= bounds[0][0].replace(tzinfo=None),
+            col(TimeBlock.start_at) < bounds[-1][1].replace(tzinfo=None),
+        )
+    ).all()
+    blocks = [block_view(row) for row in rows]
+    habits = habits_by_day(session, monday, as_of, now=now, data=habit_data)
+    nights = sleep_night_readings(session, monday, as_of)
+    screen = {bar.date: bar for bar in screen_daily(session, start=monday, end=as_of)}
+    finished = titles_finished_by_day(session, monday, as_of)
+    out = []
+    for day, (start, end), habit in zip(dates, bounds, habits, strict=True):
+        kept = sessions_kept(blocks, start, end, now)
+        night, bar = nights.get(day), screen.get(day)
+        out.append(
+            WeekDay(
+                day=day,
+                sessions_kept=kept.kept,
+                sessions_total=kept.total,
+                habits_done=habit.done,
+                habits_total=habit.total,
+                sleep_minutes=night.asleep_minutes if night is not None else None,
+                screen_good=bar.useful if bar is not None else 0,
+                screen_neutral=bar.neutral if bar is not None else 0,
+                screen_bad=bar.waste if bar is not None else 0,
+                titles_finished=finished.get(day, 0),
+            )
+        )
+    return out
+
+
 def this_week(
     session: Session, *, as_of: date | None = None, now: datetime | None = None
 ) -> ThisWeek:
@@ -186,6 +251,7 @@ def this_week(
                 session, current.week_start, as_of, now=now, data=habit_data
             )
         ],
+        days=week_days(session, as_of=as_of, now=now, habit_data=habit_data),
     )
 
 
