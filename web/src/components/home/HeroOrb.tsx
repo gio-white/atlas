@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { AMBIENT_SOUNDS } from '@/lib/focusAudio'
 import { audioInputs, inputAudio, type SphereSource, useSphereSettings } from '@/lib/homeSphere'
-import { setLargeOrbShown } from '@/lib/orbPlace'
 import {
   followSource,
   playSound,
@@ -59,19 +58,15 @@ export function HeroOrb({ className }: { className?: string }) {
   const [picking, setPicking] = useState(false)
   useEffect(() => stopUnlessFloating, [])
 
-  // Draw only while the orb is on screen; the floating one shows when it is not.
+  // Draw only while the orb is on screen.
   useEffect(() => {
     const element = box.current
     if (element === null || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
       setInView(entry.isIntersecting)
-      setLargeOrbShown(entry.isIntersecting)
     })
     observer.observe(element)
-    return () => {
-      observer.disconnect()
-      setLargeOrbShown(false)
-    }
+    return () => observer.disconnect()
   }, [])
 
   // The waveform bars follow the same level and bands as the orb, written straight to the DOM.
