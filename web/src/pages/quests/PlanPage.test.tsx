@@ -21,6 +21,8 @@ const api = vi.hoisted(() => ({
   getCalendars: vi.fn(),
   getCalendarEvents: vi.fn(),
   setCalendarVisible: vi.fn(),
+  setSendingSessions: vi.fn(),
+  connectGoogle: vi.fn(),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -99,6 +101,14 @@ const noCalendars: Calendars = {
   account: null,
   redirect_uri: 'http://localhost:8000/calendars/google/callback',
   calendars: [],
+  sessions: {
+    enabled: false,
+    allowed: false,
+    pending: 0,
+    sent_at: null,
+    error: null,
+    needs_sign_in: false,
+  },
 }
 
 function renderPage() {
@@ -364,5 +374,56 @@ describe('Plan: calendars', () => {
     expect(
       within(dialog).getByText('http://localhost:8000/calendars/google/callback'),
     ).toBeInTheDocument()
+  })
+
+  it('turns sending sessions to Google off and says how it is going', async () => {
+    const connected = { ...noCalendars, configured: true, account: 'me@example.com' }
+    const on = { ...noCalendars.sessions, enabled: true, allowed: true, pending: 2 }
+    api.getPlan.mockResolvedValue(plan())
+    api.getCalendars.mockResolvedValue({ ...connected, sessions: on })
+    api.setSendingSessions.mockResolvedValue({
+      ...connected,
+      sessions: { ...on, enabled: false, pending: 0 },
+    })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Calendars' }))
+    expect(await screen.findByText('Sending 2 changes…')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'Send my sessions to Google' }))
+    expect(await screen.findByText('Off. Past sessions stay in Google.')).toBeInTheDocument()
+    expect(api.setSendingSessions).toHaveBeenCalledWith(false)
+  })
+
+  it('asks Google for permission before sending for the first time', async () => {
+    api.getPlan.mockResolvedValue(plan())
+    api.getCalendars.mockResolvedValue({
+      ...noCalendars,
+      configured: true,
+      account: 'me@example.com',
+    })
+    api.connectGoogle.mockRejectedValue(new Error('stay here'))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Calendars' }))
+    fireEvent.click(await screen.findByRole('switch', { name: 'Send my sessions to Google' }))
+    await waitFor(() => expect(api.connectGoogle).toHaveBeenCalledWith(expect.any(String), true))
+    expect(api.setSendingSessions).not.toHaveBeenCalled()
+  })
+
+  it('says on the page when sending has stopped, until dismissed', async () => {
+    const connected = { ...noCalendars, configured: true, account: 'me@example.com' }
+    api.getPlan.mockResolvedValue(plan())
+    api.getCalendars.mockResolvedValue({
+      ...connected,
+      sessions: { ...noCalendars.sessions, allowed: true, error: 'The Atlas calendar was deleted' },
+    })
+    api.setSendingSessions.mockResolvedValue(connected)
+    renderPage()
+
+    expect(await screen.findByText('The Atlas calendar was deleted')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    await waitFor(() =>
+      expect(screen.queryByText('The Atlas calendar was deleted')).not.toBeInTheDocument(),
+    )
   })
 })

@@ -625,7 +625,7 @@ class ChallengeTotal(SQLModel, table=True):
 
 
 class GoogleAccount(SQLModel, table=True):
-    """A Google account connected for Calendar (read only). Its tokens are secrets: the API never
+    """A Google account connected for Calendar. Its tokens are secrets: the API never
     returns them and export leaves this table out."""
 
     __tablename__ = "google_account"
@@ -658,6 +658,35 @@ class CalendarSource(SQLModel, table=True):
     position: int = 0
     created_at: datetime = Field(default_factory=_utcnow)
     updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class CalendarPush(SQLModel, table=True):
+    """Sending sessions to a Google calendar Atlas made for itself, for one account. Kept when
+    the account is disconnected, so reconnecting the same one goes on with the same calendar."""
+
+    __tablename__ = "calendar_push"
+
+    id: int | None = Field(default=None, primary_key=True)
+    email: str = Field(unique=True)
+    allowed: bool = False
+    enabled: bool = False
+    calendar_id: str | None = None
+    sent_at: datetime | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class CalendarPushEvent(SQLModel, table=True):
+    """The Google event of one session. `block_id` is not a foreign key: the row outlives a
+    deleted session until its event is removed from Google too."""
+
+    __tablename__ = "calendar_push_event"
+
+    block_id: int = Field(primary_key=True)
+    event_id: str = Field(unique=True)
+    fingerprint: str = ""
+    """What Google was last sent (`SentSession.fingerprint`); empty when it must be sent again."""
 
 
 class Capture(SQLModel, table=True):
