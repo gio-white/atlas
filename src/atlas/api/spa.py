@@ -17,7 +17,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # SPA pages whose path is also a GET API route. A browser navigation (reload, typed URL) to
 # one of these must get the page, not the JSON the route returns; fetches still reach the API.
-SPA_PATHS_SHADOWED_BY_API = re.compile(r"^/(journal|habits(/week)?|side-quests(/\d+)?)/?$")
+SPA_PATHS_SHADOWED_BY_API = re.compile(
+    r"^/(journal|habits(/week|/challenges)?|side-quests(/\d+)?)/?$"
+)
 
 
 def resolve_spa_dir(candidates: list[Path] | None = None) -> Path | None:
@@ -63,10 +65,20 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         except ValueError:
             return response
         if relative and target.is_file():
-            return FileResponse(target)
+            return _file(target, forever=relative.startswith("assets/"))
         if index.is_file():
-            return FileResponse(index)
+            return _file(index, forever=False)
         return response
+
+
+def _file(path: Path, *, forever: bool) -> Response:
+    """A built file. Those in `assets/` carry a hash of their content in their name, so a browser
+    can keep them for good; anything else is checked for a newer version on each load."""
+    response = FileResponse(path)
+    response.headers["Cache-Control"] = (
+        "public, max-age=31536000, immutable" if forever else "no-cache"
+    )
+    return response
 
 
 def _shared_path(response: Response) -> Response:

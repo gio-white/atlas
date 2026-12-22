@@ -17,19 +17,21 @@ export type Destination = {
 }
 
 /** The five destinations, in rail order. Settings is separate: it sits apart on the rail. */
+// Stats and Settings open their first tab directly: through the redirect the page would fade in
+// twice.
 export const DESTINATIONS: readonly Destination[] = [
   // Earlier notes (`/journal`) is reached from Home's note, so it lights Home up.
   { id: 'home', label: 'Home', to: '/', owns: ['/journal'] },
   { id: 'quests', label: 'Quests', to: '/quests', owns: ['/quests'] },
   { id: 'habits', label: 'Habits', to: '/habits', owns: ['/habits', '/habit'] },
-  { id: 'stats', label: 'Stats', to: '/stats', owns: ['/stats'] },
+  { id: 'stats', label: 'Stats', to: '/stats/week', owns: ['/stats'] },
   { id: 'library', label: 'Library', to: '/library', owns: ['/library'] },
 ]
 
 export const SETTINGS: Destination = {
   id: 'settings',
   label: 'Settings',
-  to: '/settings',
+  to: '/settings/appearance',
   owns: ['/settings'],
 }
 

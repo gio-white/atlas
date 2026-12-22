@@ -1,45 +1,81 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Scene } from '@/components/focus/scenes'
 import { loadOwnImage } from '@/lib/focusImageStore'
 import { readHeroBackground, shownBackground } from '@/lib/homeHero'
 
-/** Your own Home photo as an object URL, read once from this browser; null without one. */
-function useOwnPhotoUrl(): string | null {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    let made: string | null = null
-    void loadOwnImage('home').then((blob) => {
-      if (cancelled || blob === null) return
-      made = URL.createObjectURL(blob)
-      setUrl(made)
-    })
-    return () => {
-      cancelled = true
-      if (made !== null) URL.revokeObjectURL(made)
-    }
-  }, [])
-  return url
+/** The picture is drawn this many pixels across; stretched over the screen, that is a blur. */
+const SOFT_WIDTH = 72
+const SOFT_HEIGHT = 45
+
+/** A drawn scene as an image file. It needs a size of its own: Firefox draws nothing without. */
+function sceneFile(holder: HTMLElement | null): Blob | null {
+  const drawing = holder?.querySelector('svg')?.cloneNode(true) as SVGSVGElement | undefined
+  if (drawing === undefined) return null
+  drawing.setAttribute('width', '1600')
+  drawing.setAttribute('height', '1000')
+  return new Blob([new XMLSerializer().serializeToString(drawing)], { type: 'image/svg+xml' })
+}
+
+/** Draws an image at `url` over the whole canvas, cropped like `object-fit: cover`. */
+async function drawCover(canvas: HTMLCanvasElement, url: string) {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const context = canvas.getContext('2d')
+  if (context === null) return
+  const scale = Math.max(canvas.width / image.width, canvas.height / image.height)
+  const [width, height] = [image.width * scale, image.height * scale]
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height)
 }
 
 /**
  * The background you chose for Home (a scene, your own photo, or Plain), fixed behind the whole
- * screen with a soft wash, so a page's glass panels float over the same picture as Home's cards.
+ * screen under a soft wash, so a page's cards float over the same picture as Home's. It is drawn
+ * once, tiny, and stretched, which blurs it for free: the cards over it look frosted without each
+ * blurring the page behind it again on every frame (`main[data-calm]` in `index.css`).
  * The page that uses it must be a stacking context (`isolate`). It only reads the choice;
  * Home's Style button changes it.
  */
 export function ChosenBackdrop() {
   const [choice] = useState(readHeroBackground)
-  const ownUrl = useOwnPhotoUrl()
-  const shown = shownBackground(choice, ownUrl !== null)
+  const [own, setOwn] = useState<Blob | null>(null)
+  const shown = shownBackground(choice, own !== null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const scene = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void loadOwnImage('home').then((blob) => {
+      if (!cancelled) setOwn(blob)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (shown === 'plain' || canvas.current === null) return
+    const source = shown === 'own' ? own : sceneFile(scene.current)
+    if (source === null) return
+    const url = URL.createObjectURL(source)
+    // A picture that cannot be read leaves the plain colour behind the page.
+    drawCover(canvas.current, url)
+      .catch(() => undefined)
+      .finally(() => URL.revokeObjectURL(url))
+  }, [shown, own])
+
   return (
     <>
       <div className="fixed inset-0 -z-20 bg-raised" aria-hidden>
-        {shown === 'plain' ? null : shown === 'own' ? (
-          ownUrl !== null && <img src={ownUrl} alt="" className="size-full object-cover" />
-        ) : (
-          <Scene id={shown} />
+        {shown !== 'plain' && (
+          <canvas ref={canvas} width={SOFT_WIDTH} height={SOFT_HEIGHT} className="size-full" />
+        )}
+        {shown !== 'plain' && shown !== 'own' && (
+          <div ref={scene} className="hidden">
+            <Scene id={shown} />
+          </div>
         )}
       </div>
       <div

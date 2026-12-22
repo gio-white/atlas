@@ -19,11 +19,12 @@ changeable for the whole app from a single place.
   **Settings → Appearance → Colour** offers five, kept per device (`web/src/lib/brand.ts`).
 - **Done is your colour, everywhere** (`--done`): a ticked habit, a finished task, a kept
   session. Green (`good`) only means good or ahead, never done.
-- **One background, calm cards.** Every page in the shell sits over the background chosen for
+- **One background, calm cards.** Outside Home the picture is drawn small and stretched, so cards
+  need no blur of their own and scroll smoothly. Every page in the shell sits over the background chosen for
   Home, and every card is the same flat glass panel. The tilted "field of view" cards on Home
   are gone.
 - **One switch** (`Segmented`) for every choice between a few options, and **capsule buttons**
-  with one filled button per page.
+  with at most one filled button per page; the header's Add is quiet.
 - **Six text sizes**, nothing under 11px, and two faces: Space Grotesk and Ubuntu. Space Mono and
   Lora are removed.
 - **24-hour times and "Mon 21 Dec"** for days, whatever the device's locale.

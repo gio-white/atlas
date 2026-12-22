@@ -166,7 +166,9 @@ export function Header({
         hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      {/* The rows keep one height on every page (HEADER_SPACE in Layout), so changing page never
+          moves what is under the header. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-3 gap-y-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[2.75rem]">
         {/* On a phone this group dissolves into the grid, so the title can take the second row. */}
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
           {!hero && <AsOfControl asOf={asOf} onChange={onDateChange} />}

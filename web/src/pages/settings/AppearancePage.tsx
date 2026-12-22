@@ -53,7 +53,7 @@ export function AppearancePage() {
         <ColourRow />
         <SettingsRow
           label="Cards"
-          hint="Frosted blurs the background behind each card. Solid does not, so pages scroll more smoothly."
+          hint="On Home, Frosted blurs the background behind each card. Solid does not, so Home scrolls more smoothly."
         >
           <Segmented
             kind="choice"

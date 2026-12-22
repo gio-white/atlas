@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useOutlet, useSearchParams } from 'react-router-dom'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigationType, useOutlet, useSearchParams } from 'react-router-dom'
 
 import { AmbientLight } from '@/components/glass/AmbientLight'
 import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
@@ -26,7 +26,10 @@ import { activeDestination, pageTitle, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
 import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
-import { cn, todayIso } from '@/lib/utils'
+import { todayIso } from '@/lib/utils'
+
+/** The header's height: two rows on a phone, one from `md`. */
+const HEADER_SPACE = 'h-[7.125rem] md:h-[4.25rem]'
 
 /**
  * Number of Inbox items for the Quests badge; refreshed on every navigation and whenever a
@@ -83,6 +86,23 @@ function usePreloadPageViews(asOf: string) {
 }
 
 /**
+ * A page opened from a link starts at its top, wherever the last one was scrolled to; Back and
+ * Forward keep the browser's own place. Returns whether the page being left was scrolled: it would
+ * jump while fading, so it leaves at once instead (`PageTransition`).
+ */
+function useScrollToTop(pathname: string): boolean {
+  const navigation = useNavigationType()
+  const shown = useRef(pathname)
+  const changed = shown.current !== pathname
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    if (navigation !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigation])
+  return changed && window.scrollY > 0
+}
+
+/**
  * The app shell: your background (`ChosenBackdrop`; Home's hero draws its own) and the slow
  * ambient light behind every page (`AmbientLight`), the header (date,
  * section title and tabs, Focus, Speak, Add: `Header`), the page, which changes with a short
@@ -102,6 +122,7 @@ export function Layout() {
   const [displayName, setDisplayNameState] = useState(readDisplayName)
   const [logOpen, setLogOpen] = useState(false)
   const [taskOpen, setTaskOpen] = useState(false)
+  const leaveAtOnce = useScrollToTop(pathname)
   const inboxCount = useInboxCount()
   const active = activeDestination(pathname)
   // Home's hero runs under the header, so there the header floats over it with no bar behind.
@@ -172,10 +193,17 @@ export function Layout() {
         onTask={() => setTaskOpen(true)}
         onEntry={() => setLogOpen(true)}
       />
-      <main className="relative pb-28">
+      {/* Home's header floats, so this holds its place: the page starts at the same height on every
+          page, and Home pulls its hero up under the header. */}
+      {overHero && <div className={HEADER_SPACE} aria-hidden />}
+      <main className="relative flow-root pb-28" data-calm={!overHero || undefined}>
         <HeaderAddContext.Provider value={setHeaderAdd}>
           <HeaderTitleContext.Provider value={setHeaderTitle}>
-            <PageTransition id={pathname} className={cn(!overHero && 'px-4 pt-5 md:px-6')}>
+            <PageTransition
+              id={pathname}
+              leaveAtOnce={leaveAtOnce}
+              className={overHero ? '-mt-[7.125rem] md:-mt-[4.25rem]' : 'px-4 pt-5 md:px-6'}
+            >
               <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
             </PageTransition>
           </HeaderTitleContext.Provider>

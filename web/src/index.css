@@ -606,6 +606,13 @@ html body[data-scroll-locked] {
   backdrop-filter: none;
 }
 
+/* Every page but Home: the picture behind is already soft (`ChosenBackdrop`), so its cards look
+   frosted without each blurring it again on every frame. */
+main[data-calm] .glass-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* The sheen: a soft highlight across the upper part, as on a curved surface. */
 .glass::after {
   content: "";

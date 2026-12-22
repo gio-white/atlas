@@ -2,9 +2,8 @@
 
 The dock, the tabs inside each destination, every SPA route, and the redirects from old
 addresses. Each route path in `web/src/App.tsx` must appear in a table below;
-`web/src/docs-drift.test.ts` fails otherwise. Home, the Habits pages, and a few small pages are in the main
-bundle; every other page is loaded on first visit (`React.lazy`), which keeps the main bundle
-under Vite's 500 kB warning.
+`web/src/docs-drift.test.ts` fails otherwise. Home and Habits are in the main
+bundle; every other page is its own chunk, fetched when the browser is idle after the first screen.
 Page behaviour is described in each feature's doc under [domain/](../domain/) (section
 **Screens**).
 
@@ -22,9 +21,9 @@ Five destinations plus Settings. Labels, order, and addresses live in `web/src/l
 | Home | `/` | none | `/`, and `/journal` (Earlier notes, reached from Home) |
 | Quests | `/quests` | Main quests · Side quests · Inbox · Plan | everything under `/quests` |
 | Habits | `/habits` | Habits · Challenges (a centred glass switch) | everything under `/habits` and `/habit` |
-| Stats | `/stats` | This week · Sleep · Screen time · Health | everything under `/stats` |
+| Stats | `/stats/week` | This week · Sleep · Screen time · Health | everything under `/stats` |
 | Library | `/library` | Shelf · Videos · Books · Podcasts · Music · Insights | everything under `/library` |
-| Settings | `/settings` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
+| Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
 
 `/habits` and `/habits/week` are also API addresses (the list of habits, and `GET /habits/{slug}`);
 the server sends the SPA for a browser's page load there ([frontend](../architecture/frontend.md)).
@@ -116,7 +115,7 @@ and `/week` redirect to `/habits`.
   - **Speak** records a voice capture for the Inbox: a glowing cyan glass pill (solid cyan in
     light), red while it listens, with a floating panel under the header
     ([capture](../domain/capture.md#screens)).
-  - **Add** (a glowing glass pill in your colour; the accent in light) opens a menu. First comes what
+  - **Add** (a quiet pill) opens a menu. First comes what
     the open page creates (`useHeaderAdd`): **Ambition** and **Goal** on Main quests, **Side quest**, **Habit**,
     **Challenge**, **Title** in the Library, **Metric** in Settings → Metrics. Then, everywhere, **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,

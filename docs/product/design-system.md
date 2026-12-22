@@ -195,9 +195,10 @@ title in bold Space Grotesk, with the page above as a quiet link and a chevron o
 (`web/src/components/glass/SegmentedNav.tsx`, one capsule, a segment per tab, the warm
 `MorphPill` under the active one, an etched `.glass-divider` before Quests' Plan, the Inbox count
 on a bead), then **Focus** (a round glass icon button), **Speak** (a cyan glass pill,
-`.voice-pill`) and **Add** (an amber glass pill, `.add-pill`); in dark they are tinted glass with
-a back-glow (#38BDF8 and #F59E0B at 25% fill, 40% border), in light the solid voice and accent
-colours. Pages never repeat their title in their body; they open with their description and
+`.voice-pill`) and **Add** (a quiet pill, `.add-pill`, so it never competes with the page's own filled
+button); in dark Speak is tinted glass with a back-glow (#38BDF8 at 25% fill, 40% border), in light
+the solid voice colour. The header's rows keep one height on every page, and Home reserves the same
+room, so changing page never moves the page under it. Pages never repeat their title in their body; they open with their description and
 actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
 fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
 outside the shell and uses only theme tokens ([focus](../domain/focus.md)). Behaviour and
@@ -237,7 +238,11 @@ header there is clear (no bar, only a light blur). Back to front:
 - **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
   near-solid surface.
-- **Solid cards**: **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
+- **Calm pages**: on every page but Home the picture is drawn once, 72 pixels wide, and stretched,
+  which blurs it for free, and the cards there do not blur (`main[data-calm]`). They look the same
+  and scrolling costs about a quarter of what it did (Habits: 138ms to 30ms a frame in a
+  software-drawn test).
+- **Solid cards** (Home): **Settings → Appearance → Cards** is Frosted (the default) or Solid. Solid
   drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, sheen, and
   shadow; the background shows through sharp. Re-blurring what is behind every panel on each
   frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
@@ -275,9 +280,11 @@ pointer resting rather than a tap. With *reduce motion* the entrance is off and 
 transitions do not run.
 
 **Liquid Glass motion** ([decision 0024](../decisions/0024-liquid-glass-design-system.md)):
-springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). Changing page
+springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). A page opened from
+a link starts at its top; Back and Forward return to where you were. Changing page
 shifts a pane of glass (`PageTransition`): the new page fades in, rising 8px and coming into
-focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was; once in
+focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was (at once when it was scrolled, since
+the window returns to the top); once in
 place the page keeps no transform or filter. Behind every page two ambient light pools drift
 over about a minute (`AmbientLight`, `.ambient`): your colour for focus and progress,
 cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue, Settings dims
@@ -334,8 +341,9 @@ desktop and phone width and lists the elements that moved.
 
 ## Buttons and switches
 
-- **Buttons** (`ui/button.tsx`) are capsules. A page has at most one filled button (the accent):
-  the header's **Add**. The rest are quiet fills or text. An icon alone in a page keeps the
+- **Buttons** (`ui/button.tsx`) are capsules. A page has at most one filled button (the accent), its
+  own main action, such as **New goal** or **New habit**. The rest, the header's **Add** included, are
+  quiet fills or text. An icon alone in a page keeps the
   squircle tile ([Shell](#shell)).
 - **Switch between a few options**: always `Segmented` (`web/src/components/glass/Segmented.tsx`), a
   glass capsule with the warm pill under the chosen option (Day / Week, Week / Month, theme, cards).

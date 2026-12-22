@@ -18,7 +18,9 @@ describe('Dock', () => {
     const links = nav.querySelectorAll('a')
     expect(links).toHaveLength(6)
     expect(screen.getByRole('link', { name: 'Habits' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings')
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe(
+      '/settings/appearance',
+    )
     expect(screen.getByRole('link', { name: /Quests, 3 in your Inbox/ })).toBeTruthy()
   })
 
@@ -29,7 +31,7 @@ describe('Dock', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('link', { name: 'Stats' }).getAttribute('href')).toBe(
-      '/stats?on=2026-12-01',
+      '/stats/week?on=2026-12-01',
     )
   })
 

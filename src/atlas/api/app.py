@@ -5,6 +5,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlmodel import Session
 
 from atlas.api.errors import register_exception_handlers
@@ -75,6 +76,8 @@ def create_app(
     app.include_router(notes_router)
     if spa_dir is not None:
         mount_spa(app, spa_dir)
+    # Text shrinks to about a quarter, which matters over Tailscale on a phone.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(VITE_ORIGINS),
