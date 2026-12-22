@@ -1,10 +1,12 @@
-import { LoaderCircle, Mic, Square, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, LoaderCircle, Mic, Square, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { type Capture, createVoiceCapture, getCapture } from '@/lib/api'
 import { isRunning, runningLabel, voiceOutcome } from '@/lib/capture'
+import { FADE, SPRING_SOFT } from '@/lib/motion'
 import { notifyInboxChanged } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 import {
@@ -54,6 +56,7 @@ export function signalFor(panel: Panel): VoicePhase {
  */
 export function VoiceButton() {
   const { pathname } = useLocation()
+  const reduced = useReducedMotion() === true
   const [panel, setPanel] = useState<Panel>({ phase: 'idle' })
   const [now, setNow] = useState(() => Date.now())
   const [level, setLevel] = useState(0)
@@ -221,100 +224,105 @@ export function VoiceButton() {
 
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center px-4"
-      >
-        {panel.phase !== 'idle' && panel.phase !== 'starting' && (
-          <div
-            className={cn(
-              'pointer-events-auto flex max-w-lg items-center gap-3 rounded-2xl border bg-surface/95 px-4 py-2.5 text-sm shadow-[var(--shadow-card)] backdrop-blur-md',
-              panel.phase === 'done' && panel.tone === 'bad'
-                ? 'border-bad/40'
-                : panel.phase === 'done' && panel.tone === 'warn'
-                  ? 'border-warn/40'
-                  : 'border-voice/40',
-            )}
-          >
-            {panel.phase === 'recording' && (
-              <>
-                <span
-                  className="size-2.5 rounded-full bg-bad motion-safe:animate-pulse"
-                  aria-hidden
-                />
-                <span className="font-medium text-ink">Listening</span>
-                <span className="w-10 text-muted tabular-nums">
-                  {elapsedLabel(now - panel.started)}
-                </span>
-                <LevelMeter level={level} />
-                <Button size="sm" variant="ghost" onClick={cancel} aria-label="Cancel recording">
-                  <X className="size-3.5" aria-hidden />
-                  Cancel
-                </Button>
-                <Button
-                  size="sm"
-                  className="bg-voice text-on-voice hover:bg-voice/90"
-                  onClick={() => void send()}
-                >
-                  Send
-                </Button>
-              </>
-            )}
-            {(panel.phase === 'sending' || panel.phase === 'working') && (
-              <>
-                <LoaderCircle className="size-4 text-voice motion-safe:animate-spin" aria-hidden />
-                <span className="text-ink">
-                  {panel.phase === 'sending' ? 'Sending…' : runningLabel(panel.capture)}
-                </span>
-              </>
-            )}
-            {panel.phase === 'done' && (
-              <>
-                <span
-                  className={cn(
-                    panel.tone === 'good' && 'text-done',
-                    panel.tone === 'warn' && 'text-warn',
-                    panel.tone === 'bad' && 'text-bad',
-                  )}
-                >
-                  {panel.text}
-                </span>
-                {pathname !== INBOX_PATH && panel.tone !== 'bad' && (
-                  <Link
-                    to={INBOX_PATH}
-                    onClick={() => setPanel({ phase: 'idle' })}
-                    className="shrink-0 font-medium text-accent hover:underline"
-                  >
-                    Review in Inbox
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  aria-label="Dismiss"
-                  onClick={() => setPanel({ phase: 'idle' })}
-                  className="rounded p-1 text-muted hover:text-ink"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </>
-            )}
-          </div>
+        className={cn(
+          'pointer-events-none fixed inset-x-0 top-[4.75rem] z-40 flex justify-center px-4',
+          // Home's header has nothing in its middle, so there the bar covers nothing at all.
+          pathname === '/' && 'md:top-2.5',
         )}
+      >
+        <AnimatePresence>
+          {panel.phase !== 'idle' && panel.phase !== 'starting' && (
+            <motion.div
+              key="bar"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+              transition={reduced ? FADE : SPRING_SOFT}
+              className="voice-bar pointer-events-auto flex min-h-12 max-w-lg items-center gap-3 rounded-full py-1.5 pr-1.5 pl-4 text-sm text-ink"
+            >
+              {panel.phase === 'recording' && (
+                <>
+                  <Waveform level={level} />
+                  <span className="font-medium">Listening</span>
+                  <span className="w-9 text-muted tabular-nums">
+                    {elapsedLabel(now - panel.started)}
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={cancel} aria-label="Cancel recording">
+                    Cancel
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => void send()}
+                    className="voice-pill press inline-flex h-9 items-center rounded-full px-4 font-semibold hover:brightness-110 focus-visible:outline-none"
+                  >
+                    Send
+                  </button>
+                </>
+              )}
+              {(panel.phase === 'sending' || panel.phase === 'working') && (
+                <>
+                  <LoaderCircle
+                    className="voice-ink size-4 shrink-0 motion-safe:animate-spin"
+                    aria-hidden
+                  />
+                  <span className="pr-3">
+                    {panel.phase === 'sending' ? 'Sending…' : runningLabel(panel.capture)}
+                  </span>
+                </>
+              )}
+              {panel.phase === 'done' && (
+                <>
+                  <Outcome tone={panel.tone} />
+                  <span>{panel.text}</span>
+                  {pathname !== INBOX_PATH && panel.tone !== 'bad' && (
+                    <Link
+                      to={INBOX_PATH}
+                      onClick={() => setPanel({ phase: 'idle' })}
+                      className="shrink-0 font-medium text-accent hover:underline"
+                    >
+                      Review in Inbox
+                    </Link>
+                  )}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Dismiss"
+                    onClick={() => setPanel({ phase: 'idle' })}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </Button>
+                </>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </>
   )
 }
 
-/** Five bars that rise with your voice, so you can see the mic is hearing you. */
-function LevelMeter({ level }: { level: number }) {
+/** How it went: the icon carries the colour, the words stay in ink. */
+function Outcome({ tone }: { tone: 'good' | 'warn' | 'bad' }) {
+  if (tone === 'good') return <CircleCheck className="size-4 shrink-0 text-done" aria-hidden />
   return (
-    <span className="flex h-5 items-center gap-0.5" aria-hidden>
-      {[0.15, 0.35, 0.55, 0.75, 0.9].map((threshold) => (
+    <CircleAlert
+      className={cn('size-4 shrink-0', tone === 'warn' ? 'text-warn' : 'text-bad')}
+      aria-hidden
+    />
+  )
+}
+
+/** The orb player's five bars, in the listening colour: they rise with your voice, so you can
+ * see the mic is hearing you. */
+function Waveform({ level }: { level: number }) {
+  return (
+    <span className="flex h-4 shrink-0 items-center gap-[3px]" aria-hidden>
+      {[0.55, 0.8, 1, 0.8, 0.55].map((reach, i) => (
         <span
-          key={threshold}
-          className={cn(
-            'w-1 rounded-full transition-[height,background-color] duration-75',
-            level >= threshold ? 'bg-voice' : 'bg-line',
-          )}
-          style={{ height: `${6 + threshold * 14}px` }}
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed bars, never reordered
+          key={i}
+          className="voice-ink h-full w-[2px] rounded-full bg-current transition-transform duration-75"
+          style={{ transform: `scaleY(${0.3 + 0.7 * Math.min(1, level * reach)})` }}
         />
       ))}
     </span>

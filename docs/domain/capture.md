@@ -239,12 +239,14 @@ Service functions:
 **Speak** (`components/capture/VoiceButton.tsx`, in the header on every page but Focus): a
 bright cyan button (the `voice` colour token, apart from the orange Add) with a mic; "Speak"
 beside it on wide screens. Tap to start; the browser asks for the microphone once. While it
-listens the button turns red with a stop square ("Send"), and a panel floats under the header:
-a red dot, **Listening**, the time (m:ss), a five-bar level meter, **Cancel**, and **Send**.
+listens the button keeps its colour, glows wider and shows a stop square ("Send"), and a glass
+capsule like the dock appears (`.voice-bar`): the orb player's five bars rising with your voice,
+**Listening**, the time (m:ss), **Cancel**, and **Send**. It floats under the header; on Home, on a
+wide screen, it sits in the middle of the header, which is empty there.
 Enter sends, Esc cancels, and it sends by itself after five minutes. Then the panel shows
 "Sending…", "Turning speech into text…", "Splitting into items…", and how it ended ("Got it: 2
 to review · 1 filed.", "Recording kept to turn into text later.", the error) with **Review in
-Inbox** (not on the Inbox) for six seconds. The panel floats, so nothing on the page moves.
+Inbox** (not on the Inbox) for six seconds. How it ended shows as a coloured icon beside plain words. The bar floats, so nothing on the page moves.
 Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
 through `tailscale serve`); elsewhere the panel says so (`lib/voice.ts`).
 
@@ -252,7 +254,7 @@ The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal
 `listening` (starting or recording), `thinking` (sending or working), then the result's tone
 `good` / `warn` / `bad` while it shows, else `idle` (`signalFor`), and the live input level and spectrum
 (`voiceSpectrum`, from `VoiceRecording.spectrum`) while it listens. Anything may start or send a recording by dispatching `atlas:voice-toggle`
-(`toggleVoice`); Home's orb does this when pressed ([home](home.md)).
+(`toggleVoice`); Home's orb does this when pressed, and the floating orb from its menu ([home](home.md)).
 
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`; [quests](quests.md#screens)) is the capture
 point, one column of sections:

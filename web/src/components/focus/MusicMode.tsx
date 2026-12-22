@@ -9,11 +9,19 @@ import {
   Waves,
   Wind,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { FocusModeProps } from '@/lib/focus'
-import { readFocusPref, writeFocusPref } from '@/lib/focus'
-import { AMBIENT_SOUNDS, AmbientPlayer, type AmbientSound } from '@/lib/focusAudio'
+import { AMBIENT_SOUNDS, type AmbientSound } from '@/lib/focusAudio'
+import {
+  playSound,
+  setSoundVolume,
+  soundLabel,
+  stopSound,
+  stopUnlessFloating,
+  storedVolume,
+  useOrbPlayer,
+} from '@/lib/orbPlayer'
 import { cn } from '@/lib/utils'
 
 const ICONS: Record<AmbientSound, LucideIcon> = {
@@ -23,49 +31,23 @@ const ICONS: Record<AmbientSound, LucideIcon> = {
   white: AudioWaveform,
 }
 
-function storedSound(): AmbientSound {
-  const value = readFocusPref('sound')
-  return AMBIENT_SOUNDS.find((sound) => sound.id === value)?.id ?? 'rain'
-}
-
-function storedVolume(): number {
-  const value = Number(readFocusPref('volume'))
-  return Number.isFinite(value) && value > 0 && value <= 1 ? value : 0.5
-}
-
 /**
  * Focus → Music: a few ambient sounds made in the browser (rain, waves, deep noise, white
- * noise), one at a time, with a volume. It keeps playing under the other tools and stops when
- * you leave Focus.
+ * noise), one at a time, with a volume. It is the orb's player, so it
+ * keeps playing under the other tools and, with the orb on every page, after you leave Focus.
  */
 export function MusicMode(_: FocusModeProps) {
-  const player = useRef<AmbientPlayer | null>(null)
-  const [sound, setSound] = useState(storedSound)
+  const { playing: active, sound, sourceName } = useOrbPlayer()
+  // Following an input or a tab is the orb's own business; Music only has Atlas's sounds.
+  const playing = active && sourceName === null
   const [volume, setVolume] = useState(storedVolume)
-  const [playing, setPlaying] = useState(false)
 
-  useEffect(() => () => player.current?.stop(), [])
-
-  function play(next: AmbientSound) {
-    player.current ??= new AmbientPlayer()
-    player.current.play(next, volume)
-    setSound(next)
-    writeFocusPref('sound', next)
-    setPlaying(true)
-  }
-
-  function pause() {
-    player.current?.stop()
-    setPlaying(false)
-  }
+  useEffect(() => stopUnlessFloating, [])
 
   function changeVolume(next: number) {
     setVolume(next)
-    writeFocusPref('volume', String(next))
-    player.current?.setVolume(next)
+    setSoundVolume(next)
   }
-
-  const current = AMBIENT_SOUNDS.find((option) => option.id === sound)
 
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-8 text-center">
@@ -74,7 +56,7 @@ export function MusicMode(_: FocusModeProps) {
           {playing ? 'Playing' : 'Paused'}
         </p>
         <p className="font-display text-[36px] font-light tracking-tight text-ink md:text-[60px]">
-          {current?.label}
+          {soundLabel(sound)}
         </p>
       </div>
 
@@ -82,7 +64,7 @@ export function MusicMode(_: FocusModeProps) {
         type="button"
         className="inline-flex size-20 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent/90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none"
         aria-label={playing ? 'Pause' : 'Play'}
-        onClick={() => (playing ? pause() : play(sound))}
+        onClick={() => (playing ? stopSound() : playSound(sound))}
       >
         {playing ? (
           <Pause className="size-8" aria-hidden />
@@ -107,7 +89,7 @@ export function MusicMode(_: FocusModeProps) {
                   ? 'border-accent bg-surface text-ink'
                   : 'border-line text-muted hover:bg-surface hover:text-ink',
               )}
-              onClick={() => play(option.id)}
+              onClick={() => playSound(option.id)}
             >
               <Icon className={cn('size-6', selected && 'text-accent')} aria-hidden />
               {option.label}

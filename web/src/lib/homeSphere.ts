@@ -1,6 +1,6 @@
 /**
- * Home's orb: its settings on this device and the sound it follows. How it looks and moves is
- * `lib/glassOrb.ts`, the drawing `components/home/GlassOrb.tsx`. Sound is only measured, as
+ * The orb's settings on this device, and the sound it follows. How it looks and moves is
+ * `lib/glassOrb.ts`, the drawing `components/orb/GlassOrb.tsx`. Sound is only measured, as
  * levels, in the browser: nothing is recorded, kept, or sent.
  */
 
@@ -10,29 +10,23 @@ import { AmbientPlayer, type AmbientSound, audio } from '@/lib/focusAudio'
 import { rms } from '@/lib/glassOrb'
 import { spectrumBands } from '@/lib/spectrum'
 
-/** Music follows a sound; Voice follows the header's voice capture. */
-type SphereMode = 'music' | 'voice'
 /** Where Music hears from: Atlas's own sounds, an input on this computer, or a shared tab or screen. */
 export type SphereSource = 'atlas' | 'input' | 'share'
 
-const SPHERE_SOURCES: readonly { id: SphereSource; label: string; hint: string }[] = [
-  { id: 'atlas', label: 'Atlas sounds', hint: 'Rain, waves or noise, played here.' },
-  {
-    id: 'input',
-    label: 'An input',
-    hint: 'A microphone, or a loopback such as Stereo Mix or “Monitor of …” to follow what your computer plays.',
-  },
-  {
-    id: 'share',
-    label: 'A tab or screen',
-    hint: 'Pick a tab or your screen and turn on its audio. Nothing is recorded.',
-  },
+const SOURCES: readonly SphereSource[] = ['atlas', 'input', 'share']
+
+/** Where the orb shows: floating on every page (and large on Home), on Home alone, or nowhere. */
+export type OrbShow = 'everywhere' | 'home' | 'off'
+
+export const ORB_SHOWS: readonly { id: OrbShow; label: string }[] = [
+  { id: 'everywhere', label: 'Every page' },
+  { id: 'home', label: 'Home only' },
+  { id: 'off', label: 'Off' },
 ]
 
 export interface SphereSettings {
-  /** Shown on Home at all (Settings → Appearance). */
-  on: boolean
-  mode: SphereMode
+  /** Settings → Appearance → Orb. */
+  show: OrbShow
   source: SphereSource
   /** The input you picked last, if any. */
   deviceId: string | null
@@ -40,8 +34,7 @@ export interface SphereSettings {
 
 export const SPHERE_STORAGE_KEY = 'atlas-sphere'
 export const DEFAULT_SPHERE: SphereSettings = {
-  on: true,
-  mode: 'music',
+  show: 'everywhere',
   source: 'atlas',
   deviceId: null,
 }
@@ -50,13 +43,12 @@ const CHANGE_EVENT = 'atlas-sphere'
 export function parseSphereSettings(raw: string | null): SphereSettings {
   if (raw === null) return DEFAULT_SPHERE
   try {
-    const value = JSON.parse(raw) as Partial<SphereSettings>
+    const value = JSON.parse(raw) as Partial<SphereSettings> & { on?: unknown }
+    // Before the orb could float, the choice was on or off.
+    const before = value.on === false ? 'off' : DEFAULT_SPHERE.show
     return {
-      on: typeof value.on === 'boolean' ? value.on : DEFAULT_SPHERE.on,
-      mode: value.mode === 'voice' ? 'voice' : 'music',
-      source: SPHERE_SOURCES.some((s) => s.id === value.source)
-        ? (value.source as SphereSource)
-        : 'atlas',
+      show: ORB_SHOWS.find((option) => option.id === value.show)?.id ?? before,
+      source: SOURCES.find((source) => source === value.source) ?? 'atlas',
       deviceId: typeof value.deviceId === 'string' ? value.deviceId : null,
     }
   } catch {
@@ -67,7 +59,7 @@ export function parseSphereSettings(raw: string | null): SphereSettings {
 let cachedRaw: string | null | undefined
 let cached: SphereSettings = DEFAULT_SPHERE
 
-function readSphereSettings(): SphereSettings {
+export function readSphereSettings(): SphereSettings {
   let raw: string | null = null
   try {
     raw = localStorage.getItem(SPHERE_STORAGE_KEY)
@@ -143,6 +135,10 @@ export class SphereListener {
     this.player ??= new AmbientPlayer()
     this.player.setTap(analyser)
     this.player.play(sound, volume)
+  }
+
+  setVolume(volume: number): void {
+    this.player?.setVolume(volume)
   }
 
   /** Follows a stream from a microphone, loopback input or shared tab; never plays it back. */

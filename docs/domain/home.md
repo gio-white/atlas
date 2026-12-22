@@ -16,8 +16,9 @@ tools, then a bento grid of cards, each a doorway into its section.
   day; the month; the orb), the focus tools, over a background you choose. Its settings stay on
   this device.
 - **Orb** — a liquid glass orb in the hero that moves with sound: with a sound you pick, and
-  with your voice while the header's **Speak** listens or answers; pressing it starts Speak. Sound is only measured as levels
-  in the browser; nothing is recorded, kept, or sent.
+  with your voice while the header's **Speak** listens or answers; pressing it starts Speak. A
+  small one floats on every page (**Floating orb**, below). Sound is only measured as levels in
+  the browser; nothing is recorded, kept, or sent.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
   computed when Home loads and never stored.
 
@@ -27,9 +28,9 @@ Home stores nothing on the server. On this device it keeps the hero background c
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
 `home`; `web/src/lib/focusImageStore.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
-`on` (default true), `mode` (kept for older settings and no longer read: the orb takes its voice look
-exactly while Speak is busy), `source` `atlas` | `input` |
-`share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`). It reads sessions, tasks, habits, sleep, screen time, and the
+`show` `everywhere` (default) | `home` | `off` (an older `on: false` reads as `off`), `source` `atlas` | `input` |
+`share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`), and where the floating orb sits (`atlas-orb-place`, JSON `x` and `y`,
+each 0 to 1 of the room it can move in; `web/src/lib/orbPlace.ts`). It reads sessions, tasks, habits, sleep, screen time, and the
 library and challenges through their own endpoints (`GET /views/challenges`), plus
 `GET /views/week-so-far`.
 
@@ -83,7 +84,7 @@ appears once.
   row from lg, 1.6 : 1 : 1, gap 16px: the clock pane, the month, the orb. From md the clock pane
   spans the row and the month and orb sit side by side under it; on phones the month is left out
   and the orb pane is a short row (orb beside its player), so Sleep still starts near the first
-  screen. With the orb off (Settings → Appearance → **Home orb**) the clock pane and the month
+  screen. With the orb off (Settings → Appearance → **Orb**) the clock pane and the month
   share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
   Content fills the screen, 24px from its left edge (16px on phones), with room on the right for
   the focus tiles. The hero, the cards, and the header share that edge.
@@ -109,7 +110,8 @@ appears once.
   the day Home shows, when it is not today, has a thin ring. Every day is a button (named with
   its long date) that lifts a little on hover and dips on press with a soft spring; pressing a day
   shows Home as of that day, and pressing today goes back to today.
-- **Orb pane** (`HeroOrb.tsx`, drawing in `GlassOrb.tsx`, numbers in `lib/glassOrb.ts`): a liquid
+- **Orb pane** (`HeroOrb.tsx`; the orb is `components/orb/LiveOrb.tsx`, drawing in `components/orb/GlassOrb.tsx`,
+  numbers in `lib/glassOrb.ts`, the sound in `lib/orbPlayer.ts`): a liquid
   glass orb drawn on a 2D canvas (no WebGL, no extra chunk; it replaced the three.js point sphere,
   [decision 0025](../decisions/0025-canvas-glass-orb.md)), with a player under it. The orb is a
   tinted glass body lit in its main colour on one side and a counter colour on the other, three
@@ -143,7 +145,7 @@ appears once.
     “Share audio” when you pick." A refused permission says "Couldn’t get that sound. Check the
     browser’s permission." Ending the share stops it. Inputs and shares are only measured, never
     played back; Atlas sounds play to the speakers. While Speak listens, works, or shows its
-    result, the pill shows what it is doing instead: "Listening… tap to send", "Working on it…",
+    result, the pill shows what it is doing instead: "Listening…", "Working on it…",
     then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t work".
   - **Cost**: the canvas's pixel ratio is capped at 2; it draws nothing while the tab is hidden
     (`visibilityState`) or the orb is off screen. The orb, ribbons and bars are written straight
@@ -151,6 +153,21 @@ appears once.
   - **Less motion** (on Windows, Animation effects off): the orb does not breathe or zoom much
     (a third of the growth); its ribbons keep drifting at a third of the pace and it shows life by
     a slow opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
+- **Floating orb** (`components/orb/FloatingOrb.tsx`, on every page but Focus): the same orb at
+  56px, floating over the page, in the bottom right corner until you move it.
+  - **Moving it**: drag it anywhere, or press Shift and an arrow key. It stays where you leave it,
+    on this device, in the same part of the screen when the window changes. Dropped within 48px of
+    a side it slides against it; it never rests on the header or the dock (`settle`,
+    `placeToPoint`). **Back to the corner** in its menu undoes a move.
+  - **Pressing it** opens a menu: **Talk to Atlas**, **Start a focus timer** (25 minutes),
+    **Open Focus**, and the four sounds (press the playing one to stop it). A press that moves more
+    than 6px is a drag and opens nothing. While Atlas listens, a press sends what you said.
+  - **One player**: the large orb, the floating orb and Focus → Music share it, so a sound carries
+    on from page to page. When the orb is not on every page, leaving Home or Focus stops the sound,
+    since nothing else on the page could.
+  - On Home it steps aside while the large orb is on screen.
+  - **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
+  - **Cost**: at rest it draws 20 frames a second; with sound or voice, every frame.
 - **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
   view without covering a card: from lg as a small glass tile above the focus tiles at the right
   edge; below lg in a compact glass bar at the top centre (28px), with the focus tools beside it
@@ -329,7 +346,11 @@ Route inventory with status: [navigation](../product/navigation.md).
   remembered Week view averaging days with screen time,
   empty); Quests (order, limit, count, progress, next action, ticking the next step, empty); the
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
-- `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults.
+- `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults, and older ones.
+- `web/src/lib/orbPlace.test.ts` — the floating orb's place: the corner, dropping it, the sides, the
+  dock, a smaller window, and an unreadable place.
+- `web/src/components/orb/FloatingOrb.test.tsx` — its menu, sending while Atlas listens, moving
+  without opening the menu, and when it is hidden.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),

@@ -37,7 +37,7 @@ const RIBBON_SPIN = [0.16, -0.11, 0.07]
 const RIBBON_START = [0.4, 2.3, 4.4]
 
 /**
- * Home's liquid glass orb, drawn on a 2D canvas: a glass body with soft energy ribbons
+ * The liquid glass orb, drawn on a 2D canvas: a glass body with soft energy ribbons
  * swimming inside, a halo, and a specular highlight that leans toward the pointer. It reads
  * `read()` every frame, so the sound it follows never re-renders React; `onLevel` passes the
  * smoothed level and bands on (the player's waveform bars). It stops drawing while `paused`,
@@ -48,12 +48,15 @@ export function GlassOrb({
   read,
   paused,
   still,
+  restFps,
   onLevel,
   className,
 }: {
   read: () => OrbFrame
   paused: boolean
   still: boolean
+  /** Frames a second while the orb rests; every frame when left out. */
+  restFps?: number
   onLevel?: (level: number, bands: ArrayLike<number>) => void
   className?: string
 }) {
@@ -123,9 +126,11 @@ export function GlassOrb({
 
     const draw = (now: number) => {
       frame = window.requestAnimationFrame(draw)
+      const input = readRef.current()
+      const resting = restFps !== undefined && input.state === 'idle' && !pointer.current.over
+      if (resting && now - last < 1000 / restFps - 2) return
       const elapsed = last === 0 ? 16 : Math.min(100, now - last)
       last = now
-      const input = readRef.current()
       const value = level.follow(input.level, elapsed)
       for (let i = 0; i < ORB_RIBBONS; i++) {
         bands[i] = input.bands[i] ?? 0
@@ -170,7 +175,7 @@ export function GlassOrb({
       window.cancelAnimationFrame(frame)
       sized?.disconnect()
     }
-  }, [paused, still])
+  }, [paused, still, restFps])
 
   return <canvas ref={canvasRef} aria-hidden className={className} />
 }

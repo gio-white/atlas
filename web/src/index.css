@@ -613,6 +613,22 @@ main[data-calm] .glass-panel {
   backdrop-filter: none;
 }
 
+/* The floating orb (`components/orb/FloatingOrb.tsx`): a soft shade under it keeps the glass
+   readable over any page, light or dark. */
+.floating-orb {
+  background: radial-gradient(
+    closest-side,
+    rgb(16 18 26 / 0.82) 72%,
+    rgb(16 18 26 / 0.3) 92%,
+    transparent
+  );
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.28));
+}
+
+.floating-orb:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
 /* The sheen: a soft highlight across the upper part, as on a curved surface. */
 .glass::after {
   content: "";
@@ -925,13 +941,29 @@ main[data-calm] .glass-panel {
     0 0 20px -4px color-mix(in srgb, var(--pill-colour) 55%, transparent);
 }
 
-/* While listening, Speak turns into Send: red, in both themes. */
+/* While listening, Speak turns into Send: the same colour, with a wider glow. */
 .voice-pill.voice-pill-listening {
-  --pill-colour: var(--bad);
-  background: var(--bad);
-  color: var(--surface);
-  border-color: transparent;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 30%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--voice) 28%, transparent);
+}
+
+.voice-ink {
+  color: var(--voice);
+}
+
+.dark .voice-ink {
+  color: #38bdf8;
+}
+
+/* The bar under the header while Atlas listens, works and answers: the dock's glass, as one
+   capsule. Denser than the dock, since it lies over cards. */
+.voice-bar {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bottom),
+    var(--glass-shadow);
 }
 
 /* ── Ambient light (`components/glass/AmbientLight.tsx`) ───────────────────────────────────
