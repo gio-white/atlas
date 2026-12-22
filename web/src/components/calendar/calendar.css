@@ -1,5 +1,6 @@
-/* The large calendar (components/calendar/CalendarDialog.tsx): a glass window over Home, days as
-   rounded glass wells, and a heat map that fills them with one colour in five steps. */
+/* The large calendar (components/calendar/CalendarDialog.tsx) and the small one under the date
+   (CalendarPreview.tsx): glass over the page, days as rounded glass wells, and a heat map that
+   fills them with one colour in five steps. */
 
 /* Denser than a card, since it lies over Home's cards and picture. */
 .cal-pane {
@@ -12,6 +13,13 @@
     var(--glass-shadow);
   /* The day's panel reaches the window's edge, so no strip is kept for a scrollbar. */
   scrollbar-gutter: auto;
+}
+
+/* The small calendar unfolds from the date it hangs under. Nothing dims the page behind it, so its
+   glass is denser still. */
+.cal-preview {
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  transform-origin: var(--radix-popover-content-transform-origin);
 }
 
 /* The chosen day scrolls inside its panel, its last rows fading out as "more below". */

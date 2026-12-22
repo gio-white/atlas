@@ -38,7 +38,8 @@ function dayName(day: string, measure: HeatMeasure | null, figures: DayFigures |
 /**
  * One month, large: six weeks of glass wells, the days of the months beside it faded at the ends.
  * With a heat map on, each day takes its step of the colour and shows its number. A day with
- * sessions still to come has a small dot.
+ * sessions still to come has a small dot. `compact` is the same month in miniature, for the date's
+ * small calendar: letters for weekdays and no numbers in the days.
  */
 export function MonthGrid({
   month,
@@ -48,20 +49,22 @@ export function MonthGrid({
   figures,
   onPick,
   onPoint,
-}: GridProps & { month: string }) {
+  compact = false,
+}: GridProps & { month: string; compact?: boolean }) {
   const days = monthDays(month)
   // Tab reaches one day: the chosen one, or the 1st when that is in another month.
   const stop = days.includes(picked) ? picked : `${month}-01`
+  const gap = compact ? 'gap-1' : 'gap-1.5 md:gap-2'
   return (
     <div className="flex h-full flex-col gap-1.5">
-      <div className="grid grid-cols-7 gap-1.5 md:gap-2" aria-hidden>
+      <div className={cn('grid grid-cols-7', gap)} aria-hidden>
         {WEEKDAYS.map((weekday) => (
           <span key={weekday.id} className="text-center text-xs font-medium text-muted">
-            {weekday.short}
+            {compact ? weekday.letter : weekday.short}
           </span>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5 md:gap-2">
+      <div className={cn('grid min-h-0 flex-1 grid-cols-7 grid-rows-6', gap)}>
         {days.map((day, index) => {
           const outside = monthOf(day) !== month
           const figure = figures.get(day)
@@ -82,25 +85,36 @@ export function MonthGrid({
               onPointerLeave={() => onPoint(null)}
               // The heat map washes in from the first day to the last.
               style={{ '--wave': `${index * 5}ms` } as CSSProperties}
-              className="cal-day relative flex min-h-0 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl focus-visible:z-10 md:rounded-2xl"
+              className={cn(
+                'cal-day relative flex min-h-0 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl focus-visible:z-10',
+                !compact && 'md:rounded-2xl',
+              )}
             >
               <span
                 className={cn(
-                  'inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums md:text-base',
+                  'inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
+                  !compact && 'md:text-base',
                   day === today && 'bead text-white',
                 )}
               >
                 {Number(day.slice(8))}
               </span>
               {/* The figure's line is always there on wide screens, so numbers never move. */}
-              <span className="hidden h-4 text-2xs whitespace-nowrap tabular-nums md:block">
-                {measure !== null && level !== null && figure !== undefined
-                  ? MEASURES[measure].short(figure)
-                  : ''}
-              </span>
+              {!compact && (
+                <span className="hidden h-4 text-2xs whitespace-nowrap tabular-nums md:block">
+                  {measure !== null && level !== null && figure !== undefined
+                    ? MEASURES[measure].short(figure)
+                    : ''}
+                </span>
+              )}
               {figure !== undefined && figure.sessions_planned > 0 && !outside && (
                 <span
-                  className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-accent-strong md:top-2.5 md:right-2.5 md:bottom-auto md:left-auto md:translate-x-0"
+                  className={cn(
+                    'absolute rounded-full bg-accent-strong',
+                    compact
+                      ? 'top-1 right-1 size-1'
+                      : 'bottom-1 left-1/2 size-1.5 -translate-x-1/2 md:top-2.5 md:right-2.5 md:bottom-auto md:left-auto md:translate-x-0',
+                  )}
                   aria-hidden
                 />
               )}

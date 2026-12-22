@@ -20,6 +20,7 @@ function renderHeader(path: string, inboxCount = 3) {
         section={sectionFor(path)}
         asOf="2026-12-21"
         onDateChange={() => undefined}
+        onOpenCalendar={() => undefined}
         search=""
         pageActions={[]}
         inboxCount={inboxCount}

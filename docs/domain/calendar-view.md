@@ -2,18 +2,21 @@
 
 ## Purpose
 
-The large calendar behind Home's month: move through months and years, colour the days by one
+The large calendar behind Home's month and behind the date on every page: move through months and years, colour the days by one
 measure to see how they went, and open any day to see what it held. (Google calendars on Plan are
 [calendars](calendars.md); planning sessions is [time blocks](time-blocks.md).)
 
 ## Concepts
 
 - **Month widget** — Home's month pane ([home](home.md#screens)). Pressing it opens the calendar.
+- **Small calendar** — one month in miniature under the date in the header (under the clock on
+  Home), to pick the *As of* day or open the calendar.
 - **Heat map** — each day filled with one colour in five steps, by the measure you pick: Habits,
   Sleep, Screen time, Sessions, or Tasks. Off to start with; the last choice stays on this device.
   Stronger means **more**, never better: a strong Screen time day is a long one.
 - **Chosen day** — the day whose contents show beside the calendar. It is not the *As of* day:
-  Home changes only when you press **Show Home on this day**.
+  the page behind changes only when you press **Show Habits on this day** (it names the section you
+  are in).
 
 ## Data model
 
@@ -69,13 +72,23 @@ scheduled, no night, or no screen time, session, or task has no colour and no nu
 
 ## Screens
 
-`web/src/components/calendar/`, opened from Home (`MiniMonth.tsx`, and on a phone, which has no
-month pane, the button beside the date).
+`web/src/components/calendar/`. The shell holds the one large calendar (`useCalendar` in
+`Layout.tsx`), opened from Home's month (`MiniMonth.tsx`) and from the small calendar on any page.
+Going to another page or day from it closes it.
 
-- **Window** (`CalendarDialog.tsx`, `calendar.css`): glass over a dimmed Home, growing out of the
+- **Small calendar** (`CalendarPreview.tsx`, `MonthGrid` with `compact`): pressing the date
+  (`AsOfControl.tsx`) unfolds it under the date. Same days as the large one: today a bead, the
+  day the page shows ringed, a dot for sessions to come, and the heat map you last picked, with its
+  line under the month ("62% of habits done, over 19 days", or the day you point at). With the heat
+  map off the line reads "Press a day to show it on this page." Pressing a day sets *As of* and
+  closes it; **Today** goes back to today; the arrows step a month; the arrow keys move over the
+  days and Enter picks one. **Open calendar** grows it into the large calendar on the month shown,
+  and closing that comes back to the date. Esc or a press outside closes it.
+
+- **Window** (`CalendarDialog.tsx`, `calendar.css`): glass over the dimmed page, growing out of the
   pane you pressed and shrinking back into it. From lg the calendar is on the left and the chosen
   day on the right; below lg the day is under it and the window scrolls. It opens on the day you
-  pressed, or on the day Home shows. Esc, **Close**, or a press outside closes it.
+  pressed, or on the day the page shows. Esc, **Close**, or a press outside closes it.
 - **Moving**: the arrows step a month or a year, **Today** comes back and chooses today, and a
   sideways swipe turns the page. The page slides the way you move. The arrow keys move the chosen
   day, Page Up and Page Down a month. A month is always six weeks, so nothing changes height.
@@ -90,7 +103,8 @@ month pane, the button beside the date).
 - **Chosen day** (`DayPanel.tsx`): "Yesterday / Mon 21 Dec", then only the parts that hold
   something: Sessions, Habits, Sleep, Screen time, Tasks (done, milestones reached, due), and
   Finished titles. Each heading opens its page on that day. Empty: "Nothing recorded on this day." /
-  "Nothing planned for this day yet." **Show Home on this day** sets *As of* and closes.
+  "Nothing planned for this day yet." **Show Habits on this day** (**for today** on today; the name
+  is the section behind it) sets *As of* there and closes.
 - **Loading**: Month reads the month with the ones beside it, so a step shows at once. Answers are
   remembered in the tab and read again each time. A failed read says "Couldn't load these days."
 
@@ -102,6 +116,8 @@ month pane, the button beside the date).
 - `web/src/lib/calendar.test.ts` — months, spans to load, the five steps, the wording
 - `web/src/components/calendar/CalendarDialog.test.tsx` — moving by month and year, the heat map
   and its memory, the chosen day and its links, arrow keys, a failed read
+- `web/src/components/shell/AsOfControl.test.tsx` — the small calendar: picking a day, today, the
+  heat map, arrow keys, growing into the large one
 - `web/src/components/home/MiniMonth.test.tsx`, `HomeHero.test.tsx` — opening it from Home
 
 ## Status

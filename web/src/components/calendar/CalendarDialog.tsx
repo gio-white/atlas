@@ -6,42 +6,30 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useS
 import '@/components/calendar/calendar.css'
 import { MonthGrid, YearGrid } from '@/components/calendar/CalendarGrids'
 import { DayPanel } from '@/components/calendar/DayPanel'
+import { useFigures } from '@/components/calendar/useFigures'
 import { Segmented } from '@/components/glass/Segmented'
-import { type DayFigures, getDays } from '@/lib/api'
+import type { DayFigures } from '@/lib/api'
 import {
   type CalendarView,
-  daysToLoad,
   HEAT_CHOICES,
   type HeatChoice,
-  heatLevel,
-  heatSummary,
+  heatReading,
   MEASURES,
   monthOf,
   monthTitle,
   persistHeatChoice,
   readHeatChoice,
-  sameDayInMonth,
   shiftMonth,
+  stepDay,
 } from '@/lib/calendar'
-import { shortDay } from '@/lib/dates'
 import { FADE, SPRING_SOFT } from '@/lib/motion'
-import { viewKey } from '@/lib/pageViews'
-import { addDays } from '@/lib/timeBlocks'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn, todayIso } from '@/lib/utils'
-import { keepView, peekView } from '@/lib/viewCache'
 
 const VIEWS: { id: CalendarView; label: string }[] = [
   { id: 'month', label: 'Month' },
   { id: 'year', label: 'Year' },
 ]
-
-const KEY_DAYS: Record<string, number> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -7,
-  ArrowDown: 7,
-}
 
 /** How far a finger travels sideways to turn the page. */
 const SWIPE_PX = 56
@@ -58,27 +46,32 @@ const PAGE = {
 }
 
 /**
- * The large calendar, opened from Home's month. It grows out of the month's pane (`from`) into a
- * glass window: a month or a year at a time, an optional heat map of one measure, and the chosen
- * day in full beside it. Mounted only while open.
+ * The large calendar, opened from Home's month or from the date's small calendar on any page. It
+ * grows out of the pane that opened it (`from`) into a glass window: a month or a year at a time,
+ * an optional heat map of one measure, and the chosen day in full beside it. The shell holds the
+ * one there is (`Layout`).
  */
 export function CalendarDialog({
   open,
   day,
   from,
+  place,
   onClose,
-  onShowHome,
+  onShow,
 }: {
   open: boolean
   /** The day it opens on. */
   day: string
   /** Where the pane that opened it is on screen. */
   from: DOMRect | null
+  /** The section behind it, named on the button that shows it as of the chosen day: "Habits". */
+  place: string
   onClose: () => void
-  /** Shows Home as of a day; `''` for today. */
-  onShowHome: (day: string) => void
+  /** Shows the page behind it as of a day; `''` for today. */
+  onShow: (day: string) => void
 }) {
   const reduce = useReducedMotion()
+  const openerRef = useRef<Element | null>(null)
   // Starts over the pane that was pressed, small, and settles in the middle.
   const start =
     from === null || reduce
@@ -111,10 +104,17 @@ export function CalendarDialog({
                 // The arrow keys work at once: focus starts on the chosen day.
                 onOpenAutoFocus={(event) => {
                   event.preventDefault()
+                  openerRef.current = document.activeElement
                   const pane = event.currentTarget as HTMLElement
                   pane
                     .querySelector<HTMLElement>('[data-day][aria-pressed="true"]')
                     ?.focus({ preventScroll: true })
+                }}
+                // It has no trigger of its own, so focus is handed back to what opened it.
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault()
+                  if (openerRef.current instanceof HTMLElement)
+                    openerRef.current.focus({ preventScroll: true })
                 }}
               >
                 <motion.div
@@ -124,7 +124,7 @@ export function CalendarDialog({
                   exit={start}
                   transition={reduce ? FADE : { ...SPRING_SOFT, opacity: { duration: 0.18 } }}
                 >
-                  <Calendar day={day} onShowHome={onShowHome} />
+                  <Calendar day={day} place={place} onShow={onShow} />
                 </motion.div>
               </DialogPrimitive.Content>
             </div>
@@ -135,40 +135,15 @@ export function CalendarDialog({
   )
 }
 
-/** Every day read since the calendar opened, by day; the shown span is read again each time. */
-function useFigures(view: CalendarView, month: string) {
-  const [figures, setFigures] = useState<ReadonlyMap<string, DayFigures>>(new Map())
-  const [failed, setFailed] = useState(false)
-  const { start, end } = daysToLoad(view, month)
-  useEffect(() => {
-    let cancelled = false
-    const add = (rows: DayFigures[]) =>
-      setFigures((before) => {
-        const next = new Map(before)
-        for (const row of rows) next.set(row.day, row)
-        return next
-      })
-    const key = viewKey.days(start, end)
-    const kept = peekView<DayFigures[]>(key)
-    if (kept !== null) add(kept)
-    getDays(start, end)
-      .then((rows) => {
-        keepView(key, rows)
-        if (cancelled) return
-        add(rows)
-        setFailed(false)
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [start, end])
-  return { figures, failed }
-}
-
-function Calendar({ day, onShowHome }: { day: string; onShowHome: (day: string) => void }) {
+function Calendar({
+  day,
+  place,
+  onShow,
+}: {
+  day: string
+  place: string
+  onShow: (day: string) => void
+}) {
   const today = todayIso()
   const [view, setView] = useState<CalendarView>('month')
   const [month, setMonth] = useState(monthOf(day))
@@ -232,14 +207,11 @@ function Calendar({ day, onShowHome }: { day: string; onShowHome: (day: string) 
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    const days = KEY_DAYS[event.key]
-    const months = event.key === 'PageUp' ? -1 : event.key === 'PageDown' ? 1 : null
-    if (days === undefined && months === null) return
+    const next = stepDay(event.key, picked, month)
+    if (next === null) return
     event.preventDefault()
     followFocus.current = true
-    pick(
-      months === null ? addDays(picked, days) : sameDayInMonth(picked, shiftMonth(month, months)),
-    )
+    pick(next)
   }
 
   // A sideways swipe turns the page; the press that ends it does not choose a day.
@@ -372,7 +344,11 @@ function Calendar({ day, onShowHome }: { day: string; onShowHome: (day: string) 
       </div>
 
       <div className="cal-side flex min-h-0 shrink-0 flex-col p-4 max-lg:rounded-t-card md:p-6 lg:w-[21rem]">
-        <DayPanel day={picked} onShowHome={() => onShowHome(picked === today ? '' : picked)} />
+        <DayPanel
+          day={picked}
+          place={place}
+          onShow={() => onShow(picked === today ? '' : picked)}
+        />
       </div>
 
       <DialogPrimitive.Close
@@ -406,11 +382,7 @@ function Reading({
   const day = pointed === null ? undefined : figures.get(pointed)
   let text = 'Pick a heat map to colour the days.'
   if (failed) text = 'Couldn’t load these days. Is Atlas running?'
-  else if (measure !== null && day !== undefined)
-    text = `${shortDay(day.day)}: ${
-      heatLevel(measure, day) === null ? 'nothing recorded' : MEASURES[measure].long(day)
-    }`
-  else if (measure !== null) text = heatSummary(measure, shown)
+  else if (measure !== null) text = heatReading(measure, day, shown)
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <p className="min-w-0 text-sm text-muted" role={failed ? 'alert' : undefined}>

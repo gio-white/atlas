@@ -11,6 +11,7 @@ import { FocusButton } from '@/components/shell/FocusButton'
 import { FullscreenButton } from '@/components/shell/FullscreenButton'
 import { StyleButton } from '@/components/shell/StyleButton'
 import type { AddAction } from '@/components/shell/useHeaderAdd'
+import type { OpenCalendar } from '@/lib/asOf'
 import { type DestinationId, INBOX_PATH, type PageTitle, SECTIONS, type SectionId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,8 @@ type HeaderProps = {
   section: SectionId | null
   asOf: string
   onDateChange: (value: string) => void
+  /** Opens the large calendar on a day, growing out of `from`. */
+  onOpenCalendar: OpenCalendar
   search: string
   inboxCount: number
   pageActions: AddAction[]
@@ -140,7 +143,7 @@ function TitleTrail({
 
 /**
  * The app's header, the same compact row on every page but Home. Left: the date as a frosted
- * capsule (also the "As of" control) and the page's title (`TitleTrail`). Centre: the section's
+ * capsule (also the "As of" control, with its small calendar) and the page's title (`TitleTrail`). Centre: the section's
  * tabs, on a section's tab. Right: Focus and Full screen (glass icon buttons), Speak (a cyan glass
  * pill) and Add (a quiet glass pill, offering first what the page creates). On a phone the title, or the tabs where there are some, drop to a
  * second row. On Home the hero carries the date and greeting, so the header there floats over it
@@ -153,6 +156,7 @@ export function Header({
   section,
   asOf,
   onDateChange,
+  onOpenCalendar,
   search,
   inboxCount,
   pageActions,
@@ -172,7 +176,9 @@ export function Header({
       <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-2 gap-y-2.5 md:gap-x-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[2.75rem]">
         {/* On a phone this group dissolves into the grid, so the title can take the second row. */}
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
-          {!hero && <AsOfControl asOf={asOf} onChange={onDateChange} />}
+          {!hero && (
+            <AsOfControl asOf={asOf} onChange={onDateChange} onOpenCalendar={onOpenCalendar} />
+          )}
           {!hero && (
             <TitleTrail
               destination={destination}

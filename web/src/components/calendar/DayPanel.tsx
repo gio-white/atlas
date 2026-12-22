@@ -89,9 +89,17 @@ function Names({ label, names }: { label?: string; names: string[] }) {
 /**
  * The chosen day beside the calendar: only the parts that hold something that day (sessions,
  * habits, sleep, screen time, tasks, titles), each heading a way into its page on that day, and
- * a button that shows Home as of it.
+ * a button that shows the page behind the calendar (`place`) as of it.
  */
-export function DayPanel({ day, onShowHome }: { day: string; onShowHome: () => void }) {
+export function DayPanel({
+  day,
+  place,
+  onShow,
+}: {
+  day: string
+  place: string
+  onShow: () => void
+}) {
   const today = todayIso()
   const [loaded, setLoaded] = useState<DayDetail | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -135,10 +143,10 @@ export function DayPanel({ day, onShowHome }: { day: string; onShowHome: () => v
       </div>
       <button
         type="button"
-        onClick={onShowHome}
+        onClick={onShow}
         className="press inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-[var(--quiet-fill)] px-4 text-sm font-medium text-ink hover:bg-[var(--quiet-fill-hover)] focus-visible:outline-none"
       >
-        {day === today ? 'Show Home for today' : 'Show Home on this day'}
+        {day === today ? `Show ${place} for today` : `Show ${place} on this day`}
       </button>
     </aside>
   )

@@ -1,8 +1,7 @@
-import { Check, ImagePlus, Maximize2, Trash2 } from 'lucide-react'
+import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { type ChangeEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { CalendarDialog } from '@/components/calendar/CalendarDialog'
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
@@ -19,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import type { OpenCalendar } from '@/lib/asOf'
 import { clockFace, readStoredFocusMode, resolveFocusMode } from '@/lib/focus'
 import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/focusImageStore'
 import {
@@ -87,7 +87,7 @@ function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
  * Home's hero, a glass bento of three panes over a background you choose (a built-in scene, your
  * own photo, or Plain) that fills the whole screen behind Home: the greeting, the time on glass
  * flip tiles, the date (the "As of" picker) and the line of the day; the month, today an amber
- * bead, which opens the large calendar (`CalendarDialog`); and the liquid glass orb with its player
+ * bead, which opens the large calendar; and the liquid glass orb with its player
  * (`HeroOrb`). At the right edge, a glass rail opens the focus space in
  * one of its tools (`FocusTools`).
  */
@@ -96,12 +96,15 @@ export function HomeHero({
   greeting,
   asOf,
   onAsOfChange,
+  onOpenCalendar,
 }: {
   displayName: string
   greeting: string
   /** The day Home shows, and how to show another (`''` for today): the date under the clock. */
   asOf: string
   onAsOfChange: (value: string) => void
+  /** Opens the large calendar, from the month or from the date's small one. */
+  onOpenCalendar: OpenCalendar
 }) {
   const face = clockFace(useMinute())
   const today = todayIso()
@@ -109,13 +112,6 @@ export function HomeHero({
   const { pathname, search } = useLocation()
   const [choice, setChoice] = useState<HeroBackground>(readHeroBackground)
   const [picking, setPicking] = useState(false)
-  // The large calendar: the day it opens on and the pane it grows out of.
-  const [calendar, setCalendar] = useState<{ day: string; from: DOMRect | null; open: boolean }>({
-    day: asOf,
-    from: null,
-    open: false,
-  })
-  const closeCalendar = () => setCalendar((before) => ({ ...before, open: false }))
   const own = useOwnPhoto()
   const lastMode = resolveFocusMode(null, readStoredFocusMode())
   const shown = shownBackground(choice, own.url !== null)
@@ -177,23 +173,12 @@ export function HomeHero({
             />
             {/* The date is also the "As of" picker on Home (the header has none here). */}
             <div className="mt-1 flex items-center gap-2">
-              <AsOfControl asOf={asOf} onChange={onAsOfChange} variant="hero" />
-              {/* A phone has no month pane, so the large calendar opens from here. */}
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label="Open the calendar"
-                onClick={(event) =>
-                  setCalendar({
-                    day: asOf,
-                    from: event.currentTarget.getBoundingClientRect(),
-                    open: true,
-                  })
-                }
-                className="hero-pill press inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink/85 hover:text-ink focus-visible:outline-none md:hidden"
-              >
-                <Maximize2 className="size-4" aria-hidden />
-              </button>
+              <AsOfControl
+                asOf={asOf}
+                onChange={onAsOfChange}
+                onOpenCalendar={onOpenCalendar}
+                variant="hero"
+              />
             </div>
             <p className="max-w-md font-display text-xl font-semibold text-balance text-ink">
               {lineOfTheDay(today)}
@@ -202,7 +187,7 @@ export function HomeHero({
           <MiniMonth
             today={today}
             shown={asOf}
-            onOpen={(day, pane) => setCalendar({ day, from: pane, open: true })}
+            onOpen={onOpenCalendar}
             className={cn(
               'hero-pane hidden justify-center p-6 md:flex md:h-[19rem] md:px-7',
               sphere.show === 'off' && 'md:col-span-2 lg:col-span-1',
@@ -251,14 +236,6 @@ export function HomeHero({
           <FocusTools compact label="Quick focus tools" last={lastMode} from={from} />
         </Glass>
       </div>
-      <CalendarDialog
-        {...calendar}
-        onClose={closeCalendar}
-        onShowHome={(day) => {
-          closeCalendar()
-          onAsOfChange(day)
-        }}
-      />
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}

@@ -29,6 +29,7 @@ function renderHero() {
         greeting="evening"
         asOf={todayIso()}
         onAsOfChange={() => {}}
+        onOpenCalendar={() => {}}
       />
     </MemoryRouter>,
   )
@@ -69,8 +70,9 @@ describe('HomeHero', () => {
     window.removeEventListener(VOICE_TOGGLE_EVENT, heard)
   })
 
-  it('opens the large calendar on a day you press in the month, and shows Home as of it', () => {
+  it('opens the large calendar on a day you press in the month', () => {
     const onAsOfChange = vi.fn()
+    const onOpenCalendar = vi.fn()
     render(
       <MemoryRouter>
         <HomeHero
@@ -78,15 +80,14 @@ describe('HomeHero', () => {
           greeting="evening"
           asOf="2026-08-13"
           onAsOfChange={onAsOfChange}
+          onOpenCalendar={onOpenCalendar}
         />
       </MemoryRouter>,
     )
     const month = screen.getByRole('figure', { name: /\d{4}/ })
     fireEvent.click(within(month).getByRole('button', { name: longDateLabel('2026-08-05') }))
-    const calendar = screen.getByRole('dialog', { name: 'August 2026' })
+    expect(onOpenCalendar).toHaveBeenCalledWith('2026-08-05', expect.anything())
     expect(onAsOfChange).not.toHaveBeenCalled()
-    fireEvent.click(within(calendar).getByRole('button', { name: 'Show Home on this day' }))
-    expect(onAsOfChange).toHaveBeenLastCalledWith('2026-08-05')
   })
 
   it('shows the date under the clock as the As of picker', () => {
