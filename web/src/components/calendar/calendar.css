@@ -1,0 +1,119 @@
+/* The large calendar (components/calendar/CalendarDialog.tsx): a glass window over Home, days as
+   rounded glass wells, and a heat map that fills them with one colour in five steps. */
+
+/* Denser than a card, since it lies over Home's cards and picture. */
+.cal-pane {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    inset 0 -1px 0 var(--glass-rim-bottom),
+    var(--glass-shadow);
+  /* The day's panel reaches the window's edge, so no strip is kept for a scrollbar. */
+  scrollbar-gutter: auto;
+}
+
+/* The chosen day scrolls inside its panel, its last rows fading out as "more below". */
+@media (min-width: 64rem) {
+  .cal-scroll {
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+    padding-bottom: 1.5rem;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+  }
+}
+
+.cal-side {
+  background: var(--glass-inset);
+}
+
+/* One hue per measure, light to strong: your colour for what you do, blue for sleep, cyan for
+   screen time, as on their cards. */
+.cal-heat {
+  --heat: var(--accent);
+  --heat-ink: #fff;
+}
+.cal-heat[data-measure="sleep"] {
+  --heat: var(--blue);
+}
+.cal-heat[data-measure="screen"] {
+  --heat: var(--cyan);
+}
+.dark .cal-heat {
+  --heat: var(--accent-strong);
+  --heat-ink: #0b0d11;
+}
+.dark .cal-heat[data-measure="sleep"] {
+  --heat: #5aa5ff;
+}
+.dark .cal-heat[data-measure="screen"] {
+  --heat: var(--cyan-strong);
+}
+
+.cal-day,
+.cal-swatch {
+  --step: 0%;
+  background: color-mix(in oklab, var(--heat) var(--step), var(--hm-well));
+}
+.cal-day {
+  color: var(--ink);
+  transition:
+    background-color 260ms var(--ease-soft) var(--wave, 0ms),
+    color 260ms var(--ease-soft) var(--wave, 0ms),
+    scale 200ms var(--ease-soft),
+    box-shadow 160ms var(--ease-soft);
+}
+[data-level="1"] {
+  --step: 16%;
+}
+[data-level="2"] {
+  --step: 30%;
+}
+[data-level="3"] {
+  --step: 46%;
+}
+[data-level="4"] {
+  --step: 84%;
+}
+[data-level="5"] {
+  --step: 100%;
+}
+.cal-day:is([data-level="4"], [data-level="5"]) {
+  color: var(--heat-ink);
+}
+
+.cal-day:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.cal-day:active {
+  scale: 0.95;
+}
+.cal-day[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink);
+}
+.cal-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+/* A day of the month before or after: there to step to, not part of this month. */
+.cal-day[data-outside="true"] {
+  background: transparent;
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+}
+/* Year view: too small for a bead, so today is a filled day, or an outlined one over heat. */
+.cal-day-small[aria-current="date"]:not([data-level]) {
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.cal-day-small[aria-current="date"][data-level]:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-day {
+    transition: none;
+  }
+}

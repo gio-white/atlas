@@ -35,10 +35,9 @@ sleep sessions, screen sessions, and library titles.
   `as_of − 7 days` (`previous`), `week_start` / `week_end` (Monday and Sunday), `complete`
   (`as_of` is the Sunday), and each active habit's part of Habits kept (`habits`).
 - `week_so_far` is Home's subset of `week_numbers`.
-- `week_days(session, as_of, now)` gives one `WeekDay` per day from Monday to `as_of`, for the bars:
-  sessions kept and total, habits done and scheduled (`habits_by_day`, `habit_views.py`), minutes
-  asleep (none without a night), Good / Neutral / Bad minutes, and titles finished
-  (`titles_finished_by_day`, `library.py`). Days still to come are not listed.
+- `week_days(session, as_of, now)` gives one row per day from Monday to `as_of`, for the bars: the
+  calendar's `day_figures` ([calendar](calendar-view.md#rules-and-calculations)) with `as_of` as the
+  last day judged. Days still to come are not listed.
 
 Each number, per window:
 

@@ -107,9 +107,12 @@ appears once.
 - **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
   capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
   glass bead in your colour (the shared `.bead`, with a warm glow, `aria-current="date"`);
-  the day Home shows, when it is not today, has a thin ring. Every day is a button (named with
-  its long date) that lifts a little on hover and dips on press with a soft spring; pressing a day
-  shows Home as of that day, and pressing today goes back to today.
+  the day Home shows, when it is not today, has a thin ring. Pressing the pane opens the large
+  [calendar](calendar-view.md): on the day you press, or on the day Home shows from the heading
+  (which has an expand icon) and anywhere else. A day lifts a little on hover and dips on press.
+  A phone has no month pane; an expand button beside the date opens the same calendar. To show
+  Home as of another day, use the date under the clock, or **Show Home on this day** in the
+  calendar.
 - **Orb pane** (`HeroOrb.tsx`; the orb is `components/orb/LiveOrb.tsx`, drawing in `components/orb/GlassOrb.tsx`,
   numbers in `lib/glassOrb.ts`, the sound in `lib/orbPlayer.ts`): a liquid
   glass orb drawn on a 2D canvas (no WebGL, no extra chunk; it replaced the three.js point sphere,
@@ -358,9 +361,9 @@ Route inventory with status: [navigation](../product/navigation.md).
   colour blending, easing, pixel ratio capped at 2.
 - `web/src/lib/spectrum.test.ts` — log-spaced bands, every band at least one bin.
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today an amber
-  bead, the shown day's month and ring, pressing a day (today passes back to today).
+  bead, the shown day's month and ring, opening the calendar from a day, the heading, and the pane.
 - `web/src/components/home/HomeHero.test.tsx` — the three glass panes, the orb's player and its
-  Off setting, pressing the orb starts Speak, pressing a day in the month sets As of; the date as the As of picker; the greeting, the focus tools' rail and
+  Off setting, pressing the orb starts Speak, pressing a day in the month opens the calendar, which can set As of; the date as the As of picker; the greeting, the focus tools' rail and
   their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/WeekCard.test.tsx` — planned minutes per day, the day tiles, another day's sessions
   from the plan, moving a week at a time

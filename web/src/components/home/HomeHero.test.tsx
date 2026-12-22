@@ -12,6 +12,7 @@ vi.mock('@/lib/focusImageStore', () => ({
   prepareImage: vi.fn(async (file: Blob) => file),
 }))
 
+import { longDateLabel } from '@/lib/dates'
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
 import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
@@ -68,29 +69,24 @@ describe('HomeHero', () => {
     window.removeEventListener(VOICE_TOGGLE_EVENT, heard)
   })
 
-  it('shows Home as of a day you press in the month, and today as today', () => {
+  it('opens the large calendar on a day you press in the month, and shows Home as of it', () => {
     const onAsOfChange = vi.fn()
     render(
       <MemoryRouter>
         <HomeHero
           displayName="Giorgio"
           greeting="evening"
-          asOf={todayIso()}
+          asOf="2026-08-13"
           onAsOfChange={onAsOfChange}
         />
       </MemoryRouter>,
     )
     const month = screen.getByRole('figure', { name: /\d{4}/ })
-    const today = within(month).getByRole('button', { pressed: true })
-    expect(today).toHaveAttribute('aria-current', 'date')
-    fireEvent.click(today)
-    expect(onAsOfChange).toHaveBeenLastCalledWith('')
-    const other = within(month)
-      .getAllByRole('button', { pressed: false })
-      .find((button) => button !== today)
-    if (other === undefined) throw new Error('no other day')
-    fireEvent.click(other)
-    expect(onAsOfChange.mock.lastCall?.[0]).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    fireEvent.click(within(month).getByRole('button', { name: longDateLabel('2026-08-05') }))
+    const calendar = screen.getByRole('dialog', { name: 'August 2026' })
+    expect(onAsOfChange).not.toHaveBeenCalled()
+    fireEvent.click(within(calendar).getByRole('button', { name: 'Show Home on this day' }))
+    expect(onAsOfChange).toHaveBeenLastCalledWith('2026-08-05')
   })
 
   it('shows the date under the clock as the As of picker', () => {

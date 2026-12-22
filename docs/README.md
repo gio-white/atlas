@@ -57,6 +57,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/habit_supports.py` | `docs/domain/habits.md`, `docs/domain/quests.md` |
 | `src/atlas/services/quests.py` | `docs/domain/quests.md` |
 | `src/atlas/services/time_blocks.py` | `docs/domain/time-blocks.md` |
+| `src/atlas/services/day_figures.py` | `docs/domain/calendar-view.md`, `docs/domain/this-week.md` |
 | `src/atlas/services/week.py` | `docs/domain/this-week.md`, `docs/domain/home.md` |
 | `src/atlas/services/quest_views.py` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
 | `src/atlas/services/journal.py` | `docs/domain/journal.md` |
@@ -83,7 +84,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/api/routers/quests.py` | `docs/domain/quests.md` |
 | `src/atlas/api/routers/time_blocks.py` | `docs/domain/time-blocks.md` |
 | `src/atlas/api/routers/quest_views.py` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
-| `src/atlas/api/routers/views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
+| `src/atlas/api/routers/views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md`, `docs/domain/calendar-view.md` |
 | `src/atlas/api/routers/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
 | `src/atlas/api/routers/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
 | `src/atlas/api/routers/journal.py` | `docs/domain/journal.md` |
@@ -105,6 +106,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/nav.ts` | `docs/product/navigation.md` |
 | `web/src/components/shell/*` | `docs/product/navigation.md`, `docs/product/design-system.md` |
 | `web/src/pages/HomePage.tsx` | `docs/domain/home.md` |
+| `web/src/components/calendar/*` | `docs/domain/calendar-view.md` |
+| `web/src/lib/calendar.ts` | `docs/domain/calendar-view.md` |
+| `web/src/components/home/MiniMonth.tsx` | `docs/domain/home.md`, `docs/domain/calendar-view.md` |
 | `web/src/components/home/ChallengeBlock.tsx` | `docs/domain/home.md`, `docs/domain/challenges.md` |
 | `web/src/components/home/*` | `docs/domain/home.md` |
 | `web/src/components/glass/*` | `docs/product/design-system.md` |

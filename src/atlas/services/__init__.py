@@ -1,3 +1,4 @@
+from atlas.services.day_figures import DayDetail, DayFigures, day_detail, day_figures
 from atlas.services.entries import amend_entry, delete_entry, list_entries, log_entry
 from atlas.services.errors import (
     AlreadyExistsError,
@@ -158,6 +159,10 @@ __all__ = [
     "habits_supporting",
     "list_habit_supports",
     "remove_habit_support",
+    "DayDetail",
+    "DayFigures",
+    "day_detail",
+    "day_figures",
     "ThisWeek",
     "WeekNumbers",
     "WeekSoFar",

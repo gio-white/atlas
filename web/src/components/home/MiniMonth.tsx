@@ -1,15 +1,9 @@
+import { Maximize2 } from 'lucide-react'
+import { useRef } from 'react'
+
+import { WEEKDAYS } from '@/lib/calendar'
 import { longDateLabel, parseIsoDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
-
-const WEEKDAYS = [
-  { id: 'mon', letter: 'M' },
-  { id: 'tue', letter: 'T' },
-  { id: 'wed', letter: 'W' },
-  { id: 'thu', letter: 'T' },
-  { id: 'fri', letter: 'F' },
-  { id: 'sat', letter: 'S' },
-  { id: 'sun', letter: 'S' },
-]
 
 export interface MonthCell {
   key: string
@@ -43,30 +37,52 @@ function isoOf(year: number, month: number, day: number): string {
 
 /**
  * Home's month, in its own glass panel: the month of the day Home shows, Monday first. Today is
- * a glossy amber bead; the day Home shows, when it is not today, has a soft ring. Press a day to
- * see Home as of that day (today goes back to today), as the date under the clock does.
+ * a glossy amber bead; the day Home shows, when it is not today, has a soft ring. Pressing it
+ * opens the large calendar: on the day you press, or on the day Home shows anywhere else.
  */
 export function MiniMonth({
   today,
   shown = today,
-  onPick,
+  onOpen,
   className,
 }: {
   today: string
   /** The day Home shows (its As of); its month is the one drawn. */
   shown?: string
-  /** Called with a `YYYY-MM-DD` day, or `''` for today. Without it the days are not pressable. */
-  onPick?: (value: string) => void
+  /** Opens the large calendar on a `YYYY-MM-DD` day, growing out of `pane`. */
+  onOpen: (day: string, pane: DOMRect) => void
   className?: string
 }) {
+  const ref = useRef<HTMLElement>(null)
   const date = parseIsoDate(shown)
   const year = date.getFullYear()
   const month = date.getMonth()
   const title = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const open = (day: string) => {
+    if (ref.current !== null) onOpen(day, ref.current.getBoundingClientRect())
+  }
   return (
-    <figure className={cn('flex flex-col gap-3', className)} aria-label={title}>
-      <figcaption className="text-xs font-semibold tracking-[0.14em] text-ink/70 uppercase">
-        {title}
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the whole pane takes a press for convenience; its heading is the button for the keyboard
+    <figure
+      ref={ref}
+      className={cn('group flex cursor-pointer flex-col gap-3', className)}
+      aria-label={title}
+      onClick={() => open(shown)}
+    >
+      <figcaption>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Open the calendar, ${title}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            open(shown)
+          }}
+          className="flex w-full items-center justify-between gap-3 rounded-lg text-xs font-semibold tracking-[0.14em] text-ink/70 uppercase group-hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          {title}
+          <Maximize2 className="size-4 text-muted group-hover:text-ink" aria-hidden />
+        </button>
       </figcaption>
       <table className="w-full table-fixed border-separate border-spacing-y-0.5 text-center text-sm tabular-nums">
         <thead>
@@ -85,34 +101,24 @@ export function MiniMonth({
                 if (cell.day === null) return <td key={cell.key} className="h-8" />
                 const iso = isoOf(year, month, cell.day)
                 const isToday = iso === today
-                const isShown = iso === shown && !isToday
-                const label = cn(
-                  'inline-flex size-8 items-center justify-center rounded-full',
-                  isToday ? 'bead hero-today' : 'text-ink/85',
-                  isShown && 'ring-1 ring-ink/40',
-                )
                 return (
                   <td key={cell.key} className="h-8 p-0">
-                    {onPick === undefined ? (
-                      <span aria-current={isToday ? 'date' : undefined} className={label}>
-                        {cell.day}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-current={isToday ? 'date' : undefined}
-                        aria-pressed={iso === shown}
-                        aria-label={longDateLabel(iso)}
-                        onClick={() => onPick(isToday ? '' : iso)}
-                        className={cn(
-                          label,
-                          'hero-day focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-                          !isToday && 'hover:bg-ink/10 hover:text-ink',
-                        )}
-                      >
-                        {cell.day}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      aria-current={isToday ? 'date' : undefined}
+                      aria-label={longDateLabel(iso)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        open(iso)
+                      }}
+                      className={cn(
+                        'hero-day inline-flex size-8 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+                        isToday ? 'bead hero-today' : 'text-ink/85 hover:bg-ink/10 hover:text-ink',
+                        iso === shown && !isToday && 'ring-1 ring-ink/40',
+                      )}
+                    >
+                      {cell.day}
+                    </button>
                   </td>
                 )
               })}

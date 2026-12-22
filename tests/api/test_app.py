@@ -105,6 +105,8 @@ IMPLEMENTED_PATHS = frozenset(
         "/views/side-quests/{side_quest_id}",
         "/views/inbox",
         "/views/today",
+        "/views/days",
+        "/views/days/{day}",
         "/views/week-so-far",
         "/views/this-week",
         "/views/habits/day",
