@@ -165,7 +165,7 @@ appears once.
   - **One player**: the large orb, the floating orb and Focus → Music share it, so a sound carries
     on from page to page. When the orb is not on every page, leaving Home or Focus stops the sound,
     since nothing else on the page could.
-  - On Home it steps aside while the large orb is on screen.
+  - On Home it stays too, beside the large orb: both show the same sound and voice.
   - **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
   - **Cost**: at rest it draws 20 frames a second; with sound or voice, every frame.
 - **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
@@ -350,7 +350,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/lib/orbPlace.test.ts` — the floating orb's place: the corner, dropping it, the sides, the
   dock, a smaller window, and an unreadable place.
 - `web/src/components/orb/FloatingOrb.test.tsx` — its menu, sending while Atlas listens, moving
-  without opening the menu, and when it is hidden.
+  without opening the menu, showing on Home beside the large orb, and its setting.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),

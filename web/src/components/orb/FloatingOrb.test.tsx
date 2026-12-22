@@ -5,8 +5,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { HeroOrb } from '@/components/home/HeroOrb'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
-import { ORB_PLACE_KEY, setLargeOrbShown } from '@/lib/orbPlace'
+import { ORB_PLACE_KEY } from '@/lib/orbPlace'
 import { setVoicePhase, VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
 
 import { FloatingOrb } from './FloatingOrb'
@@ -34,10 +35,7 @@ const press = (element: HTMLElement) => {
 
 beforeEach(() => window.localStorage.clear())
 afterEach(() => {
-  act(() => {
-    setLargeOrbShown(false)
-    setVoicePhase('idle')
-  })
+  act(() => setVoicePhase('idle'))
   cleanup()
 })
 
@@ -78,13 +76,18 @@ describe('FloatingOrb', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('steps aside for Home’s large orb, and shows only when set to every page', () => {
-    renderOrb()
-    act(() => setLargeOrbShown(true))
-    expect(screen.queryByRole('button', { name: 'Atlas orb' })).toBeNull()
-    act(() => setLargeOrbShown(false))
+  it('shows on Home too, beside the large orb', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <HeroOrb />
+        <FloatingOrb />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: 'Talk to Atlas' })).toBeInTheDocument()
     expect(orb()).toBeInTheDocument()
-    cleanup()
+  })
+
+  it('shows only when set to every page', () => {
     window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ show: 'home' }))
     renderOrb()
     expect(screen.queryByRole('button', { name: 'Atlas orb' })).toBeNull()
