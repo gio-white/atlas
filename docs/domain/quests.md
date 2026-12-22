@@ -182,8 +182,9 @@ progress(milestone \| side quest \| chapter)
                                    = Σ shareᵢ over its completed tasks, chapters folded in
                                      (shares from `task_shares` over every non-archived task)
                                    = 1 if it has no tasks and is completed, else None
-progress(goal \| ambition)          = mean of progress(child) over non-archived milestones,
-                                     goals, and direct tasks, None counted as 0
+progress(goal \| ambition)          = Σ shareᵢ × progress(childᵢ) over non-archived milestones,
+                                     goals, and loose tasks, None counted as 0
+                                     (shares from `child_shares`)
                                    = 1 if it has no children and is completed, else None
 ```
 
@@ -194,7 +195,13 @@ progress(goal \| ambition)          = mean of progress(child) over non-archived 
   after a task moves in or out still read sensibly; all zero gives every task the same share.
   `weight_share` returns that share (0–1) for a task under a milestone or side quest, `None`
   elsewhere. Tasks directly on a goal or ambition have no weight.
-- **Containers have no weight.** Goals and ambitions average their children evenly; the stored
+- **Loose tasks count as one part** (`child_shares`,
+  [decision 0030](../decisions/0030-the-map-is-the-main-quests-page.md)). In a goal every milestone
+  is one equal part, and all the tasks directly on it together are one more part, split evenly
+  between them; in an ambition the same with goals. So a goal with 2 milestones and 4 loose tasks
+  has 3 parts: each milestone counts 1/3 and each loose task 1/12. With only loose tasks they share
+  everything.
+- **Containers have no weight.** Every goal or milestone is an equal part; the stored
   container and chapter `weight` columns are ignored and their `weight_share` is `None`.
 - Completing a container by hand does not change its progress: a goal completed with open
   items keeps its real percentage, and the UI shows a check badge instead of 100 %.
@@ -207,6 +214,31 @@ progress(goal \| ambition)          = mean of progress(child) over non-archived 
   converted the same way.
 - `done_tasks` / `total_tasks` count the non-archived tasks under an item, skipping archived
   containers (`task_counts`).
+
+### Shares and what finishing adds (`shares_above`, `finishing_adds`)
+
+For an item and each item above it (chapters skipped, since their tasks count straight toward the
+milestone or side quest):
+
+```text
+share(item, above) = product of the shares on the way up (`child_shares` at each step)
+adds(item, above)  = share(item, above) × (1 − progress(item))
+```
+
+- `share` is how thick the item's line is on the map; `adds` is "What finishing this adds".
+- `adds` is 0 for a completed or archived item. What every open item of a level adds to the one
+  above it, plus that one's progress, is 1.
+
+### Activity (`activity`)
+
+How recently a goal was worked on, from the days something happened under it: a task started or
+finished, or a session kept (local dates, days after today ignored).
+
+- `last_worked_on` — the latest of those days, or `null` when nothing has happened.
+- `quiet_days` — days since then, or since the goal was created when nothing has happened, so a new
+  goal never starts cold.
+- `warmth` — `warm` within 7 days of real work (`WARM_DAYS`), `cold` after more than 21 quiet days
+  (`COLD_DAYS`) unless the goal is completed, else `null`.
 
 ### Pace (`pace`)
 
@@ -296,6 +328,7 @@ task or do not add up to 100 → 400.
 | `GET` | `/ambitions/{id}/habits`, `/goals/{id}/habits`, `/milestones/{id}/habits`, `/side-quests/{id}/habits`, `/chapters/{id}/habits`, `/tasks/{id}/habits` | Habits that support the item (`direct: true`) or an item under it, at any depth: `slug`, `name`, `kind`, `archived`, `linked_to` (`{kind, id, title}`), `direct` ([habits](habits.md#quest-links)) | implemented |
 | `POST` | `/tasks/{id}/promote` | Inbox task → new `ambition`, `goal`, `side_quest`, `milestone`, or `chapter` (`kind`, `parent_kind`, `parent_id`); returns `{kind, id, title}` | implemented |
 | `GET` | `/views/main-quests` | Ambitions (each with goal cards and direct tasks; ambitions without goals included), then independent goals | implemented |
+| `GET` | `/views/quest-map` | Everything the map and its table need in one read: `ambitions` (each with its goal trees and loose tasks), `independent_goals` (goal trees), and `items`, keyed by `kind-id` for every goal, milestone, and task: `above` (how it counts toward each item above it: `share` and `adds`, [Shares](#shares-and-what-finishing-adds)) and, on a goal, `activity` ([Activity](#activity-activity)). Archived items are left out | implemented |
 | `GET` | `/views/ambitions/{id}` | One ambition: goals and direct tasks | implemented |
 | `GET` | `/views/goals/{id}` | One goal's tree: milestones → chapters → tasks, and direct tasks, with state on every node | implemented |
 | `GET` | `/views/side-quests` | Side quests and standalone tasks | implemented |
@@ -336,7 +369,7 @@ Service functions (each takes an explicit `Session` first, and an optional `now`
 | `list_tasks` / `get_task` / `create_task` / `update_task` / `delete_task` | Task CRUD. Status changes go through `transition_task`. |
 | `organize_task` / `promote_task` | Organize keeps the task's identity and its first `organized_at`; promote replaces an Inbox task with a new container. |
 | `set_task_weights` | Sets every task's percentage under a milestone or side quest at once, or clears them; validates the task set, the 0–100 range, and the 100 total. |
-| `main_quests_view` / `ambition_view` / `goal_view` / `side_quests_view` / `side_quest_view` / `inbox_view` | Screen read models (`src/atlas/services/quest_views.py`). |
+| `quest_map_view` / `main_quests_view` / `ambition_view` / `goal_view` / `side_quests_view` / `side_quest_view` / `inbox_view` | Screen read models (`src/atlas/services/quest_views.py`). |
 
 ## Screens
 
@@ -348,9 +381,10 @@ sessions section of the task drawer are in [time blocks](time-blocks.md#screens)
 **The browser computes nothing.** Progress, `weight_share`, chapter state, eligibility, open
 children, and next action are shown exactly as the API returns them. `web/src/lib/quests.ts`
 only labels (status, priority, level names, pace), formats dates ("7 Nov 2026") and
-percentages, links items to their page, orders siblings for moves, searches the organize
+percentages, links items to their place, orders siblings for moves, searches the organize
 picker, keeps edited task weights adding up to 100 before they are sent, and reads the first
-steps and estimate text. Pace comes from the API. Every screen reloads its view after a change.
+steps and estimate text. `web/src/lib/questMap.ts` decides
+which items the map shows and where they sit, never how far they are. Pace comes from the API. Every screen reloads its view after a change.
 
 **Visual language** (`web/src/components/quests/QuestVisuals.tsx`). Every Quests screen sits
 over the background chosen for Home, on liquid glass panels
@@ -359,58 +393,114 @@ over the background chosen for Home, on liquid glass panels
 Milestone = diamond node, blue; Chapter = bookmark, cyan; Side quest = scroll, magenta; Task =
 round checkbox, neutral. A level is never told by colour alone: its icon and its name go with it.
 
-- **Edge and name, once** (`LevelEdge`, `LevelTag`): every ambition, goal, and side quest card and
+- **Edge and name, once** (`LevelEdge`, `LevelTag`): every side quest card and
   page head has a coloured left edge in its level's tone and its level's name ("◇ MILESTONE") at the top.
   Nothing else on the card repeats the level or the levels above it.
-- **Shapes**: an ambition is a large panel with a violet edge on the left, its goals inside as
-  inset cards; milestones are
-  glass panels on a dashed blue path of diamond nodes; chapters are headings with a cyan
-  bookmark over their indented tasks; tasks are rows.
+- **Shapes**: on the map an ambition is the large ring everything runs into, goals and milestones are
+  cards with a ring, and tasks are a line of text with a round checkbox. Chapters are headings with a
+  cyan bookmark over their indented tasks.
 - Cards carry a progress ring in their level's tone (a dashed empty ring and "No tasks yet"
   when `progress` is null); rows carry a thin bar in their tone. Completed items turn
   `done`, your colour. No tables.
 
-**Selector, then detail.** Main quests and Side quests are selectors: a card per ambition,
-goal, or side quest. The whole card opens it (a stretched link). A labelled glass **+ Add** in
-the card's top right corner opens a menu of everything that can be created there, without
-opening the card (`CornerAdd` in `AddMenu.tsx`): **Goal** or **Task** on an ambition card,
-**Milestone** or **Task** on a goal card, **Task** or **Chapter (a group of tasks)** on a side
-quest card. A new goal opens the guided flow; a new task (`NewTaskDialog`) asks for a title
-and opens the task drawer once added. The detail page shows everything under the item, in one
-view (no Tree switch).
+**Addresses.** Main quests are one page, so a link to an ambition, goal, milestone, chapter, or task
+in them is `/quests#kind-id` (`/quests#goal-4`): the map opens on that ambition with the item chosen
+and its branch open (`itemHref` in `lib/quests.ts`, `revealing` in `lib/questMap.ts`). A chapter
+leads to the milestone that holds it. The old pages (`/quests/ambitions/:id`, `/quests/goals/:id`,
+with or without `#kind-id`) redirect there (`ToMap`). A side quest keeps its page, and a chapter or
+task in one adds `#kind-id` to it: the page scrolls the item into view and outlines it
+(`data-quest-selected`, `QuestDetailBody` in `QuestDetail.tsx`).
 
-**Addresses.** Milestones, chapters, and tasks live inside a page, so a link to one adds
-`#kind-id` (`/quests/goals/5#chapter-9`): the page opens its milestones, scrolls the item into
-view, and outlines it (`data-quest-selected`, `QuestDetailBody` in `QuestDetail.tsx`). Every
-milestone, chapter, and task row carries that id.
-
-**Page head** (`QuestHero.tsx`) on every ambition, goal, and side quest page: a glass panel
-with an edge in the level's tone. The way back up is in the app header only (**Quests › Learn Rust ›**, [navigation](../product/navigation.md#shell)). On a computer: the
-level tag, a 72px ring, the title, the status and facts, and **More** (a "…" menu with **Edit**,
-**How each task counts…** on a side quest, and **Complete** / **Complete anyway…** / **Reopen**
-from `useCompletion`). On a phone the ring shrinks to 52px beside the title. Under it, when filled in: **Why it matters** (the
-`description`) and **Done means** (a goal's `success_description`). Then a strip with **Next**
-(the API's next action, with its checkbox to tick it here; the title opens the drawer) and the
-**pace** ("On pace", "3 days behind", "5 days ahead", "Overdue by 2 days") with the time left
-("2 weeks left"). A completed item hides the strip.
+**Page head** (`QuestHero.tsx`) on a side quest page: a glass panel with an edge in the level's tone.
+The way back up is in the app header only ([navigation](../product/navigation.md#shell)). On a
+computer: the level tag, a 72px ring, the title, the status and facts, and **More** (a "…" menu with
+**Edit**, **How each task counts…**, and **Complete** / **Complete anyway…** / **Reopen** from
+`useCompletion`). On a phone the ring shrinks to 52px beside the title. Under it, when filled in:
+**Why it matters** (the `description`). Then a strip with **Next** (the API's next action, with its
+checkbox to tick it here; the title opens the drawer) and the **pace** ("On pace", "3 days behind",
+"5 days ahead", "Overdue by 2 days") with the time left ("2 weeks left"). A completed item hides the
+strip.
 
 **Completed with open items** shows the real progress with a check badge on the ring (never a
 false 100 %) and the status chip "Done · N items left open".
 
 | Screen | Route | What it shows and does |
 | ------ | ----- | ---------------------- |
-| Main quests | `/quests` | **Ambitions**: one card per ambition (one per row on a phone, two from 768px, three on very wide screens) with a violet edge, level tag, ring, title, description, counts (goals, direct tasks, done tasks, target date), its first three goals with a bar and percentage each ("+N more" after), **Open**, and the corner **+ Add** menu. An ambition with no goals says "No goals yet". Then **Independent goals** as goal cards. The header's **Add** starts with **Goal** (the guided flow) and **Ambition** |
-| Ambition | `/quests/ambitions/:id` | Page head (Why it matters, no pace). **Goals**: goal cards (corner **+ Add**: Milestone or Task) that reorder by dragging the grip or with **Move up** / **Move down** in their "…" menu; **New goal** opens the guided flow pre-set to this ambition. Then its direct tasks |
-| Goal | `/quests/goals/:id` | Page head with Why it matters, Done means, Next, and pace. **Milestones**: a vertical dashed path of diamond nodes. Each node shows its title, "3 of 7 tasks done" (or "No tasks yet"), due date, a thin bar with its percentage, and on hover or focus (always on touch screens) a grip to drag it and a "…" menu: **Edit milestone**, **How each task counts…**, **Move up** / **Move down**, **Complete** / **Reopen**. It expands into its chapters and tasks (the tree below). Completed milestones start folded. The path ends with **Add a milestone**. Then **Tasks directly on this goal** |
+| Main quests | `/quests` | [The map](#the-map) of one ambition at a time, or everything as a [table](#the-table) (`?view=table`), with the [details](#the-details) of the chosen item. The header's **Add** starts with **Goal** (the guided steps beside the map) and **Ambition** |
 | Side quests | `/quests/side-quests` | **Side quest** in the header's Add; compact side quest cards (ring, status, due date, done count, next action; corner **+ Add**); **One-off tasks** (single things that belong to nothing else, created with `standalone: true`) |
 | Side quest | `/quests/side-quests/:id` | Page head with Why it matters, Next, and pace; then **Tasks**, the same tree as a milestone |
 | Inbox | `/quests/inbox` | See below |
 | Task drawer | from any task row | See below |
 
+### The map
+
+Main quests (`MainQuestsPage.tsx`, `components/quests/map/`) draws one ambition as streams that merge:
+tasks run into milestones, milestones into goals, goals into the ambition on the right. It reads
+`GET /views/quest-map` once and reloads it after every change.
+
+- **Which map.** A row of ambitions with their rings, then **On their own** for goals that belong to
+  no ambition (its goals do not run into anything), then **+** for a new ambition.
+- **Lines.** A line is as thick as what its item counts for in the ambition (`share`) and lit in the
+  accent as far as the item has come. Lines never carry a number; the details do.
+- **Level of detail.** Four steps, the same for the map and the table: **Goals**, **Milestones**,
+  **Next task** (the start), **All tasks**. At Next task a milestone shows the task to do next, then
+  one small dot per task it keeps folded (filled when done, ringed in the accent when in progress, at
+  most 7) and "4 more" or "5 done". Pressing the dots or the card's arrow opens that branch alone,
+  and **Show less** folds it. Once a branch differs from the step, no step is marked; pressing a step
+  puts every branch back to it.
+- **Opening a branch keeps its card still** on the screen; everything else glides around it (420ms).
+- **The scroll follows a goal.** When a branch is taller than about a third of the map, its card
+  stays in the middle of the screen while you scroll through it and leaves with its last step; its
+  milestones do the same inside it. A short branch keeps its card in the middle of the part you see
+  (`follow`). On the left, a strip has one piece per goal, as long as its branch and filled as far as
+  it has come; the piece you are in is marked and pressing one goes there. It shows when the map is
+  taller than the screen.
+- **Choosing** an item marks it, dims what is not above or under it, and opens its details. The map
+  moves only when the item is off screen. Pressing the empty map, or Escape, lets it go.
+- **Moving.** Scroll, or drag the empty map. **−**, **+**, and **Fit the map**, or Ctrl (⌘) and the
+  wheel or a pinch, zoom from 60% to 200%. Arrow keys walk the tree: right to the item above, left to
+  the first one under it, up and down among its siblings.
+- **The next step** of the ambition carries a "Next step" tag.
+- **Narrow windows and phones** (under 900px, `StreamList.tsx`): the same tree as a nested list with
+  the streams running up its left side into the ambition at the top. The page scrolls, and the goal
+  you are in, with its milestone under it, stays under the header like a heading until its branch has
+  gone by.
+- With reduced motion nothing glides: branches open in place.
+
+A map of 400 tasks draws once; scrolling moves only the cards that follow it (`StreamMap.tsx`).
+
+### The table
+
+`MapTable.tsx`, `?view=table`: every ambition and the goals on their own as rows, each level nested
+under the one above with an arrow to fold it. Columns: name, progress, due date, pace, and next task
+(the next task from 1400px; only name and progress on a phone). The level of detail is shared with the
+map, except that a folded milestone shows nothing under it. **Find anything** searches every item,
+whatever is folded, and keeps the items above each match. Tasks can be ticked here. A row opens the
+same details.
+
+### The details
+
+`MapPane.tsx`: a pane beside the map from 1180px, always open there so choosing something never changes
+the map's width (with nothing chosen it shows the ambition). On narrower windows it opens over the
+map: a panel on the right, or a sheet at the bottom on a phone, with a close button.
+
+- **Ambition, goal, milestone**: the items above it (links), its ring, title, and status; **Next
+  step** with its checkbox; facts (tasks done, due, pace with the time left, and on a goal when it was
+  last worked on, from `activity`); **What finishing this adds** to each item above it; Why it matters (Notes on a
+  milestone); Done means (goal). When everything under it is done a button completes it. The "…" menu
+  has **Edit**, **How each task counts…** (milestone), **Move up** / **Move down**, and **Complete** /
+  **Complete anyway…** / **Reopen**.
+- Below, what is under it, to add, order, and open: an ambition's goals (with **New goal**) and loose
+  tasks, a goal's milestones (with **Add a milestone**) and loose tasks, a milestone's chapters and
+  tasks (`QuestTree`).
+- **Task**: the same editor as the task drawer (`TaskEditor.tsx`), with what finishing it adds.
+- **New goal**: the guided steps (`GoalSteps.tsx`), with the goal drawn on the map as a dashed branch
+  that grows as you write.
+
 **Shared pieces** (`web/src/components/quests/`):
 
-- **Goal and side quest cards** (`QuestCard.tsx`): title (links to the page), description,
-  ring, status chip, date, milestone count, "3 of 7 tasks done", and the **Next** action from
+- **Side quest cards** (`QuestCard.tsx`): title (links to the page), description,
+  ring, status chip, date, "3 of 7 tasks done", and the **Next** action from
   the API (opens the task drawer). With no next action an open item shows **Add a task** (links
   to its page).
 - **Tree** (`QuestTree.tsx`): the inside of a milestone or side quest. Each chapter is a group
@@ -434,12 +524,12 @@ false 100 %) and the status chip "Done · N items left open".
   quest, chapters included, with a percent field and a slider. Changing one spreads the
   difference over the others so the total stays 100 (`rebalance`); **Save weights** sends
   `PUT …/task-weights`, **Even split** clears them.
-- **Guided new goal** (`GoalWizard.tsx`), three short steps with a progress bar: 1. **What do
+- **Guided new goal** (`GoalSteps.tsx`), in the details beside the map, three short steps with a progress bar: 1. **What do
   you want to reach?**, **Why it matters**, and the ambition (if any); 2. **Done means** and the
   due date; 3. **First steps**, one per line, indented lines under a step make it a milestone
   with tasks (`parseFirstSteps`), previewed as they will be created. Only the title is required;
   **Skip** passes a step. **Create goal** creates the goal, its milestones, and their tasks,
-  then opens the goal.
+  then chooses the goal on the map.
 - **Create and edit** (`QuestFormDialog.tsx`): title, **Why it matters** (ambition, goal, side
   quest; **Notes** elsewhere), and per level: target date (ambition), due date (goal,
   milestone, side quest), **Done means** and ambition (goal). No weights. Edit also offers
@@ -489,8 +579,10 @@ false 100 %) and the status chip "Done · N items left open".
   any page with the same `POST /tasks` call. The Inbox page listens for the same event, so a
   task added that way appears in the list at once.
 
-**Task drawer** (`TaskDrawer.tsx`) slides in from the right on any screen that renders tasks
-(each page wraps its content in `TaskDrawerProvider`, and rows call `useOpenTask()`):
+**Task drawer** (`TaskDrawer.tsx`, its fields in `TaskEditor.tsx`) slides in from the right on every
+screen that renders tasks but Main quests, where a task opens in the details instead (each page wraps
+its content in `TaskDrawerProvider`, or in `OpenTaskProvider` to answer itself, and rows call
+`useOpenTask()`):
 
 - The title row carries the task's status icon (open, half-filled, checked).
 - **Status**: To do / In progress / Done, applied at once; Done is only ever this explicit
@@ -511,7 +603,7 @@ false 100 %) and the status chip "Done · N items left open".
 
 ## Tests
 
-- `tests/domain/test_quests.py` — every rule above, pure (acceptance criteria 14–21): averages for goals and ambitions, percentage task weights, chapters as groups, pace
+- `tests/domain/test_quests.py` — every rule above, pure (acceptance criteria 14–21): averages for goals and ambitions with loose tasks as one part, shares and what finishing adds, activity, percentage task weights, chapters as groups, pace
 - `tests/db/test_quest_schema.py` — constraints, RESTRICT foreign keys, v10 → v11 migration
 - `tests/db/test_task_weight_migration.py` — schema 20 turns relative task weights into percentages of their milestone or side quest
 - `tests/services/test_quests.py` — acceptance criteria 1–21 through the services (in-memory SQLite), structure and delete rules, promote, organize, filters, task weights that must cover every task and add up to 100, goal pace
@@ -520,7 +612,9 @@ false 100 %) and the status chip "Done · N items left open".
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
 - `web/src/lib/quests.test.ts` — labels, links, sibling reorder and drag moves, organize targets (no chapters) and search, `#kind-id` addresses, weight tags and rebalancing, pace labels, first steps, estimates
-- `web/src/components/quests/GoalWizard.test.tsx` — the three steps create the goal, its milestones, and their tasks; the title is required
+- `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, how a card follows the scroll and leaves at its last step, table rows and search
+- `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, table and search, the branch of a goal being written, the phone's list
+- `web/src/components/quests/GoalSteps.test.tsx` — the three steps create the goal, its milestones, and their tasks, and tell the map as they are written; the title is required
 - `web/src/components/glass/SegmentedNav.test.tsx` — segments link with the kept query, the active one is marked and has the thumb
 - `web/src/components/quests/QuestTree.test.tsx` — chapters as groups with no tag, state, or share; one add line, "#" adds a chapter; "Counts 60%" only when a weight is set; completing only through the checkbox
 - `web/src/components/quests/InboxItem.test.tsx` — Inbox capture with only a title, File… keeps the task id and offers no chapters, keep as a one-off, Inbox count event
@@ -529,4 +623,4 @@ false 100 %) and the status chip "Done · N items left open".
 
 ## Status
 
-Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). Design review pass (2026-12-20): chapters as groups, task weights as percentages, pace, the page head with Next and pace, hover controls and drag, the guided new goal, Add menus, one view per page, One-off tasks, the Inbox File button, and date and estimate chips.
+Q1 done (backend, typed client, seed). Q2 done: Main quests, Ambition, the goal quest map, Side quests, Side quest, Inbox, and the task drawer. Today, Plan (then called Calendar), and the drawer's sessions section come with Q3 ([time blocks](time-blocks.md)). Design review pass (2026-12-20): chapters as groups, task weights as percentages, pace, the page head with Next and pace, hover controls and drag, the guided new goal, Add menus, one view per page, One-off tasks, the Inbox File button, and date and estimate chips. The map (2026-12-22): Main quests as a map of streams with a nested table and one details pane; the ambition and goal pages are gone; loose tasks count as one part. Next: the light running up a line, the moment when a milestone is reached, warm and cold branches, and starting a session from the map.

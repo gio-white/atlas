@@ -13,6 +13,7 @@ from atlas.services.quest_views import (
     goal_view,
     inbox_view,
     main_quests_view,
+    quest_map_view,
     side_quest_view,
     side_quests_view,
 )
@@ -325,6 +326,42 @@ def test_task_weights_must_cover_every_task_and_add_up_to_100(session):
     assert [task.weight for task in cleared] == [None, None]
     with pytest.raises(ValidationError, match="milestone or side quest"):
         set_task_weights(session, G, goal.id, None, now=NOW)
+
+
+def test_quest_map_holds_every_tree_with_gains_and_activity(session):
+    ambition = make(session, A, "Get strong")
+    goal = make(session, G, "Run a race", ambition_id=ambition.id)
+    milestone = make(session, M, "Run 10 km", goal_id=goal.id)
+    chapter = make(session, C, "Week one", milestone_id=milestone.id)
+    run = task_in(session, ParentKind.CHAPTER, chapter.id, "Run 5 km")
+    shoes = task_in(session, ParentKind.MILESTONE, milestone.id, "Buy shoes")
+    loose = task_in(session, ParentKind.AMBITION, ambition.id, "Eat well")
+    alone = make(session, G, "Furnish the flat")
+    gone = make(session, G, "Old idea")
+    update_container(session, G, gone.id, {"archived": True}, now=NOW)
+    done(session, shoes.id)
+
+    view = quest_map_view(session, now=NOW + timedelta(days=2))
+    assert [tree.goal.id for tree in view.independent_goals] == [alone.id]
+    section = view.ambitions[0]
+    assert section.ambition.progress == pytest.approx(0.25)
+    assert [task.id for task in section.tasks] == [loose.id]
+    tree = section.goals[0].milestones[0]
+    assert [task.id for group in tree.chapters for task in group.tasks] == [run.id]
+    assert set(view.items) == {
+        *(f"goal-{item}" for item in (goal.id, alone.id)),
+        f"milestone-{milestone.id}",
+        *(f"task-{item}" for item in (run.id, shoes.id, loose.id)),
+    }
+    gains = view.items[f"task-{run.id}"].above
+    assert [(gain.item.kind, gain.adds) for gain in gains] == [(M, 0.5), (G, 0.5), (A, 0.25)]
+    # A finished task still counts for its share, and has nothing left to add.
+    finished = view.items[f"task-{shoes.id}"].above[0]
+    assert (finished.share, finished.adds) == (0.5, 0.0)
+    assert view.items[f"task-{run.id}"].activity is None
+    worked = view.items[f"goal-{goal.id}"].activity
+    assert (worked.last_worked_on, worked.quiet_days) == (NOW.date(), 2)
+    assert view.items[f"goal-{alone.id}"].activity.last_worked_on is None
 
 
 def test_goal_pace(session):

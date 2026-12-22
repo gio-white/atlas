@@ -9,6 +9,7 @@ from atlas.api.quest_schemas import (
     InboxOut,
     MainQuestsOut,
     PlanOut,
+    QuestMapOut,
     SideQuestsOut,
     SideQuestTreeOut,
     TodayOut,
@@ -19,6 +20,7 @@ from atlas.services.quest_views import (
     inbox_view,
     main_quests_view,
     plan_view,
+    quest_map_view,
     side_quest_view,
     side_quests_view,
     today_view,
@@ -32,6 +34,11 @@ def get_main_quests(session: SessionDep, include_archived: bool = False) -> Main
     return MainQuestsOut.model_validate(
         main_quests_view(session, include_archived=include_archived)
     )
+
+
+@router.get("/quest-map", response_model=QuestMapOut)
+def get_quest_map(session: SessionDep) -> QuestMapOut:
+    return QuestMapOut.model_validate(quest_map_view(session))
 
 
 @router.get("/ambitions/{ambition_id}", response_model=AmbitionSectionOut)

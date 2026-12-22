@@ -83,16 +83,15 @@ and `/week` redirect to `/habits`.
   **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
   **Habits** and **Challenges**. Each tab has its own address, so links and the back button work.
   On a phone the tabs take the header's second row and scroll sideways if they must. Detail pages
-  (an ambition, a goal, a side quest, a habit) show no tabs. Every page sits over the background
+  (a side quest, a habit) show no tabs. Every page sits over the background
   chosen for Home.
 - **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
   page but Home shows its title in the header, never in the page body. It is the destination's
   dock icon on a small warm glass bead, then the title in bold: the section's or destination's
   name (Quests, Habits, Stats, Settings, Library). A page inside another shows a trail, the page
   above as a quiet link, a chevron, then its own name: **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
-  **Home › Earlier notes**. An ambition, a goal, or a side quest shows its name large in the page
-  itself, so the header holds only the way back up, each part a link with a chevron after it:
-  **Quests ›**, **Quests › Learn Rust ›**, **Quests › Side quests ›**.
+  **Home › Earlier notes**. A side quest shows its name large in the page itself, so the header
+  holds only the way back up, each part a link with a chevron after it: **Quests › Side quests ›**.
   Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
   screen-reader heading (`PageHeader`, `HabitsHeader`), then its short
   description and actions. On a phone the title takes the header's second row; where there are
@@ -141,12 +140,10 @@ and `/week` redirect to `/habits`.
 | `/` | Home: a short glass bento hero (time, the date as the As of picker, line of the day; the month, which opens the large [calendar](../domain/calendar-view.md); the liquid glass orb with its player; focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
-| `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |
+| `/quests` | Quests → Main quests: one ambition at a time as a map of streams (tasks into milestones into goals into the ambition), or everything as a nested table with a search (`?view=table`), with the details of the chosen item beside it (`#goal-4`); new ambition and guided new goal ([quests](../domain/quests.md#the-map)) | implemented |
 | `/quests/side-quests` | Quests → Side quests: side quest cards with progress and standalone tasks; new side quest | implemented |
 | `/quests/inbox` | Quests → Inbox: always-focused capture (Enter adds a title); each item can be edited, organized into any ambition, goal, milestone, chapter, or side quest (search picker), made standalone, turned into a new item, or archived ([quests](../domain/quests.md#screens)) | implemented |
 | `/quests/plan` | Quests → Plan: tasks to place beside a week, or one day, of sessions by hour (`?on=` picks the day); drag a task or press it and then a time, drag a session to move it or its edge to change its length, click it to edit, complete, cancel, or delete; Google calendars show beside sessions and toggle per calendar ([calendars](../domain/calendars.md)). Returning from Google sign-in adds `?calendar=connected` or `?calendar=error&reason=…`, which the page reads once and removes ([time blocks](../domain/time-blocks.md#screens)) | implemented |
-| `/quests/ambitions/:id` | One ambition: edit, complete or reopen, its goal cards (reorder, add) and direct tasks | implemented |
-| `/quests/goals/:id` | One goal's quest map: success description, completion (with override), a path of expandable milestones with chapters and tasks, direct tasks, add and reorder at every level | implemented |
 | `/quests/side-quests/:id` | One side quest: edit, completion, its chapters and direct tasks (the same tree as a milestone) | implemented |
 | `/habits` | Habits, over Home's chosen background: the Habits · Challenges switch at the top; a glass panel listing the tracked habits (New habit at the bottom, archived habits above it; a row of chips on a phone), picking one narrows the page to it (`?habit=`, again to show all); the Monday–Sunday calendar of the `?on=` week (‹ This week ›), each day a bar filled with colour (tap to tick a habit you tick, or open that day's row menu), each habit's week target and pace on the right; Week / Month switches to the whole month (`?view=month`, ‹ This month ›, weeks in alternating tints); then Completion stats for the week or month, for all habits or the picked one ([habits](../domain/habits.md#screens)) | implemented |
 | `/habits/challenges` | Habits → Challenges, over Home's chosen background: your running and upcoming challenges (badge, day line, completion and pace, tier bar, each habit and total, reward; Edit, Abandon, Delete), the catalog to join (Join asks the start, which habits are new or yours, which sessions count, a reward), and Badges from finished ones; Your own makes one with your own tiers ([challenges](../domain/challenges.md#screens)) | implemented |
@@ -178,6 +175,8 @@ query string (so the As of date and filters survive), and the hash.
 | `/habit` | `/habits` |
 | `/side-quests` | `/quests/side-quests` |
 | `/side-quests/:id` | `/quests/side-quests/:id` |
+| `/quests/ambitions/:id` | `/quests#ambition-:id` (the map with it chosen; an address with `#milestone-7` keeps it) |
+| `/quests/goals/:id` | `/quests#goal-:id` (the same) |
 | `/inbox` | `/quests/inbox` |
 | `/calendar` | `/quests/plan` |
 | `/sleep` | `/stats/sleep` |

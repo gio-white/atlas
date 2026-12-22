@@ -1,6 +1,6 @@
 # 0023 — Chapters are groups, and task weights are percentages
 
-Status: accepted (2026-12-20, Giorgio's picks in the Quests design review, items 1 and 3).
+Status: accepted (2026-12-20, Giorgio's picks in the Quests design review, items 1 and 3). Amended by [0030](0030-the-map-is-the-main-quests-page.md): loose tasks count as one part.
 Changes how progress is computed in [quests](../domain/quests.md#progress-progress); the
 hierarchy of [decision 0006](0006-quest-model-replaces-goals-and-tasks.md) stays.
 

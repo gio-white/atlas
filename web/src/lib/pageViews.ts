@@ -5,8 +5,8 @@ import {
   getChallenges,
   getHabitsSpan,
   getInbox,
-  getMainQuests,
   getPlan,
+  getQuestMap,
   getScreenDashboard,
   getSideQuestsView,
   getSleepView,
@@ -73,7 +73,7 @@ export function loadPlanPage(monday: string) {
 export async function preloadPageViews(asOf: string): Promise<void> {
   const monday = weekStart(asOf)
   const reads: [string, () => Promise<unknown>][] = [
-    [viewKey.quest('main-quests'), getMainQuests],
+    [viewKey.quest('quest-map'), getQuestMap],
     [viewKey.habits('week', asOf), () => loadHabitsPage(asOf, 'week')],
     [viewKey.plan(monday), () => loadPlanPage(monday)],
     [viewKey.quest('side-quests'), getSideQuestsView],

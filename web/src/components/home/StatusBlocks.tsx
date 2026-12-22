@@ -452,7 +452,7 @@ export function QuestsCard({
             return (
               <li key={goal.id} className="flex flex-col gap-2">
                 <Link
-                  to={{ pathname: `/quests/goals/${goal.id}`, search }}
+                  to={{ pathname: '/quests', search, hash: `goal-${goal.id}` }}
                   className="group flex items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
                 >
                   <span

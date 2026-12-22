@@ -15,23 +15,24 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
-import { GoalWizard } from './GoalWizard'
+import { GoalSteps } from './GoalSteps'
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
-describe('GoalWizard', () => {
+describe('GoalSteps', () => {
   it('creates the goal, its milestones, and their first tasks in three steps', async () => {
     api.listAmbitions.mockResolvedValue([])
     api.createQuestGoal.mockResolvedValue({ id: 5 })
     api.createMilestone.mockResolvedValue({ id: 8 })
     api.createQuestTask.mockResolvedValue({ id: 1 })
-    const onSaved = vi.fn()
+    const onCreated = vi.fn()
+    const onDraft = vi.fn()
     render(
       <MemoryRouter>
-        <GoalWizard open onOpenChange={vi.fn()} onSaved={onSaved} />
+        <GoalSteps onDraft={onDraft} onCancel={vi.fn()} onCreated={onCreated} />
       </MemoryRouter>,
     )
 
@@ -53,9 +54,18 @@ describe('GoalWizard', () => {
       target: { value: 'Find a flat\n  Set a budget\nBook a visit' },
     })
     expect(screen.getByRole('list', { name: 'What will be created' })).toBeTruthy()
+    // The map hears the goal as it is written, so its branch can grow beside the steps.
+    expect(onDraft).toHaveBeenLastCalledWith({
+      title: 'Move to Copenhagen',
+      ambitionId: null,
+      steps: [
+        { title: 'Find a flat', tasks: ['Set a budget'] },
+        { title: 'Book a visit', tasks: [] },
+      ],
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Create goal' }))
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(5))
     expect(api.createQuestGoal).toHaveBeenCalledWith({
       title: 'Move to Copenhagen',
       description: 'Closer to family',

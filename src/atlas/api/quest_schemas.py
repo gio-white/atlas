@@ -14,7 +14,7 @@ from atlas.domain import (
     TimeBlockProvider,
     TimeBlockStatus,
 )
-from atlas.domain.quests import PaceState, QuestKind, RescheduleReason
+from atlas.domain.quests import PaceState, QuestKind, RescheduleReason, Warmth
 
 # --- Responses -------------------------------------------------------------------------------
 
@@ -180,6 +180,35 @@ class GoalTreeOut(_Read):
     goal: GoalOut
     milestones: list[MilestoneTreeOut]
     tasks: list[TaskOut]
+
+
+class AboveOut(_Read):
+    item: ItemRefOut
+    share: float
+    adds: float
+
+
+class ActivityOut(_Read):
+    last_worked_on: date | None
+    quiet_days: int
+    warmth: Warmth | None
+
+
+class MapItemOut(_Read):
+    above: list[AboveOut]
+    activity: ActivityOut | None
+
+
+class AmbitionTreeOut(_Read):
+    ambition: AmbitionOut
+    goals: list[GoalTreeOut]
+    tasks: list[TaskOut]
+
+
+class QuestMapOut(_Read):
+    ambitions: list[AmbitionTreeOut]
+    independent_goals: list[GoalTreeOut]
+    items: dict[str, MapItemOut]
 
 
 class SideQuestTreeOut(_Read):

@@ -1119,6 +1119,21 @@ export type MilestoneTree = {
 export type AmbitionSection = { ambition: Ambition; goals: QuestGoal[]; tasks: QuestTask[] }
 export type MainQuests = { ambitions: AmbitionSection[]; independent_goals: QuestGoal[] }
 export type GoalTree = { goal: QuestGoal; milestones: MilestoneTree[]; tasks: QuestTask[] }
+/** How an item counts toward one item above it: its share, and what finishing it adds (0–1). */
+export type AboveItem = { item: ItemRef; share: number; adds: number }
+/** How recently a goal was worked on. `quiet_days` counts from then, or from its creation. */
+export type GoalActivity = {
+  last_worked_on: string | null
+  quiet_days: number
+  warmth: 'warm' | 'cold' | null
+}
+export type AmbitionTree = { ambition: Ambition; goals: GoalTree[]; tasks: QuestTask[] }
+/** The whole main quest hierarchy; `items` is keyed `kind-id` for goals, milestones and tasks. */
+export type QuestMap = {
+  ambitions: AmbitionTree[]
+  independent_goals: GoalTree[]
+  items: Record<string, { above: AboveItem[]; activity: GoalActivity | null }>
+}
 export type SideQuestTree = { side_quest: SideQuest; chapters: ChapterTree[]; tasks: QuestTask[] }
 export type SideQuests = { side_quests: SideQuest[]; standalone_tasks: QuestTask[] }
 export type Inbox = { count: number; tasks: QuestTask[] }
@@ -1386,8 +1401,8 @@ export function listTimeBlocks(start: string, end: string): Promise<TimeBlock[]>
 export function getMainQuests(includeArchived?: boolean): Promise<MainQuests> {
   return request(`/views/main-quests${archivedQuery(includeArchived)}`)
 }
-export function getAmbitionView(id: number, includeArchived?: boolean): Promise<AmbitionSection> {
-  return request(`/views/ambitions/${id}${archivedQuery(includeArchived)}`)
+export function getQuestMap(): Promise<QuestMap> {
+  return request('/views/quest-map')
 }
 export function getGoalTree(id: number, includeArchived?: boolean): Promise<GoalTree> {
   return request(`/views/goals/${id}${archivedQuery(includeArchived)}`)

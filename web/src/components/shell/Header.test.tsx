@@ -55,8 +55,11 @@ describe('Header', () => {
   })
 
   it('leads back up from a page that holds its own name', () => {
-    renderHeader('/quests/goals/4')
-    const title = screen.getByRole('heading', { level: 1, name: 'Quests' })
-    expect(within(title).getByRole('link')).toHaveAttribute('href', '/quests')
+    renderHeader('/quests/side-quests/4')
+    const title = screen.getByRole('heading', { level: 1, name: /Side quests/ })
+    expect(within(title).getByRole('link', { name: 'Side quests' })).toHaveAttribute(
+      'href',
+      '/quests/side-quests',
+    )
   })
 })

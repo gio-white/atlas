@@ -10,6 +10,7 @@ from sqlmodel import Session
 from atlas.domain import QuestStatus, TaskPriority, TaskStatus, TimeBlockStatus
 from atlas.domain.quests import (
     TAKES_NO_TIME,
+    Activity,
     BlockView,
     QuestKind,
     RescheduleReason,
@@ -21,6 +22,7 @@ from atlas.domain.quests import (
 )
 from atlas.services.clock import resolve_today
 from atlas.services.quests import (
+    Above,
     BlockItem,
     ContainerView,
     ItemRef,
@@ -64,6 +66,32 @@ class GoalTree:
     goal: ContainerView
     milestones: list[MilestoneTree]
     tasks: list[TaskView]
+
+
+@dataclass(frozen=True, slots=True)
+class MapItem:
+    """What the map adds to one item: how it counts toward the items above it (nearest
+    first), and, for a goal, how recently it was worked on."""
+
+    above: list[Above]
+    activity: Activity | None
+
+
+@dataclass(frozen=True, slots=True)
+class AmbitionTree:
+    ambition: ContainerView
+    goals: list[GoalTree]
+    tasks: list[TaskView]
+
+
+@dataclass(frozen=True, slots=True)
+class QuestMapView:
+    """Every ambition's whole tree, then the goals under no ambition. `items` is keyed by
+    "kind-id" and holds every goal, milestone, and task in the trees."""
+
+    ambitions: list[AmbitionTree]
+    independent_goals: list[GoalTree]
+    items: dict[str, MapItem]
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,21 +187,51 @@ def ambition_view(
 def goal_view(
     session: Session, goal_id: int, *, include_archived: bool = False, now: datetime | None = None
 ) -> GoalTree:
+    return _goal_tree(QuestIndex(session), goal_id, _now(now), include_archived)
+
+
+def quest_map_view(session: Session, *, now: datetime | None = None) -> QuestMapView:
+    """The whole main quest hierarchy in one read, without archived items."""
     now = _now(now)
     index = QuestIndex(session)
-    goal = index.container_view(QuestKind.GOAL, goal_id, now)
-    milestones = [
-        MilestoneTree(
-            milestone=index.container_view(QuestKind.MILESTONE, milestone_id, now),
-            chapters=_chapters(index, QuestKind.MILESTONE, milestone_id, now, include_archived),
-            tasks=_tasks(index, QuestKind.MILESTONE, milestone_id, now, include_archived),
+    ambitions = [
+        AmbitionTree(
+            ambition=index.container_view(QuestKind.AMBITION, ambition_id, now),
+            goals=[
+                _goal_tree(index, goal_id, now, include_archived=False)
+                for goal_id in _children(
+                    index, QuestKind.AMBITION, ambition_id, QuestKind.GOAL, False
+                )
+            ],
+            tasks=_tasks(index, QuestKind.AMBITION, ambition_id, now, False),
         )
-        for milestone_id in _children(
-            index, QuestKind.GOAL, goal_id, QuestKind.MILESTONE, include_archived
-        )
+        for ambition_id in _roots(index, QuestKind.AMBITION, False)
     ]
-    tasks = _tasks(index, QuestKind.GOAL, goal_id, now, include_archived)
-    return GoalTree(goal=goal, milestones=milestones, tasks=tasks)
+    independent = [
+        _goal_tree(index, goal_id, now, include_archived=False)
+        for goal_id in _roots(index, QuestKind.GOAL, False)
+    ]
+    items: dict[str, MapItem] = {}
+
+    def add(kind: QuestKind, item_id: int) -> None:
+        items[f"{kind.value}-{item_id}"] = MapItem(
+            above=index.above(kind, item_id),
+            activity=index.activity(kind, item_id, now) if kind is QuestKind.GOAL else None,
+        )
+
+    for tree in [*(goal for section in ambitions for goal in section.goals), *independent]:
+        add(QuestKind.GOAL, tree.goal.id)
+        for milestone in tree.milestones:
+            add(QuestKind.MILESTONE, milestone.milestone.id)
+            grouped = [task for group in milestone.chapters for task in group.tasks]
+            for task in [*grouped, *milestone.tasks]:
+                add(QuestKind.TASK, task.id)
+        for task in tree.tasks:
+            add(QuestKind.TASK, task.id)
+    for section in ambitions:
+        for task in section.tasks:
+            add(QuestKind.TASK, task.id)
+    return QuestMapView(ambitions=ambitions, independent_goals=independent, items=items)
 
 
 def side_quests_view(
@@ -450,6 +508,23 @@ def _ambition_section(
     )
 
 
+def _goal_tree(index: QuestIndex, goal_id: int, now: datetime, include_archived: bool) -> GoalTree:
+    return GoalTree(
+        goal=index.container_view(QuestKind.GOAL, goal_id, now),
+        milestones=[
+            MilestoneTree(
+                milestone=index.container_view(QuestKind.MILESTONE, milestone_id, now),
+                chapters=_chapters(index, QuestKind.MILESTONE, milestone_id, now, include_archived),
+                tasks=_tasks(index, QuestKind.MILESTONE, milestone_id, now, include_archived),
+            )
+            for milestone_id in _children(
+                index, QuestKind.GOAL, goal_id, QuestKind.MILESTONE, include_archived
+            )
+        ],
+        tasks=_tasks(index, QuestKind.GOAL, goal_id, now, include_archived),
+    )
+
+
 def _chapters(
     index: QuestIndex, kind: QuestKind, item_id: int, now: datetime, include_archived: bool
 ) -> list[ChapterTree]:
@@ -514,6 +589,8 @@ def _now(now: datetime | None) -> datetime:
 
 __all__ = [
     "AmbitionSection",
+    "QuestMapView",
+    "quest_map_view",
     "PlanView",
     "ChapterTree",
     "GoalTree",
