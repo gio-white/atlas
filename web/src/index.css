@@ -9,6 +9,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Screens with no hover (touch): show what hover would reveal. */
 @custom-variant touch (@media (hover: none));
+/* A phone on its side: too low for a focus tool at its full spacing. */
+@custom-variant low (@media (max-height: 30rem));
 
 /* ── Your colour (decision 0027): change the whole app's colour here ───────────────────────
    `--brand` is the one colour Atlas is drawn in. Every warm tone below comes from it: buttons,
@@ -654,19 +656,6 @@ main[data-calm] .glass-panel {
   border-radius: 22.5%;
   @supports (corner-shape: squircle) {
     border-radius: 32%;
-    corner-shape: squircle;
-  }
-}
-
-/* Concentric corners (design rule, December 2026): a surface that holds icon tiles has the same
-   padding on every side, and its radius is the tile's radius plus that padding, so the gap
-   between the two curves is even all round. Set `--tile` (the tile's side) and `--pad` on the
-   surface; this utility sets both its padding and its radius from them. */
-@utility squircle-shell {
-  padding: var(--pad);
-  border-radius: calc(var(--tile) * 0.225 + var(--pad));
-  @supports (corner-shape: squircle) {
-    border-radius: calc(var(--tile) * 0.32 + var(--pad));
     corner-shape: squircle;
   }
 }

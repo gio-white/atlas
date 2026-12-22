@@ -1,7 +1,7 @@
 import { Focus } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
-import { enterFullscreen } from '@/components/focus/useFocusShell'
+import { enterFocusFullscreen } from '@/components/shell/useFullscreen'
 import { FOCUS_PATH, type FocusEntryState } from '@/lib/focus'
 
 /**
@@ -14,7 +14,7 @@ export function FocusButton() {
     <Link
       to={FOCUS_PATH}
       state={{ from: `${pathname}${search}` } satisfies FocusEntryState}
-      onClick={enterFullscreen}
+      onClick={enterFocusFullscreen}
       title="Focus"
       className="glass press relative inline-flex size-9 items-center justify-center rounded-full text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none"
     >

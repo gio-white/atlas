@@ -8,6 +8,7 @@ import { AddMenu } from '@/components/shell/AddMenu'
 import { AsOfControl } from '@/components/shell/AsOfControl'
 import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { FocusButton } from '@/components/shell/FocusButton'
+import { FullscreenButton } from '@/components/shell/FullscreenButton'
 import { StyleButton } from '@/components/shell/StyleButton'
 import type { AddAction } from '@/components/shell/useHeaderAdd'
 import { type DestinationId, INBOX_PATH, type PageTitle, SECTIONS, type SectionId } from '@/lib/nav'
@@ -140,10 +141,10 @@ function TitleTrail({
 /**
  * The app's header, the same compact row on every page but Home. Left: the date as a frosted
  * capsule (also the "As of" control) and the page's title (`TitleTrail`). Centre: the section's
- * tabs, on a section's tab. Right: Focus (a glass icon button), Speak (a cyan glass pill) and Add
- * (a quiet glass pill, offering first what the page creates). On a phone the title, or the tabs where there are some, drop to a
+ * tabs, on a section's tab. Right: Focus and Full screen (glass icon buttons), Speak (a cyan glass
+ * pill) and Add (a quiet glass pill, offering first what the page creates). On a phone the title, or the tabs where there are some, drop to a
  * second row. On Home the hero carries the date and greeting, so the header there floats over it
- * with only Style, Speak and Add.
+ * with only Style, Full screen, Speak and Add.
  */
 export function Header({
   over,
@@ -168,7 +169,7 @@ export function Header({
     >
       {/* The rows keep one height on every page (HEADER_SPACE in Layout), so changing page never
           moves what is under the header. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-3 gap-y-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[2.75rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-2 gap-y-2.5 md:gap-x-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[2.75rem]">
         {/* On a phone this group dissolves into the grid, so the title can take the second row. */}
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
           {!hero && <AsOfControl asOf={asOf} onChange={onDateChange} />}
@@ -193,9 +194,10 @@ export function Header({
             className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1"
           />
         )}
-        <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2 justify-self-end md:col-start-3">
+        <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 justify-self-end md:gap-2 md:col-start-3">
           {hero && <StyleButton />}
           {!hero && <FocusButton />}
+          <FullscreenButton />
           <VoiceButton />
           <AddMenu pageActions={pageActions} onTask={onTask} onEntry={onEntry} />
         </div>

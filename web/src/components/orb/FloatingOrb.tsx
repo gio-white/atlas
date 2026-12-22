@@ -11,8 +11,8 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { enterFullscreen } from '@/components/focus/useFocusShell'
 import { LiveOrb } from '@/components/orb/LiveOrb'
+import { enterFocusFullscreen } from '@/components/shell/useFullscreen'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -164,7 +164,7 @@ function Orb() {
   }
 
   function openFocus(address: string) {
-    enterFullscreen()
+    enterFocusFullscreen()
     navigate(address, {
       state: { from: `${location.pathname}${location.search}` } satisfies FocusEntryState,
     })

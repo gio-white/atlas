@@ -9,6 +9,8 @@ export type SegmentedOption<T extends string> = {
   label: string
   /** Shorter words for a phone. */
   short?: string
+  /** An icon before the label, from `md` up (a phone keeps the words only). */
+  icon?: ReactNode
   /** A count or mark after the label. */
   badge?: ReactNode
 }
@@ -19,7 +21,7 @@ const SIZE = {
   /** In a page's toolbar or a settings row. */
   md: 'min-h-8 px-3.5 text-sm',
   /** Alone on the focus screen. */
-  lg: 'min-h-9 px-3.5 text-sm md:px-4',
+  lg: 'min-h-10 px-2.5 text-sm min-[380px]:px-3 sm:px-3.5 md:px-4',
 } as const
 
 /**
@@ -81,6 +83,11 @@ export function Segmented<T extends string>({
           >
             {chosen && <MorphPill layoutId={`switch-${id}`} />}
             <span className="relative z-[1] inline-flex items-center gap-1.5">
+              {option.icon !== undefined && (
+                <span className="hidden md:inline-flex" aria-hidden>
+                  {option.icon}
+                </span>
+              )}
               {option.short === undefined ? (
                 option.label
               ) : (

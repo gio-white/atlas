@@ -151,18 +151,16 @@ highlight behind one, sits on a square with rounded corners in the proportion of
 icon, not in a circle; the shell's header buttons and pills are capsules instead (decision 0024).
 Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
 the side, and where the browser supports `corner-shape` it becomes a continuous (squircle)
-corner at 32%. A tile that is not square (an icon with a label beside it, such as the focus
-tools on Home) keeps a fixed radius of about 22% of its height
-(`rounded-lg` at 36px, 11px at 48px). Circles stay only where the circle carries meaning: a
+corner at 32%. A tile that is not square (an icon with a label) keeps a fixed radius of about 22% of its height
+(`rounded-lg` at 36px). Circles stay only where the circle carries meaning: a
 task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
 
 **Concentric corners** (the owner's rule, December 2026): when a surface holds tiles, buttons or
 any rounded inner element, the padding between them is the same on every side, and the outer
 radius equals the inner radius plus that padding (inner radius = outer radius − padding). The two
-curves then run parallel with an even gap all round. Use the `squircle-shell` utility: set
-`--tile` (the inner element's side) and `--pad` on the surface, and it sets the padding and the
-radius, with matching continuous corners where `corner-shape` is supported. Home's compact clock
-bar (36px, 6px) uses it. A capsule holding capsules (the glass segmented controls, the header's
+curves then run parallel with an even gap all round. Home's focus
+tools rail is 22px around 16px tiles with 6px of padding, its compact clock bar 20px around 14px
+tiles, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
 pills) already satisfies the rule; the dock is a capsule holding pill-squircle tiles, as the
 Liquid Glass spec asks ([decision 0024](../decisions/0024-liquid-glass-design-system.md)). Cards
 are `rounded-card` (32px); a chip or tile inside a card with 16px padding is `rounded-2xl` (16px). Check new
@@ -194,14 +192,15 @@ title in bold Space Grotesk, with the page above as a quiet link and a chevron o
 "Library › Books"), the section's tabs centred as a glass segmented control
 (`web/src/components/glass/SegmentedNav.tsx`, one capsule, a segment per tab, the warm
 `MorphPill` under the active one, an etched `.glass-divider` before Quests' Plan, the Inbox count
-on a bead), then **Focus** (a round glass icon button), **Speak** (a cyan glass pill,
+on a bead), then **Focus** and **Full screen** (round glass icon buttons), **Speak** (a cyan glass pill,
 `.voice-pill`) and **Add** (a quiet pill, `.add-pill`, so it never competes with the page's own filled
 button); in dark Speak is tinted glass with a back-glow (#38BDF8 at 25% fill, 40% border), in light
 the solid voice colour. The header's rows keep one height on every page, and Home reserves the same
 room, so changing page never moves the page under it. Pages never repeat their title in their body; they open with their description and
 actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
 fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
-outside the shell and uses only theme tokens ([focus](../domain/focus.md)). Behaviour and
+outside the shell, over the same softened background, with the same glass panels, capsules and play
+bead ([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
 
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
@@ -211,7 +210,7 @@ open a dialog is not modal, so the page stays clickable after the dialog closes.
 
 One glass treatment, `.glass` in `web/src/index.css`, rendered by `Glass`
 (`web/src/components/glass/Glass.tsx`). It is used for the floating navigation, Home's focus
-tool tiles, and every card on every page (`Card`, `variant="panel"`). Every page in the shell sits
+tools rail, and every card on every page (`Card`, `variant="panel"`). Every page in the shell sits
 over the background chosen for Home: `ChosenBackdrop` (`web/src/components/glass/ChosenBackdrop.tsx`) reads that choice (a scene,
 your own photo, or Plain) and fixes it behind the whole screen with a soft wash, and the shell's
 header there is clear (no bar, only a light blur). Back to front:

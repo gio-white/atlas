@@ -75,7 +75,7 @@ write endpoints of the controls it reuses (session, a habit's day and freezes, a
 with its settings in `web/src/lib/homeHero.ts`. The background you pick fills the whole screen and
 stays put while you scroll; the hero and the cards float over it, and the header floats over the
 hero with no bar behind it. On Home the header holds only **Style**, **Speak** and **Add**: the
-date (*As of*) sits under the clock, and the focus tiles replace the header's **Focus**, so each
+date (*As of*) sits under the clock, and the focus tools replace the header's **Focus**, so each
 appears once.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
@@ -87,7 +87,7 @@ appears once.
   screen. With the orb off (Settings → Appearance → **Orb**) the clock pane and the month
   share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
   Content fills the screen, 24px from its left edge (16px on phones), with room on the right for
-  the focus tiles. The hero, the cards, and the header share that edge.
+  the focus tools. The hero, the cards, and the header share that edge.
 - **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): the corners of every card (32px), blur 24px
   with saturation 140%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
   dark), a 1px specular rim (`--glass-rim-top` / `--glass-rim-bottom`: white 18% along the top,
@@ -169,18 +169,19 @@ appears once.
   - **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
   - **Cost**: at rest it draws 20 frames a second; with sound or voice, every frame.
 - **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
-  view without covering a card: from lg as a small glass tile above the focus tiles at the right
+  view without covering a card: from lg as a small glass tile above the focus tools at the right
   edge; below lg in a compact glass bar at the top centre (28px), with the focus tools beside it
   as icons. The bar fades (and slides) in and out (`useScrolledPast`, an
   IntersectionObserver on the hero's time); hidden, it is inert.
-- **Focus tools**, from lg docked at the right edge of the screen, vertically centred, and fixed
-  there: they never move as you scroll (a centred row under the time below lg): one liquid glass tile per
-  focus tool, **Clock**, **Timer**, **Music**, **Image**, rectangular with soft corners and showing
-  only the icon. Pointing at a tile, or tabbing to it, slides the tool's name out beside the
-  icon; on a touch screen, where nothing hovers, the name sits under the tile. The name is the
-  link's accessible name. Each opens `/focus?mode=…` in that tool and asks for full screen in the
-  same tap, like the header's Focus button on other pages ([focus](focus.md)). The tool used last has its icon
-  in the accent.
+- **Focus tools** (`FocusTools.tsx`): one liquid glass rail with a tile per tool, **Clock**,
+  **Timer**, **Music**, **Image**. From lg it is centred in the 96px kept free at the right edge,
+  vertically centred, and fixed there: it never moves as you scroll. Below lg it is a row under the
+  hero. Corners are concentric: 16px tiles, 6px of padding, a 22px rail. With a mouse the tiles are
+  44px squares with only the icon; a soft highlight glides to the tile you point at or tab to and
+  its name slides out to the left, over the page, so the rail keeps its size. On touch and below lg
+  the name sits under the icon. A press sinks the tile. Each opens `/focus?mode=…` in that tool and
+  asks for full screen in the same tap, like the header's Focus button on other pages
+  ([focus](focus.md)). The tool used last has its icon in the accent.
 - Behind everything, the background, under a light veil of the canvas colour so text stays
   readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
@@ -359,7 +360,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today an amber
   bead, the shown day's month and ring, pressing a day (today passes back to today).
 - `web/src/components/home/HomeHero.test.tsx` — the three glass panes, the orb's player and its
-  Off setting, pressing the orb starts Speak, pressing a day in the month sets As of; the date as the As of picker; the greeting, the focus tool glass tiles and
+  Off setting, pressing the orb starts Speak, pressing a day in the month sets As of; the date as the As of picker; the greeting, the focus tools' rail and
   their links with the last tool's icon in the accent, picking and remembering the background
 - `web/src/components/home/WeekCard.test.tsx` — planned minutes per day, the day tiles, another day's sessions
   from the plan, moving a week at a time

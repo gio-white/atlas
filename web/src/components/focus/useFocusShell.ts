@@ -34,34 +34,6 @@ export function useWakeLock(): void {
   }, [])
 }
 
-export function fullscreenSupported(): boolean {
-  return typeof document !== 'undefined' && document.fullscreenEnabled === true
-}
-
-/** Asks for full screen. Must run inside a click or key press; quietly does nothing otherwise. */
-export function enterFullscreen(): void {
-  if (!fullscreenSupported() || document.fullscreenElement) return
-  document.documentElement.requestFullscreen().catch(() => undefined)
-}
-
-export function exitFullscreen(): void {
-  if (typeof document === 'undefined' || !document.fullscreenElement) return
-  document.exitFullscreen().catch(() => undefined)
-}
-
-/** Whether the page is full screen now, following Esc and the browser's own controls too. */
-export function useIsFullscreen(): boolean {
-  const [on, setOn] = useState(
-    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
-  )
-  useEffect(() => {
-    const onChange = () => setOn(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
-  return on
-}
-
 /**
  * Controls show on any movement, tap, or key press and fade after a few quiet seconds. They
  * stay while the pointer rests on them or keyboard focus is inside them (`hold`).

@@ -98,7 +98,7 @@ describe('HomeHero', () => {
     expect(screen.getByRole('button', { name: /View another date/ })).toBeInTheDocument()
   })
 
-  it('opens each focus tool from an icon-only glass tile, marking the one used last', () => {
+  it('opens each focus tool from its tile on one glass rail, marking the one used last', () => {
     window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, 'music')
     renderHero()
     const tools = screen.getByRole('navigation', { name: 'Focus tools' })
@@ -109,7 +109,7 @@ describe('HomeHero', () => {
       '/focus?mode=timer',
     )
     const music = within(tools).getByRole('link', { name: 'Music' })
-    expect(music).toHaveClass('glass')
+    expect(tools).toHaveClass('glass')
     expect(music.querySelector('svg')).toHaveClass('text-accent')
     expect(within(tools).getByRole('link', { name: 'Clock' }).querySelector('svg')).not.toHaveClass(
       'text-accent',

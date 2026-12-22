@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 /**
  * The built-in focus images: calm scenes drawn as SVG, so they are sharp on any screen and add
  * nothing to download. They are artwork, so they keep their own colours in every theme.
@@ -18,28 +20,33 @@ const svg = {
 } as const
 
 function Dusk() {
+  const id = useId()
   return (
     <svg {...svg}>
       <title>Dusk</title>
       <defs>
-        <linearGradient id="dusk-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1e1b4b" />
           <stop offset="0.55" stopColor="#6d4aa8" />
           <stop offset="0.85" stopColor="#f2a65a" />
         </linearGradient>
-        <radialGradient id="dusk-sun" cx="0.5" cy="0.5" r="0.5">
+        <radialGradient id={`${id}-sun`} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#fff1d6" />
           <stop offset="0.4" stopColor="#ffd59a" stopOpacity="0.9" />
           <stop offset="1" stopColor="#ffb36b" stopOpacity="0" />
         </radialGradient>
+        {/* The far ridge is solid, so the sun sets behind it, and warms toward the haze below. */}
+        <linearGradient id={`${id}-far`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8757a6" />
+          <stop offset="0.35" stopColor="#a7669f" />
+        </linearGradient>
       </defs>
-      <rect width="1600" height="1000" fill="url(#dusk-sky)" />
-      <circle cx="1040" cy="640" r="260" fill="url(#dusk-sun)" />
+      <rect width="1600" height="1000" fill={`url(#${id}-sky)`} />
+      <circle cx="1040" cy="640" r="260" fill={`url(#${id}-sun)`} />
       <circle cx="1040" cy="640" r="70" fill="#fff4e0" />
       <path
         d="M0 640 L180 520 L330 600 L520 440 L700 580 L860 500 L1040 610 L1230 470 L1420 590 L1600 520 L1600 1000 L0 1000Z"
-        fill="#8a5aa6"
-        opacity="0.75"
+        fill={`url(#${id}-far)`}
       />
       <path
         d="M0 720 L220 600 L420 700 L610 590 L820 710 L1010 620 L1210 720 L1400 630 L1600 700 L1600 1000 L0 1000Z"
@@ -58,23 +65,24 @@ function Dusk() {
 }
 
 function Sea() {
+  const id = useId()
   return (
     <svg {...svg}>
       <title>Sea</title>
       <defs>
-        <linearGradient id="sea-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#9cc3d9" />
           <stop offset="0.7" stopColor="#f3d3bd" />
           <stop offset="1" stopColor="#f7c9a8" />
         </linearGradient>
-        <linearGradient id="sea-water" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-water`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#5d8fa8" />
           <stop offset="1" stopColor="#1f4459" />
         </linearGradient>
       </defs>
-      <rect width="1600" height="620" fill="url(#sea-sky)" />
+      <rect width="1600" height="620" fill={`url(#${id}-sky)`} />
       <circle cx="800" cy="560" r="90" fill="#fff3e6" opacity="0.95" />
-      <rect y="600" width="1600" height="400" fill="url(#sea-water)" />
+      <rect y="600" width="1600" height="400" fill={`url(#${id}-water)`} />
       <g fill="#fff3e6" opacity="0.55">
         <rect x="730" y="618" width="140" height="4" rx="2" />
         <rect x="700" y="648" width="200" height="4" rx="2" opacity="0.8" />
@@ -101,27 +109,28 @@ const STARS = Array.from({ length: 90 }, (_, index) => {
 })
 
 function Night() {
+  const id = useId()
   return (
     <svg {...svg}>
       <title>Night</title>
       <defs>
-        <linearGradient id="night-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#070b1a" />
           <stop offset="0.7" stopColor="#14254a" />
           <stop offset="1" stopColor="#24406b" />
         </linearGradient>
-        <radialGradient id="night-moon" cx="0.5" cy="0.5" r="0.5">
+        <radialGradient id={`${id}-moon`} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#e8eefc" stopOpacity="0.35" />
           <stop offset="1" stopColor="#e8eefc" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="1600" height="1000" fill="url(#night-sky)" />
+      <rect width="1600" height="1000" fill={`url(#${id}-sky)`} />
       <g fill="#f4f6ff">
         {STARS.map((star) => (
           <circle key={`${star.x}-${star.y}`} cx={star.x} cy={star.y} r={star.r} opacity={star.o} />
         ))}
       </g>
-      <circle cx="1220" cy="230" r="180" fill="url(#night-moon)" />
+      <circle cx="1220" cy="230" r="180" fill={`url(#${id}-moon)`} />
       <circle cx="1220" cy="230" r="54" fill="#eef2fd" />
       <path
         d="M0 760 C220 690 420 700 640 750 C860 800 1060 690 1300 700 C1440 706 1540 730 1600 745 L1600 1000 L0 1000Z"

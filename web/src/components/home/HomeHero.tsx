@@ -1,21 +1,12 @@
-import {
-  AudioLines,
-  Check,
-  Clock,
-  Image as ImageIcon,
-  ImagePlus,
-  type LucideIcon,
-  Timer,
-  Trash2,
-} from 'lucide-react'
+import { Check, ImagePlus, Trash2 } from 'lucide-react'
 import { type ChangeEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
-import { enterFullscreen } from '@/components/focus/useFocusShell'
 import { Glass } from '@/components/glass/Glass'
+import { FocusTools } from '@/components/home/FocusTools'
 import { HeroOrb } from '@/components/home/HeroOrb'
 import '@/components/home/heroBento.css'
 import { MiniMonth } from '@/components/home/MiniMonth'
@@ -27,14 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  clockFace,
-  FOCUS_MODES,
-  FOCUS_PATH,
-  type FocusEntryState,
-  type FocusModeId,
-  readStoredFocusMode,
-} from '@/lib/focus'
+import { clockFace, readStoredFocusMode, resolveFocusMode } from '@/lib/focus'
 import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/focusImageStore'
 import {
   type HeroBackground,
@@ -46,13 +30,6 @@ import {
 } from '@/lib/homeHero'
 import { useSphereSettings } from '@/lib/homeSphere'
 import { cn, todayIso } from '@/lib/utils'
-
-const MODE_ICONS: Record<FocusModeId, LucideIcon> = {
-  clock: Clock,
-  timer: Timer,
-  music: AudioLines,
-  image: ImageIcon,
-}
 
 /** Your own Home photo as an object URL, loaded from this browser; null until there is one. */
 function useOwnPhoto() {
@@ -105,83 +82,13 @@ function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
   return past
 }
 
-/** A focus tool in the compact clock bar (phones and narrow windows): just its icon. */
-function CompactToolLink({
-  mode,
-  last,
-  from,
-}: {
-  mode: (typeof FOCUS_MODES)[number]
-  last: boolean
-  from: string
-}) {
-  const Icon = MODE_ICONS[mode.id]
-  return (
-    <Link
-      to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
-      state={{ from } satisfies FocusEntryState}
-      onClick={enterFullscreen}
-      aria-label={mode.label}
-      className={cn(
-        'squircle inline-flex size-9 items-center justify-center hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-        last ? 'text-accent' : 'text-muted hover:text-ink',
-      )}
-    >
-      <Icon className="size-[18px]" aria-hidden />
-    </Link>
-  )
-}
-
-/**
- * One focus tool on the hero: a liquid glass tile with just its icon. Pointing at it (or
- * tabbing to it) slides its name out beside the icon; on a touch screen, where nothing hovers,
- * the name sits under the tile instead. The tool you used last has its icon in the accent.
- */
-function FocusToolButton({
-  mode,
-  last,
-  from,
-}: {
-  mode: (typeof FOCUS_MODES)[number]
-  last: boolean
-  from: string
-}) {
-  const Icon = MODE_ICONS[mode.id]
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <Glass
-        as={Link}
-        radius={11}
-        to={{ pathname: FOCUS_PATH, search: `?mode=${mode.id}` }}
-        state={{ from } satisfies FocusEntryState}
-        onClick={enterFullscreen}
-        aria-label={mode.label}
-        className={cn(
-          'group relative inline-flex h-12 items-center rounded-[11px] px-3.5 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-          last ? 'text-ink' : 'text-muted hover:text-ink focus-visible:text-ink',
-        )}
-      >
-        <span
-          aria-hidden
-          className="max-w-0 overflow-hidden text-sm font-semibold whitespace-nowrap opacity-0 motion-safe:transition-[max-width,opacity,margin] motion-safe:duration-200 motion-safe:ease-soft group-hover:mr-2 group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:mr-2 group-focus-visible:max-w-28 group-focus-visible:opacity-100"
-        >
-          {mode.label}
-        </span>
-        <Icon className={cn('size-5 shrink-0', last && 'text-accent')} aria-hidden />
-      </Glass>
-      <span aria-hidden className="hidden text-2xs font-medium text-muted touch:block">
-        {mode.label}
-      </span>
-    </div>
-  )
-}
-
 /**
  * Home's hero, a glass bento of three panes over a background you choose (a built-in scene, your
  * own photo, or Plain) that fills the whole screen behind Home: the greeting, the time on glass
  * flip tiles, the date (the "As of" picker) and the line of the day; the month, today an amber
  * bead, any day pressable to see Home as of it; and the liquid glass orb with its player
- * (`HeroOrb`). At the right edge, one glass tile per focus tool opens the focus space in it.
+ * (`HeroOrb`). At the right edge, a glass rail opens the focus space in
+ * one of its tools (`FocusTools`).
  */
 export function HomeHero({
   displayName,
@@ -202,7 +109,7 @@ export function HomeHero({
   const [choice, setChoice] = useState<HeroBackground>(readHeroBackground)
   const [picking, setPicking] = useState(false)
   const own = useOwnPhoto()
-  const lastMode = readStoredFocusMode()
+  const lastMode = resolveFocusMode(null, readStoredFocusMode())
   const shown = shownBackground(choice, own.url !== null)
   const from = `${pathname}${search}`
   const clockRef = useRef<HTMLDivElement>(null)
@@ -281,33 +188,26 @@ export function HomeHero({
             <HeroOrb className="hero-pane p-4 max-md:flex-row max-md:gap-4 md:h-[19rem] md:p-5" />
           )}
         </div>
-        {/* The focus tools: a row under the time on narrower screens; from lg, docked at the
-            right edge, vertically centred, where they stay put however far you scroll. Once you
-            scroll past the clock, a small clock joins them above (it never covers the cards). */}
-        <nav
-          aria-label="Focus tools"
-          className="mt-4 flex justify-center gap-3 lg:mt-0 lg:fixed lg:top-1/2 lg:right-6 lg:z-30 lg:-translate-y-1/2 lg:flex-col lg:items-end"
-        >
+        {/* The focus tools: a row under the time on narrower screens; from lg, one rail centred
+            in the 96px kept free at the right edge, where it stays put however far you scroll.
+            Once you scroll past the clock, a small clock joins it above. */}
+        <div className="mt-4 flex justify-center lg:pointer-events-none lg:fixed lg:top-1/2 lg:right-0 lg:z-30 lg:mt-0 lg:w-24 lg:-translate-y-1/2">
           <div
             aria-hidden={!compact}
-            className={cn('absolute right-0 bottom-full mb-3 hidden lg:block', fade)}
+            className={cn(
+              'absolute inset-x-0 bottom-full mb-3 hidden justify-center lg:flex',
+              fade,
+            )}
           >
             <Glass
-              radius={11}
-              className="flex h-12 w-12 items-center justify-center rounded-[11px] font-display text-sm font-semibold text-ink tabular-nums"
+              radius={22}
+              className="relative flex h-11 w-14 items-center justify-center rounded-[22px] font-display text-sm font-semibold text-ink tabular-nums"
             >
               <time>{face.time}</time>
             </Glass>
           </div>
-          {FOCUS_MODES.map((mode) => (
-            <FocusToolButton
-              key={mode.id}
-              mode={mode}
-              last={mode.id === (lastMode ?? 'clock')}
-              from={from}
-            />
-          ))}
-        </nav>
+          <FocusTools label="Focus tools" last={lastMode} from={from} />
+        </div>
       </div>
 
       {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, with the
@@ -321,22 +221,10 @@ export function HomeHero({
           !compact && 'motion-safe:-translate-y-3',
         )}
       >
-        <Glass
-          radius={14}
-          className="squircle-shell flex items-center gap-2 [--pad:0.375rem] [--tile:2.25rem]"
-        >
+        <Glass radius={20} className="relative flex items-center gap-2 rounded-[20px] p-1.5">
           <ClockDigits value={face.time} className={'text-ink text-[28px]'} />
-          <nav aria-label="Quick focus tools" className="flex items-center gap-0.5">
-            <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-            {FOCUS_MODES.map((mode) => (
-              <CompactToolLink
-                key={mode.id}
-                mode={mode}
-                last={mode.id === (lastMode ?? 'clock')}
-                from={from}
-              />
-            ))}
-          </nav>
+          <span className="h-6 w-px bg-line" aria-hidden />
+          <FocusTools compact label="Quick focus tools" last={lastMode} from={from} />
         </Glass>
       </div>
       <BackgroundDialog
