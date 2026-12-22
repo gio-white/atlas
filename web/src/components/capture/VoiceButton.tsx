@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import { type Capture, createVoiceCapture, getCapture } from '@/lib/api'
-import { isRunning, runningLabel, voiceOutcome } from '@/lib/capture'
+import { type Capture, createVoiceCapture, getCapture, warmCapture } from '@/lib/api'
+import { isRunning, runningLabel, voiceOutcome, watchDelay } from '@/lib/capture'
 import { FADE, SPRING_SOFT } from '@/lib/motion'
 import { notifyInboxChanged } from '@/lib/quests'
 import { cn } from '@/lib/utils'
@@ -27,7 +27,6 @@ import {
 } from '@/lib/voiceSignal'
 
 const INBOX_PATH = '/quests/inbox'
-const WATCH_MS = 1500
 /** How long the panel follows a capture before leaving the rest to the Inbox. */
 const WATCH_LIMIT_MS = 3 * 60 * 1000
 const SHOWN_MS = 6000
@@ -104,6 +103,8 @@ export function VoiceButton() {
       return
     }
     setPanel({ phase: 'starting' })
+    // The models load while you speak; if that fails, the capture itself says so.
+    void warmCapture().catch(() => undefined)
     try {
       recording.current = await VoiceRecording.start()
       setNow(Date.now())
@@ -146,23 +147,26 @@ export function VoiceButton() {
   // After sending: follow the capture until it is split, kept for later, or failed.
   useEffect(() => {
     if (panel.phase !== 'working') return
-    const timer = window.setTimeout(async () => {
-      try {
-        const next = await getCapture(panel.capture.id)
-        if (isRunning(next) && Date.now() - watchStarted.current < WATCH_LIMIT_MS) {
-          setPanel({ phase: 'working', capture: next })
-          return
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const next = await getCapture(panel.capture.id)
+          if (isRunning(next) && Date.now() - watchStarted.current < WATCH_LIMIT_MS) {
+            setPanel({ phase: 'working', capture: next })
+            return
+          }
+          notifyInboxChanged()
+          if (isRunning(next)) finish('Still working on it. It will be in the Inbox.', 'warn')
+          else {
+            const outcome = voiceOutcome(next)
+            finish(outcome.text, outcome.tone)
+          }
+        } catch {
+          finish('Sent. It will be in the Inbox.', 'warn')
         }
-        notifyInboxChanged()
-        if (isRunning(next)) finish('Still working on it. It will be in the Inbox.', 'warn')
-        else {
-          const outcome = voiceOutcome(next)
-          finish(outcome.text, outcome.tone)
-        }
-      } catch {
-        finish('Sent. It will be in the Inbox.', 'warn')
-      }
-    }, WATCH_MS)
+      },
+      watchDelay(Date.now() - watchStarted.current),
+    )
     return () => window.clearTimeout(timer)
   }, [panel, finish])
 
@@ -265,9 +269,14 @@ export function VoiceButton() {
                     className="voice-ink size-4 shrink-0 motion-safe:animate-spin"
                     aria-hidden
                   />
-                  <span className="pr-3">
+                  <span className="shrink-0 pr-3">
                     {panel.phase === 'sending' ? 'Sending…' : runningLabel(panel.capture)}
                   </span>
+                  {panel.phase === 'working' && panel.capture.transcript_raw !== '' && (
+                    <span className="min-w-0 truncate pr-3 text-muted">
+                      {panel.capture.transcript_raw}
+                    </span>
+                  )}
                 </>
               )}
               {panel.phase === 'done' && (

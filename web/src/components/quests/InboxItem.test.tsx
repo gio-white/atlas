@@ -117,6 +117,22 @@ describe('Inbox', () => {
     window.removeEventListener(INBOX_CHANGED_EVENT, changed)
   })
 
+  it('keeps looking at a running capture until it is split', async () => {
+    api.getInbox.mockResolvedValue({ count: 0, tasks: [] })
+    const running = capture({ status: 'parsing', items: [] })
+    // The first look and two more find it still running.
+    api.listCaptures.mockResolvedValue([capture()])
+    for (let i = 0; i < 3; i++) api.listCaptures.mockResolvedValueOnce([running])
+    render(
+      <MemoryRouter>
+        <InboxPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Splitting into items…')).toBeTruthy()
+    expect(await screen.findByLabelText('Title', undefined, { timeout: 3000 })).toBeTruthy()
+    expect(api.listCaptures).toHaveBeenCalledTimes(4)
+  })
+
   it('files the same task into a milestone picked by search', async () => {
     api.getInbox.mockResolvedValueOnce({ count: 1, tasks: [inboxTask] })
     api.getInbox.mockResolvedValue({ count: 0, tasks: [] })

@@ -82,6 +82,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/captures/{capture_id}",
         "/captures/voice",
         "/captures/convert-waiting",
+        "/captures/warm",
         "/captures/{capture_id}/audio",
         "/captures/{capture_id}/retry",
         "/captures/{capture_id}/approve-all",

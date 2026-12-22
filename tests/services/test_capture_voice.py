@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from atlas.db.models import Capture
 from atlas.domain.capture import CaptureSource, CaptureStatus, ItemKind
 from atlas.services import NotFoundError, ValidationError
 from atlas.services.capture import (
@@ -11,6 +12,8 @@ from atlas.services.capture import (
     discard_capture,
     get_capture,
     get_recording,
+    list_captures,
+    resume_interrupted,
     retry_capture,
     run_capture,
     transcribe_capture,
@@ -151,3 +154,30 @@ def test_discarding_a_recording_drops_it(session):
     assert gone.status is CaptureStatus.READY
     assert not gone.has_audio
     assert not gone.needs_review
+
+
+def test_a_recording_interrupted_by_a_restart_is_converted(session, factory):
+    view = record(session)
+    row = session.get(Capture, view.id)
+    row.status = CaptureStatus.TRANSCRIBING
+    session.add(row)
+    session.commit()
+    transport, _ = heard("buy milk")
+    options = CaptureOptions(today=TODAY, speech=SERVER, speech_transport=transport)
+    worker = resume_interrupted(factory, options)
+    assert worker is not None
+    worker.join(timeout=10)
+    assert get_capture(session, view.id).status is CaptureStatus.READY
+
+
+def test_discarding_while_it_is_converted_drops_it(session):
+    view = record(session)
+
+    def discarded_meanwhile(url, fields, audio, audio_type, timeout):
+        discard_capture(session, view.id)
+        return {"text": "buy milk"}
+
+    options = CaptureOptions(speech=SERVER, speech_transport=discarded_meanwhile)
+    gone = transcribe_capture(session, view.id, options)
+    assert (gone.status, gone.transcript_raw) == (CaptureStatus.READY, "")
+    assert list_captures(session) == []

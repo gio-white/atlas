@@ -13,6 +13,7 @@ from atlas.domain.capture import (
     check_place,
     check_transition,
     clean_transcript,
+    names,
     needs_review,
     rank_places,
     rule_proposals,
@@ -119,3 +120,32 @@ def test_needs_review():
     assert needs_review([], CaptureStatus.FAILED)
     assert needs_review([ItemState.PROPOSED, ItemState.APPROVED], CaptureStatus.READY)
     assert not needs_review([ItemState.AUTO_FILED, ItemState.DISCARDED], CaptureStatus.READY)
+
+
+def test_a_cue_with_its_own_full_stop_stays_with_its_sentence():
+    text = "Read 20 pages. Idea. Look for flats. Urgent. Call the bank. New goal. Run a marathon."
+    reading, idea, bank, goal = rule_proposals(text, CATALOG, TODAY)
+    assert reading.kind is ItemKind.METRIC_VALUE
+    assert (idea.kind, idea.title) == (ItemKind.NOTE, "Look for flats")
+    assert (bank.title, bank.priority) == ("Call the bank", TaskPriority.HIGH)
+    assert (goal.kind, goal.title) == (ItemKind.GOAL, "Run a marathon")
+    assert split_clauses("Buy milk. Idea.") == ["Buy milk.", "Idea."]
+
+
+@pytest.mark.parametrize(
+    ("said", "habit", "named"),
+    [
+        ("I did my push-ups", "Pushups", True),
+        ("Stamattina ho meditato", "Meditation", True),
+        ("Went for a run", "Run", True),
+        ("I called the bank", "Pushups", False),
+        ("I drank 3 glasses of water", "Meditation", False),
+    ],
+)
+def test_names(said, habit, named):
+    assert names(said, CatalogEntry(PlaceKind.HABIT, habit.lower(), habit)) is named
+
+
+def test_a_title_does_not_end_on_the_word_before_its_time() -> None:
+    [item] = rule_proposals("Chiamare Marco a mezzogiorno", Catalog(), TODAY)
+    assert item.title == "Chiamare Marco"

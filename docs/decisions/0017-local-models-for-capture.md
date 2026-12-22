@@ -1,6 +1,7 @@
 # 0017 — Local models for capture
 
-Status: accepted (2026-12-09, Giorgio).
+Status: accepted (2026-12-09, Giorgio). The answer format and the recommended model are replaced by
+[0028](0028-short-model-answers.md).
 
 ## Context
 

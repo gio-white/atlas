@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ createVoiceCapture: vi.fn(), getCapture: vi.fn() }))
+const api = vi.hoisted(() => ({
+  createVoiceCapture: vi.fn(),
+  getCapture: vi.fn(),
+  warmCapture: vi.fn(),
+}))
 const voice = vi.hoisted(() => ({ start: vi.fn(), toSpeechWav: vi.fn() }))
 
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -58,15 +62,22 @@ describe('VoiceButton', () => {
     voice.toSpeechWav.mockResolvedValue({ wav: new Blob(['wav']), seconds: 3.2 })
     const sent = capture({ status: 'recorded', source: 'voice', has_audio: true, items: [] })
     api.createVoiceCapture.mockResolvedValue(sent)
+    // A model server that is down must not get in the way of recording.
+    api.warmCapture.mockRejectedValue(new Error('down'))
+    api.getCapture.mockResolvedValueOnce(
+      capture({ status: 'parsing', source: 'voice', transcript_raw: 'buy milk', items: [] }),
+    )
     api.getCapture.mockResolvedValue(capture({ source: 'voice' }))
 
     renderButton()
     fireEvent.click(screen.getByRole('button', { name: 'Speak to Atlas' }))
     expect(await screen.findByText('Listening')).toBeTruthy()
+    expect(api.warmCapture).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Stop and send' }))
 
     expect(await screen.findByText('Turning speech into text…')).toBeTruthy()
     expect(api.createVoiceCapture).toHaveBeenCalledWith(expect.any(Blob), 3.2)
+    expect(await screen.findByText('buy milk')).toBeTruthy()
     await waitFor(() => expect(screen.getByText('Got it: 1 to review.')).toBeTruthy(), {
       timeout: 3000,
     })

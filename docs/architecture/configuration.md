@@ -9,7 +9,7 @@ Code: `src/atlas/settings.py`.
 | `ATLAS_GOOGLE_CLIENT_ID` | unset | OAuth client ID from your own Google Cloud project; turns on [Google Calendar](../domain/calendars.md) |
 | `ATLAS_GOOGLE_CLIENT_SECRET` | unset | That client's secret. Set both or neither (one alone raises `SettingsError`) |
 | `ATLAS_MODEL_URL` | unset | Base URL of a local model server (`http://127.0.0.1:8080` for llama.cpp's `llama-server`, `http://127.0.0.1:11434` for Ollama) that [capture](../domain/capture.md) uses to split what you say into items. Unset: the built-in rules split it. Must start with `http://` or `https://` |
-| `ATLAS_MODEL_NAME` | `local` | The model name sent to that server (Ollama needs the pulled model's name, such as `qwen3.5:2b`) |
+| `ATLAS_MODEL_NAME` | `local` | The model name sent to that server (Ollama needs the pulled model's name, such as `gemma4:e2b`) |
 | `ATLAS_SPEECH_URL` | unset | Base URL of a local speech-to-text server with the OpenAI-style `/v1/audio/transcriptions` endpoint (`http://127.0.0.1:8090` for `tools/speech_server.py`) that turns [voice captures](../domain/capture.md) into text. Unset: recordings are kept in the Inbox until it is set. Must start with `http://` or `https://` |
 | `ATLAS_SPEECH_MODEL` | `parakeet` | The model name sent to that server |
 | `ATLAS_GOOGLE_REDIRECT_URI` | derived | Overrides the sign-in callback (default: `/calendars/google/callback` on the address the browser used, with `127.0.0.1` spelled `localhost`) |

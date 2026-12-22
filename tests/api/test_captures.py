@@ -143,3 +143,7 @@ def test_voice_capture_flow(client):
 def test_voice_capture_rejects_text_files(rules_client):
     answer = rules_client.post("/captures/voice", files={"file": ("x.txt", b"hello", "text/plain")})
     assert answer.status_code == 400
+
+
+def test_warm_answers_at_once(rules_client):
+    assert rules_client.post("/captures/warm").status_code == 204

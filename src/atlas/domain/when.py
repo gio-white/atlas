@@ -200,7 +200,7 @@ def strip_when(text: str, when: When) -> str:
     cut = text[:index] + text[index + len(when.words) :]
     cut = re.sub(r"\s+([,.;:!?])", r"\1", cut)
     cut = re.sub(r"\s{2,}", " ", cut)
-    cut = re.sub(r"\b(?:by|on|at|entro|per|il|di|for)\s*$", "", cut.strip(), flags=re.I)
+    cut = re.sub(r"\b(?:by|on|at|for|entro|per|il|di|a|alle)\s*$", "", cut.strip(), flags=re.I)
     return cut.strip(" ,;:-")
 
 

@@ -145,6 +145,15 @@ export function CaptureCard({
         <p className="inline-flex items-center gap-2 text-sm text-muted" role="status">
           <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
           {runningLabel(capture)}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void act(() => discardCapture(capture.id), "Couldn't discard it.")}
+          >
+            <Trash2 className="size-3.5" aria-hidden />
+            Discard
+          </Button>
         </p>
       )}
 

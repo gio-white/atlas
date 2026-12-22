@@ -71,6 +71,16 @@ export function isRunning(capture: Capture): boolean {
   return capture.status === 'transcribing' || capture.status === 'parsing'
 }
 
+/**
+ * How long to wait before looking at a running capture again: often at first, when most are
+ * done within seconds, then less and less.
+ */
+export function watchDelay(waitedMs: number): number {
+  if (waitedMs < 6000) return 300
+  if (waitedMs < 20000) return 750
+  return 1500
+}
+
 /** What a running capture is doing, for its card and the voice panel. */
 export function runningLabel(capture: Capture): string {
   return capture.status === 'parsing' ? 'Splitting into items…' : 'Turning speech into text…'

@@ -114,8 +114,19 @@ recordings again, oldest first; text you type for a recording replaces it (`retr
 **Discard** drops it. A recording is never sent anywhere but the speech server you set.
 
 Any OpenAI-style transcription server works. `tools/speech_server.py` is the one to use: it
-loads Parakeet TDT 0.6B v3 (int8, through onnx-asr; 25 European languages) once and listens on
-127.0.0.1:8090.
+loads Parakeet TDT 0.6B v3 (int8, through onnx-asr; 25 European languages) and listens on
+127.0.0.1:8090. It reads a recording over 25 seconds in pieces of about 20, cut at the quietest
+moment nearby (`pieces`), and unloads the model after 15 minutes without work
+(`--idle-minutes`). `POST /warm` loads it again.
+
+### One at a time, and after a restart
+
+- One capture is worked on at a time (`run_capture`); the next waits its turn.
+- Speak sends `POST /captures/warm`, and both models load, and the splitter reads its
+  instructions and list, while you talk (`warm_models`).
+- Captures that were being worked on when Atlas stopped are picked up when it starts
+  (`resume_interrupted`): a recording is converted again, a text split again.
+- Discarding or correcting a capture while a model works on it wins: the late answer is dropped.
 
 ### Cleanup (`clean_transcript`)
 
@@ -126,14 +137,28 @@ stop. Your wording is kept.
 ### Splitting
 
 - **Local model** (`services/capture_model.py`), when `ATLAS_MODEL_URL` is set: one
-  `POST {url}/v1/chat/completions` (llama.cpp `llama-server` or Ollama) at temperature 0 with
-  the answer forced to a JSON schema (`items[]` of `kind`, `title`, `text`, `when`, `priority`,
-  `ref`, `value`). The fixed instructions come first, unchanged between calls, so the server can
-  reuse them from its prompt cache. The user message lists what the model may refer to (the 15
-  places closest to the text, up to 25 habits you tick, up to 25 of your metrics, the 10 closest
-  open tasks) as `g2 Goal: Move to Copenhagen`, `h:pushups Habit: Pushups`, and so on, then the
-  text. The model copies date words as said and refers by reference only. A tick, value, or
-  completion that names nothing on the list becomes a note. A timeout is 90 s.
+  `POST {url}/v1/chat/completions` (llama.cpp `llama-server` or Ollama) at temperature 0. The
+  model answers one short line per item, `kind ref | exact words`, and `end`: writing is what
+  costs a small model time ([decision 0028](../decisions/0028-short-model-answers.md)).
+  - What it may refer to is listed right after the fixed instructions, as
+    `h:pushups Habit: Pushups`, `g2 Goal: Move to Copenhagen`: up to 25 habits you tick, 25 of
+    your metrics, 40 places, and 20 open tasks, always in the same order, so the server reuses
+    both from its prompt cache and reads only your words. A longer list of places or tasks is
+    narrowed to the closest to the text.
+  - A llama.cpp grammar (`answer_grammar`) allows only known kinds and listed references. Ollama
+    ignores it; `read_answer` skips lines it cannot use.
+  - `max_tokens` leaves room for every word once. An answer that reaches it is not used
+    (`rules (the model's answer ran too long)`). A timeout is 90 s; a server still loading
+    its model (503) is asked again for up to 30 s.
+  - Atlas reads the title, date, time, priority, value, and places from the words (`read_item`),
+    the same way for the model and the rules.
+  - A line is dropped when its words were never said, and so is a second new item from words that
+    already made one. When the model leaves out a clause's date, the whole clause is read
+    (`whole_span`). A clause it skipped is added at the end as what the rules clearly read in it,
+    else a note, and waits for you (`left_out`).
+  - A tick, value, or completion that names nothing on the list becomes a note. One whose words
+    do not say the name (`names`: at least half of its words, in any form) is unsure: it becomes
+    a task if it opens like one ("remember to"), and otherwise waits for you.
 - **Rules** (`rule_proposals`), when no model is set, it fails, or it returns nothing: split on
   sentence ends, new lines, and joiners ("and then", "also", "then", "plus", "e poi", "poi",
   "inoltre", ", and"); drop leading "so", "ok", "well", "allora", "quindi"…; then per clause:
@@ -147,6 +172,8 @@ stop. Your wording is kept.
   "Urgent", "important", "high priority", "urgente", "importante" set priority high; "low
   priority", "no rush", "senza fretta" set it low. A name matches when at least half of its
   words appear (prefix matches count 0.6).
+  A cue on its own ("Idea.", "Urgent.", "New goal.") stays with the sentence after it, since
+  speech to text often ends it with a full stop.
 - Titles drop the date words and are cut to 80 characters.
 
 ### Dates and times (`read_when`)
@@ -194,7 +221,7 @@ has a `proposed` item (`needs_review`). In the SPA a capture is **running** whil
 | goal / side quest / ambition | `create_container`; a goal's ambition place becomes its `ambition_id`; the date is the due date (an ambition's target date) |
 | complete task | `update_task(id, status=completed)` |
 
-Notes and habit ticks are filed right after splitting (`auto_filed`); if filing fails they stay
+Notes and habit ticks are filed right after splitting (`auto_filed`), except unsure ones; if filing fails they stay
 `proposed`. **Approve all** files each waiting item it can and leaves the others waiting.
 
 ## API
@@ -207,12 +234,13 @@ returns the whole capture (`CaptureOut`, with its items).
 | `GET` | `/captures` | Captures that still need you, newest first (`include_done=true` lists all) | implemented |
 | `POST` | `/captures` | Store `{text, occurred_on?}` (201, `parsing`); it is split in the background | implemented |
 | `POST` | `/captures/voice` | Store a recording (multipart `file`, `seconds?`, `occurred_on?`; 201, `recorded`); it is turned into text and split in the background (400 if empty, too large, or not audio) | implemented |
+| `POST` | `/captures/warm` | You started speaking: load both models in the background (204) | implemented |
 | `POST` | `/captures/convert-waiting` | Send every kept recording to the speech server again; answers `{converting}` | implemented |
 | `GET` | `/captures/{capture_id}/audio` | A kept recording, to play it back (404 once it is text) | implemented |
 | `GET` | `/captures/{capture_id}` | One capture | implemented |
 | `POST` | `/captures/{capture_id}/retry` | Split again, with corrected `text` when given; decided items are kept. A kept recording without `text` is converted again; with `text`, the text replaces it | implemented |
 | `POST` | `/captures/{capture_id}/approve-all` | File every waiting item that can be filed | implemented |
-| `POST` | `/captures/{capture_id}/discard` | Discard every waiting item, or a kept recording | implemented |
+| `POST` | `/captures/{capture_id}/discard` | Discard every waiting item, or a capture still waiting or being worked on, with its recording | implemented |
 | `PATCH` | `/capture-items/{item_id}` | Fix `kind`, `title`, `body`, `due_on`, `start_time`, `end_time`, `priority`, `target`, `value`, `place_kind` + `place_key` (409 unless waiting) | implemented |
 | `POST` | `/capture-items/{item_id}/approve` | File it (409 unless waiting) | implemented |
 | `POST` | `/capture-items/{item_id}/discard` | Discard it | implemented |
@@ -228,6 +256,7 @@ Service functions:
 | -------- | ---- |
 | `create_capture` / `parse_capture` / `run_capture` | Store, split (model or rules), auto-file; `run_capture` runs in its own session after the request, transcribes first when there is a recording, and marks unexpected errors `failed` |
 | `create_voice_capture` / `transcribe_capture` / `waiting_recordings` / `run_waiting_recordings` / `get_recording` | Voice: store a recording, turn it into text or keep it, convert kept ones |
+| `warm_models` / `resume_interrupted` | Load the models while you speak; pick up what a restart interrupted |
 | `transcribe` | The speech server call (`services/capture_speech.py`) |
 | `update_item` / `approve_item` / `approve_all` / `discard_item` / `undo_item` / `retry_capture` / `discard_capture` | Review |
 | `build_catalog` | What items can go under or act on: active quest items, habits you tick, your own metrics, open tasks |
@@ -244,7 +273,7 @@ capsule like the dock appears (`.voice-bar`): the orb player's five bars rising 
 **Listening**, the time (m:ss), **Cancel**, and **Send**. It floats under the header; on Home, on a
 wide screen, it sits in the middle of the header, which is empty there.
 Enter sends, Esc cancels, and it sends by itself after five minutes. Then the panel shows
-"Sending…", "Turning speech into text…", "Splitting into items…", and how it ended ("Got it: 2
+"Sending…", "Turning speech into text…", "Splitting into items…" with what was heard beside it, and how it ended ("Got it: 2
 to review · 1 filed.", "Recording kept to turn into text later.", the error) with **Review in
 Inbox** (not on the Inbox) for six seconds. How it ended shows as a coloured icon beside plain words. The bar floats, so nothing on the page moves.
 Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
@@ -262,14 +291,15 @@ point, one column of sections:
 - **Tell Atlas** (`components/capture/CaptureBox.tsx`): a three-line box, "Tell Atlas anything:
   tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it.
 - **Processing**: captures on their way ("Turning speech into text…", "Splitting into items…";
-  the page looks again every 1.5 s), kept recordings (**Voice memo** and its length, a player,
+  the page looks again after 0.3 s, then every 0.75 s and 1.5 s as it takes longer
+  (`watchDelay`)) with **Discard**, kept recordings (**Voice memo** and its length, a player,
   the reason, **Convert now**, **Type it instead**, **Discard**), and failed ones (the reason and
   **Try again**).
 - **To review**: one glass card per capture (`CaptureCard.tsx`): the cleaned text (a small mic
   marks what you said; the pencil
   fixes it and **Split again**), one row per item (`CaptureItemRow.tsx`), and a footer with
   "2 to review · 1 filed", who sorted it ("Sorted by the built-in rules", "Sorted by
-  qwen3.5-2b in 3.2 s", "The local model didn't answer, so the built-in rules sorted it"),
+  gemma-4-e2b in 3.2 s", "The local model didn't answer, so the built-in rules sorted it"),
   **Approve all** (two or more waiting), and **Discard the rest**.
 - A waiting item row: the kind (a select: Task, Note, Goal, Side quest, Ambition), the title
   (edit in place, saved on Enter or leaving the field), **Approve**, and discard (×). Then, by
@@ -292,14 +322,47 @@ point, one column of sections:
 - `web/src/lib/capture.test.ts`, `web/src/lib/voice.test.ts` (WAV encoding),
   `web/src/components/capture/VoiceButton.test.tsx`, `web/src/components/quests/InboxItem.test.tsx`
 
+- `tests/test_speech_server.py` (cutting at pauses, unloading when idle, the HTTP answers)
+
 `tools/bench_capture.py` measures speech to text and splitting on the machine that will run
 Atlas; `tools/bench_samples.txt` holds English and Italian samples.
+
+## Running the models
+
+On the machine that runs Atlas, next to it:
+
+```bash
+# Speech to text (first run downloads about 650 MB)
+uv run --with "onnx-asr[cpu,hub]" python tools/speech_server.py
+
+# Splitting: Gemma 4 E2B, compressed (first run downloads about 2.6 GB from Docker Hub)
+llama-server -dr ai/gemma4:e2b-qat --port 8080 -c 8192 -np 1 --sleep-idle-seconds 900
+
+ATLAS_SPEECH_URL=http://127.0.0.1:8090 ATLAS_MODEL_URL=http://127.0.0.1:8080 \
+  ATLAS_MODEL_NAME=gemma-4-e2b uv run atlas serve
+```
+
+`-np 1` keeps one prompt cache, which is what makes the second capture fast. Add `--no-repack`
+if memory is short: about 1.2 GB less for about half as much time again.
+
+Measured on a 4-thread cloud machine (AVX2) with synthetic voices, 2026-12-22. The laptop will
+differ; the proportions should hold.
+
+| | Before | Now |
+| - | ------ | --- |
+| Splitting a short capture, Gemma 4 E2B | 16 s | 2 to 3 s |
+| Items right in 50 written captures (78 items, 14 captures never used for tuning) | 47 with the rules | 75 with Gemma |
+| Five-minute recording to text | 52 s, 4.3 GB | 20 s, 1.2 GB |
+| Speech server memory when idle | about 1 GB | 0.1 GB |
+| Splitter memory when idle, beyond the model file | 1.5 GB | 0.15 GB |
+
+Qwen 3.5 2B did no better than the rules, and 0.8B does not stop writing.
 
 ## Status
 
 Phases 2 and 3 of the design are implemented: typed capture, parse, and review, and voice on
 the PC (Speak on every page, Parakeet through `tools/speech_server.py`, recordings kept while the
-speech server is down). Speed on the laptop is not measured yet (`tools/bench_capture.py`).
+speech server is down). Speed on the laptop itself is not measured yet (`tools/bench_capture.py`).
 Next: the Inbox and Notes rebuild (Note for today replaced by notes, notes on item pages, journal migration), then
 the phone (HTTPS through `tailscale serve`, offline memos). Not yet: changing the habit, metric,
 or task an item acts on from the row; keyboard shortcuts; learning from corrections; counting

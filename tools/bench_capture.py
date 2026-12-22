@@ -7,7 +7,7 @@ Run it on the laptop that will host Atlas, from the repository root:
 
     # The same with the local model (llama.cpp's llama-server or Ollama running)
     uv run python tools/bench_capture.py --texts tools/bench_samples.txt \\
-        --model-url http://127.0.0.1:8080 --model-name qwen3.5-2b
+        --model-url http://127.0.0.1:8080 --model-name gemma-4-e2b
 
     # Speech to text too: a folder of 16 kHz mono .wav files, each with an optional .txt
     # holding what was really said (for the word error rate)

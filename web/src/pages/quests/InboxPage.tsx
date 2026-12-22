@@ -17,11 +17,14 @@ import {
   listNotes,
   type Note,
 } from '@/lib/api'
-import { captureSections, isKeptRecording, isRunning, mergeCaptures } from '@/lib/capture'
+import {
+  captureSections,
+  isKeptRecording,
+  isRunning,
+  mergeCaptures,
+  watchDelay,
+} from '@/lib/capture'
 import { INBOX_CHANGED_EVENT, itemHref, KIND_LABELS, notifyInboxChanged } from '@/lib/quests'
-
-/** How often the Inbox looks again while a capture is still being split. */
-export const CAPTURE_POLL_MS = 1500
 
 type Notice = { text: string; href?: string; link?: string }
 
@@ -49,7 +52,9 @@ export function InboxPage() {
   const [notes, setNotes] = useState<Note[]>([])
   const [captureError, setCaptureError] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const timer = useRef<number | null>(null)
+  // Counts the looks at a running capture, so each one schedules the next.
+  const [looks, setLooks] = useState(0)
+  const watchStarted = useRef(0)
 
   const loadCaptures = useCallback(async () => {
     try {
@@ -79,12 +84,17 @@ export function InboxPage() {
 
   const running = captures.some(isRunning)
   useEffect(() => {
+    if (running) watchStarted.current = Date.now()
+  }, [running])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each look schedules the next one
+  useEffect(() => {
     if (!running) return
-    timer.current = window.setTimeout(() => void loadCaptures(), CAPTURE_POLL_MS)
-    return () => {
-      if (timer.current !== null) window.clearTimeout(timer.current)
-    }
-  }, [running, loadCaptures])
+    const timer = window.setTimeout(
+      () => void loadCaptures().then(() => setLooks((count) => count + 1)),
+      watchDelay(Date.now() - watchStarted.current),
+    )
+    return () => window.clearTimeout(timer)
+  }, [running, looks, loadCaptures])
 
   function replaceCapture(next: Capture) {
     setCaptures((current) => {
