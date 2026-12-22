@@ -1,19 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 
-import {
-  cleanup,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Calendars, Plan, QuestTask, RescheduleItem, TimeBlock } from '@/lib/api'
+import type { Calendars, Plan, QuestTask, TimeBlock } from '@/lib/api'
 
 const api = vi.hoisted(() => ({
   getPlan: vi.fn(),
@@ -22,6 +14,10 @@ const api = vi.hoisted(() => ({
   updateTimeBlock: vi.fn(),
   missTimeBlock: vi.fn(),
   deleteTimeBlock: vi.fn(),
+  completeTimeBlock: vi.fn(),
+  reopenTimeBlock: vi.fn(),
+  rescheduleTimeBlock: vi.fn(),
+  listTimeBlocks: vi.fn(async () => []),
   getCalendars: vi.fn(),
   getCalendarEvents: vi.fn(),
   setCalendarVisible: vi.fn(),
@@ -73,6 +69,9 @@ function plan(overrides: Partial<Plan> = {}): Plan {
     not_scheduled: [],
     unscheduled: [],
     to_reschedule: [],
+    unconfirmed: [],
+    due: [],
+    days: [],
     ...overrides,
   }
 }
@@ -110,32 +109,42 @@ function renderPage() {
   )
 }
 
-/** A drag in jsdom: one shared DataTransfer from dragstart to drop. */
-function dataTransfer() {
-  const store = new Map<string, string>()
-  return {
-    setData: (type: string, value: string) => store.set(type, value),
-    getData: (type: string) => store.get(type) ?? '',
-    get types() {
-      return [...store.keys()]
-    },
-    dropEffect: 'none',
-    effectAllowed: 'all',
-  }
+const PX = 52
+const COLUMN = 100
+const DAYS = ['09', '10', '11', '12', '13', '14', '15'].map((day) => `2026-11-${day}`)
+
+/** jsdom lays nothing out: put the grid at the origin, seven columns of 100px. */
+function layOut() {
+  const box = (left: number, width: number, height: number) =>
+    ({ left, right: left + width, top: 0, bottom: height, width, height }) as DOMRect
+  screen.getByTestId('plan-grid').getBoundingClientRect = () => box(0, 700, 24 * PX)
+  DAYS.forEach((date, index) => {
+    screen.getByTestId(`day-${date}`).getBoundingClientRect = () =>
+      box(index * COLUMN, COLUMN, 24 * PX)
+  })
 }
 
-/** jsdom's drag events carry no pointer position: set it by hand. */
-function dragAt(
-  element: HTMLElement,
-  type: 'dragOver' | 'drop',
-  transfer: ReturnType<typeof dataTransfer>,
-  clientY: number,
-) {
-  const event = createEvent[type](element, { dataTransfer: transfer })
-  Object.defineProperty(event, 'clientY', { value: clientY })
-  Object.defineProperty(event, 'dataTransfer', { value: transfer })
-  fireEvent(element, event)
+/** jsdom has no PointerEvent: a mouse event with the pointer's name carries what is read. */
+function point(target: Element | Window, type: string, date: string, hour: number) {
+  fireEvent(
+    target,
+    new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      clientX: DAYS.indexOf(date) * COLUMN + 50,
+      clientY: hour * PX,
+    }),
+  )
 }
+
+/** Press on `element`, then move to a day and hour. */
+function dragTo(element: Element, date: string, hour: number) {
+  layOut()
+  point(element, 'pointerdown', '2026-11-09', 0)
+  point(window, 'pointermove', date, hour)
+}
+const drop = () => fireEvent(window, new MouseEvent('pointerup', { bubbles: true }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -146,8 +155,8 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('Plan: the tray above the calendar', () => {
-  it('shows Next up, every unscheduled task, and past work as three layers', async () => {
+describe('Plan: tasks beside the calendar', () => {
+  it('lists next actions first, then the other tasks without a session', async () => {
     api.getPlan.mockResolvedValue(
       plan({
         not_scheduled: [task({})],
@@ -156,61 +165,65 @@ describe('Plan: the tray above the calendar', () => {
     )
     renderPage()
 
-    const tray = await screen.findByRole('region', { name: 'Tasks to plan' })
-    expect(within(tray).getByText('Write the parser')).toBeInTheDocument()
-    expect(within(tray).queryByText('Book the flights')).not.toBeInTheDocument()
+    const next = await screen.findByRole('list', { name: 'Next up' })
+    expect(within(next).getByText('Write the parser')).toBeInTheDocument()
+    const later = screen.getByRole('list', { name: 'Later' })
+    expect(within(later).getByText('Book the flights')).toBeInTheDocument()
+    expect(within(later).queryByText('Write the parser')).not.toBeInTheDocument()
 
-    fireEvent.click(within(tray).getByRole('button', { name: /Unscheduled/ }))
-    expect(within(tray).getByText('Book the flights')).toBeInTheDocument()
-
-    fireEvent.click(within(tray).getByRole('button', { name: /Needs a new time/ }))
-    expect(
-      within(tray).getByText('Nothing waiting: every past session is settled.'),
-    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Past/ }))
+    expect(screen.getByText('Nothing waiting: every past session is settled.')).toBeInTheDocument()
   })
 
-  it('opens on Needs a new time when past work is waiting, and plans it for tomorrow', async () => {
-    const waiting: RescheduleItem = {
-      task: task({}),
-      reason: 'unconfirmed',
-      block: block({ id: 41, start_at: '2026-11-10T09:00:00Z', unconfirmed: true }),
-    }
-    api.getPlan.mockResolvedValue(plan({ to_reschedule: [waiting] }))
+  it('answers a past session, or gives its task a new time that undo takes back whole', async () => {
+    const old = block({ id: 41, unconfirmed: true })
+    api.getPlan.mockResolvedValue(
+      plan({
+        to_reschedule: [{ task: task({}), reason: 'unconfirmed', block: old }],
+        unconfirmed: [{ task: task({}), block: old }],
+      }),
+    )
+    api.rescheduleTimeBlock.mockImplementation(async (_id, body) => block({ ...body, id: 99 }))
     renderPage()
 
-    const tray = await screen.findByRole('region', { name: 'Tasks to plan' })
-    expect(within(tray).getByText(/Not confirmed/)).toBeInTheDocument()
-    fireEvent.click(
-      within(tray).getByRole('button', { name: 'Plan Write the parser tomorrow at 9:00' }),
-    )
+    fireEvent.click(await screen.findByRole('button', { name: /^Past/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Session done: Write the parser' }))
+    await waitFor(() => expect(api.completeTimeBlock).toHaveBeenCalledWith(41))
 
-    await waitFor(() => expect(api.createTimeBlock).toHaveBeenCalled())
-    expect(api.missTimeBlock).toHaveBeenCalledWith(41)
-    const body = api.createTimeBlock.mock.calls[0][0]
-    expect(body.task_id).toBe(7)
-    expect(new Date(body.end_at).getTime() - new Date(body.start_at).getTime()).toBe(3600000)
+    fireEvent.click(await screen.findByRole('button', { name: /^Plan Write the parser/ }))
+    await waitFor(() => expect(api.rescheduleTimeBlock).toHaveBeenCalled())
+    expect(api.rescheduleTimeBlock.mock.calls[0][0]).toBe(41)
+    expect(api.createTimeBlock).not.toHaveBeenCalled()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(api.reopenTimeBlock).toHaveBeenCalledWith(41))
+    expect(api.deleteTimeBlock).toHaveBeenCalledWith(99)
   })
 
   it('plans a dragged task where it is dropped, snapped to 15 minutes', async () => {
     api.getPlan.mockResolvedValue(plan({ not_scheduled: [task({ estimate_minutes: 90 })] }))
     renderPage()
 
-    const chip = await screen.findByTestId('tray-task-7')
-    const transfer = dataTransfer()
-    fireEvent.dragStart(chip, { dataTransfer: transfer })
-    const day = screen.getByTestId('day-2026-11-11')
-    day.getBoundingClientRect = () => ({ top: 0, left: 0 }) as DOMRect
-    // 10:20 at 48px an hour: snaps to 10:15.
-    dragAt(day, 'dragOver', transfer, 10 * 48 + 16)
-    expect(screen.getByTestId('drop-preview')).toHaveTextContent('10:15')
-    dragAt(day, 'drop', transfer, 10 * 48 + 16)
+    dragTo(await screen.findByTestId('shelf-task-7'), '2026-11-11', 10.3)
+    expect(screen.getByTestId('drop-preview')).toHaveTextContent('10:15–11:45')
+    drop()
 
     await waitFor(() => expect(api.createTimeBlock).toHaveBeenCalled())
     const body = api.createTimeBlock.mock.calls[0][0]
     const start = new Date(body.start_at)
-    expect([start.getHours(), start.getMinutes()]).toEqual([10, 15])
+    expect([start.getDate(), start.getHours(), start.getMinutes()]).toEqual([11, 10, 15])
     expect(new Date(body.end_at).getTime() - start.getTime()).toBe(90 * 60000)
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('calls a drag off with Escape', async () => {
+    api.getPlan.mockResolvedValue(plan({ not_scheduled: [task({})] }))
+    renderPage()
+    dragTo(await screen.findByTestId('shelf-task-7'), '2026-11-11', 10)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('drop-preview')).not.toBeInTheDocument()
+    drop()
+    expect(api.createTimeBlock).not.toHaveBeenCalled()
   })
 
   it('places a tapped task on the next tapped time', async () => {
@@ -218,7 +231,7 @@ describe('Plan: the tray above the calendar', () => {
     renderPage()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Place Write the parser' }))
-    expect(screen.getByText(/Tap a time to plan/)).toBeInTheDocument()
+    expect(screen.getByText(/Tap a time for/)).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: 'Plan a session on Thursday 12 November at 14:00' }),
     )
@@ -228,22 +241,32 @@ describe('Plan: the tray above the calendar', () => {
     expect([start.getDate(), start.getHours()]).toEqual([12, 14])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+})
 
-  it('moves a planned session by dragging it, keeping its length', async () => {
-    const start = new Date(2026, 10, 10, 9, 0).toISOString()
-    const end = new Date(2026, 10, 10, 10, 30).toISOString()
+describe('Plan: sessions on the grid', () => {
+  const start = new Date(2026, 10, 10, 9, 0).toISOString()
+  const end = new Date(2026, 10, 10, 10, 30).toISOString()
+
+  it('moves a planned session, keeping its length, and says what it lands on', async () => {
+    const other = block({
+      id: 50,
+      start_at: new Date(2026, 10, 13, 16, 0).toISOString(),
+      end_at: new Date(2026, 10, 13, 17, 0).toISOString(),
+    })
     api.getPlan.mockResolvedValue(
-      plan({ blocks: [{ block: block({ start_at: start, end_at: end }), task: task({}) }] }),
+      plan({
+        blocks: [
+          { block: block({ start_at: start, end_at: end }), task: task({}) },
+          { block: other, task: task({ id: 8, title: 'Read a chapter' }) },
+        ],
+      }),
     )
     api.updateTimeBlock.mockResolvedValue(block({}))
     renderPage()
 
-    const session = await screen.findByTestId('cal-block-40')
-    const transfer = dataTransfer()
-    fireEvent.dragStart(session, { dataTransfer: transfer })
-    const day = screen.getByTestId('day-2026-11-13')
-    day.getBoundingClientRect = () => ({ top: 0, left: 0 }) as DOMRect
-    dragAt(day, 'drop', transfer, 16 * 48)
+    dragTo(await screen.findByTestId('cal-block-40'), '2026-11-13', 16)
+    expect(screen.getByTestId('drop-preview')).toHaveTextContent('Overlaps Read a chapter')
+    drop()
 
     await waitFor(() => expect(api.updateTimeBlock).toHaveBeenCalled())
     const [id, body] = api.updateTimeBlock.mock.calls[0]
@@ -251,6 +274,36 @@ describe('Plan: the tray above the calendar', () => {
     const moved = new Date(body.start_at)
     expect([moved.getDate(), moved.getHours()]).toEqual([13, 16])
     expect(new Date(body.end_at).getTime() - moved.getTime()).toBe(90 * 60000)
+  })
+
+  it('changes the length by the lower edge, and moves with Alt and the arrows', async () => {
+    api.getPlan.mockResolvedValue(
+      plan({ blocks: [{ block: block({ start_at: start, end_at: end }), task: task({}) }] }),
+    )
+    api.updateTimeBlock.mockResolvedValue(block({}))
+    renderPage()
+
+    dragTo(await screen.findByTestId('resize-40'), '2026-11-10', 12)
+    drop()
+    await waitFor(() => expect(api.updateTimeBlock).toHaveBeenCalledTimes(1))
+    expect(api.updateTimeBlock.mock.calls[0][1]).toEqual({
+      start_at: start,
+      end_at: new Date(2026, 10, 10, 12, 0).toISOString(),
+    })
+
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Write the parser, 09:00/ }), {
+      key: 'ArrowRight',
+      altKey: true,
+    })
+    await waitFor(() => expect(api.updateTimeBlock).toHaveBeenCalledTimes(2))
+    expect(new Date(api.updateTimeBlock.mock.calls[1][1].start_at).getDate()).toBe(11)
+  })
+
+  it('shows the tasks due on a day', async () => {
+    api.getPlan.mockResolvedValue(plan({ due: [task({ due_on: '2026-11-12' })] }))
+    renderPage()
+    const head = await screen.findByTestId('day-head-2026-11-12')
+    expect(within(head).getByRole('button', { name: 'Due: Write the parser' })).toBeInTheDocument()
   })
 })
 
@@ -305,7 +358,7 @@ describe('Plan: calendars', () => {
     api.getPlan.mockResolvedValue(plan())
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Add Google Calendar' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Calendars' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/Google Calendar API/)).toBeInTheDocument()
     expect(

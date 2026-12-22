@@ -1,8 +1,8 @@
-// Placing work on the Plan grid: where a drop lands, how long a new session is, and the quick
-// "Tomorrow 9:00" slot. Layout only: the API still checks every window it is sent.
+// Placing work on the Plan grid: where a drop lands, how long a new session is, and and
+// how moves and resizes stay inside a day. Layout only: the API still checks every window it is sent.
 
 import type { QuestTask, RescheduleReason, TimeBlock } from '@/lib/api'
-import { addDays, formatBlockDay, formatTime, localToUtc } from '@/lib/timeBlocks'
+import { addDays, formatBlockDay, formatTime, localToUtc, utcToLocal } from '@/lib/timeBlocks'
 
 const SNAP_MINUTES = 15
 const DEFAULT_SESSION_MINUTES = 60
@@ -10,20 +10,8 @@ const MIN_SESSION_MINUTES = 15
 const MAX_DEFAULT_MINUTES = 4 * 60
 const DAY_MINUTES = 24 * 60
 
-/** The drag payload type: a task from the tray, or a session moved on the grid. */
-export const DRAG_TYPE = 'application/x-atlas-plan'
+/** What is dragged: a task from the shelf, or a session on the grid. */
 export type DragItem = { kind: 'task'; taskId: number } | { kind: 'block'; blockId: number }
-
-export function encodeDrag(item: DragItem): string {
-  return item.kind === 'task' ? `task:${item.taskId}` : `block:${item.blockId}`
-}
-
-export function decodeDrag(raw: string): DragItem | null {
-  const match = /^(task|block):(\d+)$/.exec(raw)
-  if (match === null) return null
-  const id = Number(match[2])
-  return match[1] === 'task' ? { kind: 'task', taskId: id } : { kind: 'block', blockId: id }
-}
 
 /** Minutes from midnight under a pointer `offsetY` pixels into a day column, snapped. */
 export function minutesAt(offsetY: number, hourPx: number, snap = SNAP_MINUTES): number {
@@ -43,7 +31,7 @@ export function sessionMinutes(task: Pick<QuestTask, 'estimate_minutes' | 'plann
 
 /** "HH:mm" for minutes from midnight. */
 export function timeOf(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
 /**
@@ -65,25 +53,45 @@ export function placeWindow(
   return { start_at: localToUtc(date, timeOf(start)), end_at: endAt, minutes: length }
 }
 
-/** Moving a session keeps its length; it starts where it was dropped. */
+/**
+ * Moving a session keeps its length and starts where it was dropped, pulled back when needed so
+ * it still ends that day. A session longer than the rest of the day (overnight) keeps its start.
+ */
 export function moveWindow(
   block: Pick<TimeBlock, 'start_at' | 'end_at'>,
   date: string,
   startMinutes: number,
 ): { start_at: string; end_at: string } {
-  const length = Math.round(
-    (new Date(block.end_at).getTime() - new Date(block.start_at).getTime()) / 60000,
-  )
-  const start = new Date(localToUtc(date, timeOf(startMinutes)))
+  const length = blockMinutes(block)
+  const { start: from, end: to } = dayPlaces(block)
+  const overnight = from !== to
+  const at = overnight ? startMinutes : Math.max(0, Math.min(startMinutes, DAY_MINUTES - length))
+  const start = new Date(localToUtc(date, timeOf(at)))
   return {
     start_at: start.toISOString(),
     end_at: new Date(start.getTime() + length * 60000).toISOString(),
   }
 }
 
-/** The quick slot for a task that needs a new time: tomorrow at 9:00, local. */
-export function tomorrowMorning(today: string): { date: string; minutes: number } {
-  return { date: addDays(today, 1), minutes: 9 * 60 }
+/** The local day a session starts on, and the one its last minute is in. */
+function dayPlaces(block: Pick<TimeBlock, 'start_at' | 'end_at'>) {
+  const last = new Date(new Date(block.end_at).getTime() - 60000).toISOString()
+  return { start: utcToLocal(block.start_at).date, end: utcToLocal(last).date }
+}
+
+export function blockMinutes(block: Pick<TimeBlock, 'start_at' | 'end_at'>): number {
+  return Math.round((Date.parse(block.end_at) - Date.parse(block.start_at)) / 60000)
+}
+
+/** The window between two points dragged over one day, whichever way it was dragged. */
+export function spanOf(from: number, to: number): { start: number; minutes: number } {
+  const start = Math.min(from, to)
+  return { start, minutes: Math.max(MIN_SESSION_MINUTES, Math.abs(to - from)) }
+}
+
+/** A new length for a session starting at `start` whose end is dragged to `end`. */
+export function resizedMinutes(start: number, end: number): number {
+  return Math.min(DAY_MINUTES - start, Math.max(MIN_SESSION_MINUTES, end - start))
 }
 
 /** One line on why a task needs a new time. */

@@ -466,6 +466,19 @@ def check_can_miss(block: BlockView, now: datetime) -> None:
         raise QuestRuleError("a session that has not started yet can be cancelled, not missed")
 
 
+def check_can_reopen(block: BlockView, task_status: TaskStatus, *, task_archived: bool) -> None:
+    """Back to planned: undoes done, didn't happen, or cancelled while the task is still open."""
+    if block.status is TimeBlockStatus.SCHEDULED:
+        raise QuestRuleError("this session is already planned")
+    check_can_schedule(task_status, task_archived=task_archived)
+
+
+def frees_on_close(block: BlockView, now: datetime) -> bool:
+    """Finishing or archiving a task calls off its sessions still ahead. One that has started is
+    left for you to answer."""
+    return block.status is TimeBlockStatus.SCHEDULED and as_utc(block.start_at) > as_utc(now)
+
+
 @dataclass(frozen=True, slots=True)
 class SessionsKept:
     kept: int

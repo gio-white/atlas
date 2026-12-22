@@ -116,6 +116,21 @@ describe('day placement', () => {
     expect(dayPlacement(start, end, '2026-11-10')).toEqual({ top: 0, height: 60 })
   })
 
+  it('reads the clock on the days that change to and from summer time', () => {
+    // Copenhagen: 25 Oct 2026 has 25 hours, 29 Mar 2026 has 23.
+    const autumn = [localToUtc('2026-10-25', '10:00'), localToUtc('2026-10-25', '11:00')]
+    expect(dayPlacement(autumn[0], autumn[1], '2026-10-25')).toEqual({ top: 600, height: 60 })
+    const spring = [localToUtc('2026-03-29', '10:00'), localToUtc('2026-03-29', '11:00')]
+    expect(dayPlacement(spring[0], spring[1], '2026-03-29')).toEqual({ top: 600, height: 60 })
+  })
+
+  it('ends a session at the midnight that closes its day', () => {
+    expect(inputMinutes('2026-11-09', '23:00', '00:00')).toBe(60)
+    expect(windowError('2026-11-09', '23:00', '00:00')).toBeNull()
+    expect(windowError('2026-11-09', '23:00', '01:00')).toBe(END_BEFORE_START)
+    expect(windowError('2026-11-09', '23:00', '01:00', true)).toBeNull()
+  })
+
   it('puts intersecting blocks in side-by-side lanes', () => {
     const lanes = assignLanes([
       { id: 1, top: 540, height: 60 },
@@ -142,7 +157,7 @@ describe('defaults and labels', () => {
 
   it('adds minutes without spilling past midnight', () => {
     expect(addMinutesToTime('09:30', 60)).toBe('10:30')
-    expect(addMinutesToTime('23:30', 60)).toBe('23:59')
+    expect(addMinutesToTime('23:30', 60)).toBe('00:00')
   })
 
   it('joins the parent path', () => {

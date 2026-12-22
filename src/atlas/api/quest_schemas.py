@@ -217,6 +217,12 @@ class RescheduleItemOut(_Read):
     block: TimeBlockOut | None
 
 
+class PlanDayOut(_Read):
+    date: date
+    planned_minutes: float
+    done_minutes: float
+
+
 class PlanOut(_Read):
     start: datetime
     end: datetime
@@ -224,6 +230,9 @@ class PlanOut(_Read):
     not_scheduled: list[TaskOut]
     unscheduled: list[TaskOut]
     to_reschedule: list[RescheduleItemOut]
+    unconfirmed: list[ScheduledBlockOut]
+    due: list[TaskOut]
+    days: list[PlanDayOut]
 
 
 # --- Requests --------------------------------------------------------------------------------
@@ -371,6 +380,11 @@ class TaskPromote(_Write):
 
 class TimeBlockCreate(_Write):
     task_id: int
+    start_at: datetime
+    end_at: datetime
+
+
+class TimeBlockReschedule(_Write):
     start_at: datetime
     end_at: datetime
 

@@ -14,6 +14,7 @@ from atlas.domain.quests import (
     as_utc,
     check_block_window,
     check_can_miss,
+    check_can_reopen,
     check_can_schedule,
     complete_block,
     overlapping_ids,
@@ -154,6 +155,66 @@ def miss_time_block(session: Session, block_id: int, *, now: datetime | None = N
     session.add(row)
     session.commit()
     return block_item(row, now)
+
+
+def reopen_time_block(session: Session, block_id: int, *, now: datetime | None = None) -> BlockItem:
+    """Back to planned, to undo an answer or bring back a cancelled session. The task keeps its
+    status (a session marked done may have moved it to `in_progress`)."""
+    now = _now(now)
+    row = _require(session, block_id)
+    task = _task(session, row)
+    _rule(
+        lambda: check_can_reopen(
+            block_view(row), TaskStatus(task.status), task_archived=task.archived_at is not None
+        )
+    )
+    row.status = TimeBlockStatus.SCHEDULED
+    row.updated_at = now
+    session.add(row)
+    session.commit()
+    return block_item(row, now)
+
+
+def reschedule_time_block(
+    session: Session,
+    block_id: int,
+    *,
+    start_at: datetime,
+    end_at: datetime,
+    now: datetime | None = None,
+) -> BlockItem:
+    """Plan a past session again. The old one is recorded as didn't happen and a new one is
+    created, in one commit, so the record stays honest and never ends up half done."""
+    now = _now(now)
+    row = _require(session, block_id)
+    task = _task(session, row)
+    _rule(lambda: check_can_miss(block_view(row), now))
+    _rule(
+        lambda: check_can_schedule(
+            TaskStatus(task.status), task_archived=task.archived_at is not None
+        )
+    )
+    _rule(lambda: check_block_window(start_at, end_at))
+    row.status = TimeBlockStatus.MISSED
+    row.updated_at = now
+    fresh = TimeBlock(
+        task_id=row.task_id,
+        start_at=_db(start_at),
+        end_at=_db(end_at),
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(row)
+    session.add(fresh)
+    session.commit()
+    session.refresh(fresh)
+    return block_item(fresh, now)
+
+
+def _task(session: Session, row: TimeBlock) -> Task:
+    task = session.get(Task, row.task_id)
+    assert task is not None
+    return task
 
 
 def _require(session: Session, block_id: int) -> TimeBlock:

@@ -98,11 +98,15 @@ callback never sends the browser to another site. In development, Vite forwards
 
 On [Plan](time-blocks.md#screens) (`CalendarPicker.tsx`):
 
+- Events also count as busy when free times are offered, if their calendar is shown. They are read
+  again when the tab comes back (the API caches them for 5 minutes). A toggle that cannot be saved
+  goes back.
 - A row of glass toggle chips: **Atlas sessions**, then each calendar with a colour box (filled
   when shown). Hiding one saves at once (`PATCH`).
-- **Add Google Calendar** (or **Calendars** once connected) opens the dialog:
+- **Calendars** opens the dialog, with the planning hours and Show cancelled sessions on top
+  ([time blocks](time-blocks.md#screens)), then Google Calendar:
   - Not configured: the one-time setup (create a Google Cloud project, enable the Google
-    Calendar API, set up the consent screen as External with yourself as a test user, create a
+    Calendar API, set up the consent screen as Personal, or External with yourself as a test user, create a
     Web application client with the shown redirect URI, start Atlas with the two variables).
   - Configured: **Connect Google Calendar** sends you to Google and back.
   - Connected: "Connected as …", a checkbox per calendar, **Refresh list**, **Disconnect**.

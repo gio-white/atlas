@@ -3,7 +3,12 @@ from datetime import datetime
 from fastapi import APIRouter, Response
 
 from atlas.api.deps import SessionDep
-from atlas.api.quest_schemas import TimeBlockCreate, TimeBlockOut, TimeBlockUpdate
+from atlas.api.quest_schemas import (
+    TimeBlockCreate,
+    TimeBlockOut,
+    TimeBlockReschedule,
+    TimeBlockUpdate,
+)
 from atlas.services.time_blocks import (
     cancel_time_block,
     complete_time_block,
@@ -11,6 +16,8 @@ from atlas.services.time_blocks import (
     delete_time_block,
     list_time_blocks,
     miss_time_block,
+    reopen_time_block,
+    reschedule_time_block,
     update_time_block,
 )
 
@@ -59,3 +66,15 @@ def post_cancel(session: SessionDep, block_id: int) -> TimeBlockOut:
 @router.post("/{block_id}/miss", response_model=TimeBlockOut)
 def post_miss(session: SessionDep, block_id: int) -> TimeBlockOut:
     return TimeBlockOut.model_validate(miss_time_block(session, block_id))
+
+
+@router.post("/{block_id}/reopen", response_model=TimeBlockOut)
+def post_reopen(session: SessionDep, block_id: int) -> TimeBlockOut:
+    return TimeBlockOut.model_validate(reopen_time_block(session, block_id))
+
+
+@router.post("/{block_id}/reschedule", response_model=TimeBlockOut, status_code=201)
+def post_reschedule(session: SessionDep, block_id: int, body: TimeBlockReschedule) -> TimeBlockOut:
+    return TimeBlockOut.model_validate(
+        reschedule_time_block(session, block_id, **body.model_dump())
+    )

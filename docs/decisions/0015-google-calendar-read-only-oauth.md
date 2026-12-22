@@ -30,3 +30,10 @@ shared Atlas client that Google has verified.
 - Connect from the computer Atlas runs on: Google allows `http://` redirects only to
   `localhost`.
 - Writing sessions to Google later needs a wider scope and a new consent.
+
+## Update (2026-12-22)
+
+Google now lets a new project's app be **Personal**: only the account that made it can sign in, with
+no verification and without the 7-day expiry
+([Manage App Audience](https://support.google.com/cloud/answer/15549945)). It is chosen once, when the
+project is new, so the setup steps recommend it.
