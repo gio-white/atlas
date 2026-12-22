@@ -1835,6 +1835,10 @@ export function createVoiceCapture(audio: Blob, seconds: number): Promise<Captur
   body.append('seconds', seconds.toFixed(1))
   return request('/captures/voice', { method: 'POST', body })
 }
+/** Said when you start speaking: the local models load while you talk. Nothing waits for it. */
+export function warmCapture(): Promise<void> {
+  return request('/captures/warm', { method: 'POST' })
+}
 /** Turn every recording kept while the speech server was down into text. */
 export function convertWaitingRecordings(): Promise<{ converting: number }> {
   return send('/captures/convert-waiting', 'POST')

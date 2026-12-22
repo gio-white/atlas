@@ -74,6 +74,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |
 | `src/atlas/services/challenges.py` | `docs/domain/challenges.md` |
 | `src/atlas/services/capture*.py` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
+| `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |
 | `src/atlas/services/notes.py` | `docs/domain/capture.md` |
 | `src/atlas/services/*` | `docs/architecture/overview.md` |
 | `src/atlas/api/deps.py` | `docs/architecture/api-conventions.md` |

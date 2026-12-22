@@ -30,6 +30,7 @@ from atlas.api.routers import (
 )
 from atlas.api.spa import VITE_ORIGINS, mount_spa, resolve_spa_dir
 from atlas.db import init_db, make_session_factory
+from atlas.services.capture import options_from_settings, resume_interrupted
 from atlas.settings import load_settings
 
 UVICORN_HOST = "127.0.0.1"
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
     engine = init_db(settings.db_path)
     app.state.session_factory = make_session_factory(engine)
+    resume_interrupted(app.state.session_factory, options_from_settings())
     yield
 
 

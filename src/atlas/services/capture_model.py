@@ -1,13 +1,14 @@
 """Ask a local language model to split a transcript into items.
 
 Talks to llama.cpp's `llama-server` or Ollama through the OpenAI-style
-`/v1/chat/completions` endpoint, with the answer forced to a JSON schema so it always parses.
-The model only labels: it copies date words as said and picks places by reference from a list
-Atlas gives it. Dates, place ranking, and filing are Atlas code (`domain/capture.py`,
-`domain/when.py`), so a small model is enough.
+`/v1/chat/completions` endpoint. The model only labels: one short line per item with its kind,
+what it refers to on a list Atlas gives it, and your exact words. Writing is what costs a small
+model time, so titles, dates, priorities, values, and place ranking are read from those words by
+Atlas code (`domain/capture.py`, `domain/when.py`).
 """
 
 import json
+import re
 import time as clock
 import urllib.error
 import urllib.request
@@ -18,24 +19,26 @@ from typing import Any, Protocol
 
 from atlas.domain.capture import (
     PLACE_KINDS,
-    TARGET_KINDS,
     Catalog,
     CatalogEntry,
     ItemKind,
-    PlaceGuess,
-    PlaceKind,
     Proposal,
-    rank_places,
+    left_out,
+    names,
+    read_item,
+    same_word,
+    says_to_do,
     similarity,
-    with_places,
+    whole_span,
 )
-from atlas.domain.enums import TaskPriority
-from atlas.domain.when import read_when
+from atlas.domain.when import fold
 from atlas.settings import LocalModel
 
 MODEL_TIMEOUT_SECONDS = 90
-MAX_PLACES_IN_PROMPT = 15
-MAX_TASKS_IN_PROMPT = 10
+LOADING_SECONDS = 30
+MAX_ITEMS = 40
+MAX_PLACES_IN_PROMPT = 40
+MAX_TASKS_IN_PROMPT = 20
 MAX_NAMED_IN_PROMPT = 25
 
 _PREFIX: dict[str, str] = {
@@ -59,49 +62,59 @@ _LABELS: dict[str, str] = {
     "metric": "Metric",
 }
 
-# Kept identical between calls so llama.cpp can reuse it from its prompt cache: only the list
-# and the transcript after it are new each time.
-SYSTEM_PROMPT = """You sort what a person said into items for Atlas, their life tracker.
-They may speak English or Italian. Split the text into separate items, one per thing they want.
+# Kept identical between calls, with the list right after it in a fixed order, so the model
+# server can reuse both from its prompt cache: only the text is new each time.
+SYSTEM_PROMPT = """You split what a person said into items for Atlas, their life tracker.
+They may speak English or Italian.
+Write one line per item: kind ref | exact words
 Kinds:
-- task: something to do once.
-- note: a thought, idea or remark to keep, not an action.
-- habit_tick: they did one of their habits (pick it from the list).
-- metric_value: a number to log on one of their metrics (pick it from the list).
-- goal: a concrete outcome to reach, said as a new goal.
-- side_quest: a new project not tied to a goal.
-- ambition: a broad life direction.
-- complete_task: they finished one of their open tasks (pick it from the list).
-Fields:
-- title: short, in their words and language, at most 8 words, no date words.
-- text: the exact words of the input this item came from.
-- when: the date and time words exactly as said ("next friday at 3pm"), or "".
-- priority: "high" or "low" only if they said so, else "".
-- ref: the reference of the list entry it belongs to or acts on (like g2 or h:pushups), or "".
-- value: the number for metric_value, else null.
-Never invent references. Answer with JSON only."""
+- task: something still to do. ref is the listed place it belongs to, or -
+- note: a thought, fact, idea or remark; nothing to do. ref -
+- goal: a new outcome they want to reach. side_quest: a new project. \
+ambition: a broad life direction. ref -
+- done: they already finished a listed open task. ref is that task.
+- metric: they give a number for a listed metric. ref is that metric.
+- habit: they say they did one of the listed habits, by name or in the other language. \
+ref is that habit. Anything else they did is done or note.
+Copy the exact words, with their dates and numbers. Several things to do make several lines. \
+Skip nothing, add nothing, never write the same words twice. Write end after the last item.
 
-ITEM_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "items": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "kind": {"type": "string", "enum": [kind.value for kind in ItemKind]},
-                    "title": {"type": "string"},
-                    "text": {"type": "string"},
-                    "when": {"type": "string"},
-                    "priority": {"type": "string", "enum": ["high", "low", ""]},
-                    "ref": {"type": "string"},
-                    "value": {"type": ["number", "null"]},
-                },
-                "required": ["kind", "title", "text", "when", "priority", "ref", "value"],
-            },
-        }
-    },
-    "required": ["items"],
+Example list: h:yoga Habit: Yoga; m:coffee Metric: Coffee; t901 Open task: Return library books; \
+g902 Goal: Buy a house
+Example: "Did yoga and had 2 coffees. I returned the library books. Idea. A shelf by the door. \
+Call the broker Monday and buy bread. I met Paul."
+habit h:yoga | Did yoga
+metric m:coffee | had 2 coffees
+done t901 | I returned the library books
+note - | Idea. A shelf by the door
+task g902 | Call the broker Monday
+task - | buy bread
+note - | I met Paul
+end
+Example: "Voglio imparare a nuotare. Ho fatto yoga. Mi sembra che dormo meglio, poi devo pagare \
+l'affitto domani."
+goal - | Voglio imparare a nuotare
+habit h:yoga | Ho fatto yoga
+note - | Mi sembra che dormo meglio
+task - | devo pagare l'affitto domani
+end"""
+
+_LINE = re.compile(r"^\W*(?P<kind>[a-z_]+)\s+(?P<ref>\S+)\s*\|\s*(?P<text>.+)$")
+_KINDS: dict[str, ItemKind] = {
+    "task": ItemKind.TASK,
+    "note": ItemKind.NOTE,
+    "goal": ItemKind.GOAL,
+    "side_quest": ItemKind.SIDE_QUEST,
+    "ambition": ItemKind.AMBITION,
+    "habit": ItemKind.HABIT_TICK,
+    "metric": ItemKind.METRIC_VALUE,
+    "done": ItemKind.COMPLETE_TASK,
+}
+# What an item of each kind acts on. Without it the line is kept as a note.
+_ACTS_ON: dict[ItemKind, str] = {
+    ItemKind.HABIT_TICK: "habit",
+    ItemKind.METRIC_VALUE: "metric",
+    ItemKind.COMPLETE_TASK: "task",
 }
 
 
@@ -120,9 +133,17 @@ def http_post_json(url: str, payload: dict[str, Any], timeout: float) -> dict[st
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    loading_until = clock.monotonic() + min(timeout, LOADING_SECONDS)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
+        while True:
+            try:
+                with urllib.request.urlopen(request, timeout=timeout) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                # llama-server answers 503 while it is still loading the model.
+                if exc.code != 503 or clock.monotonic() >= loading_until:
+                    raise
+            clock.sleep(0.5)
     except urllib.error.HTTPError as exc:
         raise CaptureModelError(f"the model server answered {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
@@ -145,43 +166,143 @@ def ask_model(
     transport: Transport | None = None,
 ) -> ModelAnswer:
     """Split `text` with the local model. Raises CaptureModelError when it fails."""
-    post = transport or http_post_json
     refs, listing = prompt_listing(text, catalog)
+    started = clock.monotonic()
+    answer = _post(
+        model, listing, refs, text, _answer_limit(text), MODEL_TIMEOUT_SECONDS, transport
+    )
+    seconds = clock.monotonic() - started
+    try:
+        choice = answer["choices"][0]
+        content = choice["message"]["content"]
+        cut_off = choice.get("finish_reason") == "length"
+    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise CaptureModelError("the model's answer was not in the expected form") from exc
+    if cut_off:
+        # Half an answer would silently lose what you said last; the rules read all of it.
+        raise CaptureModelError("the model's answer ran too long")
+    return ModelAnswer(
+        proposals=read_answer(str(content or ""), text, refs, catalog, today), seconds=seconds
+    )
+
+
+def warm_model(model: LocalModel, catalog: Catalog, *, transport: Transport | None = None) -> None:
+    """Have the server load the model and read the instructions and the list, so that only your
+    words are left to read when they arrive. Raises CaptureModelError when it fails."""
+    refs, listing = prompt_listing("", catalog)
+    _post(model, listing, refs, "-", 1, MODEL_TIMEOUT_SECONDS, transport)
+
+
+def _post(
+    model: LocalModel,
+    listing: str,
+    refs: dict[str, CatalogEntry],
+    text: str,
+    max_tokens: int,
+    timeout: float,
+    transport: Transport | None,
+) -> dict[str, Any]:
     payload = {
         "model": model.name,
         "temperature": 0,
+        "max_tokens": max_tokens,
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"List:\n{listing}\n\nText:\n{text}"},
+            {"role": "system", "content": f"{SYSTEM_PROMPT}\n\nReal list:\n{listing}"},
+            {"role": "user", "content": text},
         ],
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {"name": "capture", "strict": True, "schema": ITEM_SCHEMA},
-        },
+        # llama.cpp only; servers that do not know these two ignore them.
+        "grammar": answer_grammar(refs),
+        "chat_template_kwargs": {"enable_thinking": False},
     }
-    started = clock.monotonic()
-    answer = post(f"{model.url}/v1/chat/completions", payload, MODEL_TIMEOUT_SECONDS)
-    seconds = clock.monotonic() - started
-    try:
-        content = answer["choices"][0]["message"]["content"]
-        items = json.loads(content)["items"]
-    except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise CaptureModelError("the model's answer was not the expected JSON") from exc
+    return (transport or http_post_json)(f"{model.url}/v1/chat/completions", payload, timeout)
+
+
+def _answer_limit(text: str) -> int:
+    """Room for every word copied once, plus a kind and reference per item. A model that starts
+    repeating itself stops here instead of keeping the processor busy until the timeout."""
+    return 80 + len(text)
+
+
+def answer_grammar(refs: dict[str, CatalogEntry]) -> str:
+    """The lines the model may write (llama.cpp's GBNF): known kinds, only listed references."""
+
+    def one_of(kinds: frozenset[str]) -> str:
+        return " | ".join(
+            json.dumps(ref) for ref, entry in refs.items() if str(entry.kind) in kinds
+        )
+
+    items = ['"note -"', '"goal -"', '"side_quest -"', '"ambition -"']
+    places = one_of(frozenset(kind.value for kind in PLACE_KINDS[ItemKind.TASK]))
+    items.append(f'"task " ("-" | {places})' if places else '"task -"')
+    for word, kind in _KINDS.items():
+        if kind in _ACTS_ON and (targets := one_of(frozenset({_ACTS_ON[kind]}))):
+            items.append(f'"{word} " ({targets})')
+    return (
+        f'root ::= line{{1,{MAX_ITEMS}}} "end"\n'
+        'line ::= item " | " [^\\n|]{2,400} "\\n"\n'
+        f"item ::= {' | '.join(items)}\n"
+    )
+
+
+def read_answer(
+    answer: str, text: str, refs: dict[str, CatalogEntry], catalog: Catalog, today: date
+) -> list[Proposal]:
+    """The items in the model's lines. A line whose words you never said is dropped, and so is
+    a second task, note, or goal made from words that already became one. What the model skipped
+    is added at the end."""
+    said = set(_words(text))
+    found: list[tuple[ItemKind, str, CatalogEntry | None, bool]] = []
+    used: list[tuple[str, str]] = []
+    for line in answer.splitlines():
+        match = _LINE.match(line.strip())
+        kind = _KINDS.get(match["kind"]) if match is not None else None
+        if match is None or kind is None:
+            continue
+        span = match["text"].strip()
+        words = _words(span)
+        if not words or not all(any(same_word(word, other) for other in said) for word in words):
+            continue
+        entry = refs.get(match["ref"])
+        if kind in _ACTS_ON and (entry is None or str(entry.kind) != _ACTS_ON[kind]):
+            kind, entry = ItemKind.NOTE, None
+        named = kind not in _ACTS_ON or entry is None or names(span, entry)
+        if not named and says_to_do(span):
+            kind, entry = ItemKind.TASK, None
+        # One sentence can be both a tick and a value ("read 20 pages"), but not two new items.
+        use = _ACTS_ON.get(kind, "new")
+        phrase = f" {' '.join(words)} "
+        if any(use == other and phrase in earlier for other, earlier in used):
+            continue
+        used.append((use, phrase))
+        found.append((kind, span, entry, named))
+    spans = [span for _, span, _, _ in found]
     proposals = [
-        proposal
-        for raw in items
-        if isinstance(raw, dict) and (proposal := _proposal(raw, refs, catalog, today)) is not None
+        replace(
+            read_item(kind, whole_span(span, text, spans, today), catalog, today, entry), sure=named
+        )
+        for kind, span, entry, named in found
     ]
-    return ModelAnswer(proposals=proposals, seconds=seconds)
+    proposals += left_out(text, proposals, catalog, today)
+    # A tick the words never name, read from words that already became something else, is a guess.
+    return [
+        item
+        for item in proposals
+        if item.sure or not any(item.span in other.span for other in proposals if other.sure)
+    ]
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", fold(text))
 
 
 def prompt_listing(text: str, catalog: Catalog) -> tuple[dict[str, CatalogEntry], str]:
-    """The entries the model may refer to, closest to the text first, and the list as written
-    in the prompt."""
+    """The entries the model may refer to and the list as written in the prompt. The order never
+    depends on the text, and what changes most (open tasks) comes last, so the server can reuse
+    what it read last time. Only a list over its limit is narrowed to the closest to the text."""
     chosen: list[CatalogEntry] = []
+    chosen += catalog.habits[:MAX_NAMED_IN_PROMPT]
+    chosen += catalog.metrics[:MAX_NAMED_IN_PROMPT]
     chosen += _closest(text, catalog.places, MAX_PLACES_IN_PROMPT)
-    chosen += list(catalog.habits[:MAX_NAMED_IN_PROMPT])
-    chosen += list(catalog.metrics[:MAX_NAMED_IN_PROMPT])
     chosen += _closest(text, catalog.tasks, MAX_TASKS_IN_PROMPT)
     refs: dict[str, CatalogEntry] = {}
     lines: list[str] = []
@@ -189,61 +310,12 @@ def prompt_listing(text: str, catalog: Catalog) -> tuple[dict[str, CatalogEntry]
         kind = str(entry.kind)
         ref = f"{_PREFIX[kind]}{entry.key}"
         refs[ref] = entry
-        lines.append(f"{ref} {_LABELS[kind]}: {entry.label}")
+        lines.append(f"{ref} {_LABELS[kind]}: {' '.join(entry.label.split())}")
     return refs, "\n".join(lines) or "(empty)"
 
 
 def _closest(text: str, entries: Sequence[CatalogEntry], limit: int) -> list[CatalogEntry]:
-    ranked = sorted(entries, key=lambda entry: -similarity(text, entry.label))
-    return ranked[:limit]
-
-
-def _proposal(
-    raw: dict[str, Any], refs: dict[str, CatalogEntry], catalog: Catalog, today: date
-) -> Proposal | None:
-    try:
-        kind = ItemKind(raw.get("kind"))
-    except ValueError:
-        return None
-    title = str(raw.get("title") or "").strip()
-    span = str(raw.get("text") or "").strip()
-    if not title and not span:
-        return None
-    when = read_when(str(raw.get("when") or "") or span, today)
-    priority = {"high": TaskPriority.HIGH, "low": TaskPriority.LOW}.get(
-        str(raw.get("priority") or "")
-    )
-    entry = refs.get(str(raw.get("ref") or "").strip())
-    value = raw.get("value")
-    proposal = Proposal(
-        kind=kind,
-        title=title or span,
-        body=span if kind is ItemKind.NOTE else None,
-        span=span,
-        when=when,
-        priority=priority,
-        value=float(value) if isinstance(value, int | float) else None,
-    )
-    target_kind = TARGET_KINDS.get(kind)
-    if kind is ItemKind.METRIC_VALUE:
-        if entry is None or str(entry.kind) != "metric" or proposal.value is None:
-            return replace(proposal, kind=ItemKind.NOTE, body=span or title)
-        return replace(proposal, target=entry.key, title=entry.label)
-    if target_kind is not None:
-        if entry is None or str(entry.kind) != target_kind.value:
-            # A tick or completion the model could not tie to something real is kept as a note.
-            return with_places(replace(proposal, kind=ItemKind.NOTE, body=span or title), catalog)
-        return replace(proposal, target=entry.key, title=entry.label)
-    allowed = PLACE_KINDS.get(kind, frozenset())
-    if entry is not None and str(entry.kind) in allowed:
-        pool = catalog.places + catalog.habits if kind is ItemKind.NOTE else catalog.places
-        first = PlaceGuess(
-            kind=PlaceKind(str(entry.kind)), key=entry.key, label=entry.label, score=1.0
-        )
-        others = tuple(
-            guess
-            for guess in rank_places(f"{title} {span}", pool, kind)
-            if (guess.kind, guess.key) != (first.kind, first.key)
-        )
-        return replace(proposal, places=(first, *others)[:3])
-    return with_places(proposal, catalog)
+    if len(entries) <= limit:
+        return list(entries)
+    ranked = sorted(range(len(entries)), key=lambda i: -similarity(text, entries[i].label))
+    return [entries[i] for i in sorted(ranked[:limit])]

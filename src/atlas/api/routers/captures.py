@@ -29,6 +29,7 @@ from atlas.services.capture import (
     undo_item,
     update_item,
     waiting_recordings,
+    warm_models,
 )
 
 
@@ -76,6 +77,12 @@ async def post_voice_capture(
     )
     tasks.add_task(run_capture, request.app.state.session_factory, view.id, options)
     return CaptureOut.model_validate(view)
+
+
+@router.post("/captures/warm", status_code=204)
+def post_warm(request: Request, tasks: BackgroundTasks, options: OptionsDep) -> None:
+    """Sent when you start speaking: the local models load while you talk."""
+    tasks.add_task(warm_models, request.app.state.session_factory, options)
 
 
 @router.post("/captures/convert-waiting", response_model=WaitingOut)

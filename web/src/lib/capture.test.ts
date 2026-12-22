@@ -15,6 +15,7 @@ import {
   runningLabel,
   takesPlace,
   voiceOutcome,
+  watchDelay,
 } from './capture'
 
 describe('capture helpers', () => {
@@ -89,5 +90,9 @@ describe('capture helpers', () => {
     )
     expect(parserLabel('qwen3.5-2b (3.2 s)')).toBe('Sorted by qwen3.5-2b in 3.2 s')
     expect(parserLabel(null)).toBeNull()
+  })
+
+  it('looks again often at first, then less', () => {
+    expect([0, 5999, 6000, 19999, 20000].map(watchDelay)).toEqual([300, 300, 750, 750, 1500])
   })
 })

@@ -1,4 +1,3 @@
-import json
 from datetime import date, timedelta
 from zoneinfo import ZoneInfo
 
@@ -18,14 +17,17 @@ from atlas.services.capture import (
     create_capture,
     discard_capture,
     discard_item,
+    get_capture,
     list_captures,
     parse_capture,
+    resume_interrupted,
     retry_capture,
     run_capture,
     undo_item,
     update_item,
+    warm_models,
 )
-from atlas.services.capture_model import CaptureModelError
+from atlas.services.capture_model import CaptureModelError, prompt_listing
 from atlas.services.notes import list_notes
 from atlas.services.quests import create_container
 from atlas.settings import LocalModel
@@ -156,66 +158,167 @@ def test_empty_capture_is_refused(session):
         create_capture(session, "   ")
 
 
-def model_answer(items):
+def model_answer(text, finish_reason="stop"):
     def transport(url, payload, timeout):
         transport.calls.append((url, payload))
-        return {"choices": [{"message": {"content": json.dumps({"items": items})}}]}
+        return {"choices": [{"message": {"content": text}, "finish_reason": finish_reason}]}
 
     transport.calls = []
     return transport
 
 
-def test_the_local_model_splits_and_refers_by_reference(session, world):
-    transport = model_answer(
-        [
-            {
-                "kind": "task",
-                "title": "Mandare i documenti",
-                "text": "mandare i documenti al commercialista venerdì",
-                "when": "venerdì",
-                "priority": "high",
-                "ref": f"s{world['tax'].id}",
-                "value": None,
-            },
-            {
-                "kind": "habit_tick",
-                "title": "Pushups",
-                "text": "ho fatto le flessioni",
-                "when": "",
-                "priority": "",
-                "ref": "h:pushups",
-                "value": None,
-            },
-            {
-                "kind": "habit_tick",
-                "title": "Yoga",
-                "text": "ho fatto yoga",
-                "when": "",
-                "priority": "",
-                "ref": "h:yoga",
-                "value": None,
-            },
-        ]
-    )
-    options = CaptureOptions(
-        model=LocalModel(url="http://127.0.0.1:8080", name="qwen"),
+def model_options(transport):
+    return CaptureOptions(
+        model=LocalModel(url="http://127.0.0.1:8080", name="gemma"),
         transport=transport,
         today=TODAY,
         tz=ZoneInfo("Europe/Rome"),
     )
-    created = create_capture(session, "devo mandare i documenti ...", occurred_on=TODAY)
-    view = parse_capture(session, created.id, options)
+
+
+def split_by_model(session, text, answer):
+    created = create_capture(session, text, occurred_on=TODAY)
+    return parse_capture(session, created.id, model_options(model_answer(answer)))
+
+
+def test_the_local_model_labels_and_atlas_reads_the_fields(session, world):
+    transport = model_answer(
+        f"task s{world['tax'].id} | Urgente, devo mandare i documenti venerdì\n"
+        "habit h:pushups | ho fatto i pushups\n"
+        "habit h:yoga | ho fatto yoga\n"
+        "end"
+    )
+    created = create_capture(
+        session,
+        "Urgente, devo mandare i documenti venerdì, ho fatto i pushups e ho fatto yoga",
+        occurred_on=TODAY,
+    )
+    view = parse_capture(session, created.id, model_options(transport))
     url, payload = transport.calls[0]
     assert url == "http://127.0.0.1:8080/v1/chat/completions"
-    assert payload["response_format"]["type"] == "json_schema"
-    assert f"s{world['tax'].id} Side quest: Tax declaration" in payload["messages"][1]["content"]
-    assert view.parser is not None and view.parser.startswith("qwen (")
+    listed = f"s{world['tax'].id} Side quest: Tax declaration"
+    assert listed in payload["messages"][0]["content"]
+    assert '"habit " ("h:pushups")' in payload["grammar"]
+    assert payload["max_tokens"] < 400
+    assert view.parser is not None and view.parser.startswith("gemma (")
     task, tick, unknown = view.items
-    assert task.place is not None and task.place.kind is PlaceKind.SIDE_QUEST
+    assert task.title == "Mandare i documenti"
+    assert task.place is not None and task.place.label == "Tax declaration"
     assert task.due_on == date(2026, 12, 11)
     assert task.priority is not None and task.priority.value == "high"
     assert (tick.target, tick.state) == ("pushups", ItemState.AUTO_FILED)
     assert unknown.kind is ItemKind.NOTE
+
+
+def test_the_list_is_the_same_whatever_you_say(session, world):
+    """The model server can reuse what it read last time only if nothing before the text moves."""
+    catalog = build_catalog(session, TODAY)
+    assert prompt_listing("Copenhagen", catalog) == prompt_listing("tax declaration", catalog)
+
+
+def test_words_you_never_said_and_repeats_are_dropped(session, world):
+    view = split_by_model(
+        session,
+        "Idea. Look for flats. Buy milk",
+        "note - | Idea. Look for flats\ntask - | Look for flats\n"
+        "task - | Buy milk\ntask - | Buy milk\ntask - | Call the plumber\nend",
+    )
+    assert [(item.kind, item.title) for item in view.items] == [
+        (ItemKind.NOTE, "Look for flats"),
+        (ItemKind.TASK, "Buy milk"),
+    ]
+
+
+def test_what_the_model_skips_is_added_back_and_waits(session, world):
+    view = split_by_model(
+        session,
+        "Buy milk. I had an idea. The light was nice today. Remind me to call Marco tomorrow",
+        "task - | Buy milk\nend",
+    )
+    assert [(item.kind, item.state) for item in view.items] == [
+        (ItemKind.TASK, ItemState.PROPOSED),
+        (ItemKind.NOTE, ItemState.PROPOSED),
+        (ItemKind.TASK, ItemState.PROPOSED),
+    ]
+    assert view.items[2].title == "Call Marco"
+
+
+def test_a_date_the_model_leaves_out_is_read_from_the_clause(session, world):
+    view = split_by_model(
+        session, "Domani dalle 9 alle 11 lavoro sulla tesi", "task - | lavoro sulla tesi\nend"
+    )
+    (item,) = view.items
+    assert (item.title, item.due_on) == ("Lavoro sulla tesi", date(2026, 12, 11))
+    assert item.start_time is not None and item.start_time.hour == 9
+
+
+def test_a_tick_the_words_do_not_name_waits_for_you(session, world):
+    view = split_by_model(
+        session, "Ho fatto le flessioni", "habit h:pushups | Ho fatto le flessioni\nend"
+    )
+    assert (view.items[0].kind, view.items[0].state) == (ItemKind.HABIT_TICK, ItemState.PROPOSED)
+    todo = split_by_model(
+        session, "Remember to water plants", "habit h:pushups | Remember to water plants\nend"
+    )
+    assert todo.items[0].kind is ItemKind.TASK
+
+
+def test_a_tick_is_never_dated_later_than_today(session, world):
+    view = split_by_model(
+        session, "Did my pushups friday", "habit h:pushups | Did my pushups friday\nend"
+    )
+    assert view.items[0].due_on == TODAY
+
+
+def test_one_sentence_can_be_a_value_and_a_tick(session, world):
+    view = split_by_model(
+        session,
+        "Read 20 pages after my pushups",
+        "habit h:pushups | Read 20 pages after my pushups\n"
+        "metric m:reading | Read 20 pages after my pushups\nend",
+    )
+    assert [item.kind for item in view.items] == [ItemKind.HABIT_TICK, ItemKind.METRIC_VALUE]
+    assert view.items[1].value == 20
+
+
+def test_an_answer_cut_short_falls_back_to_the_rules(session, world):
+    transport = model_answer("task - | Buy milk\ntask - | Buy", finish_reason="length")
+    created = create_capture(session, "Buy milk. Buy bread", occurred_on=TODAY)
+    view = parse_capture(session, created.id, model_options(transport))
+    assert view.parser == "rules (the model's answer ran too long)"
+    assert [item.title for item in view.items] == ["Buy milk", "Buy bread"]
+
+
+def test_warming_reads_the_same_instructions_and_list(session, world):
+    transport = model_answer("")
+    warm_models(lambda: session, model_options(transport))
+    created = create_capture(session, "Buy milk", occurred_on=TODAY)
+    parse_capture(session, created.id, model_options(transport))
+    warm, real = (payload for _, payload in transport.calls)
+    assert warm["messages"][0] == real["messages"][0]
+    assert warm["max_tokens"] == 1
+
+
+def test_discarding_while_the_model_works_drops_its_answer(session, world):
+    created = create_capture(session, "Buy milk", occurred_on=TODAY)
+
+    def discarded_meanwhile(url, payload, timeout):
+        discard_capture(session, created.id)
+        return {"choices": [{"message": {"content": "task - | Buy milk\nend"}}]}
+
+    view = parse_capture(session, created.id, model_options(discarded_meanwhile))
+    assert (view.status, view.items, view.needs_review) == (CaptureStatus.READY, [], False)
+
+
+def test_captures_interrupted_by_a_restart_are_picked_up(session, world):
+    created = create_capture(session, "Buy milk", occurred_on=TODAY)
+    done = capture(session, "Buy bread")
+    worker = resume_interrupted(lambda: session, OPTIONS)
+    assert worker is not None
+    worker.join(timeout=10)
+    assert get_capture(session, created.id).items[0].title == "Buy milk"
+    assert len(get_capture(session, done.id).items) == 1
+    assert resume_interrupted(lambda: session, OPTIONS) is None
 
 
 def test_a_failing_model_falls_back_to_the_rules(session, world):

@@ -7,11 +7,15 @@ filed at once with an undo. Approving files an item through the same services th
 Atlas uses, so every quest, habit, and entry rule still applies.
 """
 
+import contextlib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, tzinfo
+from threading import Lock, Thread
 from typing import Any
 
+from sqlalchemy import or_
+from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
 from atlas.db.models import (
@@ -58,8 +62,8 @@ from atlas.domain.enums import (
 )
 from atlas.domain.quests import QuestKind
 from atlas.domain.when import block_end
-from atlas.services.capture_model import CaptureModelError, Transport, ask_model
-from atlas.services.capture_speech import SpeechError, SpeechTransport, transcribe
+from atlas.services.capture_model import CaptureModelError, Transport, ask_model, warm_model
+from atlas.services.capture_speech import SpeechError, SpeechTransport, transcribe, warm_speech
 from atlas.services.clock import resolve_today
 from atlas.services.entries import log_entry
 from atlas.services.errors import ConflictError, NotFoundError, ServiceError, ValidationError
@@ -76,6 +80,12 @@ MAX_AUDIO_BYTES = 20 * 1024 * 1024
 NO_SPEECH_SERVER = (
     "No speech server is set up (ATLAS_SPEECH_URL), so the recording is kept until there is one."
 )
+
+_RUN = Lock()
+"""One capture is worked on at a time: two at once would only slow each other down and could
+need twice the memory on a small laptop."""
+
+_IN_PROGRESS = (CaptureStatus.TRANSCRIBING, CaptureStatus.PARSING)
 
 _EDITABLE = (
     "kind",
@@ -250,7 +260,11 @@ def transcribe_capture(
             transport=options.speech_transport,
         )
     except SpeechError as exc:
+        if _moved_on(session, row, CaptureStatus.TRANSCRIBING):
+            return capture_view(session, row)
         return _keep_recording(session, row, _kept_reason(exc))
+    if _moved_on(session, row, CaptureStatus.TRANSCRIBING):
+        return capture_view(session, row)
     row.transcript_raw = heard.text[:MAX_TEXT]
     row.language = heard.language
     row.audio_bytes = None
@@ -309,6 +323,7 @@ def parse_capture(
     options = options or CaptureOptions()
     row = _require(session, capture_id)
     today = resolve_today(options.today)
+    raw = row.transcript_raw
     cleaned = clean_transcript(row.transcript_raw) or row.transcript_raw
     catalog = build_catalog(session, today)
     proposals: list[Proposal] = []
@@ -322,6 +337,8 @@ def parse_capture(
             parser = f"{RULES_PARSER} ({exc})"
     if not proposals:
         proposals = rule_proposals(cleaned, catalog, today)
+    if _moved_on(session, row, CaptureStatus.PARSING) or row.transcript_raw != raw:
+        return capture_view(session, row)
 
     for old in _items(session, capture_id):
         if ItemState(old.state) is ItemState.PROPOSED:
@@ -341,8 +358,8 @@ def parse_capture(
     session.add(row)
     session.commit()
 
-    for item in new_rows:
-        if ItemKind(item.kind) in AUTO_FILE_KINDS:
+    for item, proposal in zip(new_rows, proposals, strict=True):
+        if ItemKind(item.kind) in AUTO_FILE_KINDS and proposal.sure:
             try:
                 _file(session, item, row, options)
             except (ServiceError, CaptureRuleError):
@@ -353,6 +370,13 @@ def parse_capture(
             session.add(item)
             session.commit()
     return capture_view(session, row)
+
+
+def _moved_on(session: Session, row: Capture, expected: CaptureStatus) -> bool:
+    """True when you discarded or replaced the capture while a model was working on it, so its
+    answer no longer applies."""
+    session.refresh(row, attribute_names=["status", "transcript_raw"])
+    return CaptureStatus(row.status) is not expected
 
 
 def fail_capture(session: Session, capture_id: int, reason: str) -> CaptureView:
@@ -394,7 +418,8 @@ def retry_capture(session: Session, capture_id: int, text: str | None = None) ->
 
 
 def discard_capture(session: Session, capture_id: int) -> CaptureView:
-    """Discard every item still waiting, or a recording still waiting. Filed items stay filed."""
+    """Discard every item still waiting, or a capture still waiting or being worked on (its
+    recording goes with it). Filed items stay filed."""
     row = _require(session, capture_id)
     now = datetime.now(UTC)
     for item in _items(session, capture_id):
@@ -402,7 +427,7 @@ def discard_capture(session: Session, capture_id: int) -> CaptureView:
             item.state = ItemState.DISCARDED
             item.decided_at = now
             session.add(item)
-    if CaptureStatus(row.status) in {CaptureStatus.FAILED, CaptureStatus.RECORDED}:
+    if CaptureStatus(row.status) is not CaptureStatus.READY:
         # A recording you discard is dropped with it: nothing is left to turn into text.
         row.status = CaptureStatus.READY
         row.audio_bytes = None
@@ -416,17 +441,22 @@ def list_captures(
     session: Session, *, open_only: bool = True, limit: int = 50
 ) -> list[CaptureView]:
     """Captures, newest first. `open_only` keeps those that still need you."""
-    rows = session.exec(
-        select(Capture).order_by(col(Capture.created_at).desc(), col(Capture.id).desc())
-    ).all()
-    views = [capture_view(session, row) for row in rows]
+    query = select(Capture).options(defer(col(Capture.audio_bytes)))
     if open_only:
-        views = [view for view in views if view.needs_review]
-    return views[:limit]
+        undecided = select(CaptureItem.capture_id).where(CaptureItem.state == ItemState.PROPOSED)
+        query = query.where(
+            or_(col(Capture.status) != CaptureStatus.READY, col(Capture.id).in_(undecided))
+        )
+    query = query.order_by(col(Capture.created_at).desc(), col(Capture.id).desc()).limit(limit)
+    return [capture_view(session, row) for row in session.exec(query).all()]
 
 
 def get_capture(session: Session, capture_id: int) -> CaptureView:
-    return capture_view(session, _require(session, capture_id))
+    # Asked for several times a second while a capture runs, so the recording stays unread.
+    row = session.get(Capture, capture_id, options=[defer(col(Capture.audio_bytes))])
+    if row is None:
+        raise NotFoundError("capture", capture_id)
+    return capture_view(session, row)
 
 
 # --- items ----------------------------------------------------------------------------------
@@ -701,7 +731,7 @@ def capture_view(session: Session, row: Capture) -> CaptureView:
         needs_review=needs_review(
             [ItemState(item.state) for item in items], CaptureStatus(row.status)
         ),
-        has_audio=row.audio_bytes is not None,
+        has_audio=row.audio_type is not None,
         audio_seconds=row.audio_seconds,
         language=row.language,
         items=item_views,
@@ -896,7 +926,7 @@ def run_capture(
     after the request that stored it has answered. Anything unexpected marks the capture
     failed, so it shows with Try again; a speech server that is down only keeps the recording.
     """
-    with session_factory() as session:
+    with _RUN, session_factory() as session:
         try:
             view = transcribe_capture(session, capture_id, options)
             if view.status is CaptureStatus.PARSING:
@@ -912,3 +942,51 @@ def run_waiting_recordings(
     """Convert recordings kept while the speech server was down, one after the other."""
     for capture_id in capture_ids:
         run_capture(session_factory, capture_id, options)
+
+
+def resume_interrupted(
+    session_factory: Callable[[], Session], options: CaptureOptions
+) -> Thread | None:
+    """Pick up captures that were being worked on when Atlas stopped, in the background. Their
+    recording or text is still stored, so nothing has to be said again."""
+    with session_factory() as session:
+        rows = session.exec(
+            select(Capture)
+            .options(defer(col(Capture.audio_bytes)))
+            .where(
+                or_(
+                    col(Capture.status).in_(_IN_PROGRESS),
+                    (col(Capture.status) == CaptureStatus.RECORDED) & col(Capture.error).is_(None),
+                )
+            )
+            .order_by(col(Capture.created_at), col(Capture.id))
+        ).all()
+        ids = [row.id for row in rows if row.id is not None]
+        for row in rows:
+            if CaptureStatus(row.status) is CaptureStatus.TRANSCRIBING:
+                row.status = CaptureStatus.RECORDED
+                session.add(row)
+        session.commit()
+    if not ids:
+        return None
+    worker = Thread(
+        target=run_waiting_recordings,
+        args=(session_factory, ids, options),
+        name="atlas-resume-captures",
+        daemon=True,
+    )
+    worker.start()
+    return worker
+
+
+def warm_models(session_factory: Callable[[], Session], options: CaptureOptions) -> None:
+    """Load both local models while you are still speaking. A server that is down is left for
+    the capture itself to report."""
+    if options.speech is not None:
+        with contextlib.suppress(SpeechError):
+            warm_speech(options.speech)
+    if options.model is not None and not _RUN.locked():
+        with session_factory() as session:
+            catalog = build_catalog(session, resolve_today(options.today))
+        with contextlib.suppress(CaptureModelError):
+            warm_model(options.model, catalog, transport=options.transport)

@@ -16,6 +16,7 @@ from typing import Any, Protocol
 from atlas.settings import SpeechServer
 
 SPEECH_TIMEOUT_SECONDS = 120
+WARM_TIMEOUT_SECONDS = 30
 
 
 class SpeechError(Exception):
@@ -61,6 +62,17 @@ def transcribe(
         language=language if isinstance(language, str) and language else None,
         seconds=clock.perf_counter() - started,
     )
+
+
+def warm_speech(server: SpeechServer) -> None:
+    """Have the speech server load its model before the recording arrives. Only
+    `tools/speech_server.py` has this; other servers answer 404, which is fine."""
+    request = urllib.request.Request(f"{server.url}/warm", data=b"", method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=WARM_TIMEOUT_SECONDS):
+            pass
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        raise SpeechError(f"could not wake the speech server: {exc}") from exc
 
 
 def http_post_audio(
