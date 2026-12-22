@@ -36,6 +36,8 @@ export const viewKey = {
   sleep: (range: SleepRange, asOf: string) => `sleep:${range}:${asOf}`,
   screen: (period: string, asOf: string) => `screen:${period}:${asOf}`,
   library: (period: string, asOf: string) => `library:${period}:${asOf}`,
+  days: (start: string, end: string) => `days:${start}:${end}`,
+  day: (day: string) => `day:${day}`,
   quest: (name: string) => `quest:${name}`,
 }
 

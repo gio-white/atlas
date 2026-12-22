@@ -548,6 +548,17 @@ def habits_by_day(
     return [_count(results, start + timedelta(days=offset)) for offset in range(days)]
 
 
+def habits_on(
+    session: Session, day: date, *, today: date, now: datetime | None = None
+) -> list[tuple[Habit, DayResult]]:
+    """Each active habit scheduled on `day` with its result, judged as of `today`, Morning
+    first: the habits `habits_by_day` counts, plus frozen ones."""
+    clock = habit_clock(today, now)
+    results = habit_results(session, _active(session), today, clock, since=day)
+    days = [(item.habit, item.day(day)) for item in results]
+    return [row for row in days if row[1].status is not DayStatus.NOT_SCHEDULED]
+
+
 def _kept(results: Sequence[HabitResults], start: date, end: date) -> KeptFigure:
     done = target = 0
     for item in results:

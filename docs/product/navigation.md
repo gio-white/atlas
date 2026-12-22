@@ -137,7 +137,7 @@ and `/week` redirect to `/habits`.
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: a short glass bento hero (time, the date as the As of picker, line of the day; the month; the liquid glass orb with its player; focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
+| `/` | Home: a short glass bento hero (time, the date as the As of picker, line of the day; the month, which opens the large [calendar](../domain/calendar-view.md); the liquid glass orb with its player; focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: each ambition with its goal cards (ring, status, date, counts, next action) and direct tasks, ambitions without goals included, then independent goals; new ambition and new goal | implemented |

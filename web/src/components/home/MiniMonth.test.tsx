@@ -26,28 +26,31 @@ describe('monthGrid', () => {
 
 describe('MiniMonth', () => {
   it('marks today as an amber bead', () => {
-    render(<MiniMonth today="2026-12-16" />)
+    render(<MiniMonth today="2026-12-16" onOpen={() => {}} />)
     expect(screen.getByText('16')).toHaveAttribute('aria-current', 'date')
     expect(screen.getByText('16')).toHaveClass('bead')
     expect(screen.getByText('15')).not.toHaveAttribute('aria-current')
   })
 
-  it("draws the shown day's month, rings it, and passes the day you press", () => {
-    const onPick = vi.fn()
-    render(<MiniMonth today="2026-12-16" shown="2026-11-03" onPick={onPick} />)
-    expect(screen.getByRole('figure')).toHaveAccessibleName(/2026/)
-    const shown = screen.getByRole('button', { pressed: true })
-    expect(shown).toHaveTextContent('3')
-    expect(shown).toHaveClass('ring-1')
+  it("draws the shown day's month, rings it, and opens the calendar on the day you press", () => {
+    const onOpen = vi.fn()
+    render(<MiniMonth today="2026-12-16" shown="2026-11-03" onOpen={onOpen} />)
+    const month = screen.getByRole('figure')
+    expect(month).toHaveAccessibleName(/2026/)
+    expect(screen.getByRole('button', { name: longDateLabel('2026-11-03') })).toHaveClass('ring-1')
     expect(screen.queryByRole('button', { current: 'date' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: longDateLabel('2026-11-20') }))
-    expect(onPick).toHaveBeenCalledWith('2026-11-20')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen).toHaveBeenLastCalledWith('2026-11-20', expect.anything())
   })
 
-  it('passes an empty day for today, meaning back to today', () => {
-    const onPick = vi.fn()
-    render(<MiniMonth today="2026-12-16" onPick={onPick} />)
-    fireEvent.click(screen.getByRole('button', { current: 'date' }))
-    expect(onPick).toHaveBeenCalledWith('')
+  it('opens on the day Home shows from its heading and from anywhere else in the pane', () => {
+    const onOpen = vi.fn()
+    render(<MiniMonth today="2026-12-16" shown="2026-12-10" onOpen={onOpen} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Open the calendar/ }))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen).toHaveBeenLastCalledWith('2026-12-10', expect.anything())
+    fireEvent.click(screen.getByRole('figure'))
+    expect(onOpen).toHaveBeenCalledTimes(2)
   })
 })

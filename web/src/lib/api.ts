@@ -1526,6 +1526,37 @@ export function getThisWeek(asOf?: string): Promise<ThisWeek> {
   return request(`/views/this-week${queryString({ as_of: asOf })}`)
 }
 
+// --- Calendar (docs/domain/calendar-view.md) -------------------------------------------------------
+
+/** One day in numbers; a day after today holds only its planned sessions. */
+export type DayFigures = WeekDay & {
+  sessions_planned: number
+  session_minutes: number
+  tasks_completed: number
+}
+
+/** One day in full: its figures and the names behind them. */
+export type DayDetail = {
+  figures: DayFigures
+  bed_offset: number | null
+  wake_offset: number | null
+  habits: { slug: string; name: string; status: HabitDayStatus }[]
+  sessions: { block: TimeBlock; title: string }[]
+  tasks_completed: string[]
+  tasks_due: string[]
+  milestones_completed: string[]
+  titles_finished: { slug: string; name: string }[]
+}
+
+/** Every day from `start` to `end`, at most a leap year. */
+export function getDays(start: string, end: string): Promise<DayFigures[]> {
+  return request(`/views/days${queryString({ start, end })}`)
+}
+
+export function getDay(day: string): Promise<DayDetail> {
+  return request(`/views/days/${day}`)
+}
+
 // --- Challenges (docs/domain/challenges.md) --------------------------------------------------
 
 export type ChallengeDifficulty = 'easy' | 'normal' | 'hard' | 'epic'

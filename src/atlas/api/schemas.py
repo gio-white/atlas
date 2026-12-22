@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.api.quest_schemas import TimeBlockOut
 from atlas.domain import (
     Aggregation,
     Comparator,
@@ -395,6 +396,48 @@ class WeekDayOut(BaseModel):
     screen_neutral: float
     screen_bad: float
     titles_finished: int
+
+
+class DayFiguresOut(WeekDayOut):
+    sessions_planned: int
+    session_minutes: float
+    tasks_completed: int
+
+
+class DayHabitOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name: str
+    status: DayStatus
+
+
+class DayTitleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    slug: str
+    name: str
+
+
+class DaySessionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    block: TimeBlockOut
+    title: str
+
+
+class DayDetailOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    figures: DayFiguresOut
+    bed_offset: float | None
+    wake_offset: float | None
+    habits: list[DayHabitOut]
+    sessions: list[DaySessionOut]
+    tasks_completed: list[str]
+    tasks_due: list[str]
+    milestones_completed: list[str]
+    titles_finished: list[DayTitleOut]
 
 
 class ThisWeekOut(BaseModel):
