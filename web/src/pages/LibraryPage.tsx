@@ -1,35 +1,26 @@
-import { ArrowRight, Link2, Plus, SquareLibrary } from 'lucide-react'
+import { ArrowRight, Link2, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 
-import { Cover } from '@/components/library/Posters'
-import { TitleDialog } from '@/components/library/TitleDialog'
+import { CapsuleInput } from '@/components/library/fields'
+import { CoverCard, ProgressCard } from '@/components/library/Posters'
 import { useCarriedSearch } from '@/components/library/useCarriedSearch'
 import { useLibrary } from '@/components/library/useLibrary'
+import { useTitleWindows } from '@/components/library/useTitleWindows'
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
-import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import type { LibraryTitle } from '@/lib/api'
+import type { LibraryStatus } from '@/lib/api'
 import { categoryFromPath, inCategory, shelf } from '@/lib/library'
 
-/** Library → Shelf: what you are in the middle of, what is waiting, and what you finished last,
- * as covers. The kinds are the header's tabs. */
+/** Library → Shelf: what you are in the middle of, large, then what is waiting and what you
+ * finished last, as covers. The kinds are the header's tabs. */
 export function LibraryPage() {
   const [params] = useSearchParams()
   const search = useCarriedSearch()
-  const { titles, topics, error, refresh } = useLibrary()
+  const library = useLibrary()
   const [link, setLink] = useState('')
-  const [dialog, setDialog] = useState<{ title: LibraryTitle | null; link: string | null } | null>(
-    null,
-  )
-  useHeaderAdd([
-    {
-      label: 'Title',
-      icon: SquareLibrary,
-      onSelect: () => setDialog({ title: null, link: null }),
-    },
-  ])
+  const { open, add, windows } = useTitleWindows(library)
+  const { titles, error } = library
 
   // Addresses from before each category had its own page.
   const legacyCategory = categoryFromPath(params.get('cat') ?? undefined)
@@ -46,48 +37,52 @@ export function LibraryPage() {
     event.preventDefault()
     const cleaned = link.trim()
     if (cleaned === '') return
-    setDialog({ title: null, link: cleaned })
+    add(cleaned)
     setLink('')
   }
 
-  const { inProgress, wishlist, finished } = shelf(titles)
+  const { inProgress, wishlist, finished, counts } = shelf(titles)
   const others = titles.filter((title) => inCategory(title, 'other')).length
-  const open = (title: LibraryTitle) => setDialog({ title, link: null })
+  const all = (status: LibraryStatus) => {
+    const next = new URLSearchParams(search)
+    next.set('status', status)
+    return (
+      <MoreLink to="/library/all" search={`?${next}`}>
+        {`See all ${counts[status]}`}
+      </MoreLink>
+    )
+  }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Shelf" />
-      <form onSubmit={onLinkSubmit} className="flex flex-wrap gap-2">
-        <label htmlFor="add-from-link" className="sr-only">
-          Add from a link
-        </label>
-        <div className="relative min-w-56 flex-1 sm:max-w-xl">
-          <Link2
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-            aria-hidden
-          />
-          <Input
-            id="add-from-link"
+      <div className="flex items-center justify-between gap-3">
+        <form onSubmit={onLinkSubmit} className="relative min-w-0 flex-1 sm:max-w-md">
+          <CapsuleInput
+            icon={Link2}
+            aria-label="Add from a link"
             type="url"
             inputMode="url"
-            className="pl-9"
-            placeholder="Paste a link: YouTube, Spotify, Goodreads…"
+            placeholder="Paste a link to add it"
             value={link}
             onChange={(event) => setLink(event.target.value)}
           />
-        </div>
-        <Button type="submit" disabled={link.trim() === ''}>
-          Add from link
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => setDialog({ title: null, link: null })}
-        >
+          <Button
+            type="submit"
+            size="sm"
+            variant="ghost"
+            disabled={link.trim() === ''}
+            className="absolute top-0.5 right-0.5 px-2.5 disabled:opacity-0"
+            aria-label="Look up this link"
+          >
+            <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        </form>
+        <Button type="button" className="shrink-0" onClick={() => add()}>
           <Plus className="size-4" aria-hidden />
-          Add by hand
+          Add title
         </Button>
-      </form>
+      </div>
 
       {titles.length === 0 && (
         <EmptyState
@@ -95,12 +90,42 @@ export function LibraryPage() {
           hint="Paste a link to a film, book, podcast or album to add it."
         />
       )}
-      <Covers id="in-progress" title="In progress" titles={inProgress} onOpen={open} />
-      <Covers id="wishlist" title="Wishlist" titles={wishlist} onOpen={open} />
-      <Covers id="finished" title="Finished lately" titles={finished} onOpen={open} />
+      {inProgress.length > 0 && (
+        <section aria-labelledby="in-progress" className="flex flex-col gap-3">
+          <h2 id="in-progress" className="text-xl font-semibold tracking-tight text-ink">
+            In progress
+          </h2>
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {inProgress.map((title) => (
+              <li key={title.slug} className="min-w-0">
+                <ProgressCard title={title} onOpen={() => open(title)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {wishlist.length > 0 && (
+        <CoverCard
+          id="wishlist"
+          heading="Wishlist"
+          action={all('queued')}
+          titles={wishlist}
+          standing={false}
+          onOpen={open}
+        />
+      )}
+      {finished.length > 0 && (
+        <CoverCard
+          id="finished"
+          heading="Finished lately"
+          action={all('done')}
+          titles={finished}
+          onOpen={open}
+        />
+      )}
 
       {titles.length > 0 && (
-        <nav aria-label="More of the library" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <nav aria-label="More of the library" className="-ml-2 flex flex-wrap gap-2">
           <MoreLink to="/library/all" search={search}>
             {`Everything (${titles.length})`}
           </MoreLink>
@@ -111,58 +136,18 @@ export function LibraryPage() {
           )}
         </nav>
       )}
-
-      <TitleDialog
-        open={dialog !== null}
-        onOpenChange={(next) => !next && setDialog(null)}
-        title={dialog?.title ?? null}
-        initialLink={dialog?.link ?? null}
-        defaultKind="film"
-        topics={topics}
-        takenSlugs={titles.map((title) => title.slug)}
-        onSaved={refresh}
-      />
+      {windows}
     </div>
-  )
-}
-
-/** One row of the shelf; nothing when it is empty. */
-function Covers({
-  id,
-  title,
-  titles,
-  onOpen,
-}: {
-  id: string
-  title: string
-  titles: LibraryTitle[]
-  onOpen: (title: LibraryTitle) => void
-}) {
-  if (titles.length === 0) return null
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-xl font-semibold tracking-tight text-ink">
-        {title}
-      </h2>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
-        {titles.map((item) => (
-          <li key={item.slug}>
-            <Cover title={item} onOpen={() => onOpen(item)} />
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 
 function MoreLink({ to, search, children }: { to: string; search: string; children: string }) {
   return (
-    <Link
-      to={{ pathname: to, search }}
-      className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-    >
-      {children}
-      <ArrowRight className="size-4" aria-hidden />
-    </Link>
+    <Button asChild variant="ghost" size="sm">
+      <Link to={{ pathname: to, search }}>
+        {children}
+        <ArrowRight className="size-3.5" aria-hidden />
+      </Link>
+    </Button>
   )
 }

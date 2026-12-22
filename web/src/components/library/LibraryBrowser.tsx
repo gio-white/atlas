@@ -1,46 +1,72 @@
-import { ArrowDown, ArrowUp, ExternalLink, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, ExternalLink, LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { Thumb } from '@/components/library/Posters'
+import { Segmented, type SegmentedOption } from '@/components/glass/Segmented'
+import { CapsuleInput, CapsuleSelect } from '@/components/library/fields'
+import { CoverCard, Thumb } from '@/components/library/Posters'
 import { RatingStars } from '@/components/library/RatingStars'
-import { EmptyState } from '@/components/PageState'
+import type { QuickEdit } from '@/components/library/useLibrary'
+import { EmptyState, PageError } from '@/components/PageState'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { type LibraryStatus, type LibraryTitle, updateLibraryTitle } from '@/lib/api'
+import type { LibraryStatus, LibraryTitle } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
 import {
   type CategoryId,
   categoryFor,
+  coverFrame,
   defaultDir,
   filterTitles,
   inCategory,
   KIND_LABEL,
   type LibraryFilter,
+  type LibraryLayout,
   parseSortKey,
+  parseStatus,
+  readLayout,
   type SortDir,
   type SortKey,
   STATUSES,
   sortTitles,
   statusCounts,
+  storeLayout,
   tagsIn,
 } from '@/lib/library'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
-/** Filterable, sortable table of one category; status and rating edit inline. */
-export function LibraryTable({
+const LAYOUTS: SegmentedOption<LibraryLayout>[] = [
+  { id: 'covers', label: 'Covers', icon: <LayoutGrid className="size-3.5" /> },
+  { id: 'list', label: 'List', icon: <List className="size-3.5" /> },
+]
+
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: 'created_at', label: 'Newest first' },
+  { id: 'finished_on', label: 'Last finished' },
+  { id: 'name', label: 'By name' },
+  { id: 'rating', label: 'Best rated' },
+  { id: 'status', label: 'By status' },
+]
+
+/** One category's titles, as covers or as a table with status and rating edited in place, with
+ * search, filters, and sorting over both. */
+export function LibraryBrowser({
   titles,
   category,
+  error,
   onOpen,
-  onRefresh,
+  onAdd,
+  onChange,
 }: {
   titles: LibraryTitle[]
   category: CategoryId
+  /** A change that could not be saved. */
+  error: string | null
   onOpen: (title: LibraryTitle) => void
-  onRefresh: () => Promise<void>
+  onAdd: () => void
+  onChange: (slug: string, change: QuickEdit) => void
 }) {
   const [params, setParams] = useSearchParams()
   const sortKey = parseSortKey(params.get('sort'))
@@ -49,12 +75,14 @@ export function LibraryTable({
       ? (params.get('dir') as SortDir)
       : defaultDir(sortKey)
   const wide = useMediaQuery('(min-width: 768px)')
-  const [filter, setFilter] = useState<LibraryFilter>({
-    status: null,
+  const [layout, setLayout] = useState<LibraryLayout>(readLayout)
+  const [rest, setRest] = useState<Omit<LibraryFilter, 'status'>>({
     tag: null,
     minRating: null,
     query: '',
   })
+  const status = parseStatus(params.get('status'))
+  const filter = useMemo<LibraryFilter>(() => ({ ...rest, status }), [rest, status])
 
   const inScope = useMemo(
     () => titles.filter((title) => inCategory(title, category)),
@@ -68,121 +96,153 @@ export function LibraryTable({
   )
   const showKind = categoryFor(category).kinds.length > 1
 
-  function sortBy(key: SortKey) {
+  function setAddress(changes: Record<string, string | null>) {
     const copy = new URLSearchParams(params)
-    const nextDir: SortDir =
-      key === sortKey ? (sortDir === 'asc' ? 'desc' : 'asc') : defaultDir(key)
-    copy.set('sort', key)
-    copy.set('dir', nextDir)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) copy.delete(key)
+      else copy.set(key, value)
+    }
     setParams(copy, { replace: true })
   }
 
-  async function patch(slug: string, body: Parameters<typeof updateLibraryTitle>[1]) {
-    await updateLibraryTitle(slug, body)
-    await onRefresh()
+  function sortBy(key: SortKey) {
+    const nextDir: SortDir =
+      key === sortKey ? (sortDir === 'asc' ? 'desc' : 'asc') : defaultDir(key)
+    setAddress({ sort: key, dir: nextDir })
+  }
+
+  function changeLayout(next: LibraryLayout) {
+    setLayout(next)
+    storeLayout(next)
   }
 
   const statusSelect = (title: LibraryTitle) => (
-    <Select
+    <CapsuleSelect
+      small
       aria-label={`Status for ${title.name}`}
-      className="h-8 w-32"
+      className="w-32"
       value={title.status}
-      onChange={(event) =>
-        void patch(title.slug, {
-          status: event.target.value as LibraryStatus,
-        })
-      }
+      onChange={(event) => onChange(title.slug, { status: event.target.value as LibraryStatus })}
     >
       {STATUSES.map((status) => (
         <option key={status.id} value={status.id}>
           {status.label}
         </option>
       ))}
-    </Select>
+    </CapsuleSelect>
   )
   const rating = (title: LibraryTitle) => (
     <RatingStars
       value={title.rating}
       label={`rating for ${title.name}`}
-      onChange={(rating) => void patch(title.slug, { rating })}
+      onChange={(rating) => onChange(title.slug, { rating })}
     />
   )
 
+  const statusOptions: SegmentedOption<LibraryStatus | 'any'>[] = [
+    { id: 'any', label: 'All', badge: <Count>{inScope.length}</Count> },
+    ...STATUSES.map(({ id, label }) => ({ id, label, badge: <Count>{counts[id]}</Count> })),
+  ]
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-            aria-hidden
-          />
-          <Input
-            aria-label="Search the library"
-            className="pl-9"
-            placeholder="Search title, creator, notes"
-            value={filter.query}
-            onChange={(event) => setFilter({ ...filter, query: event.target.value })}
-          />
-        </div>
-        <div className="flex flex-wrap gap-1">
-          <StatusChip
-            label="Any status"
-            count={inScope.length}
-            active={filter.status === null}
-            onClick={() => setFilter({ ...filter, status: null })}
-          />
-          {STATUSES.map((status) => (
-            <StatusChip
-              key={status.id}
-              label={status.label}
-              count={counts[status.id]}
-              active={filter.status === status.id}
-              onClick={() => setFilter({ ...filter, status: status.id })}
-            />
-          ))}
-        </div>
-        <Select
-          aria-label="Filter by tag"
-          className="w-auto"
-          value={filter.tag ?? ''}
-          onChange={(event) => setFilter({ ...filter, tag: event.target.value || null })}
-        >
-          <option value="">All tags</option>
-          {tags.map((tag) => (
-            <option key={tag.slug} value={tag.slug}>
-              {tag.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Minimum rating"
-          className="w-auto"
-          value={filter.minRating ?? ''}
-          onChange={(event) =>
-            setFilter({
-              ...filter,
-              minRating: event.target.value === '' ? null : Number(event.target.value),
-            })
-          }
-        >
-          <option value="">Any rating</option>
-          {[5, 4, 3, 2].map((stars) => (
-            <option key={stars} value={stars}>
-              {stars === 5 ? '5 stars' : `${stars}+ stars`}
-            </option>
-          ))}
-        </Select>
+      <div className="flex items-center justify-between gap-3">
+        <CapsuleInput
+          icon={Search}
+          aria-label="Search the library"
+          className="min-w-0 flex-1 sm:max-w-md"
+          placeholder="Search"
+          value={rest.query}
+          onChange={(event) => setRest({ ...rest, query: event.target.value })}
+        />
+        <Button type="button" className="shrink-0" onClick={onAdd}>
+          <Plus className="size-4" aria-hidden />
+          Add title
+        </Button>
       </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {/* On a phone the switch scrolls sideways in its own row. */}
+        <div className="-mx-4 max-w-[100vw] overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
+          <Segmented
+            label="Status"
+            size="md"
+            kind="choice"
+            className="max-w-none"
+            options={statusOptions}
+            value={status ?? 'any'}
+            onChange={(next) => setAddress({ status: next === 'any' ? null : next })}
+          />
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto xl:flex-1">
+          {tags.length > 0 && (
+            <CapsuleSelect
+              aria-label="Filter by tag"
+              className="w-32"
+              value={rest.tag ?? ''}
+              onChange={(event) => setRest({ ...rest, tag: event.target.value || null })}
+            >
+              <option value="">All tags</option>
+              {tags.map((tag) => (
+                <option key={tag.slug} value={tag.slug}>
+                  {tag.name}
+                </option>
+              ))}
+            </CapsuleSelect>
+          )}
+          <CapsuleSelect
+            aria-label="Minimum rating"
+            className="w-32"
+            value={rest.minRating ?? ''}
+            onChange={(event) =>
+              setRest({
+                ...rest,
+                minRating: event.target.value === '' ? null : Number(event.target.value),
+              })
+            }
+          >
+            <option value="">Any rating</option>
+            {[5, 4, 3, 2].map((stars) => (
+              <option key={stars} value={stars}>
+                {stars === 5 ? '5 stars' : `${stars}+ stars`}
+              </option>
+            ))}
+          </CapsuleSelect>
+          {/* A wide table sorts by its headings; its room is kept, so the switch stays put. */}
+          <CapsuleSelect
+            aria-label="Sort"
+            className={cn('w-36', layout === 'list' && wide && 'invisible')}
+            value={sortKey === 'kind' ? 'created_at' : sortKey}
+            onChange={(event) => setAddress({ sort: event.target.value, dir: null })}
+          >
+            {SORTS.map((sort) => (
+              <option key={sort.id} value={sort.id}>
+                {sort.label}
+              </option>
+            ))}
+          </CapsuleSelect>
+          <Segmented
+            label="Layout"
+            size="md"
+            options={LAYOUTS}
+            value={layout}
+            onChange={changeLayout}
+            className="ml-auto"
+          />
+        </div>
+      </div>
+      {error !== null && <PageError message={error} />}
 
       {rows.length === 0 ? (
         <EmptyState
           title={inScope.length === 0 ? 'Nothing here yet' : 'No titles match these filters'}
           hint={
             inScope.length === 0
-              ? 'Use Add to save something you have seen or want to see.'
+              ? 'Press Add title to save something you have seen or want to see.'
               : 'Clear a filter or search for something else.'
           }
         />
+      ) : layout === 'covers' ? (
+        <CoverCard titles={rows} frame={coverFrame(category)} onOpen={onOpen} />
       ) : !wide ? (
         // On a phone the columns don't fit, so each title is a small card row instead.
         <Card className="p-0">
@@ -200,7 +260,7 @@ export function LibraryTable({
         </Card>
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full min-w-[44rem] text-sm">
+          <table className="w-full min-w-[44rem] text-sm [&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5">
             <thead className="border-b border-line text-left text-xs text-muted">
               <tr>
                 <SortHeader
@@ -233,7 +293,7 @@ export function LibraryTable({
                   dir={sortDir}
                   onSort={sortBy}
                 />
-                <th className="px-3 py-2 font-medium">Tags</th>
+                <th className="px-3 py-3 font-medium">Tags</th>
                 <SortHeader
                   label="Finished"
                   column="finished_on"
@@ -271,7 +331,7 @@ export function LibraryTable({
                           key={topic.slug}
                           type="button"
                           className="cursor-pointer"
-                          onClick={() => setFilter({ ...filter, tag: topic.slug })}
+                          onClick={() => setRest({ ...rest, tag: topic.slug })}
                         >
                           <Badge className="normal-case">{topic.name}</Badge>
                         </button>
@@ -328,30 +388,8 @@ function NameCell({ title, onOpen }: { title: LibraryTitle; onOpen: () => void }
   )
 }
 
-function StatusChip({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string
-  count: number
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={cn(
-        'min-h-8 cursor-pointer rounded-full px-3 text-xs motion-safe:transition-colors',
-        active ? 'bg-accent/20 text-ink' : 'bg-[var(--quiet-fill)] text-muted hover:text-ink',
-      )}
-      onClick={onClick}
-    >
-      {label} <span className="text-muted">{count}</span>
-    </button>
-  )
+function Count({ children }: { children: ReactNode }) {
+  return <span className="text-xs tabular-nums opacity-70">{children}</span>
 }
 
 function SortHeader({
@@ -370,7 +408,7 @@ function SortHeader({
   const active = column === sortKey
   return (
     <th
-      className="px-3 py-2 font-medium"
+      className="px-3 py-3 font-medium"
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
       <button

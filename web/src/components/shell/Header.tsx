@@ -172,8 +172,9 @@ export function Header({
       )}
     >
       {/* The rows keep one height on every page (HEADER_SPACE in Layout), so changing page never
-          moves what is under the header. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-2 gap-y-2.5 md:gap-x-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[2.75rem]">
+          moves what is under the header. The date and icon on the left and the buttons keep their room; where the tabs don't fit
+          beside them, the tabs scroll sideways. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[2.25rem_2.75rem] items-center gap-x-2 gap-y-2.5 md:gap-x-3 md:grid-cols-[minmax(5.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] md:grid-rows-[2.75rem]">
         {/* On a phone this group dissolves into the grid, so the title can take the second row. */}
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-5">
           {!hero && (

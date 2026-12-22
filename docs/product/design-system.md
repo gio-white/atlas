@@ -195,7 +195,8 @@ title in bold Space Grotesk, with the page above as a quiet link and a chevron o
 on a bead), then **Focus** and **Full screen** (round glass icon buttons), **Speak** (a cyan glass pill,
 `.voice-pill`) and **Add** (a quiet pill, `.add-pill`, so it never competes with the page's own filled
 button); in dark Speak is tinted glass with a back-glow (#38BDF8 at 25% fill, 40% border), in light
-the solid voice colour. The header's rows keep one height on every page, and Home reserves the same
+the solid voice colour. Where the tabs don't fit beside the buttons
+(a tablet), the tabs scroll sideways; the date, the icon, and the buttons keep their room. The header's rows keep one height on every page, and Home reserves the same
 room, so changing page never moves the page under it. Pages never repeat their title in their body; they open with their description and
 actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
 fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
@@ -356,8 +357,14 @@ its control on the right, or the control under it when it is wide (`stacked`).
 
 ## Pictures in the Library
 
-A title without a cover shows its kind's icon on a `raised` tile (`Cover` and `Thumb` in
-`web/src/components/library/Posters.tsx`): a clapperboard, a book, a disc.
+Covers sit on glass cards, 16px corners inside the card's 32px with 16px of padding. A picture is never
+cropped to fit: a square or wide one in a tall frame is shown whole over a blurred copy of itself. A
+title without a picture shows its kind's icon on a pane lit softly in your colour (`.no-cover`); see
+`web/src/components/library/Posters.tsx`.
+
+**Toolbar fields** (`web/src/components/library/fields.tsx`): a search box or a list to pick from that
+stands on the page, outside a form, is a quiet capsule (`CapsuleInput`, `CapsuleSelect`) like the
+buttons beside it. Fields in a form keep the outlined box.
 
 ## Status, empty, loading, and error states
 

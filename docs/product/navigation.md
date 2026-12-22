@@ -155,8 +155,8 @@ and `/week` redirect to `/habits`.
 | `/stats/sleep` | Stats → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
 | `/stats/screen-time` | Stats → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |
 | `/stats/health` | Stats → Health: an empty state, "No health data yet / This fills in once a device is connected." Health only ever shows device data | implemented |
-| `/library` | Library → Shelf: covers in three rows, In progress, Wishlist, Finished lately; add from a link or by hand ([library](../domain/library.md#screens)) | implemented |
-| `/library/:category` | Library table for one category (or `all`) with filter/sort, add/edit dialog | implemented |
+| `/library` | Library → Shelf: In progress as large cards, then Wishlist and Finished lately as covers; add from a link or with Add title ([library](../domain/library.md#screens)) | implemented |
+| `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
 | `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
