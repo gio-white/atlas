@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { QuestTask, ScheduledBlock, TimeBlock, TodayQuests } from '@/lib/api'
 import * as api from '@/lib/api'
-import { localToUtc, OUTCOME_LEARNED_KEY, utcToLocal } from '@/lib/timeBlocks'
+import { addDays, localToUtc, OUTCOME_LEARNED_KEY, utcToLocal, weekDays } from '@/lib/timeBlocks'
 import { HomePage } from '@/pages/HomePage'
 import { HOUR_PX, PlanGrid } from './PlanGrid'
 import { TaskTimeBlocks } from './TaskTimeBlocks'
@@ -214,7 +214,7 @@ describe('PlanGrid', () => {
     }
     render(
       <PlanGrid
-        monday="2026-11-09"
+        days={weekDays('2026-11-09')}
         blocks={[item]}
         today={TODAY}
         showCancelled={false}
@@ -234,7 +234,7 @@ describe('PlanGrid', () => {
     const overlapping = { block: block({ id: 2, overlaps: true }), task: task() }
     const { rerender } = render(
       <PlanGrid
-        monday="2026-11-09"
+        days={weekDays('2026-11-09')}
         blocks={[cancelled, overlapping]}
         today={TODAY}
         showCancelled={false}
@@ -243,10 +243,12 @@ describe('PlanGrid', () => {
       />,
     )
     expect(screen.queryByTestId('cal-block-1')).toBeNull()
-    expect(screen.getByTestId('cal-block-2')).toHaveAccessibleName(/overlaps another session/)
+    expect(
+      within(screen.getByTestId('cal-block-2')).getByRole('button', { name: /overlaps another/ }),
+    ).toBeInTheDocument()
     rerender(
       <PlanGrid
-        monday="2026-11-09"
+        days={weekDays('2026-11-09')}
         blocks={[cancelled, overlapping]}
         today={TODAY}
         showCancelled
@@ -261,7 +263,7 @@ describe('PlanGrid', () => {
     const onSlot = vi.fn()
     render(
       <PlanGrid
-        monday="2026-11-09"
+        days={weekDays('2026-11-09')}
         blocks={[]}
         today={TODAY}
         showCancelled={false}
@@ -340,6 +342,46 @@ describe('TimeBlockDialog', () => {
         end_at: localToUtc(TODAY, '11:00'),
       }),
     )
+  })
+
+  it('keeps the length when the start changes, and ends a late session at midnight', async () => {
+    render(
+      <TimeBlockDialog
+        open
+        onOpenChange={() => {}}
+        task={fixed}
+        initial={{ date: TODAY, start: '10:00', end: '11:30' }}
+        onSaved={() => {}}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '14:00' } })
+    expect(screen.getByLabelText('To')).toHaveValue('15:30')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '22:30' } })
+    expect(screen.getByLabelText('To')).toHaveValue('00:00')
+    fireEvent.click(screen.getByRole('button', { name: 'Plan session' }))
+    await waitFor(() =>
+      expect(api.createTimeBlock).toHaveBeenCalledWith({
+        task_id: 7,
+        start_at: localToUtc(TODAY, '22:30'),
+        end_at: localToUtc(addDays(TODAY, 1), '00:00'),
+      }),
+    )
+  })
+
+  it('opens a session that runs past midnight without calling it an error', () => {
+    render(
+      <TimeBlockDialog
+        open
+        onOpenChange={() => {}}
+        block={block({
+          start_at: localToUtc(TODAY, '23:00'),
+          end_at: localToUtc(addDays(TODAY, 1), '01:00'),
+        })}
+        task={fixed}
+        onSaved={() => {}}
+      />,
+    )
+    expect(screen.getByText('Duration: 2h, ends the next day')).toBeInTheDocument()
   })
 
   it('picks a task from organized open tasks', async () => {

@@ -139,6 +139,8 @@ place progress, eligibility, chapter state, and next action are defined.
 
 - `todo`, `in_progress`, and `completed` may each go to any other (reopen included).
 - `started_at` is stamped the first time a task leaves `todo` and never cleared.
+- Completing or archiving a task cancels its sessions that have not started
+  ([time blocks](time-blocks.md#rules-and-calculations)).
 - `completed_at` is set when the task becomes `completed` (kept if it already was) and cleared
   when it leaves `completed`.
 - Only an explicit action completes a task: a time block never does, reaching 100 % never does.

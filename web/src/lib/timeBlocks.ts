@@ -52,11 +52,26 @@ export function formatBlockDay(iso: string): string {
   })
 }
 
+/**
+ * The local day a session's end falls on. An end of 00:00 is the midnight that closes the day;
+ * with `overnight` (a session that already runs past midnight) any end at or before the start
+ * is the next day too.
+ */
+export function endDate(date: string, start: string, end: string, overnight = false): string {
+  const wraps = end <= start && (overnight || (end === '00:00' && start !== '00:00'))
+  return wraps ? addDays(date, 1) : date
+}
+
 /** Minutes between two local inputs, or null when either is missing or invalid. */
-export function inputMinutes(date: string, start: string, end: string): number | null {
+export function inputMinutes(
+  date: string,
+  start: string,
+  end: string,
+  overnight = false,
+): number | null {
   if (!date || !start || !end) return null
   const from = localDate(date, start).getTime()
-  const to = localDate(date, end).getTime()
+  const to = localDate(endDate(date, start, end, overnight), end).getTime()
   if (Number.isNaN(from) || Number.isNaN(to)) return null
   return Math.round((to - from) / 60000)
 }
@@ -65,8 +80,13 @@ export const END_BEFORE_START = 'The end time must be after the start time.'
 export const WINDOW_INCOMPLETE = 'Choose a date, a start time, and an end time.'
 
 /** The dialog's window check: a message to show, or null when the window is valid. */
-export function windowError(date: string, start: string, end: string): string | null {
-  const minutes = inputMinutes(date, start, end)
+export function windowError(
+  date: string,
+  start: string,
+  end: string,
+  overnight = false,
+): string | null {
+  const minutes = inputMinutes(date, start, end, overnight)
   if (minutes === null) return WINDOW_INCOMPLETE
   if (minutes <= 0) return END_BEFORE_START
   return null
@@ -132,6 +152,12 @@ export function weekLabel(monday: string): string {
   return `${firstLabel} – ${lastLabel} ${year}`
 }
 
+/** Minutes from local midnight of an instant, as the clock reads. */
+export function clockMinutes(iso: string): number {
+  const value = new Date(iso)
+  return value.getHours() * 60 + value.getMinutes()
+}
+
 /**
  * Where a block sits in one local day column, in minutes from midnight, clipped to the day.
  * Null when the block does not touch that day. A block across midnight shows in both days.
@@ -146,9 +172,12 @@ export function dayPlacement(
   const start = new Date(startIso).getTime()
   const end = new Date(endIso).getTime()
   if (end <= dayStart || start >= dayEnd) return null
-  const top = (Math.max(start, dayStart) - dayStart) / 60000
-  const bottom = (Math.min(end, dayEnd) - dayStart) / 60000
-  return { top, height: bottom - top }
+  // Read the clock rather than count elapsed minutes: a day that changes to or from summer time
+  // is 23 or 25 hours long, and counting would draw everything after the change an hour off.
+  const top = start <= dayStart ? 0 : clockMinutes(startIso)
+  const bottom = end >= dayEnd ? 24 * 60 : clockMinutes(endIso)
+  const elapsed = (Math.min(end, dayEnd) - Math.max(start, dayStart)) / 60000
+  return { top, height: bottom > top ? bottom - top : elapsed }
 }
 
 /**
@@ -197,10 +226,10 @@ export function nextHalfHour(now = new Date()): LocalParts {
   return { date: isoDate(value), time: `${pad(value.getHours())}:${pad(value.getMinutes())}` }
 }
 
-/** `time` plus `minutes`, capped at 23:59 so a default never spills into the next day. */
+/** `time` plus `minutes`, stopping at midnight (00:00) so it never spills into the next day. */
 export function addMinutesToTime(time: string, minutes: number): string {
   const [hours, mins] = time.split(':').map(Number)
-  const total = Math.min(23 * 60 + 59, hours * 60 + mins + minutes)
+  const total = Math.min(24 * 60, hours * 60 + mins + minutes) % (24 * 60)
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 

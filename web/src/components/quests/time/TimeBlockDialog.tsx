@@ -1,4 +1,4 @@
-import { Ban, CalendarCheck, Search, Trash2 } from 'lucide-react'
+import { Ban, CalendarCheck, PanelRightOpen, Search, Trash2, Undo2 } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -20,12 +20,14 @@ import {
   listQuestTasks,
   missTimeBlock,
   type QuestTask,
+  reopenTimeBlock,
   type TimeBlock,
   updateTimeBlock,
 } from '@/lib/api'
 import {
   addMinutesToTime,
   BLOCK_STATUS_LABELS,
+  endDate,
   formatDuration,
   hasStarted,
   inputMinutes,
@@ -55,9 +57,12 @@ export type TimeBlockDialogProps = {
   initial?: { date: string; start: string; end?: string } | null
   /** Called after any change is saved (create, edit, done, cancel, delete). */
   onSaved: () => void | Promise<void>
+  /** Offer "Open task" on the session's task (the page hosts a task drawer). */
+  onOpenTask?: (taskId: number) => void
 }
 
 const DEFAULT_MINUTES = 60
+const LENGTHS = [15, 30, 60, 90, 120]
 
 function initialWindow(
   block: TimeBlock | null | undefined,
@@ -66,7 +71,9 @@ function initialWindow(
   if (block) {
     const start = utcToLocal(block.start_at)
     const end = utcToLocal(block.end_at)
-    return { date: start.date, start: start.time, end: end.time }
+    // A session that already runs past midnight keeps doing so; it is not an error.
+    const overnight = end.date > start.date && end.time !== '00:00'
+    return { date: start.date, start: start.time, end: end.time, overnight }
   }
   const from =
     initial ??
@@ -78,6 +85,7 @@ function initialWindow(
     date: from.date,
     start: from.start,
     end: initial?.end ?? addMinutesToTime(from.start, DEFAULT_MINUTES),
+    overnight: false,
   }
 }
 
@@ -92,7 +100,14 @@ export function TimeBlockDialog(props: TimeBlockDialogProps) {
   )
 }
 
-function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBlockDialogProps) {
+function TimeBlockForm({
+  onOpenChange,
+  block,
+  task,
+  initial,
+  onSaved,
+  onOpenTask,
+}: TimeBlockDialogProps) {
   const editing = block !== null && block !== undefined
   const start0 = useMemo(() => initialWindow(block, initial), [block, initial])
   const [date, setDate] = useState(start0.date)
@@ -105,9 +120,17 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
   const [confirmDelete, setConfirmDelete] = useState(false)
   const ids = useId()
 
-  const minutes = inputMinutes(date, start, end)
-  const invalid = windowError(date, start, end)
+  const { overnight } = start0
+  const minutes = inputMinutes(date, start, end, overnight)
+  const invalid = windowError(date, start, end, overnight)
   const showInvalid = touched && invalid !== null
+
+  /** A new start moves the session: the end follows, so the length stays what it was. */
+  function changeStart(next: string) {
+    setStart(next)
+    if (next !== '' && minutes !== null && minutes > 0 && !overnight)
+      setEnd(addMinutesToTime(next, minutes))
+  }
 
   async function run(action: () => Promise<unknown>, fallback: string) {
     setSaving(true)
@@ -131,7 +154,10 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
       setError('Choose a task for this session.')
       return
     }
-    const window = { start_at: localToUtc(date, start), end_at: localToUtc(date, end) }
+    const window = {
+      start_at: localToUtc(date, start),
+      end_at: localToUtc(endDate(date, start, end, overnight), end),
+    }
     if (editing) {
       void run(() => updateTimeBlock(block.id, window), 'Couldn’t save the session.')
     } else if (picked !== null) {
@@ -154,7 +180,19 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
       </DialogHeader>
 
       {task || editing ? (
-        picked !== null && <ChosenTask task={picked} />
+        picked !== null && (
+          <ChosenTask
+            task={picked}
+            onOpen={
+              onOpenTask !== undefined
+                ? () => {
+                    onOpenChange(false)
+                    onOpenTask(picked.id)
+                  }
+                : undefined
+            }
+          />
+        )
       ) : (
         <TaskPicker picked={picked} onPick={setPicked} />
       )}
@@ -177,7 +215,7 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
             id={`${ids}-start`}
             type="time"
             value={start}
-            onChange={(event) => setStart(event.target.value)}
+            onChange={(event) => changeStart(event.target.value)}
             required
           />
         </div>
@@ -197,6 +235,26 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
           />
         </div>
       </fieldset>
+      <fieldset className="-mt-1 flex flex-wrap gap-1.5">
+        <legend className="sr-only">Length</legend>
+        {LENGTHS.map((length) => (
+          <button
+            key={length}
+            type="button"
+            aria-pressed={minutes === length}
+            disabled={start === ''}
+            onClick={() => setEnd(addMinutesToTime(start, length))}
+            className={cn(
+              'min-h-7 rounded-full px-3 text-xs font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+              minutes === length
+                ? 'bg-accent/20 text-accent'
+                : 'bg-[var(--quiet-fill)] text-muted hover:text-ink',
+            )}
+          >
+            {formatDuration(length)}
+          </button>
+        ))}
+      </fieldset>
       <p
         id={`${ids}-window`}
         className={cn('-mt-2 text-sm', showInvalid ? 'text-bad' : 'text-muted')}
@@ -205,7 +263,7 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
         {showInvalid
           ? invalid
           : minutes !== null && minutes > 0
-            ? `Duration: ${formatDuration(minutes)}`
+            ? `Duration: ${formatDuration(minutes)}${overnight && endDate(date, start, end, true) !== date ? ', ends the next day' : ''}`
             : ' '}
       </p>
 
@@ -259,6 +317,18 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
                 )}
               </>
             )}
+            {block.status !== 'scheduled' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={saving}
+                onClick={() => run(() => reopenTimeBlock(block.id), 'Couldn’t change the session.')}
+              >
+                <Undo2 className="size-4" aria-hidden />
+                Back to planned
+              </Button>
+            )}
             {confirmDelete ? (
               <Button
                 type="button"
@@ -301,7 +371,7 @@ function TimeBlockForm({ onOpenChange, block, task, initial, onSaved }: TimeBloc
   )
 }
 
-function ChosenTask({ task }: { task: DialogTask }) {
+function ChosenTask({ task, onOpen }: { task: DialogTask; onOpen?: () => void }) {
   return (
     <div className="flex items-start gap-2 rounded-xl border border-line bg-raised/60 px-3 py-2">
       <TaskMark status={task.status} className="mt-0.5" />
@@ -309,6 +379,18 @@ function ChosenTask({ task }: { task: DialogTask }) {
         <p className="text-sm font-medium text-ink">{task.title}</p>
         <PathLine task={task} />
       </div>
+      {onOpen !== undefined && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="ml-auto shrink-0"
+          onClick={onOpen}
+        >
+          <PanelRightOpen className="size-4" aria-hidden />
+          Open task
+        </Button>
+      )}
     </div>
   )
 }

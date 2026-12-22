@@ -48,6 +48,7 @@ from atlas.domain.quests import (
     check_parent,
     completed_with_open_items,
     completion_check,
+    frees_on_close,
     is_unconfirmed,
     next_action,
     node_chapter_state,
@@ -690,7 +691,8 @@ def update_task(
         _check_task_weight(data["weight"])
     if "estimate_minutes" in data:
         _check_estimate(data["estimate_minutes"])
-    status = data.pop("status", None)
+    raw_status = data.pop("status", None)
+    status = None if raw_status is None else TaskStatus(raw_status)
     archived = data.pop("archived", None)
     for key in ("description", "priority", "estimate_minutes", "due_on", "weight", "position"):
         if key in data:
@@ -700,13 +702,24 @@ def update_task(
     if data:
         raise ValidationError(f"cannot update {', '.join(sorted(data))} on a task")
     if status is not None:
-        _apply_task_status(row, TaskStatus(status), now)
+        _apply_task_status(row, status, now)
     if archived is not None:
         row.archived_at = now if archived else None
     row.updated_at = now
     session.add(row)
+    if status is TaskStatus.COMPLETED or archived:
+        _free_upcoming_sessions(session, task_id, now)
     session.commit()
     return get_task(session, task_id, now=now)
+
+
+def _free_upcoming_sessions(session: Session, task_id: int, now: datetime) -> None:
+    """A finished or archived task needs no more time: cancel its sessions still ahead."""
+    for block in session.exec(select(TimeBlock).where(TimeBlock.task_id == task_id)).all():
+        if frees_on_close(block_view(block), now):
+            block.status = TimeBlockStatus.CANCELLED
+            block.updated_at = now
+            session.add(block)
 
 
 WEIGHT_SUM_TOLERANCE = 0.5

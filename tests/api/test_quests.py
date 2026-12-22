@@ -265,3 +265,9 @@ def test_a_session_can_be_marked_as_didnt_happen_once_it_has_started(client):
     assert client.post("/time-blocks/99999/miss").status_code == 404
     assert ok(client.get("/views/today"))["unconfirmed"] == []
     assert ok(client.get(f"/tasks/{task['id']}"))["planned_minutes"] == 60
+
+    assert ok(client.post(f"/time-blocks/{past['id']}/reopen"))["status"] == "scheduled"
+    window = {"start_at": future["start_at"], "end_at": future["end_at"]}
+    again = ok(client.post(f"/time-blocks/{past['id']}/reschedule", json=window), 201)
+    assert again["id"] != past["id"] and again["start_at"] == future["start_at"]
+    assert client.post("/time-blocks/99999/reopen").status_code == 404

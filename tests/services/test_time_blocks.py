@@ -21,6 +21,8 @@ from atlas.services.time_blocks import (
     get_time_block,
     list_time_blocks,
     miss_time_block,
+    reopen_time_block,
+    reschedule_time_block,
     update_time_block,
 )
 
@@ -271,3 +273,73 @@ def test_needs_a_new_time_lists_past_work_oldest_first(session):
     assert view.to_reschedule[1].block.id == old.id
     assert view.to_reschedule[1].block.unconfirmed
     assert all(task.id not in {unconfirmed.id, missed.id, overdue.id} for task in view.unscheduled)
+
+
+def test_reopen_brings_an_answered_session_back(session):
+    task = _task(session)
+    block = _block(session, task.id, NOW - 3 * HOUR)
+    with pytest.raises(ValidationError, match="already planned"):
+        reopen_time_block(session, block.id, now=NOW)
+    miss_time_block(session, block.id, now=NOW)
+    assert reopen_time_block(session, block.id, now=NOW).unconfirmed is True
+    complete_time_block(session, block.id, now=NOW)
+    assert reopen_time_block(session, block.id, now=NOW).status is TimeBlockStatus.SCHEDULED
+    cancel_time_block(session, block.id, now=NOW)
+    update_task(session, task.id, {"status": TaskStatus.COMPLETED}, now=NOW)
+    with pytest.raises(ValidationError, match="reopen"):
+        reopen_time_block(session, block.id, now=NOW)
+
+
+def test_reschedule_records_the_old_session_and_plans_a_new_one(session):
+    task = _task(session)
+    past = _block(session, task.id, NOW - 3 * HOUR)
+    with pytest.raises(ValidationError, match="end after"):
+        reschedule_time_block(session, past.id, start_at=NOW + HOUR, end_at=NOW, now=NOW)
+    assert get_time_block(session, past.id, now=NOW).status is TimeBlockStatus.SCHEDULED
+    fresh = reschedule_time_block(
+        session, past.id, start_at=NOW + HOUR, end_at=NOW + 2 * HOUR, now=NOW
+    )
+    assert fresh.id != past.id and fresh.status is TimeBlockStatus.SCHEDULED
+    assert get_time_block(session, past.id, now=NOW).status is TimeBlockStatus.MISSED
+    with pytest.raises(ValidationError, match="not started"):
+        reschedule_time_block(
+            session, fresh.id, start_at=NOW + 3 * HOUR, end_at=NOW + 4 * HOUR, now=NOW
+        )
+
+
+@pytest.mark.parametrize("change", [{"status": TaskStatus.COMPLETED}, {"archived": True}])
+def test_closing_a_task_frees_its_sessions_still_ahead(session, change):
+    task = _task(session)
+    running = _block(session, task.id, NOW - timedelta(minutes=30))
+    ahead = _block(session, task.id, NOW + 3 * HOUR)
+    other = _block(session, _task(session, "Other").id, NOW + 3 * HOUR)
+    update_task(session, task.id, change, now=NOW)
+    assert get_time_block(session, ahead.id, now=NOW).status is TimeBlockStatus.CANCELLED
+    assert get_time_block(session, running.id, now=NOW).status is TimeBlockStatus.SCHEDULED
+    assert get_time_block(session, other.id, now=NOW).status is TimeBlockStatus.SCHEDULED
+
+
+def test_plan_lists_sessions_to_answer_and_tasks_due_in_the_week(session):
+    task = _task(session, "Due soon", due_on=date(2026, 11, 10))
+    _task(session, "Due later", due_on=date(2026, 11, 20))
+    done = _task(session, "Done", due_on=date(2026, 11, 10))
+    update_task(session, done.id, {"status": TaskStatus.COMPLETED}, now=NOW)
+    old = _block(session, task.id, NOW - 200 * HOUR)
+    start = datetime(2026, 11, 9, tzinfo=UTC)
+    view = plan_view(session, start=start, end=start + timedelta(days=7), now=NOW)
+    assert [item.block.id for item in view.unconfirmed] == [old.id]
+    assert [item.title for item in view.due] == ["Due soon"]
+
+
+def test_plan_sums_each_local_day(session, monkeypatch):
+    monkeypatch.setenv("ATLAS_TZ", "Europe/Copenhagen")
+    task = _task(session)
+    start = datetime(2026, 11, 8, 23, tzinfo=UTC)  # Monday 9 Nov, midnight in Copenhagen
+    complete_time_block(session, _block(session, task.id, start + HOUR).id, now=NOW)
+    _block(session, task.id, start + 10 * HOUR, 2)
+    cancel_time_block(session, _block(session, task.id, start + 30 * HOUR).id, now=NOW)
+    view = plan_view(session, start=start, end=start + timedelta(days=7), now=NOW)
+    assert len(view.days) == 7
+    assert (view.days[0].date, view.days[0].planned_minutes) == (date(2026, 11, 9), 180)
+    assert view.days[0].done_minutes == 60
+    assert view.days[1].planned_minutes == 0

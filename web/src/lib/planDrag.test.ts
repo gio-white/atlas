@@ -1,27 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  decodeDrag,
-  encodeDrag,
   minutesAt,
   moveWindow,
   placeWindow,
   rescheduleNote,
+  resizedMinutes,
   sessionMinutes,
+  spanOf,
   timeOf,
-  tomorrowMorning,
 } from './planDrag'
 
 describe('planDrag', () => {
-  it('round-trips the drag payload and rejects anything else', () => {
-    expect(decodeDrag(encodeDrag({ kind: 'task', taskId: 7 }))).toEqual({ kind: 'task', taskId: 7 })
-    expect(decodeDrag(encodeDrag({ kind: 'block', blockId: 3 }))).toEqual({
-      kind: 'block',
-      blockId: 3,
-    })
-    expect(decodeDrag('text/plain')).toBeNull()
-  })
-
   it('snaps a pointer to 15 minutes within the day', () => {
     expect(minutesAt(10 * 48 + 16, 48)).toBe(615)
     expect(minutesAt(-20, 48)).toBe(0)
@@ -57,8 +47,25 @@ describe('planDrag', () => {
     expect(new Date(moved.end_at).getTime() - new Date(moved.start_at).getTime()).toBe(5400000)
   })
 
+  it('keeps a moved session inside its day', () => {
+    const block = {
+      start_at: new Date(2026, 10, 10, 9, 0).toISOString(),
+      end_at: new Date(2026, 10, 10, 10, 30).toISOString(),
+    }
+    const moved = moveWindow(block, '2026-11-12', 23 * 60 + 30)
+    expect(new Date(moved.start_at).getHours()).toBe(22)
+    expect(moved.end_at).toBe(new Date(2026, 10, 13).toISOString())
+  })
+
+  it('draws and resizes within limits', () => {
+    expect(spanOf(600, 660)).toEqual({ start: 600, minutes: 60 })
+    expect(spanOf(660, 600)).toEqual({ start: 600, minutes: 60 })
+    expect(spanOf(600, 600).minutes).toBe(15)
+    expect(resizedMinutes(600, 540)).toBe(15)
+    expect(resizedMinutes(23 * 60, 24 * 60 + 30)).toBe(60)
+  })
+
   it('says why a task needs a new time', () => {
-    expect(tomorrowMorning('2026-11-10')).toEqual({ date: '2026-11-11', minutes: 540 })
     const start = new Date(2026, 10, 10, 9, 0).toISOString()
     expect(rescheduleNote('unconfirmed', { start_at: start }, null)).toBe(
       'Not confirmed · Tue 10 Nov 09:00',

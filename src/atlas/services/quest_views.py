@@ -9,9 +9,12 @@ from sqlmodel import Session
 
 from atlas.domain import QuestStatus, TaskPriority, TaskStatus, TimeBlockStatus
 from atlas.domain.quests import (
+    TAKES_NO_TIME,
+    BlockView,
     QuestKind,
     RescheduleReason,
     as_utc,
+    block_minutes,
     is_unconfirmed,
     needs_reschedule,
     overlapping_ids,
@@ -105,6 +108,16 @@ class RescheduleItem:
 
 
 @dataclass(frozen=True, slots=True)
+class PlanDay:
+    """One local day's sessions in minutes, by the day each starts on. `planned_minutes` counts
+    every session that holds time, `done_minutes` the ones done."""
+
+    date: date
+    planned_minutes: float
+    done_minutes: float
+
+
+@dataclass(frozen=True, slots=True)
 class PlanView:
     start: datetime
     end: datetime
@@ -112,6 +125,9 @@ class PlanView:
     not_scheduled: list[TaskView]
     unscheduled: list[TaskView]
     to_reschedule: list[RescheduleItem]
+    unconfirmed: list[ScheduledBlock]
+    due: list[TaskView]
+    days: list[PlanDay]
 
 
 def main_quests_view(
@@ -218,13 +234,9 @@ def today_view(
     start, end = local_day_bounds(day)
     index = QuestIndex(session)
     blocks: list[ScheduledBlock] = []
-    unconfirmed: list[ScheduledBlock] = []
     for rows in index.blocks.values():
         for row in rows:
             view = block_view(row)
-            task_open = index.rows[QuestKind.TASK][row.task_id].archived_at is None
-            if is_unconfirmed(view, now) and task_open:
-                unconfirmed.append(_scheduled(index, row, now))
             if (
                 view.status is not TimeBlockStatus.CANCELLED
                 and view.start_at < end
@@ -232,7 +244,6 @@ def today_view(
             ):
                 blocks.append(_scheduled(index, row, now))
     blocks.sort(key=lambda item: (item.block.start_at, item.block.id))
-    unconfirmed.sort(key=lambda item: (item.block.start_at, item.block.id))
     due = [
         row
         for row in index.rows[QuestKind.TASK].values()
@@ -247,7 +258,7 @@ def today_view(
     return TodayView(
         date=day,
         blocks=blocks,
-        unconfirmed=unconfirmed,
+        unconfirmed=_unconfirmed(index, now),
         due_today=[index.task_view(row.id, now) for row in due],
         up_next=up_next,
     )
@@ -311,7 +322,56 @@ def plan_view(
         ],
         unscheduled=[index.task_view(row.id, now) for row in unscheduled],
         to_reschedule=to_reschedule,
+        unconfirmed=_unconfirmed(index, now),
+        due=[index.task_view(row.id, now) for row in _due_between(index, start, end)],
+        days=_plan_days([block_view(row) for row in rows], start, end),
     )
+
+
+def _plan_days(blocks: list[BlockView], start: datetime, end: datetime) -> list[PlanDay]:
+    zone = load_settings().timezone
+    day = start.astimezone(zone).date()
+    last = (end - timedelta(microseconds=1)).astimezone(zone).date()
+    planned: dict[date, float] = {}
+    done: dict[date, float] = {}
+    for block in blocks:
+        if block.status in TAKES_NO_TIME:
+            continue
+        on = block.start_at.astimezone(zone).date()
+        planned[on] = planned.get(on, 0) + block_minutes(block)
+        if block.status is TimeBlockStatus.COMPLETED:
+            done[on] = done.get(on, 0) + block_minutes(block)
+    days: list[PlanDay] = []
+    while day <= last:
+        days.append(PlanDay(day, planned.get(day, 0), done.get(day, 0)))
+        day += timedelta(days=1)
+    return days
+
+
+def _unconfirmed(index: QuestIndex, now: datetime) -> list[ScheduledBlock]:
+    """Every session still waiting for an answer, on any day, oldest first."""
+    rows = [
+        row
+        for rows in index.blocks.values()
+        for row in rows
+        if is_unconfirmed(block_view(row), now)
+        and index.rows[QuestKind.TASK][row.task_id].archived_at is None
+    ]
+    rows.sort(key=lambda row: (as_utc(row.start_at), row.id))
+    return [_scheduled(index, row, now) for row in rows]
+
+
+def _due_between(index: QuestIndex, start: datetime, end: datetime) -> list[Any]:
+    """Open tasks you can plan whose due date is a local day within [start, end)."""
+    zone = load_settings().timezone
+    first = start.astimezone(zone).date()
+    last = (end - timedelta(microseconds=1)).astimezone(zone).date()
+    rows = [
+        row
+        for row in index.rows[QuestKind.TASK].values()
+        if row.due_on is not None and first <= row.due_on <= last and _plannable(index, row)
+    ]
+    return sorted(rows, key=lambda row: (row.due_on, row.position, row.id))
 
 
 def _plannable(index: QuestIndex, row: Any) -> bool:

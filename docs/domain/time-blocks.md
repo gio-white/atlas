@@ -56,6 +56,16 @@ read as UTC (`as_utc`).
 - **Didn't happen** (`check_can_miss`): only a `scheduled` block whose start has passed can be
   marked; it becomes `missed`, the row is kept, and the task is unchanged. A block that has not
   started is cancelled instead.
+- **Back to planned** (`check_can_reopen`): a done, missed, or cancelled block becomes `scheduled`
+  again while its task is open. The task keeps its status.
+- **Planning a past session again** (`reschedule_time_block`): in one commit, a `scheduled` block
+  that has started becomes `missed` and a new block is created at the new time, so what did not
+  happen stays on record and a failure changes nothing.
+- **Closing a task frees its time** (`frees_on_close`): completing or archiving a task cancels its
+  `scheduled` blocks that have not started. One already under way, or past, is left to be answered.
+  Reopening the task does not bring them back ([decision 0028](../decisions/0028-closing-a-task-frees-its-sessions.md)).
+- **Time per day** (`_plan_days`): by the local day (`ATLAS_TZ`) a block starts on, Σ minutes of
+  the blocks that hold time (`planned_minutes`) and of the done ones (`done_minutes`).
 - **Sessions kept** (`sessions_kept`): of the blocks starting in a window that are due an answer
   (done, missed, or unconfirmed), how many are done; cancelled blocks and planned blocks that have
   not ended are left out ([home](home.md#rules-and-calculations)).
@@ -83,8 +93,10 @@ block → 404; unknown, completed, or archived task, or `end_at ≤ start_at` �
 | `DELETE` | `/time-blocks/{id}` | Delete a mistaken block (otherwise cancel it) | implemented |
 | `POST` | `/time-blocks/{id}/complete` / `/cancel` | Session done (a `todo` task → `in_progress`; never completes the task) / session cancelled | implemented |
 | `POST` | `/time-blocks/{id}/miss` | Didn't happen: only for a scheduled block that has started (otherwise 400); the task is unchanged | implemented |
+| `POST` | `/time-blocks/{id}/reopen` | Back to planned from done, didn't happen, or cancelled; 400 when already planned or the task is closed | implemented |
+| `POST` | `/time-blocks/{id}/reschedule` | Plan a past session again (`start_at`, `end_at`): the old one becomes didn't happen, the new one is returned (201); 400 when it has not started | implemented |
 | `GET` | `/views/today` | Today's blocks with task and parent path, unconfirmed blocks, tasks due, and "Up next" (`as_of`) | implemented |
-| `GET` | `/views/plan` | Blocks overlapping [`start`, `end`) with task and parent path, overlaps marked; `not_scheduled` (next actions with no upcoming session), `unscheduled` (every open organized task with none), and `to_reschedule` (past work that needs a new time) | implemented |
+| `GET` | `/views/plan` | Blocks overlapping [`start`, `end`) with task and parent path, overlaps marked; `not_scheduled` (next actions with no upcoming session), `unscheduled` (every open organized task with none), `to_reschedule` (past work that needs a new time), `unconfirmed`, `due`, and `days` | implemented |
 
 A block reads `{id, task_id, start_at, end_at, status, provider, external_event_id, created_at,
 updated_at, minutes, unconfirmed, overlaps}`.
@@ -116,12 +128,17 @@ updated_at, minutes, unconfirmed, overlaps}`.
   (`unconfirmed`, `missed`, or `overdue`; `block` is the session that ended, or null when
   overdue), the oldest ended session first, overdue tasks last. Neither list depends on
   [`start`, `end`).
+- `unconfirmed` — as in Today: every session waiting for an answer, on any day, oldest first.
+- `due` — the tasks that could be in `unscheduled` or already have a session, due on a local day
+  of the range, by due date.
+- `days` — `{date, planned_minutes, done_minutes}` for every local day of the range.
 
 Service functions (`src/atlas/services/time_blocks.py`):
 
 | Function | Role |
 | -------- | ---- |
 | `list_time_blocks` / `get_time_block` / `create_time_block` / `update_time_block` / `delete_time_block` | CRUD. Datetimes are converted to UTC before they are stored or compared. |
+| `reopen_time_block` / `reschedule_time_block` | Back to planned; a past session planned again. |
 | `complete_time_block` / `cancel_time_block` / `miss_time_block` | Session outcome through `complete_block`; the task row changes only when it was `todo`. |
 | `today_view` / `plan_view` | Execution read models (`src/atlas/services/quest_views.py`). |
 
@@ -161,68 +178,86 @@ session blocks are `web/src/components/home/QuestBlocks.tsx`.
   Up next were dropped from Home in December 2026 as repeating Quests).
 - **Plan a session** opens the dialog with the task picker.
 
-**Plan** (`/quests/plan`: `PlanPage.tsx` + `components/quests/time/PlanGrid.tsx`) reads
-`GET /views/plan` for the local Monday 00:00 to the next Monday 00:00, converted to UTC.
+**Plan** (`/quests/plan`: `PlanPage.tsx` + `components/quests/time/PlanGrid.tsx`,
+`PlanShelf.tsx`, `usePlanPointer.ts`) reads `GET /views/plan` for the local Monday 00:00 to the next
+Monday 00:00, converted to UTC. The tasks to place sit beside the calendar and both fit the window
+from 1024 px; below that the tasks are a row above it.
 
-- The week is the one containing the shell date, so it lives in the URL as `?on=`. **Previous**
-  and **Next** move `on` by seven days; **This week** removes it.
-- Monday–Sunday columns × 24 hour rows (48 px per hour) in a scrolling panel. It opens scrolled
-  to the hour before now (another week: the hour before its first session, else 7:00) each time
-  the week changes, and on narrow screens sideways so today's column is in view. The week range
-  above the title is in the app font. Today's
-  column is tinted and shows a now line.
-- Blocks are drawn at their local start, clipped to the day; a block across midnight shows in
-  both days.
-  - Scheduled: a left border in the colour of the goal or side quest it serves (a stable hue
-    per item, `rootColour` in `lib/quests.ts`), accent for anything else; hovering names the
-    goal or side quest.
-  - Unconfirmed: warning colour.
-  - Completed: subdued.
-  - Didn't happen: dashed warning border, subdued, always shown (it is in the legend).
-  - Cancelled: dashed and struck through, hidden unless **Show cancelled (n)** is ticked.
-  - Overlapping (`overlaps` from the API): a warning ring and a layers icon, set side by side in
-    lanes so both stay readable. The lanes are layout only.
-- Each empty hour is a button: clicking it opens the dialog at that hour (:30 for a click in its
-  lower half) with the task picker. Clicking a block opens the dialog to edit it.
-- The grid is a glass panel. Its day headers stay above everything that scrolls under them
-  (stacking, low to high: calendar events, sessions, the now line, the drop preview, the hour
-  column, the headers, the corner), on the solid glass fill so nothing shows through.
-- **Tray** (`PlanTray.tsx`), a glass shelf above the grid that folds away, with three layers:
-  **Next up** (`not_scheduled`), **Unscheduled** (`unscheduled`), and **Needs a new time**
-  (`to_reschedule`, its count in the warning tone). It opens on Needs a new time when that is not
-  empty. Each task is a chip: parent in its level tone, title, the length a new session would
-  have, In progress / High, and for Needs a new time why ("Not confirmed · Tue 10 Nov 09:00",
-  "Didn't happen · …", "Was due Mon 2 Nov") and a **Tomorrow 9:00** button.
-- **Placing a task** (`lib/planDrag.ts`): drag a chip onto a day, or tap it (it is outlined and a
-  bar says "Tap a time to plan …", with **Choose a time…** for the dialog and **Cancel**; Escape
-  cancels too) and then tap an hour. A drop snaps to 15 minutes and shows a dashed preview with
-  its start. The session lasts the estimate less what is already planned (the whole estimate
-  when that is used up), rounded up to 15 minutes, between 15 minutes and 4 hours; 60 minutes
-  without an estimate. It is clipped to the end of the day. Placing a task whose last session is
-  unconfirmed first marks that session as didn't happen (`/miss`), so the record stays honest.
-- **Moving a session**: a planned (`scheduled`) session can be dragged to another time or day;
-  it keeps its length (`PATCH`). Done, cancelled, and didn't-happen sessions stay put.
-- Every place and move shows a glass notice ("Planned … · Wed 11 Nov 10:15") with **Undo**
-  (delete the new session, or move it back) for 8 seconds.
-- **Calendars** (`CalendarPicker.tsx`): toggle chips for **Atlas sessions** (kept in
-  `localStorage`, `atlas.plan.showSessions`) and each [Google calendar](calendars.md) in its
-  colour. Google events are drawn behind sessions in a soft fill of their calendar's colour with a
-  stripe, sharing lanes with sessions; all-day events are listed under the day number (two, then
-  "+n more"). Events cannot be clicked or moved: drops pass through them.
+- **Days shown.** The days follow the shell date (`?on=`): its **Week**, or that **Day** alone. The
+  choice is kept on the device (`atlas.plan.span`); a phone starts on Day. The arrows move by a week
+  or a day, **Today** removes `on`. In Day, a strip of the week sits above the grid: each day's date
+  and line, to pick or to rest a dragged task on (it opens after 350 ms).
+- **Toolbar**: the time planned and done in the days shown (`days`), calendar toggles, **Calendars**,
+  and **Plan a session**.
+- **Grid**: 24 hour rows (52 px each). It opens scrolled to the hour before now (other days: the hour
+  before their first session, else 7:00) when the days change, and on narrow screens sideways to
+  today. The past, and the hours outside the planning hours, are shaded. A now line on today moves
+  by itself (`lib/useNow.ts`).
+- **Day headers**: date, planned time, and a line with one piece per session, as wide as it is long,
+  full once done, in the warning colour while unconfirmed. Below: tasks **due** that day (a flag;
+  press to plan a session) and all-day events, two, then "+n more".
+- **Sessions** are drawn at their clock time, clipped to the day (also right on the days that change
+  to and from summer time); one across midnight shows in both days. Each is in the colour of the
+  goal or side quest it serves (`rootColour`), accent for anything else.
+  - Planned: filled. Done: faint, with a check. Unconfirmed: warning rim and tint, with **Session
+    done** and **Didn't happen** buttons on it (on hover when it is short; not on touch, where Past has them).
+  - Didn't happen and Cancelled: dashed and grey; cancelled ones struck through and shown only
+    with **Show cancelled sessions** (in Calendars).
+  - Overlapping (`overlaps`): a warning outline and a layers icon, side by side in lanes.
+- **Shelf** (`PlanShelf.tsx`), two lists:
+  - **To plan**: **Next up** (`not_scheduled`), then **Later** (the rest of `unscheduled`), with a
+    search field from eight tasks on a wide screen.
+  - **Past**: **Did it happen?** (`unconfirmed` whose task needs no new time) with **It happened**
+    and **It didn't**, then **Needs a new time** (`to_reschedule`) with why, and **It happened** when
+    it was never confirmed.
+  - Each task shows its parent, the length a session would have, its due date, and a button with the
+    **next free time** it fits in, which plans it there.
+- **Free time** (`lib/freeTime.ts`): the gaps between sessions that hold time and the timed events of
+  the calendars shown, inside the **planning hours** (08:00–21:00, changed in Calendars, kept as
+  `atlas.plan.hours`), from the next quarter hour, up to 14 days ahead. While a task is dragged or
+  chosen, the gaps long enough for it light up. A suggestion only: any time can be used.
+- **Placing a task** (`lib/planDrag.ts`): drag it onto a day, or press it and then a time (Escape or
+  **Cancel** calls it off; **Choose a time…** opens the dialog). The session lasts the estimate less
+  what is already planned (the whole estimate when that is used up), rounded up to 15 minutes,
+  between 15 minutes and 4 hours; 60 minutes without an estimate. It always ends within its day.
+- **Dragging** (`usePlanPointer.ts`) uses pointer events, so mouse and touch behave alike: a mouse
+  drags after 4 px, a finger after a 260 ms hold (a swipe still scrolls). It snaps to 15 minutes,
+  keeps hold of a session where it was picked up, scrolls near the grid's edges, and the preview
+  shows the times and what it **Overlaps**, calendar events included. Escape cancels.
+- **Changing a session**: only a planned one. Drag it to move it (its length is kept); drag its
+  lower edge to change the length; or focus it and press Alt with the arrows (15 minutes, or a
+  day). Dragging an unconfirmed session to a time ahead plans it again (`/reschedule`).
+- **New session on empty time**: click an hour (:30 in its lower half), or drag over the time with a
+  mouse; the dialog opens with those times.
+- **Answers at once**: a change is drawn before the API replies, then read back. Each shows a note
+  with **Undo** for 8 seconds, which restores everything it did (also the old session's answer, and
+  a task that Session done had started). The note adds what is worth knowing: placed **in the past**
+  (with **It happened**), or **after its due date**. After Session done it offers **Task finished
+  too**.
+- **Kept current**: the page reads again when the tab comes back, and when tasks or voice captures
+  change elsewhere in the app. **Open task** in the dialog opens the task drawer over the Plan.
+- **Calendars** (`CalendarPicker.tsx`): toggle chips for **Atlas sessions** (`localStorage`,
+  `atlas.plan.showSessions`) and each [Google calendar](calendars.md) in its colour. The dialog also
+  has the planning hours and Show cancelled sessions. Events sit behind sessions, quieter, and
+  cannot be moved.
 
 **Time-block dialog** (`components/quests/time/TimeBlockDialog.tsx`), shared by Home, Plan, and
 the task's sessions:
 
 - Inputs: **Date**, **From**, and **To**, as local inputs.
-- A session sits within one local day. A new one defaults to the next half hour for 60 minutes,
-  capped at 23:59.
+- A session sits within one local day, up to and including the midnight that closes it (To 00:00).
+  A new one defaults to the next half hour for 60 minutes. One that already runs past midnight
+  can be edited and says "ends the next day".
+- Changing **From** moves the session: To follows, keeping the length. **15m** to **2h** buttons set
+  the length.
 - Shows "Duration: 1h 30m". Shows "The end time must be after the start time." (and does not
   save) when To ≤ From.
 - **New session:** search over organized, open tasks from `GET /tasks`, leaving out Inbox,
   completed, and archived tasks, or use the fixed task it was opened for. Saves with
   `POST /time-blocks`.
 - **Edit:** **Save time** (`PATCH`). For a scheduled block, also **Session done** and **Cancel
-  session** (**Didn't happen** once it has started). **Delete** asks again ("Delete for good"), since cancelling keeps a record.
+  session** (**Didn't happen** once it has started). For an answered or cancelled one, **Back to planned**
+  (`/reopen`). **Delete** asks again ("Delete for good"), since cancelling keeps a record.
 - API errors show inside the dialog.
 
 **Task sessions** (`components/quests/time/TaskTimeBlocks.tsx`, props
@@ -251,7 +286,9 @@ the task's sessions:
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.
 - `tests/domain/test_reschedule.py` — needs a new time: unconfirmed, missed, overdue, upcoming and running sessions, cancelled and done sessions, completed tasks
 - `tests/services/test_time_blocks.py` — Plan's `unscheduled` (organized, open, under active parents, ordered) and `to_reschedule` (reasons and order)
-- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the tray's three layers; opening on Needs a new time and Tomorrow 9:00 (marks the unconfirmed session missed first); drag a task onto a day (snapped, estimate length, Undo); tap a task then a time; drag a session to move it, keeping its length; Google events drawn and hidden with their calendar; the setup steps when Google is not configured
+- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the shelf's lists; answering a past session, and planning it again with an Undo that restores it; drag a task onto a day (snapped, estimate length, Undo), Escape, tap then a time; move a session (length kept, overlap named), resize it, Alt and arrows; due tasks; Google events drawn and hidden with their calendar; the setup steps
+- `web/src/lib/freeTime.test.ts` — gaps within the planning hours, none in the past, the next one long enough
+- `web/src/lib/planDrag.test.ts` — session length, placing, moving, and resizing inside a day
 
 ## Status
 
@@ -260,4 +297,6 @@ sessions section (Q3). Today moved into Home and "Didn't happen" became its own 
 redesign brief's phase 3; phase 5 renamed Calendar to Plan in the API and code and added Not scheduled yet. December 2026:
 the tray (Next up, Unscheduled, Needs a new time), drag and tap to place, moving sessions by
 drag, Google Calendar beside sessions, and the header stacking fix (headers no longer covered by
-sessions when scrolling). `TaskTimeBlocks` is the task drawer's sessions section.
+sessions when scrolling). 22 December 2026: the shelf beside the calendar, pointer dragging,
+resizing, free times, Day view, due tasks, day totals, Back to planned, and freeing a closed task's
+time. `TaskTimeBlocks` is the task drawer's sessions section.

@@ -181,6 +181,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/theme.ts` | `docs/product/design-system.md` |
 | `web/src/lib/timeBlocks.ts` | `docs/domain/time-blocks.md` |
 | `web/src/lib/planDrag.ts` | `docs/domain/time-blocks.md` |
+| `web/src/lib/freeTime.ts` | `docs/domain/time-blocks.md` |
+| `web/src/lib/useNow.ts` | `docs/domain/time-blocks.md` |
 | `web/src/lib/library.ts` | `docs/domain/library.md` |
 | `web/src/lib/api.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/viewCache.ts` | `docs/architecture/frontend.md` |

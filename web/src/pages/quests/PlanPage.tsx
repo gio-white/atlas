@@ -1,69 +1,104 @@
-import { CalendarPlus, ChevronLeft, ChevronRight, Layers, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarPlus, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
+import { Segmented } from '@/components/glass/Segmented'
 import { PageError, PageHeader } from '@/components/PageState'
+import { TaskDrawerProvider, useOpenTask } from '@/components/quests/TaskDrawer'
 import { CalendarPicker, CalendarsDialog } from '@/components/quests/time/CalendarPicker'
-import { type CalendarLook, type DragPreview, PlanGrid } from '@/components/quests/time/PlanGrid'
-import { PlanTray } from '@/components/quests/time/PlanTray'
+import {
+  type Answer,
+  type CalendarLook,
+  DayLine,
+  HOUR_PX,
+  PlanGrid,
+} from '@/components/quests/time/PlanGrid'
+import { type FreeTime, PlanShelf } from '@/components/quests/time/PlanShelf'
 import { TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
+import {
+  type DragStart,
+  type DropTarget,
+  usePlanPointer,
+} from '@/components/quests/time/usePlanPointer'
 import { Button } from '@/components/ui/button'
 import {
   ApiError,
   type CalendarEvent,
   type CalendarSource,
   type Calendars,
+  completeTimeBlock,
   connectGoogle,
   createTimeBlock,
   deleteTimeBlock,
   disconnectGoogle,
   getCalendarEvents,
   getCalendars,
+  listTimeBlocks,
   missTimeBlock,
   type Plan,
   type QuestTask,
-  type RescheduleItem,
+  reopenTimeBlock,
+  rescheduleTimeBlock,
   type ScheduledBlock,
   setCalendarVisible,
   syncCalendars,
+  type TimeBlock,
+  updateQuestTask,
   updateTimeBlock,
 } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
+import { shortDay } from '@/lib/dates'
+import { formatMinutes } from '@/lib/format'
+import { nextFree, type PlanHours, readHours, saveHours, searchRange } from '@/lib/freeTime'
 import { loadPlanPage, viewKey } from '@/lib/pageViews'
-import {
-  type DragItem,
-  moveWindow,
-  placeWindow,
-  sessionMinutes,
-  tomorrowMorning,
-} from '@/lib/planDrag'
+import { moveWindow, placeWindow, sessionMinutes, timeOf } from '@/lib/planDrag'
+import { INBOX_CHANGED_EVENT } from '@/lib/quests'
 import {
   addDays,
+  clockMinutes,
   formatBlockDay,
   formatTime,
+  utcToLocal,
+  weekDays,
   weekLabel,
   weekRangeUtc,
   weekStart,
 } from '@/lib/timeBlocks'
+import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useNow } from '@/lib/useNow'
 import { todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
 type DialogState =
-  | { kind: 'new'; date: string; start: string }
+  | { kind: 'new'; date: string; start: string; end?: string }
   | { kind: 'new-any' }
   | { kind: 'edit'; item: ScheduledBlock }
   | { kind: 'task'; task: QuestTask }
 
-type Notice = { text: string; undo?: () => Promise<unknown>; tone?: 'warn' }
+type NoticeAction = { label: string; run: () => Promise<unknown> }
+type Notice = { text: string; actions?: NoticeAction[]; tone?: 'warn' }
+type PlanSpan = 'day' | 'week'
 
 const SESSIONS_KEY = 'atlas.plan.showSessions'
+const SPAN_KEY = 'atlas.plan.span'
+const NOTICE_MS = 8000
+/** The id of a session drawn before the API has answered. */
+const PENDING_ID = -1
 
-function readShowSessions(): boolean {
+function readStored(key: string): string | null {
   try {
-    return window.localStorage.getItem(SESSIONS_KEY) !== 'false'
+    return window.localStorage.getItem(key)
   } catch {
-    return true
+    return null
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Private mode: the choice lasts until reload.
   }
 }
 
@@ -72,44 +107,78 @@ function errorText(err: unknown, fallback: string): string {
 }
 
 /**
- * Week view of sessions, with Google Calendar beside them. The week follows the shell's `?on=`
- * date, so it lives in the URL. Tasks wait in the tray above the grid until they are dragged
- * (or tapped, then placed) onto a day.
+ * Planning: the tasks waiting for a time beside the calendar they go into. The days follow the
+ * shell's `?on=` date, so they live in the URL: its week, or that day alone (the default on a
+ * phone). Changes are drawn at once and then read back from the API, which stays the source.
  */
 export function PlanPage() {
   const { asOf } = useShell()
   const [params, setParams] = useSearchParams()
+  const now = useNow()
+  const today = todayIso(now)
   const monday = weekStart(asOf)
-  const today = todayIso()
-  const thisWeek = monday === weekStart(today)
+  const wide = useMediaQuery('(min-width: 768px)')
+  const [chosenSpan, setChosenSpan] = useState(() => readStored(SPAN_KEY) as PlanSpan | null)
+  const span: PlanSpan = chosenSpan ?? (wide || !canMatch() ? 'week' : 'day')
+  const days = useMemo(() => (span === 'day' ? [asOf] : weekDays(monday)), [span, asOf, monday])
+  const showsToday = span === 'day' ? asOf === today : monday === weekStart(today)
+
   const [plan, setPlan] = useRememberedView<Plan>(viewKey.plan(monday))
+  const [ahead, setAhead] = useState<TimeBlock[]>([])
   const [error, setError] = useState<string | null>(null)
   const [showCancelled, setShowCancelled] = useState(false)
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [armed, setArmed] = useState<QuestTask | null>(null)
-  const [preview, setPreview] = useState<DragPreview | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
-  const [showSessions, setShowSessions] = useState(readShowSessions)
+  const [showSessions, setShowSessions] = useState(() => readStored(SESSIONS_KEY) !== 'false')
+  const [hours, setHours] = useState<PlanHours>(readHours)
   const [calendars, setCalendars] = useState<Calendars | null>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [eventsAhead, setEventsAhead] = useState<CalendarEvent[]>([])
   const [calendarError, setCalendarError] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const range = useMemo(() => weekRangeUtc(monday), [monday])
+  const search = useMemo(() => searchRange(today), [today])
 
+  // Only the newest answer counts: a slow read must not put back what a later change moved.
+  const reading = useRef(0)
   const load = useCallback(async () => {
+    reading.current += 1
+    const turn = reading.current
+    listTimeBlocks(search.start, search.end)
+      .then((rows) => turn === reading.current && setAhead(rows))
+      .catch(() => {
+        // Free times then go by the week shown alone.
+      })
     try {
-      setPlan(await loadPlanPage(monday))
+      const fresh = await loadPlanPage(monday)
+      if (turn !== reading.current) return
+      setPlan(fresh)
       setError(null)
     } catch (err) {
-      setError(errorText(err, 'Couldn’t load your plan.'))
+      if (turn === reading.current) setError(errorText(err, 'Couldn’t load your plan.'))
     }
-  }, [monday, setPlan])
+  }, [monday, search, setPlan])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  const loadEvents = useCallback(async () => {
+    try {
+      const [week, soon] = await Promise.all([
+        getCalendarEvents(range.start, range.end),
+        getCalendarEvents(search.start, search.end),
+      ])
+      setEvents(week.events)
+      setEventsAhead(soon.events)
+      setCalendarError(week.errors[0]?.message ?? null)
+    } catch (err) {
+      setCalendarError(errorText(err, 'Couldn’t read Google Calendar.'))
+    }
+  }, [range, search])
 
   useEffect(() => {
     getCalendars()
@@ -119,33 +188,40 @@ export function PlanPage() {
 
   const account = calendars?.account ?? null
   useEffect(() => {
-    if (account === null) {
+    if (account !== null) void loadEvents()
+    else {
       setEvents([])
-      return
+      setEventsAhead([])
     }
-    let live = true
-    getCalendarEvents(range.start, range.end)
-      .then((answer) => {
-        if (!live) return
-        setEvents(answer.events)
-        setCalendarError(answer.errors[0]?.message ?? null)
-      })
-      .catch((err) => live && setCalendarError(errorText(err, 'Couldn’t read Google Calendar.')))
+  }, [account, loadEvents])
+
+  // Something may have changed elsewhere: another tab or device, a voice capture, a new task.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return
+      void load()
+      if (account !== null) void loadEvents()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener(INBOX_CHANGED_EVENT, refresh)
     return () => {
-      live = false
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener(INBOX_CHANGED_EVENT, refresh)
     }
-  }, [account, range])
+  }, [load, loadEvents, account])
 
   // Coming back from Google's sign-in page.
   useEffect(() => {
     const outcome = params.get('calendar')
     if (outcome === null) return
-    if (outcome === 'connected') setNotice({ text: 'Google Calendar connected.' })
-    else
-      setNotice({
-        text: `Google Calendar didn’t connect: ${params.get('reason') ?? 'unknown error'}`,
-        tone: 'warn',
-      })
+    setNotice(
+      outcome === 'connected'
+        ? { text: 'Google Calendar connected.' }
+        : {
+            text: `Google Calendar didn’t connect: ${params.get('reason') ?? 'unknown error'}`,
+            tone: 'warn',
+          },
+    )
     const next = new URLSearchParams(params)
     next.delete('calendar')
     next.delete('reason')
@@ -154,7 +230,7 @@ export function PlanPage() {
 
   useEffect(() => {
     if (notice === null) return
-    const timer = window.setTimeout(() => setNotice(null), 8000)
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
     return () => window.clearTimeout(timer)
   }, [notice])
 
@@ -167,9 +243,14 @@ export function PlanPage() {
 
   function goTo(date: string | null) {
     const next = new URLSearchParams(params)
-    if (date === null || weekStart(date) === weekStart(today)) next.delete('on')
+    if (date === null || date === today) next.delete('on')
     else next.set('on', date)
     setParams(next)
+  }
+
+  /** Show where a session went when it is outside the days shown. */
+  function reveal(date: string) {
+    if (!days.includes(date)) goTo(date)
   }
 
   function findTask(taskId: number): QuestTask | undefined {
@@ -181,56 +262,177 @@ export function PlanPage() {
     )
   }
 
-  async function place(task: QuestTask, date: string, minutes: number) {
+  /** Draw a change before the API answers; `load` replaces it with the real thing. */
+  function draft(change: (current: Plan) => Plan) {
+    setPlan((current) => (current === null ? current : change(current)))
+  }
+
+  async function save(action: () => Promise<Notice | null>, failed: string) {
+    try {
+      setNotice(await action())
+    } catch (err) {
+      setNotice({ text: errorText(err, failed), tone: 'warn' })
+    }
+    await load()
+  }
+
+  /** The note after placing a session: where it went, and what is worth knowing about it. */
+  function placedNotice(
+    verb: string,
+    task: QuestTask,
+    block: Pick<TimeBlock, 'id' | 'start_at' | 'end_at'>,
+    undo: () => Promise<unknown>,
+  ): Notice {
+    const when = `${formatBlockDay(block.start_at)} ${formatTime(block.start_at)}`
+    const actions: NoticeAction[] = [{ label: 'Undo', run: undo }]
+    if (new Date(block.end_at) <= new Date()) {
+      actions.unshift({ label: 'It happened', run: () => completeTimeBlock(block.id) })
+      return { text: `${verb} “${task.title}” in the past · ${when}`, actions }
+    }
+    const late = task.due_on !== null && utcToLocal(block.start_at).date > task.due_on
+    return {
+      text: `${verb} “${task.title}” · ${when}${late ? `, after its due date (${shortDay(task.due_on ?? '')})` : ''}`,
+      actions,
+    }
+  }
+
+  async function place(task: QuestTask, at: FreeTime) {
     setArmed(null)
-    setPreview(null)
-    const pending = plan?.to_reschedule.find((item) => item.task.id === task.id)
-    try {
-      // A session that was never confirmed did not happen: say so before planning the new one,
-      // so the record stays honest.
-      if (pending?.reason === 'unconfirmed' && pending.block !== null)
-        await missTimeBlock(pending.block.id)
-      const slotWindow = placeWindow(date, minutes, sessionMinutes(task))
-      const block = await createTimeBlock({
-        task_id: task.id,
-        start_at: slotWindow.start_at,
-        end_at: slotWindow.end_at,
-      })
-      setNotice({
-        text: `Planned “${task.title}” · ${formatBlockDay(block.start_at)} ${formatTime(block.start_at)}`,
-        undo: () => deleteTimeBlock(block.id),
-      })
-    } catch (err) {
-      setNotice({ text: errorText(err, 'Couldn’t plan that session.'), tone: 'warn' })
-    }
-    await load()
+    const slot = placeWindow(at.date, at.minutes, sessionMinutes(task))
+    const body = { start_at: slot.start_at, end_at: slot.end_at }
+    const past = plan?.to_reschedule.find((item) => item.task.id === task.id)
+    const old = past?.reason === 'unconfirmed' ? past.block : null
+    draft((current) => ({
+      ...current,
+      blocks: [...current.blocks, { task, block: pendingBlock(task.id, body) }],
+      unscheduled: current.unscheduled.filter((other) => other.id !== task.id),
+      not_scheduled: current.not_scheduled.filter((other) => other.id !== task.id),
+      to_reschedule: current.to_reschedule.filter((item) => item.task.id !== task.id),
+    }))
+    reveal(at.date)
+    await save(async () => {
+      // A session never confirmed is recorded as didn't happen when its task gets a new time.
+      if (old !== null) {
+        const block = await rescheduleTimeBlock(old.id, body)
+        return placedNotice('Planned', task, block, async () => {
+          await deleteTimeBlock(block.id)
+          await reopenTimeBlock(old.id)
+        })
+      }
+      const block = await createTimeBlock({ task_id: task.id, ...body })
+      return placedNotice('Planned', task, block, () => deleteTimeBlock(block.id))
+    }, 'Couldn’t plan that session.')
   }
 
-  async function move(item: ScheduledBlock, date: string, minutes: number) {
-    setPreview(null)
-    const before = { start_at: item.block.start_at, end_at: item.block.end_at }
-    const after = moveWindow(item.block, date, minutes)
-    if (after.start_at === before.start_at) return
-    try {
-      await updateTimeBlock(item.block.id, after)
-      setNotice({
-        text: `Moved “${item.task.title}” to ${formatBlockDay(after.start_at)} ${formatTime(after.start_at)}`,
-        undo: () => updateTimeBlock(item.block.id, before),
-      })
-    } catch (err) {
-      setNotice({ text: errorText(err, 'Couldn’t move that session.'), tone: 'warn' })
-    }
-    await load()
+  async function change(item: ScheduledBlock, body: { start_at: string; end_at: string }) {
+    const { block, task } = item
+    const before = { start_at: block.start_at, end_at: block.end_at }
+    if (body.start_at === before.start_at && body.end_at === before.end_at) return
+    draft((current) => ({
+      ...current,
+      blocks: current.blocks.map((entry) =>
+        entry.block.id === block.id
+          ? { ...entry, block: { ...entry.block, ...body, unconfirmed: false, overlaps: false } }
+          : entry,
+      ),
+    }))
+    await save(async () => {
+      // Moving a session that is over to a time ahead plans it again; what was missed stays
+      // on record. Anything else is a plain move.
+      if (block.unconfirmed && new Date(body.start_at) > new Date()) {
+        const fresh = await rescheduleTimeBlock(block.id, body)
+        return placedNotice('Planned again:', task, fresh, async () => {
+          await deleteTimeBlock(fresh.id)
+          await reopenTimeBlock(block.id)
+        })
+      }
+      await updateTimeBlock(block.id, body)
+      const undo = () => updateTimeBlock(block.id, before)
+      if (body.start_at === before.start_at)
+        return {
+          text: `“${task.title}” now ends at ${formatTime(body.end_at)}`,
+          actions: [{ label: 'Undo', run: undo }],
+        }
+      return placedNotice('Moved', task, { id: block.id, ...body }, undo)
+    }, 'Couldn’t move that session.')
   }
 
-  function drop(date: string, minutes: number, item: DragItem) {
-    if (item.kind === 'task') {
-      const task = findTask(item.taskId)
-      if (task !== undefined) void place(task, date, minutes)
+  async function answer(item: ScheduledBlock, how: Answer) {
+    const { block, task } = item
+    draft((current) => ({
+      ...current,
+      blocks: current.blocks.map((entry) =>
+        entry.block.id === block.id
+          ? {
+              ...entry,
+              block: {
+                ...entry.block,
+                unconfirmed: false,
+                status: how === 'done' ? 'completed' : 'missed',
+              },
+            }
+          : entry,
+      ),
+      unconfirmed: current.unconfirmed.filter((entry) => entry.block.id !== block.id),
+      to_reschedule: current.to_reschedule.filter((entry) => entry.block?.id !== block.id),
+    }))
+    await save(async () => {
+      if (how === 'missed') {
+        await missTimeBlock(block.id)
+        return {
+          text: `“${task.title}” didn’t happen. It waits for a new time.`,
+          actions: [{ label: 'Undo', run: () => reopenTimeBlock(block.id) }],
+        }
+      }
+      await completeTimeBlock(block.id)
+      const undo = async () => {
+        await reopenTimeBlock(block.id)
+        // Marking a session done starts its task; undoing puts that back too.
+        if (task.status === 'todo') await updateQuestTask(task.id, { status: 'todo' })
+      }
+      const actions: NoticeAction[] = [{ label: 'Undo', run: undo }]
+      if (task.status !== 'completed')
+        actions.unshift({
+          label: 'Task finished too',
+          run: () => updateQuestTask(task.id, { status: 'completed' }),
+        })
+      return { text: `Session done: “${task.title}”.`, actions }
+    }, 'Couldn’t save that.')
+  }
+
+  function dropped(drag: DragStart, target: DropTarget) {
+    if (drag.mode === 'create') {
+      setDialog({
+        kind: 'new',
+        date: target.date,
+        start: timeOf(target.start),
+        end: timeOf(target.start + target.minutes),
+      })
       return
     }
-    const block = plan?.blocks.find((entry) => entry.block.id === item.blockId)
-    if (block !== undefined) void move(block, date, minutes)
+    const { item } = drag
+    if (item === null) return
+    if (item.kind === 'task') {
+      const task = findTask(item.taskId)
+      if (task !== undefined) void place(task, { date: target.date, minutes: target.start })
+      return
+    }
+    const entry = plan?.blocks.find((other) => other.block.id === item.blockId)
+    if (entry === undefined) return
+    if (drag.mode === 'resize') {
+      const end = placeWindow(target.date, target.start, target.minutes).end_at
+      void change(entry, { start_at: entry.block.start_at, end_at: end })
+    } else void change(entry, moveWindow(entry.block, target.date, target.start))
+  }
+
+  const { drag, begin } = usePlanPointer({ hourPx: HOUR_PX, onDrop: dropped, onPickDay: goTo })
+
+  function nudge(item: ScheduledBlock, dayStep: number, minuteStep: number) {
+    const local = utcToLocal(item.block.start_at)
+    const minutes = Math.max(0, clockMinutes(item.block.start_at) + minuteStep)
+    const date = addDays(local.date, dayStep)
+    void change(item, moveWindow(item.block, date, minutes))
+    reveal(date)
   }
 
   function slot(date: string, start: string) {
@@ -238,51 +440,37 @@ export function PlanPage() {
       setDialog({ kind: 'new', date, start })
       return
     }
-    const [hours, mins] = start.split(':').map(Number)
-    void place(armed, date, hours * 60 + mins)
+    const [hour, mins] = start.split(':').map(Number)
+    void place(armed, { date, minutes: hour * 60 + mins })
   }
 
-  function tomorrow(item: RescheduleItem) {
-    const at = tomorrowMorning(today)
-    void place(item.task, at.date, at.minutes)
-  }
-
-  async function undo(current: Notice) {
+  async function act(action: NoticeAction) {
     setNotice(null)
     try {
-      await current.undo?.()
+      await action.run()
     } catch (err) {
-      setNotice({ text: errorText(err, 'Couldn’t undo that.'), tone: 'warn' })
+      setNotice({ text: errorText(err, 'Couldn’t do that.'), tone: 'warn' })
     }
     await load()
   }
 
-  function toggleSessions() {
-    setShowSessions((value) => {
-      try {
-        window.localStorage.setItem(SESSIONS_KEY, String(!value))
-      } catch {
-        // Private mode: the choice lasts until reload.
-      }
-      return !value
-    })
-  }
-
   async function toggleCalendar(calendar: CalendarSource) {
-    const visible = !calendar.visible
-    setCalendars((current) =>
-      current === null
-        ? current
-        : {
-            ...current,
-            calendars: current.calendars.map((row) =>
-              row.id === calendar.id ? { ...row, visible } : row,
-            ),
-          },
-    )
+    const show = (visible: boolean) =>
+      setCalendars((current) =>
+        current === null
+          ? current
+          : {
+              ...current,
+              calendars: current.calendars.map((row) =>
+                row.id === calendar.id ? { ...row, visible } : row,
+              ),
+            },
+      )
+    show(!calendar.visible)
     try {
-      await setCalendarVisible(calendar.id, visible)
+      await setCalendarVisible(calendar.id, !calendar.visible)
     } catch (err) {
+      show(calendar.visible)
       setCalendarError(errorText(err, 'Couldn’t save that.'))
     }
   }
@@ -305,218 +493,378 @@ export function PlanPage() {
       map.set(calendar.id, { name: calendar.name, color: calendar.color })
     return map
   }, [calendars])
-  const shownEvents = useMemo(() => {
-    const visible = new Set(
-      (calendars?.calendars ?? []).filter((row) => row.visible).map((row) => row.id),
-    )
-    return events.filter((event) => visible.has(event.calendar_id))
-  }, [calendars, events])
+  const shownCalendars = useMemo(
+    () => new Set((calendars?.calendars ?? []).filter((row) => row.visible).map((row) => row.id)),
+    [calendars],
+  )
+  const shownEvents = useMemo(
+    () => events.filter((event) => shownCalendars.has(event.calendar_id)),
+    [events, shownCalendars],
+  )
   const blocks = plan?.blocks ?? []
-  const cancelledCount = blocks.filter((item) => item.block.status === 'cancelled').length
+  const heldBlock = drag?.item?.kind === 'block' ? drag.item.blockId : null
+
+  // What takes up time in the days shown, and in the next two weeks.
+  const busyShown = [
+    ...blocks
+      .map((item) => item.block)
+      .filter((block) => holdsTime(block) && block.id !== heldBlock),
+    ...shownEvents.filter((event) => !event.all_day),
+  ]
+  const busyAhead = useMemo(
+    () => [
+      ...ahead.filter(holdsTime),
+      ...eventsAhead.filter((event) => !event.all_day && shownCalendars.has(event.calendar_id)),
+    ],
+    [ahead, eventsAhead, shownCalendars],
+  )
+  const freeFor = useMemo(() => {
+    const found = new Map<number, FreeTime | null>()
+    return (minutes: number) => {
+      if (!found.has(minutes)) found.set(minutes, nextFree(minutes, busyAhead, hours, now))
+      return found.get(minutes) ?? null
+    }
+  }, [busyAhead, hours, now])
+
+  const fit = armed !== null ? sessionMinutes(armed) : drag?.mode === 'move' ? drag.minutes : null
+  const shownTotals = (plan?.days ?? []).filter((day) => days.includes(day.date))
+  const planned = shownTotals.reduce((sum, day) => sum + day.planned_minutes, 0)
+  const done = shownTotals.reduce((sum, day) => sum + day.done_minutes, 0)
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader
-          title="Plan"
-          kicker={weekLabel(monday)}
-          description="When you plan to work on your tasks, beside your calendar."
-        />
-        <Button onClick={() => setDialog({ kind: 'new-any' })}>
-          <CalendarPlus className="size-4" aria-hidden />
-          Plan a session
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Glass
-          as="nav"
-          radius={999}
-          aria-label="Week"
-          className="flex items-center gap-1 rounded-full p-1"
-        >
-          <WeekButton label="Previous week" onClick={() => goTo(addDays(monday, -7))}>
-            <ChevronLeft className="size-4" aria-hidden />
-          </WeekButton>
-          <button
-            type="button"
-            disabled={thisWeek}
-            onClick={() => goTo(null)}
-            className="min-h-8 rounded-full px-3 text-sm font-medium text-ink transition-colors hover:bg-[var(--glass-fill-hover)] disabled:text-muted disabled:hover:bg-transparent"
+    <TaskDrawerProvider onChanged={() => void load()}>
+      <div className="flex flex-col gap-3 lg:h-[calc(100svh-7.75rem)] lg:min-h-[34rem]">
+        <PageHeader title="Plan" />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Glass
+            as="nav"
+            radius={999}
+            aria-label={span === 'day' ? 'Day' : 'Week'}
+            className="flex items-center gap-0.5 rounded-full p-1"
           >
-            This week
-          </button>
-          <WeekButton label="Next week" onClick={() => goTo(addDays(monday, 7))}>
-            <ChevronRight className="size-4" aria-hidden />
-          </WeekButton>
-        </Glass>
-        <CalendarPicker
-          calendars={calendars}
-          showSessions={showSessions}
-          onToggleSessions={toggleSessions}
-          onToggle={(calendar) => void toggleCalendar(calendar)}
-          onManage={() => setManageOpen(true)}
-        />
-      </div>
-
-      {error !== null && <PageError message={error} />}
-      {calendarError !== null && !manageOpen && (
-        <p role="status" className="rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink">
-          {calendarError}
-        </p>
-      )}
-
-      {plan !== null && (
-        <PlanTray
-          key={plan.to_reschedule.length > 0 ? 'with-reschedule' : 'plain'}
-          nextUp={plan.not_scheduled}
-          unscheduled={plan.unscheduled}
-          toReschedule={plan.to_reschedule}
-          armed={armed?.id ?? null}
-          onArm={setArmed}
-          onDragTask={(task) => setPreview({ label: task.title, minutes: sessionMinutes(task) })}
-          onDragEnd={() => setPreview(null)}
-          onTomorrow={tomorrow}
-        />
-      )}
-
-      {armed !== null && (
-        <Glass
-          variant="panel"
-          radius={16}
-          role="status"
-          className="flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-sm"
-        >
-          <span className="min-w-0 flex-1 text-ink">
-            Tap a time to plan <b>{armed.title}</b>
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setDialog({ kind: 'task', task: armed })}
-          >
-            Choose a time…
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setArmed(null)}>
-            <X className="size-4" aria-hidden />
-            Cancel
-          </Button>
-        </Glass>
-      )}
-
-      {plan === null && error === null ? (
-        <div className="glass glass-panel h-[60svh] animate-pulse rounded-card" role="status">
-          <span className="sr-only">Loading</span>
+            <StepButton
+              label={span === 'day' ? 'Previous day' : 'Previous week'}
+              onClick={() => goTo(addDays(asOf, span === 'day' ? -1 : -7))}
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+            </StepButton>
+            <span
+              className={`${span === 'day' ? 'min-w-20' : 'min-w-32'} text-center text-sm font-medium text-ink tabular-nums`}
+            >
+              {span === 'day' ? shortDay(asOf) : weekLabel(monday)}
+            </span>
+            <StepButton
+              label={span === 'day' ? 'Next day' : 'Next week'}
+              onClick={() => goTo(addDays(asOf, span === 'day' ? 1 : 7))}
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </StepButton>
+            <button
+              type="button"
+              disabled={showsToday}
+              onClick={() => goTo(null)}
+              className="min-h-8 rounded-full px-2.5 text-sm font-medium text-ink transition-colors hover:bg-[var(--glass-fill-hover)] disabled:text-muted disabled:opacity-60 disabled:hover:bg-transparent"
+            >
+              Today
+            </button>
+          </Glass>
+          <Segmented
+            label="Days shown"
+            size="md"
+            value={span}
+            onChange={(next) => {
+              setChosenSpan(next)
+              store(SPAN_KEY, next)
+            }}
+            options={[
+              { id: 'day', label: 'Day' },
+              { id: 'week', label: 'Week' },
+            ]}
+          />
+          <p className="text-xs text-muted tabular-nums max-sm:hidden" data-testid="plan-total">
+            {planned > 0 && (
+              <>
+                <span className="text-ink">{formatMinutes(planned)}</span> planned
+                {done > 0 && (
+                  <>
+                    {' · '}
+                    <span className="text-ink">{formatMinutes(done)}</span> done
+                  </>
+                )}
+              </>
+            )}
+          </p>
+          <div className="ml-auto flex min-w-0 items-center gap-2 max-md:ml-0 max-md:w-full max-md:justify-between">
+            <CalendarPicker
+              calendars={calendars}
+              showSessions={showSessions}
+              onToggleSessions={() => {
+                store(SESSIONS_KEY, String(!showSessions))
+                setShowSessions(!showSessions)
+              }}
+              onToggle={(calendar) => void toggleCalendar(calendar)}
+              onManage={() => setManageOpen(true)}
+            />
+            <Button className="shrink-0" onClick={() => setDialog({ kind: 'new-any' })}>
+              <CalendarPlus className="size-4" aria-hidden />
+              <span className="max-sm:sr-only">Plan a session</span>
+            </Button>
+          </div>
         </div>
-      ) : (
-        <PlanGrid
-          key={monday}
-          monday={monday}
-          blocks={showSessions ? blocks : []}
-          events={shownEvents}
-          calendars={looks}
-          today={today}
+
+        {error !== null && <PageError message={error} />}
+        {calendarError !== null && !manageOpen && (
+          <p role="status" className="rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink">
+            {calendarError}
+          </p>
+        )}
+
+        {plan === null ? (
+          error === null && (
+            <div
+              className="glass glass-panel h-[60svh] animate-pulse rounded-card lg:h-auto lg:flex-1"
+              role="status"
+            >
+              <span className="sr-only">Loading</span>
+            </div>
+          )
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+            <PlanShelf
+              nextUp={plan.not_scheduled}
+              unscheduled={plan.unscheduled}
+              toReschedule={plan.to_reschedule}
+              unconfirmed={plan.unconfirmed}
+              armed={armed?.id ?? null}
+              today={today}
+              onArm={setArmed}
+              onBegin={begin}
+              freeFor={freeFor}
+              onPlace={(task, at) => void place(task, at)}
+              onAnswer={(item, how) => void answer(item, how)}
+            />
+            <div className="flex min-h-0 min-w-0 flex-col gap-3 max-lg:h-[70svh]">
+              {span === 'day' && (
+                <DayStrip monday={monday} chosen={asOf} today={today} plan={plan} onPick={goTo} />
+              )}
+              <PlanGrid
+                days={days}
+                blocks={showSessions ? blocks : []}
+                events={shownEvents}
+                calendars={looks}
+                due={plan.due}
+                totals={plan.days}
+                now={now}
+                today={today}
+                hours={hours}
+                showCancelled={showCancelled}
+                drag={drag}
+                fit={fit}
+                busy={busyShown}
+                onSlot={slot}
+                onBlock={(item) => setDialog({ kind: 'edit', item })}
+                onBegin={begin}
+                onAnswer={(item, how) => void answer(item, how)}
+                onNudge={nudge}
+                onDue={(task) => setDialog({ kind: 'task', task })}
+              />
+            </div>
+          </div>
+        )}
+
+        {drag !== null && drag.mode === 'move' && drag.target === null && (
+          <div
+            aria-hidden
+            className="plan-preview pointer-events-none fixed top-0 left-0 z-[60] max-w-56 rounded-xl px-3 py-2 text-xs font-medium text-ink"
+            style={
+              {
+                '--tone': drag.colour,
+                transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)`,
+              } as React.CSSProperties
+            }
+          >
+            <span className="line-clamp-2">{drag.label}</span>
+            <span className="text-muted tabular-nums">{formatMinutes(drag.minutes)}</span>
+          </div>
+        )}
+
+        {armed !== null ? (
+          <Floating>
+            <span className="min-w-0">
+              Tap a time for <b className="font-medium">{armed.title}</b>
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setDialog({ kind: 'task', task: armed })}
+            >
+              Choose a time…
+            </Button>
+            <CloseButton label="Cancel" onClick={() => setArmed(null)} />
+          </Floating>
+        ) : (
+          notice !== null && (
+            <Floating>
+              <span className={notice.tone === 'warn' ? 'min-w-0 text-warn' : 'min-w-0'}>
+                {notice.text}
+              </span>
+              {notice.actions?.map((action) => (
+                <Button
+                  key={action.label}
+                  size="sm"
+                  variant="ghost"
+                  className="shrink-0 whitespace-nowrap"
+                  onClick={() => void act(action)}
+                >
+                  {action.label}
+                </Button>
+              ))}
+              <CloseButton label="Dismiss" onClick={() => setNotice(null)} />
+            </Floating>
+          )
+        )}
+
+        <SessionDialog
+          open={dialog !== null}
+          onOpenChange={(open) => !open && setDialog(null)}
+          block={dialog?.kind === 'edit' ? dialog.item.block : null}
+          task={
+            dialog?.kind === 'edit'
+              ? dialog.item.task
+              : dialog?.kind === 'task'
+                ? dialog.task
+                : null
+          }
+          initial={dialog?.kind === 'new' ? dialog : null}
+          onSaved={async () => {
+            setArmed(null)
+            await load()
+          }}
+        />
+
+        <CalendarsDialog
+          open={manageOpen}
+          onOpenChange={setManageOpen}
+          calendars={calendars}
+          busy={busy}
+          error={manageOpen ? calendarError : null}
+          hours={hours}
+          onHours={(next) => {
+            setHours(next)
+            saveHours(next)
+          }}
           showCancelled={showCancelled}
-          preview={preview}
-          onSlot={slot}
-          onBlock={(item) => setDialog({ kind: 'edit', item })}
-          onDrop={drop}
-          onDragBlock={(item) =>
-            setPreview({
-              label: item.task.title,
-              minutes:
-                (new Date(item.block.end_at).getTime() - new Date(item.block.start_at).getTime()) /
-                60000,
+          onShowCancelled={setShowCancelled}
+          onConnect={() =>
+            void withBusy(async () => {
+              const { url } = await connectGoogle(window.location.pathname)
+              window.location.assign(url)
             })
           }
-          onDragEnd={() => setPreview(null)}
+          onSync={() =>
+            void withBusy(async () => {
+              setCalendars(await syncCalendars())
+              await loadEvents()
+            })
+          }
+          onDisconnect={() =>
+            void withBusy(async () => {
+              await disconnectGoogle()
+              setCalendars(await getCalendars())
+            })
+          }
+          onToggle={(calendar) => void toggleCalendar(calendar)}
         />
-      )}
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-        <Legend swatch="border-l-4 border-l-accent border-accent/40 bg-surface" label="Planned" />
-        <Legend swatch="border-l-4 border-l-warn border-warn/50 bg-warn/10" label="Unconfirmed" />
-        <Legend swatch="border-line bg-raised" label="Done" />
-        <Legend swatch="border-dashed border-warn/50" label="Didn’t happen" />
-        <span className="inline-flex items-center gap-1.5">
-          <Layers className="size-3.5 text-warn" aria-hidden />
-          Overlaps
-        </span>
-        <label className="inline-flex items-center gap-2 text-ink">
-          <input
-            type="checkbox"
-            className="size-4 accent-accent"
-            checked={showCancelled}
-            onChange={(event) => setShowCancelled(event.target.checked)}
-          />
-          Show cancelled{cancelledCount > 0 ? ` (${cancelledCount})` : ''}
-        </label>
       </div>
-
-      {notice !== null && (
-        <Glass
-          variant="panel"
-          radius={999}
-          role="status"
-          className="fixed bottom-24 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full py-2 pr-2 pl-4 text-sm text-ink shadow-lg md:bottom-6"
-        >
-          <span className={notice.tone === 'warn' ? 'text-warn' : undefined}>{notice.text}</span>
-          {notice.undo !== undefined && (
-            <Button size="sm" variant="ghost" onClick={() => void undo(notice)}>
-              Undo
-            </Button>
-          )}
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            className="squircle inline-flex size-8 items-center justify-center text-muted hover:text-ink"
-            aria-label="Dismiss"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        </Glass>
-      )}
-
-      <TimeBlockDialog
-        open={dialog !== null}
-        onOpenChange={(open) => !open && setDialog(null)}
-        block={dialog?.kind === 'edit' ? dialog.item.block : null}
-        task={
-          dialog?.kind === 'edit' ? dialog.item.task : dialog?.kind === 'task' ? dialog.task : null
-        }
-        initial={dialog?.kind === 'new' ? { date: dialog.date, start: dialog.start } : null}
-        onSaved={async () => {
-          setArmed(null)
-          await load()
-        }}
-      />
-
-      <CalendarsDialog
-        open={manageOpen}
-        onOpenChange={setManageOpen}
-        calendars={calendars}
-        busy={busy}
-        error={manageOpen ? calendarError : null}
-        onConnect={() =>
-          void withBusy(async () => {
-            const { url } = await connectGoogle(window.location.pathname)
-            window.location.assign(url)
-          })
-        }
-        onSync={() => void withBusy(async () => setCalendars(await syncCalendars()))}
-        onDisconnect={() =>
-          void withBusy(async () => {
-            await disconnectGoogle()
-            setCalendars(await getCalendars())
-          })
-        }
-        onToggle={(calendar) => void toggleCalendar(calendar)}
-      />
-    </div>
+    </TaskDrawerProvider>
   )
 }
 
-function WeekButton({
+/** False where `matchMedia` is missing (tests): the week is shown then. */
+function canMatch(): boolean {
+  return typeof window.matchMedia === 'function'
+}
+
+function holdsTime(block: Pick<TimeBlock, 'status'>): boolean {
+  return block.status === 'scheduled' || block.status === 'completed'
+}
+
+function pendingBlock(taskId: number, body: { start_at: string; end_at: string }): TimeBlock {
+  return {
+    id: PENDING_ID,
+    task_id: taskId,
+    ...body,
+    status: 'scheduled',
+    provider: 'internal',
+    external_event_id: null,
+    created_at: body.start_at,
+    updated_at: body.start_at,
+    minutes: 0,
+    unconfirmed: false,
+    overlaps: false,
+  }
+}
+
+/** The time-block dialog with "Open task", which needs the page's task drawer around it. */
+function SessionDialog(props: ComponentProps<typeof TimeBlockDialog>) {
+  return <TimeBlockDialog {...props} onOpenTask={useOpenTask()} />
+}
+
+/** The week above a single day: each day's date and its sessions as a line. Pick a day, or rest a
+ * dragged task on one to open it. */
+function DayStrip({
+  monday,
+  chosen,
+  today,
+  plan,
+  onPick,
+}: {
+  monday: string
+  chosen: string
+  today: string
+  plan: Plan
+  onPick: (date: string) => void
+}) {
+  return (
+    <Glass
+      as="nav"
+      variant="panel"
+      radius={24}
+      aria-label="Days of the week"
+      className="grid shrink-0 grid-cols-7 gap-1 rounded-3xl p-1.5"
+    >
+      {weekDays(monday).map((date) => (
+        <button
+          key={date}
+          type="button"
+          data-pick-day={date}
+          aria-pressed={date === chosen}
+          aria-label={shortDay(date)}
+          onClick={() => onPick(date)}
+          className={`relative flex flex-col gap-1.5 rounded-[18px] px-1.5 pt-1.5 pb-2 text-center transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+            date === chosen
+              ? 'glass-pill text-[var(--pill-ink)]'
+              : 'text-ink hover:bg-[var(--glass-fill-hover)]'
+          }`}
+        >
+          <span className="text-2xs text-muted">{shortDay(date).slice(0, 3)}</span>
+          <span
+            className={`font-display text-base leading-none font-semibold tabular-nums ${date === today ? 'text-accent' : ''}`}
+          >
+            {Number(date.slice(-2))}
+          </span>
+          <DayLine
+            date={date}
+            blocks={plan.blocks}
+            total={plan.days.find((day) => day.date === date)}
+          />
+        </button>
+      ))}
+    </Glass>
+  )
+}
+
+function StepButton({
   label,
   onClick,
   children,
@@ -530,18 +878,36 @@ function WeekButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="squircle inline-flex size-8 items-center justify-center text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-[var(--glass-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {children}
     </button>
   )
 }
 
-function Legend({ swatch, label }: { swatch: string; label: string }) {
+/** A note over the page: it never pushes the calendar. */
+function Floating({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={`inline-block h-3 w-4 rounded border ${swatch}`} aria-hidden />
-      {label}
-    </span>
+    <Glass
+      variant="panel"
+      radius={24}
+      role="status"
+      className="plan-note fixed bottom-24 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-3xl py-2 pr-2 pl-4 text-sm text-ink"
+    >
+      {children}
+    </Glass>
+  )
+}
+
+function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="squircle inline-flex size-8 shrink-0 items-center justify-center text-muted hover:text-ink"
+      aria-label={label}
+    >
+      <X className="size-4" aria-hidden />
+    </button>
   )
 }

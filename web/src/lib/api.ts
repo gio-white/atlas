@@ -1138,10 +1138,13 @@ export type RescheduleItem = {
   reason: RescheduleReason
   block: TimeBlock | null
 }
+/** One local day's sessions in minutes: all that hold time, and the ones done. */
+export type PlanDay = { date: string; planned_minutes: number; done_minutes: number }
 /**
  * A week of sessions; the next actions that have no upcoming session (`not_scheduled`); every
  * open organized task with no upcoming session (`unscheduled`); and past work that needs a new
- * time (`to_reschedule`). The three lists ignore the week shown.
+ * time (`to_reschedule`); and every session waiting for an answer (`unconfirmed`). Those four lists
+ * ignore the week shown. `due` holds the open tasks due in the week, `days` the time per day.
  */
 export type Plan = {
   start: string
@@ -1150,6 +1153,9 @@ export type Plan = {
   not_scheduled: QuestTask[]
   unscheduled: QuestTask[]
   to_reschedule: RescheduleItem[]
+  unconfirmed: ScheduledBlock[]
+  due: QuestTask[]
+  days: PlanDay[]
 }
 export type PromoteResult = { kind: PromoteKind; id: number; title: string }
 
@@ -1358,6 +1364,23 @@ export function cancelTimeBlock(id: number): Promise<TimeBlock> {
 /** Didn't happen: only for a session that has started. Unlike cancel, it counts as not kept. */
 export function missTimeBlock(id: number): Promise<TimeBlock> {
   return send(`/time-blocks/${id}/miss`, 'POST')
+}
+
+/** Back to planned: undoes an answer, or brings a cancelled session back. */
+export function reopenTimeBlock(id: number): Promise<TimeBlock> {
+  return send(`/time-blocks/${id}/reopen`, 'POST')
+}
+
+/** Plan a past session again: the old one becomes didn't happen and the new one is returned. */
+export function rescheduleTimeBlock(
+  id: number,
+  body: { start_at: string; end_at: string },
+): Promise<TimeBlock> {
+  return send(`/time-blocks/${id}/reschedule`, 'POST', body)
+}
+
+export function listTimeBlocks(start: string, end: string): Promise<TimeBlock[]> {
+  return request(`/time-blocks${queryString({ start, end })}`)
 }
 
 export function getMainQuests(includeArchived?: boolean): Promise<MainQuests> {

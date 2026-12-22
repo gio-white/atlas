@@ -63,6 +63,8 @@ IMPLEMENTED_PATHS = frozenset(
         "/time-blocks/{block_id}/complete",
         "/time-blocks/{block_id}/cancel",
         "/time-blocks/{block_id}/miss",
+        "/time-blocks/{block_id}/reopen",
+        "/time-blocks/{block_id}/reschedule",
         "/challenge-catalog",
         "/challenge-catalog/{key}/join",
         "/challenges",
