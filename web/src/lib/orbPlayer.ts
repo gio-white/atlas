@@ -1,6 +1,6 @@
 /**
- * The one sound the orb follows, wherever the orb is: Home's large one, the floating one, and
- * Focus → Music all start, stop and show the same player, so a sound carries on as you move
+ * The one sound the orb follows, wherever you start it: the floating orb and
+ * Focus → Music both start, stop and show the same player, so a sound carries on as you move
  * between pages.
  */
 

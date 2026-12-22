@@ -6,8 +6,8 @@ import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
 import { Glass } from '@/components/glass/Glass'
+import { DayDial } from '@/components/home/DayDial'
 import { FocusTools } from '@/components/home/FocusTools'
-import { HeroOrb } from '@/components/home/HeroOrb'
 import '@/components/home/heroBento.css'
 import { MiniMonth } from '@/components/home/MiniMonth'
 import { AsOfControl } from '@/components/shell/AsOfControl'
@@ -18,18 +18,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import type { ScheduledBlock, SleepNight } from '@/lib/api'
 import type { OpenCalendar } from '@/lib/asOf'
 import { clockFace, readStoredFocusMode, resolveFocusMode } from '@/lib/focus'
 import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/focusImageStore'
 import {
   type HeroBackground,
-  lineOfTheDay,
   OPEN_HOME_STYLE_EVENT,
   persistHeroBackground,
+  quoteOfTheDay,
   readHeroBackground,
   shownBackground,
+  useFocusTools,
 } from '@/lib/homeHero'
-import { useSphereSettings } from '@/lib/homeSphere'
 import { cn, todayIso } from '@/lib/utils'
 
 /** Your own Home photo as an object URL, loaded from this browser; null until there is one. */
@@ -84,23 +85,24 @@ function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
 }
 
 /**
- * Home's hero, a glass bento of three panes over a background you choose (a built-in scene, your
- * own photo, or Plain) that fills the whole screen behind Home: the greeting, the time on glass
- * flip tiles, the date (the "As of" picker) and the line of the day; the month, today an amber
- * bead, which opens the large calendar; and the liquid glass orb with its player
- * (`HeroOrb`). At the right edge, a glass rail opens the focus space in
- * one of its tools (`FocusTools`).
+ * Home's hero, over a background you choose (a built-in scene, your own photo, or Plain) that fills
+ * the whole screen behind Home: the quote of the day, on the picture itself; then two glass panes, your day
+ * as a dial (`DayDial`) and the month, today an amber bead, which opens the large calendar. At the
+ * right edge, a glass rail opens the focus space in one of its tools (`FocusTools`), unless you
+ * hid it.
  */
 export function HomeHero({
-  displayName,
-  greeting,
+  sessions,
+  night,
   asOf,
   onAsOfChange,
   onOpenCalendar,
 }: {
-  displayName: string
-  greeting: string
-  /** The day Home shows, and how to show another (`''` for today): the date under the clock. */
+  /** The sessions of the day Home shows; null while they load. */
+  sessions: ScheduledBlock[] | null
+  /** The night before that day. */
+  night: SleepNight | null
+  /** The day Home shows, and how to show another (`''` for today): the date beside the dial. */
   asOf: string
   onAsOfChange: (value: string) => void
   /** Opens the large calendar, from the month or from the date's small one. */
@@ -108,7 +110,8 @@ export function HomeHero({
 }) {
   const face = clockFace(useMinute())
   const today = todayIso()
-  const sphere = useSphereSettings()
+  const quote = quoteOfTheDay(today)
+  const tools = useFocusTools() === 'shown'
   const { pathname, search } = useLocation()
   const [choice, setChoice] = useState<HeroBackground>(readHeroBackground)
   const [picking, setPicking] = useState(false)
@@ -137,7 +140,7 @@ export function HomeHero({
   }
 
   return (
-    <section aria-labelledby="home-greeting" className="relative">
+    <section aria-label="Today" className="relative">
       {/* The background fills the whole screen and stays put; Home's cards float over it. */}
       <div className="fixed inset-0 -z-20 bg-raised" aria-hidden>
         <BackgroundPicture shown={shown} ownUrl={own.url} />
@@ -146,77 +149,65 @@ export function HomeHero({
         className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      {/* The hero is a glass bento: the time (wide), the month, and the orb, each in its own
-          pane, one row from lg (1.6 : 1 : 1). From md the time spans the row and the month and
-          orb sit side by side under it; on phones the month is left out, so Sleep still starts
-          on the first screen. With the orb off (Settings → Appearance) the time and month share
-          the row. Panes keep fixed heights, so nothing moves as the time or sound changes. */}
-      <div className="w-full px-4 pt-16 pb-2 md:px-6 md:pt-20 lg:pr-24 lg:pl-6 lg:pb-4">
+      <div className={cn('w-full px-4 pt-16 pb-2 md:px-6 lg:pb-4', tools && 'lg:pr-24')}>
+        <h1 className="sr-only">Home</h1>
+        {/* The quote rests on the picture, beside the header's buttons from md: no pane, so it
+            stays apart from the day. It keeps room for two lines, so a longer one moves nothing. */}
+        <figure className="mb-5 flex min-h-[4.75rem] max-w-2xl flex-col justify-end md:-mt-11 md:mb-6 md:max-w-[min(42rem,60%)] md:justify-start">
+          <blockquote className="hero-quote font-display text-xl font-medium text-balance text-ink">
+            {quote.text}
+          </blockquote>
+          <figcaption className="hero-quote mt-1 text-sm text-ink/75">
+            {quote.author}, <cite className="not-italic">{quote.source}</cite>
+          </figcaption>
+        </figure>
         <div
-          className={cn(
-            'grid grid-cols-1 gap-4 md:grid-cols-2',
-            sphere.show !== 'off' ? 'lg:grid-cols-[1.6fr_1fr_1fr]' : 'lg:grid-cols-[1.6fr_1fr]',
-          )}
+          ref={clockRef}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         >
-          <div
-            ref={clockRef}
-            className="hero-pane hero-pane-warm flex flex-col justify-center gap-3 p-6 md:col-span-2 md:p-8 lg:col-span-1 lg:h-[19rem]"
-          >
-            <h1 id="home-greeting" className="text-base font-medium text-ink/70">
-              Good {greeting}, {displayName}
-            </h1>
-            <ClockDigits
-              as="time"
-              value={face.time}
-              tone="glass"
-              className="text-ink text-[52px] md:text-[72px] xl:text-[84px]"
-            />
-            {/* The date is also the "As of" picker on Home (the header has none here). */}
-            <div className="mt-1 flex items-center gap-2">
+          <DayDial
+            day={asOf}
+            sessions={sessions}
+            night={night}
+            from={from}
+            date={
               <AsOfControl
                 asOf={asOf}
                 onChange={onAsOfChange}
                 onOpenCalendar={onOpenCalendar}
                 variant="hero"
               />
-            </div>
-            <p className="max-w-md font-display text-xl font-semibold text-balance text-ink">
-              {lineOfTheDay(today)}
-            </p>
-          </div>
+            }
+          />
           <MiniMonth
             today={today}
             shown={asOf}
             onOpen={onOpenCalendar}
-            className={cn(
-              'hero-pane hidden justify-center p-6 md:flex md:h-[19rem] md:px-7',
-              sphere.show === 'off' && 'md:col-span-2 lg:col-span-1',
-            )}
+            className="hero-pane hidden justify-center p-6 md:flex md:px-7"
           />
-          {sphere.show !== 'off' && (
-            <HeroOrb className="hero-pane p-4 max-md:flex-row max-md:gap-4 md:h-[19rem] md:p-5" />
-          )}
         </div>
         {/* The focus tools: a row under the time on narrower screens; from lg, one rail centred
             in the 96px kept free at the right edge, where it stays put however far you scroll.
             Once you scroll past the clock, a small clock joins it above. */}
-        <div className="mt-4 flex justify-center lg:pointer-events-none lg:fixed lg:top-1/2 lg:right-0 lg:z-30 lg:mt-0 lg:w-24 lg:-translate-y-1/2">
-          <div
-            aria-hidden={!compact}
-            className={cn(
-              'absolute inset-x-0 bottom-full mb-3 hidden justify-center lg:flex',
-              fade,
-            )}
-          >
-            <Glass
-              radius={22}
-              className="relative flex h-11 w-14 items-center justify-center rounded-[22px] font-display text-sm font-semibold text-ink tabular-nums"
+        {tools && (
+          <div className="mt-4 flex justify-center lg:pointer-events-none lg:fixed lg:top-1/2 lg:right-0 lg:z-30 lg:mt-0 lg:w-24 lg:-translate-y-1/2">
+            <div
+              aria-hidden={!compact}
+              className={cn(
+                'absolute inset-x-0 bottom-full mb-3 hidden justify-center lg:flex',
+                fade,
+              )}
             >
-              <time>{face.time}</time>
-            </Glass>
+              <Glass
+                radius={22}
+                className="relative flex h-11 w-14 items-center justify-center rounded-[22px] font-display text-sm font-semibold text-ink tabular-nums"
+              >
+                <time>{face.time}</time>
+              </Glass>
+            </div>
+            <FocusTools label="Focus tools" last={lastMode} from={from} />
           </div>
-          <FocusTools label="Focus tools" last={lastMode} from={from} />
-        </div>
+        )}
       </div>
 
       {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, with the
@@ -232,8 +223,12 @@ export function HomeHero({
       >
         <Glass radius={20} className="relative flex items-center gap-2 rounded-[20px] p-1.5">
           <ClockDigits value={face.time} className={'text-ink text-[28px]'} />
-          <span className="h-6 w-px bg-line" aria-hidden />
-          <FocusTools compact label="Quick focus tools" last={lastMode} from={from} />
+          {tools && (
+            <>
+              <span className="h-6 w-px bg-line" aria-hidden />
+              <FocusTools compact label="Quick focus tools" last={lastMode} from={from} />
+            </>
+          )}
         </Glass>
       </div>
       <BackgroundDialog

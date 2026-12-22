@@ -5,6 +5,7 @@ dock" and "Apple Liquid Glass Navigation & Global Design System", with reference
 Replaces [decision 0022](0022-glass-without-edges.md) (glass without edges) and the hover
 magnification of [decision 0021](0021-bottom-dock-navigation.md); keeps 0021's bottom dock and
 its hide-until-needed behaviour.
+Amended by [0031](0031-home-is-the-day-on-a-dial.md) on the dock's look.
 
 ## Context
 

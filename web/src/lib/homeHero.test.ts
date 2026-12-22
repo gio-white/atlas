@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
-  DAILY_LINES,
   HERO_BACKGROUND_STORAGE_KEY,
   isHeroBackground,
-  lineOfTheDay,
   persistHeroBackground,
+  QUOTES,
+  quoteOfTheDay,
   readHeroBackground,
   shownBackground,
 } from './homeHero'
@@ -47,11 +47,18 @@ describe('Home background', () => {
   })
 })
 
-describe('lineOfTheDay', () => {
-  it('keeps one line all day and moves to the next one the next day', () => {
-    const today = lineOfTheDay('2026-12-06')
-    expect(DAILY_LINES).toContain(today)
-    const index = DAILY_LINES.indexOf(today)
-    expect(lineOfTheDay('2026-12-07')).toBe(DAILY_LINES[(index + 1) % DAILY_LINES.length])
+describe('quoteOfTheDay', () => {
+  it('keeps one quote all day and moves to the next one the next day', () => {
+    const today = quoteOfTheDay('2026-12-06')
+    const index = QUOTES.indexOf(today)
+    expect(index).toBeGreaterThanOrEqual(0)
+    expect(quoteOfTheDay('2026-12-07')).toBe(QUOTES[(index + 1) % QUOTES.length])
+  })
+
+  it('always says who it is from, and where', () => {
+    for (const quote of QUOTES) {
+      expect(quote.author).not.toBe('')
+      expect(quote.source).not.toBe('')
+    }
   })
 })

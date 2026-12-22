@@ -36,8 +36,6 @@ export const DayNode = forwardRef<
     actions: RowAction[]
     busy: boolean
     compact: boolean
-    /** Home's mini matrix: a smaller pill. */
-    mini?: boolean
     /** The keyboard's place in the matrix: only one node is in the tab order. */
     tabbable: boolean
     position: { row: number; col: number }
@@ -55,7 +53,6 @@ export const DayNode = forwardRef<
     actions,
     busy,
     compact,
-    mini = false,
     tabbable,
     position,
     onPaintStart,
@@ -77,11 +74,7 @@ export const DayNode = forwardRef<
 
   const box = cn(
     'hm-node relative grid w-full place-items-center outline-none focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
-    compact
-      ? 'h-5 rounded-[7px]'
-      : mini
-        ? 'size-4 rounded-full'
-        : 'mx-auto h-8 max-w-[4.5rem] rounded-full sm:h-[1.875rem]',
+    compact ? 'h-5 rounded-[7px]' : 'mx-auto h-8 max-w-[4.5rem] rounded-full sm:h-[1.875rem]',
     kind !== 'none' && 'cursor-pointer',
     busy && 'opacity-60',
   )
@@ -111,7 +104,7 @@ export const DayNode = forwardRef<
             transition={reduce ? FADE : SPRING_PRESS}
             className="grid place-items-center"
           >
-            <Check className={mini ? 'size-2.5' : 'size-4'} strokeWidth={mini ? 3.5 : 2.75} />
+            <Check className="size-4" strokeWidth={2.75} />
           </motion.span>
         )}
       </AnimatePresence>

@@ -77,6 +77,7 @@ const WEEK: HabitsSpanView = {
       expected: 5,
       left: 2,
       pace: 'behind',
+      extra: 0,
     }),
     row(READ, ['done', 'done', 'done', 'done', 'done', 'open', 'upcoming'], {
       period: 'day',
@@ -85,6 +86,7 @@ const WEEK: HabitsSpanView = {
       expected: 5,
       left: 2,
       pace: 'on_track',
+      extra: 0,
     }),
     row(RUN, ['done', 'blank', 'done', 'done', 'done', 'open', 'upcoming'], {
       period: 'week',
@@ -93,6 +95,7 @@ const WEEK: HabitsSpanView = {
       expected: 2,
       left: 0,
       pace: 'kept',
+      extra: 0,
     }),
   ],
   kept: { done: 13, target: 15, share: 13 / 15 },

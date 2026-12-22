@@ -71,7 +71,7 @@ const ROW: HabitSpanRow = {
   days: DETAIL.recent,
   progress: null,
   streak: DETAIL.current_streak,
-  target: { period: 'day', done: 4, target: 7, expected: 6, left: 1, pace: 'behind' },
+  target: { period: 'day', done: 4, target: 7, expected: 6, left: 1, pace: 'behind', extra: 0 },
   best_streak: DETAIL.best_streak,
   kept: KEPT,
   kept_previous: KEPT,

@@ -75,12 +75,12 @@ function blend(colour: string, other: string, share: number): string {
 }
 
 /** The orb's two pairs in your colour: `audio` while a sound plays, and `idle`, the same colour
- * greyed with slate, at rest. */
+ * quieter and beside a dusk blue, at rest. */
 export function brandTones(id: BrandId): {
   audio: readonly [string, string]
   idle: readonly [string, string]
 } {
   const { colour } = BRANDS.find((brand) => brand.id === id) ?? BRANDS[0]
   const soft = blend(colour, '#ffffff', 0.4)
-  return { audio: [soft, colour], idle: [blend(soft, '#7d8fb3', 0.3), '#7d8fb3'] }
+  return { audio: [soft, colour], idle: [blend(soft, '#8488c4', 0.12), '#8488c4'] }
 }

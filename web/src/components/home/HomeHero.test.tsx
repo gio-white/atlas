@@ -14,10 +14,13 @@ vi.mock('@/lib/focusImageStore', () => ({
 
 import { longDateLabel } from '@/lib/dates'
 import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
-import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle } from '@/lib/homeHero'
-import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
+import {
+  HERO_BACKGROUND_STORAGE_KEY,
+  openHomeStyle,
+  quoteOfTheDay,
+  setFocusTools,
+} from '@/lib/homeHero'
 import { todayIso } from '@/lib/utils'
-import { VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
 
 import { HomeHero } from './HomeHero'
 
@@ -25,8 +28,8 @@ function renderHero() {
   return render(
     <MemoryRouter initialEntries={['/?on=2026-12-01']}>
       <HomeHero
-        displayName="Giorgio"
-        greeting="evening"
+        sessions={[]}
+        night={null}
         asOf={todayIso()}
         onAsOfChange={() => {}}
         onOpenCalendar={() => {}}
@@ -39,35 +42,20 @@ beforeEach(() => window.localStorage.clear())
 afterEach(cleanup)
 
 describe('HomeHero', () => {
-  it('greets you over the time, the date, and the line of the day', () => {
+  it('opens on one quote with its author, apart from the day and the month', () => {
     renderHero()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good evening, Giorgio')
-    expect(document.querySelector('time')).not.toBeNull()
+    const { text, author } = quoteOfTheDay(todayIso())
+    const quote = screen.getByText(text)
+    expect(quote.closest('figure')).toHaveTextContent(author)
+    expect(quote.closest('.hero-pane')).toBeNull()
+    expect(screen.queryByText(/Good (morning|afternoon|evening)/)).toBeNull()
   })
 
-  it('lays the hero out as glass panes: time, month, and the orb with its player', () => {
+  it('lays the hero out as two glass panes: your day and the month', () => {
     renderHero()
-    expect(screen.getByRole('heading', { level: 1 }).closest('.hero-pane')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'Your day' })).toHaveClass('hero-pane')
     expect(screen.getByRole('figure', { name: /\d{4}/ })).toHaveClass('hero-pane')
-    expect(screen.getByRole('button', { name: 'Play White noise' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sound: White noise' })).toBeInTheDocument()
-    // Pressing the orb starts the header's Speak; it has no voice switch of its own.
-    expect(screen.getByRole('button', { name: 'Talk to Atlas' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Voice' })).toBeNull()
-    cleanup()
-    window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ on: false }))
-    renderHero()
-    expect(screen.queryByRole('button', { name: 'Play White noise' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Talk to Atlas' })).toBeNull()
-  })
-
-  it('starts Speak when you press the orb', () => {
-    const heard = vi.fn()
-    window.addEventListener(VOICE_TOGGLE_EVENT, heard)
-    renderHero()
-    fireEvent.click(screen.getByRole('button', { name: 'Talk to Atlas' }))
-    expect(heard).toHaveBeenCalledTimes(1)
-    window.removeEventListener(VOICE_TOGGLE_EVENT, heard)
+    expect(document.querySelector('time')).not.toBeNull()
   })
 
   it('opens the large calendar on a day you press in the month', () => {
@@ -76,8 +64,8 @@ describe('HomeHero', () => {
     render(
       <MemoryRouter>
         <HomeHero
-          displayName="Giorgio"
-          greeting="evening"
+          sessions={[]}
+          night={null}
           asOf="2026-08-13"
           onAsOfChange={onAsOfChange}
           onOpenCalendar={onOpenCalendar}
@@ -90,7 +78,7 @@ describe('HomeHero', () => {
     expect(onAsOfChange).not.toHaveBeenCalled()
   })
 
-  it('shows the date under the clock as the As of picker', () => {
+  it('shows the date beside the dial as the As of picker', () => {
     renderHero()
     expect(screen.getByRole('button', { name: /View another date/ })).toBeInTheDocument()
   })
@@ -111,6 +99,14 @@ describe('HomeHero', () => {
     expect(within(tools).getByRole('link', { name: 'Clock' }).querySelector('svg')).not.toHaveClass(
       'text-accent',
     )
+  })
+
+  it('leaves the focus tools out once you hide them, and brings them back', () => {
+    renderHero()
+    act(() => setFocusTools('hidden'))
+    expect(screen.queryByRole('navigation', { name: 'Focus tools' })).toBeNull()
+    act(() => setFocusTools('shown'))
+    expect(screen.getByRole('navigation', { name: 'Focus tools' })).toBeInTheDocument()
   })
 
   it('lets you pick the background from the header Style button, and remembers it', () => {

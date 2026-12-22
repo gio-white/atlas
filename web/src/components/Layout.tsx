@@ -26,7 +26,6 @@ import { getInbox } from '@/lib/api'
 import type { OpenCalendar, ShellContext } from '@/lib/asOf'
 import { activeDestination, destinationLabel, pageTitle, sectionFor } from '@/lib/nav'
 import { preloadPageViews } from '@/lib/pageViews'
-import { persistDisplayName, readDisplayName } from '@/lib/profile'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
 import { todayIso } from '@/lib/utils'
 
@@ -142,7 +141,6 @@ export function Layout() {
   useSpecularLight()
   // Only the "As of" date follows you between destinations; a page's own filters stay behind.
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [displayName, setDisplayNameState] = useState(readDisplayName)
   const [logOpen, setLogOpen] = useState(false)
   const [taskOpen, setTaskOpen] = useState(false)
   const { calendar, open: openCalendar, close: closeCalendar } = useCalendar()
@@ -191,8 +189,6 @@ export function Layout() {
 
   const outlet = useOutlet({
     asOf,
-    displayName,
-    setDisplayName: (name) => setDisplayNameState(persistDisplayName(name)),
     inboxCount,
     openLog: () => setLogOpen(true),
     setAsOf: onDateChange,

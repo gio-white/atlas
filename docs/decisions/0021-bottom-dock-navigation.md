@@ -4,6 +4,7 @@ Status: proposed (2026-12-16, asked for by Giorgio; awaiting his review of the P
 Replaces the navigation part of [decision 0012](0012-liquid-glass-navigation-and-home.md).
 Its hover magnification is replaced by [decision 0024](0024-liquid-glass-design-system.md) (2026-12-21).
 (0020 is taken by the Home sphere on its own branch.)
+Amended by [0031](0031-home-is-the-day-on-a-dial.md) on the dock's look.
 
 ## Context
 

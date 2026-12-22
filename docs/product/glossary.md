@@ -50,7 +50,7 @@ changes, change it here, in the UI, and in the API together.
 | A Google calendar shown on Plan | Calendar | `calendar_source` | [calendars](../domain/calendars.md) |
 | Recording that a session happened (the task stays open) | Session done | `POST /time-blocks/{id}/complete` | [time blocks](../domain/time-blocks.md) |
 | Completing the task itself from a session | Outcome achieved | task `status: completed` via `PATCH /tasks/{id}` | [time blocks](../domain/time-blocks.md) |
-| A session whose time passed without an answer | To confirm (on Home), Unconfirmed (on Plan and in the task's sessions) | derived: `scheduled` after `end_at` | [time blocks](../domain/time-blocks.md) |
+| A session whose time passed without an answer | Needs an answer (on Home), Unconfirmed (on Plan and in the task's sessions) | derived: `scheduled` after `end_at` | [time blocks](../domain/time-blocks.md) |
 | A session whose time came and that was not held | Didn't happen | `TimeBlockStatus.missed`, `POST /time-blocks/{id}/miss` | [time blocks](../domain/time-blocks.md) |
 | A session called off ahead of time | Cancel / Cancelled | `TimeBlockStatus.cancelled`, `POST /time-blocks/{id}/cancel` | [time blocks](../domain/time-blocks.md) |
 | Done sessions out of those due an answer this week | Sessions kept | `sessions_kept`, `GET /views/week-so-far` | [home](../domain/home.md) |

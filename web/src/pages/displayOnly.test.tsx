@@ -35,9 +35,7 @@ function renderPage(page: ReactNode, path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route
-          element={<Outlet context={{ asOf: AS_OF, displayName: 'Test', openLog: () => {} }} />}
-        >
+        <Route element={<Outlet context={{ asOf: AS_OF, openLog: () => {} }} />}>
           <Route path="*" element={page} />
         </Route>
       </Routes>

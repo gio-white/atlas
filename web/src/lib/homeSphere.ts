@@ -15,7 +15,7 @@ export type SphereSource = 'atlas' | 'input' | 'share'
 
 const SOURCES: readonly SphereSource[] = ['atlas', 'input', 'share']
 
-/** Where the orb shows: floating on every page (and large on Home), on Home alone, or nowhere. */
+/** Where the orb shows: floating on every page, on Home alone, or nowhere. */
 export type OrbShow = 'everywhere' | 'home' | 'off'
 
 export const ORB_SHOWS: readonly { id: OrbShow; label: string }[] = [

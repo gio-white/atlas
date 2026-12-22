@@ -154,26 +154,24 @@ starts with a scroll icon, a goal path with a flag, an ambition path with a comp
 
 **Today** is part of Home ([home](home.md#screens)); the quest Today page is gone and `/today`
 redirects to `/`. Home reads `GET /views/today?as_of=` for the shell date (`?on=`), and its
-session blocks are `web/src/components/home/QuestBlocks.tsx`.
+sessions are the dial and the This week card
+(`web/src/components/home/DayDial.tsx`, `WeekCard.tsx`).
 
-- **To confirm** (only when there are any): every block from `unconfirmed`, with its day and
-  time, task, and parent path. Each has **Session done** and **Didn't happen**
-  (`POST /time-blocks/{id}/miss`). There is no Outcome achieved here.
-- **Today**: the `blocks` timeline. Each row shows start and end time, task title,
-  the parent path ("Ambition › Goal › Milestone › Chapter", ancestors only), and the planned
-  length. Two control groups, set apart by a divider:
-  - **Session done** (`POST /time-blocks/{id}/complete`), with **Edit** and, beside it, **Cancel**
-    for a session that has not started or **Didn't happen** for one that has (`hasStarted` in
-    `web/src/lib/timeBlocks.ts`).
-    The status line says the task stays open. It never calls the task endpoint.
-  - **Outcome achieved** (`PATCH /tasks/{id}` with `status: completed`). The first time, a
-    dialog ("Complete the task?") explains the difference; confirming stores
+- **This week** draws a block per session on its day, and one row under the days for one of them.
+  Every block from `unconfirmed` waits in that row, oldest first: "Did it happen?" with **Yes**
+  (`POST /time-blocks/{id}/complete`), **No** (`POST /time-blocks/{id}/miss`) and **Plan again** (the
+  session dialog). There is no Outcome achieved there.
+- A session you press has two kinds of answer, kept apart:
+  - **Session done** (`POST /time-blocks/{id}/complete`), with **Edit session** and **Cancel session**
+    for one that has not started or **Didn't happen** for one that has (`hasStarted` in
+    `web/src/lib/timeBlocks.ts`) in its More menu. The status line says the task stays open. It never
+    calls the task endpoint.
+  - **Outcome achieved** (`PATCH /tasks/{id}` with `status: completed`), in the More menu. The first
+    time, a dialog ("Complete the task?") explains the difference; confirming stores
     `atlas.quests.outcomeConfirmed` in `localStorage`, and later presses act at once. It never
     calls the block endpoint.
-
-  Once the session is done, its row shows "Session done" as text; once marked, "Didn't happen". Once the task is done, it
-  shows "Outcome achieved". On the current day a **Now** line sits before the first block that
-  has not started.
+- **The dial** shows the day's sessions; **Start** times one and marks it done when the time is up
+  ([focus](focus.md#rules-and-calculations)).
 - `due_today` and `up_next` are still returned, but Home no longer shows them (Due today and
   Up next were dropped from Home in December 2026 as repeating Quests).
 - **Plan a session** opens the dialog with the task picker.
@@ -280,7 +278,7 @@ the task's sessions:
 - `tests/db/test_quest_schema.py` — `end_at > start_at`, unique external event per provider
 - `web/src/lib/timeBlocks.test.ts` — local ↔ UTC (pinned to Europe/Copenhagen, both offsets), window validation, Monday weeks and their UTC range, day placement and midnight clipping, lanes, defaults, path label, the Outcome achieved memory
 - `web/src/components/quests/time/execution.test.tsx` (jsdom):
-  - Home's sessions: time range and path; Session done calls only the block endpoint; Outcome achieved confirms the first time, then calls only the task update; a session to confirm resolves as done or as didn't happen (never cancel).
+  - Home's sessions: time range and path; Session done calls only the block endpoint; Outcome achieved confirms the first time, then calls only the task update; a past session is answered Yes (done) or No (didn't happen, never cancel).
   - Plan grid: a block in the right day column at the right hour; cancelled hidden by the toggle; overlaps marked; an empty slot opens with its date and hour.
   - Dialog: validation; create and edit in UTC; the picker leaves out Inbox and completed tasks.
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.

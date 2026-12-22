@@ -18,7 +18,7 @@ import {
 import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
-import { MorphPill } from '@/components/glass/MorphPill'
+import { RailHighlight } from '@/components/glass/RailHighlight'
 import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { nearDock, nextDockIndex, useDockMode } from '@/lib/dock'
 import { DESTINATIONS, type Destination, type DestinationId, SETTINGS } from '@/lib/nav'
@@ -158,7 +158,7 @@ const MotionLink = motion.create(Link)
 /**
  * The Inbox count on the Quests icon: a glossy amber glass bead (`.bead`). A new count pops in
  * with a liquid overshoot while the old one collapses; the bead itself lags a beat behind when
- * the active pill moves (`swing`), as if it had weight.
+ * the page's highlight moves (`swing`), as if it had weight.
  */
 function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: number } }) {
   const x = useMotionValue(0)
@@ -175,7 +175,7 @@ function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: 
     return () => controls.stop()
   }, [swing, reduced, x])
   return (
-    <motion.span aria-hidden style={{ x }} className="absolute -top-1.5 -right-1.5 z-[2]">
+    <motion.span aria-hidden style={{ x }} className="absolute -top-1 -right-1 z-[2]">
       <AnimatePresence initial={false}>
         {count > 0 && (
           <motion.span
@@ -188,7 +188,7 @@ function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: 
                 : { scale: 0, opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }
             }
             transition={{ type: 'spring', stiffness: 520, damping: 13 }}
-            className="bead absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-2xs leading-none md:h-5 md:min-w-5 md:text-xs"
+            className="bead absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-2xs leading-none"
           >
             {count}
           </motion.span>
@@ -201,28 +201,33 @@ function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: 
 type DockItemProps = {
   destination: Destination
   current: boolean
+  /** The pointer or the keyboard is on it. */
+  pointed: boolean
   search: string
   badge: number | null
   swing: { dir: number; at: number }
   tabIndex: number
   onFocusItem: () => void
+  onPoint: () => void
   onPress: () => void
 }
 
 /**
- * One destination: a pill-squircle tile with its icon, the raised pill when it is the page
- * you're on, its name in a small glass label above it while you point at it, and its accessible
- * name. Pressing sinks it to 0.94 with a deeper inner shadow; letting go springs it back past
- * 1. Pointing at it (or opening its page) plays the icon's small motion.
+ * One destination, a tile like the focus tools': its icon, in your colour on the page you're on,
+ * and its accessible name. A soft highlight glides to the tile you point at or tab to, and its
+ * name slides out above. Pressing sinks it to 0.94; letting go springs it back past 1. Pointing at
+ * it (or opening its page) plays the icon's small motion.
  */
 function DockItem({
   destination,
   current,
+  pointed,
   search,
   badge,
   swing,
   tabIndex,
   onFocusItem,
+  onPoint,
   onPress,
 }: DockItemProps) {
   const Icon = DOCK_ICONS[destination.id]
@@ -244,7 +249,7 @@ function DockItem({
     <li className="group relative">
       <span
         aria-hidden
-        className="dock-label pointer-events-none absolute bottom-full left-1/2 mb-4 -translate-x-1/2 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-hover:opacity-100"
+        className="dock-label pointer-events-none absolute bottom-full left-1/2 mb-3.5 rounded-full px-2.5 py-1 text-xs whitespace-nowrap"
       >
         {destination.label}
       </span>
@@ -255,6 +260,7 @@ function DockItem({
         aria-current={current ? 'page' : undefined}
         tabIndex={tabIndex}
         onFocus={onFocusItem}
+        onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint()}
         onClick={(event) => {
           // A plain click navigates here; a modified one opens elsewhere and changes nothing.
           if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) onPress()
@@ -264,10 +270,11 @@ function DockItem({
         whileHover={reduced ? undefined : 'play'}
         whileTap={reduced ? undefined : { scale: 0.94, transition: PRESS }}
         transition={{ scale: RELEASE }}
-        className="dock-tile relative flex size-11 items-center justify-center rounded-[18px] outline-none md:size-[60px] md:rounded-tile"
+        className="dock-tile relative flex size-11 items-center justify-center rounded-2xl outline-none md:w-[52px]"
       >
-        {current && <MorphPill layoutId="dock-pill" />}
-        <span className="relative z-[1] flex size-[22px] md:size-[26px]">
+        {current && <RailHighlight layoutId="dock-current" className="dock-current" />}
+        {pointed && !current && <RailHighlight layoutId="dock-pointed" />}
+        <span className="relative z-[1] flex size-[21px]">
           <Icon />
         </span>
         {badge !== null && <DockBadge count={badge} swing={swing} />}
@@ -281,10 +288,10 @@ function DockItem({
 }
 
 /**
- * The navigation dock: a floating liquid glass capsule at the bottom centre, over the page,
- * holding Home, Quests, Habits, Stats and Library and, past a thin glowing divider, Settings. The
- * page you're on sits on a raised glass pill lit warm from inside, which glides to the next icon
- * when you change page. The keyboard reaches the dock as one stop (the page you're on); the arrow
+ * The navigation dock: a glass rail at the bottom centre, over the page, in the style of the focus
+ * tools (22px corners, 6px of padding, 16px tiles), holding Home, Quests, Habits, Stats and Library
+ * and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
+ * soft highlight, which glides to the next icon when you change page. The keyboard reaches the dock as one stop (the page you're on); the arrow
  * keys, Home and End move between icons. Unless Settings > Appearance says "Always show", the
  * dock hides to a small handle until you reach for it (`useDockReveal`).
  */
@@ -292,18 +299,19 @@ export function Dock({ active, search, inboxCount }: DockProps) {
   const dockRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const { shown, reveal, onFocus, onBlur } = useDockReveal(dockRef)
-  // The pill moves the moment you press, not when the next page has loaded and taken over.
+  // The highlight moves the moment you press, not when the next page has loaded and taken over.
   const [pressed, setPressed] = useState<DestinationId | null>(null)
   useEffect(() => {
     void active
     setPressed(null)
   }, [active])
   const shownActive = pressed ?? active
+  const [pointed, setPointed] = useState<DestinationId | null>(null)
   const activeIndex = ITEMS.findIndex((item) => item.id === shownActive)
   const [focusIndex, setFocusIndex] = useState(activeIndex)
   useEffect(() => setFocusIndex(activeIndex), [activeIndex])
 
-  // Which way the pill went last, for the badge's lag.
+  // Which way it went last, for the badge's lag.
   const previous = useRef(activeIndex)
   const [swing, setSwing] = useState({ dir: 0, at: 0 })
   useEffect(() => {
@@ -330,7 +338,12 @@ export function Dock({ active, search, inboxCount }: DockProps) {
       badge={inboxBadge(destination, inboxCount)}
       swing={swing}
       tabIndex={index === focusIndex ? 0 : -1}
-      onFocusItem={() => setFocusIndex(index)}
+      pointed={destination.id === pointed}
+      onPoint={() => setPointed(destination.id)}
+      onFocusItem={() => {
+        setFocusIndex(index)
+        setPointed(destination.id)
+      }}
     />
   )
 
@@ -363,14 +376,18 @@ export function Dock({ active, search, inboxCount }: DockProps) {
         <Glass
           as="nav"
           aria-label="Primary"
-          radius={999}
+          radius={22}
           onFocus={onFocus}
-          onBlur={onBlur}
-          className="dock-pane relative rounded-full px-2 py-1.5 md:px-4 md:py-2.5"
+          onBlur={(event: FocusEvent<HTMLElement>) => {
+            setPointed(null)
+            onBlur(event)
+          }}
+          onPointerLeave={() => setPointed(null)}
+          className="dock-pane relative rounded-[22px] p-1.5"
         >
-          <ul ref={listRef} onKeyDown={onKeyDown} className="flex items-center gap-0.5 md:gap-3.5">
+          <ul ref={listRef} onKeyDown={onKeyDown} className="flex items-center gap-1">
             {DESTINATIONS.map((destination, index) => item(destination, index))}
-            <li aria-hidden className="dock-divider mx-1 h-7 w-px md:mx-1.5 md:h-10" />
+            <li aria-hidden className="dock-divider mx-0.5 h-7 w-px" />
             {item(SETTINGS, DESTINATIONS.length)}
           </ul>
         </Glass>

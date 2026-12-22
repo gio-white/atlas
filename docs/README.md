@@ -113,6 +113,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/calendar/*` | `docs/domain/calendar-view.md` |
 | `web/src/lib/calendar.ts` | `docs/domain/calendar-view.md` |
 | `web/src/components/home/MiniMonth.tsx` | `docs/domain/home.md`, `docs/domain/calendar-view.md` |
+| `web/src/components/home/WeekCard.tsx` | `docs/domain/home.md`, `docs/domain/time-blocks.md` |
+| `web/src/components/home/HabitTiles.tsx` | `docs/domain/home.md`, `docs/domain/habits.md` |
 | `web/src/components/home/ChallengeBlock.tsx` | `docs/domain/home.md`, `docs/domain/challenges.md` |
 | `web/src/components/home/*` | `docs/domain/home.md` |
 | `web/src/components/glass/*` | `docs/product/design-system.md` |
@@ -158,6 +160,10 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/shell/useFullscreen.ts`, `FullscreenButton.tsx` | `docs/product/navigation.md`, `docs/domain/focus.md` |
 | `web/src/lib/focus*.ts` | `docs/domain/focus.md` |
 | `web/src/lib/homeHero.ts` | `docs/domain/home.md` |
+| `web/src/lib/homeHabits.ts` | `docs/domain/home.md` |
+| `web/src/lib/habitIcon.ts` | `docs/domain/home.md` |
+| `web/src/lib/dayDial.ts` | `docs/domain/home.md` |
+| `web/src/lib/daylight.ts` | `docs/domain/home.md` |
 | `web/src/lib/homeSphere.ts` | `docs/domain/home.md` |
 | `web/src/lib/spectrum.ts` | `docs/domain/home.md` |
 | `web/src/lib/glassOrb.ts` | `docs/domain/home.md` |

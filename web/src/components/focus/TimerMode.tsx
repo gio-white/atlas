@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
+import { completeTimeBlock } from '@/lib/api'
 import type { FocusModeProps } from '@/lib/focus'
 import { readFocusPref, writeFocusPref } from '@/lib/focus'
 import { audio, playChime } from '@/lib/focusAudio'
@@ -26,6 +27,9 @@ import {
   timeLeft,
 } from '@/lib/focusTimer'
 import { cn } from '@/lib/utils'
+
+/** The longest a session's timer runs, in minutes. */
+const LONGEST_SESSION = 12 * 60
 
 const KINDS: { id: TimerKind; label: string }[] = [
   { id: 'pomodoro', label: 'Pomodoro' },
@@ -131,17 +135,28 @@ function Stepper({
  * countdown. A chime plays when each block ends; the next Pomodoro block waits for Start. Space
  * starts and pauses while this mode is on screen.
  *
- * Opened from a habit's Start 25m focus or a task's Start focus (`?for=<name>&minutes=25`), it starts a Pomodoro focus
- * block of that length at once and names it after the phase. That length is not saved.
+ * Opened from a habit's Start 25m focus or a task's Start focus (`?for=<name>&minutes=25`), it
+ * starts a Pomodoro focus block of that length at once and names it after the phase. That length is
+ * not saved. Opened from a session on Home (`&session=<id>`) it does the same for the session's own
+ * length, and marks the session done when that time is up.
  */
 export function TimerMode({ active, controlsVisible }: FocusModeProps) {
   const [params] = useSearchParams()
   const [preset] = useState(() => {
     const minutes = Number(params.get('minutes'))
-    return Number.isFinite(minutes) && minutes > 0
-      ? { minutes: clampSetting('focusMinutes', minutes), name: params.get('for') }
-      : null
+    if (!Number.isFinite(minutes) || minutes <= 0) return null
+    const session = Number(params.get('session'))
+    const forSession = Number.isInteger(session) && session > 0
+    return {
+      // A session runs for exactly as long as it was planned.
+      minutes: forSession
+        ? Math.min(LONGEST_SESSION, Math.max(1, Math.round(minutes)))
+        : clampSetting('focusMinutes', minutes),
+      name: params.get('for'),
+      session: forSession ? session : null,
+    }
   })
+  const [sessionNote, setSessionNote] = useState<string | null>(null)
   const [settings, setSettings] = useState<TimerSettings>(() => {
     const stored = parseTimerSettings(readFocusPref('timer'))
     return preset === null ? stored : { ...stored, kind: 'pomodoro', focusMinutes: preset.minutes }
@@ -157,6 +172,8 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
   settingsRef.current = settings
   const timerRef = useRef(timer)
   timerRef.current = timer
+  /** The session this timer is for, until its time is up. Skipping ahead leaves it planned. */
+  const sessionRef = useRef(preset?.session ?? null)
 
   // While running: tick, and move on (with the chime) when the block reaches zero.
   useEffect(() => {
@@ -170,6 +187,14 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
         timerRef.current = next
         setTimer(next)
         playChime()
+        if (sessionRef.current !== null) {
+          const id = sessionRef.current
+          sessionRef.current = null
+          completeTimeBlock(id).then(
+            () => setSessionNote('Session done'),
+            () => setSessionNote('Couldn’t mark the session done. Answer it on Home.'),
+          )
+        }
       }
     }
     tick()
@@ -217,10 +242,13 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
   }
 
   function reset() {
+    sessionRef.current = preset?.session ?? null
+    setSessionNote(null)
     setTimer(resetTimer(settings))
   }
 
   function skip() {
+    sessionRef.current = null
     setTimer((current) => finishBlock(current, settings, Date.now(), true))
   }
 
@@ -259,6 +287,12 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
             }
           />
         </p>
+        {preset?.session != null && (
+          <p role="status" className="-my-2 h-5 text-sm text-muted">
+            {sessionNote ??
+              (sessionRef.current === null ? '' : 'Marks the session done at the end')}
+          </p>
+        )}
         <Progress timer={timer} rounds={settings.roundsPerLong} progress={progress} />
       </div>
 

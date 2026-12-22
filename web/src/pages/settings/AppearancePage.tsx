@@ -1,18 +1,16 @@
 import { Check } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
 
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { Segmented } from '@/components/glass/Segmented'
 import { SettingsGroup, SettingsPage, SettingsRow } from '@/components/settings/SettingsList'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { useShell } from '@/lib/asOf'
 import { BRANDS, setBrand, useBrand } from '@/lib/brand'
 import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface'
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
 import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
+import { FOCUS_TOOLS_SHOWS, setFocusTools, useFocusTools } from '@/lib/homeHero'
 import { ORB_SHOWS, useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -22,12 +20,13 @@ const THEMES: { id: Theme; label: string }[] = [
   { id: 'light', label: 'Light' },
 ]
 
-/** Settings → Appearance: how Atlas looks on this device, and the name it greets you with. */
+/** Settings → Appearance: how Atlas looks on this device. */
 export function AppearancePage() {
   const [theme, setThemeState] = useState(currentTheme)
   const surface = useCardSurface()
   const dock = useDockMode()
   const { show: orb } = useSphereSettings()
+  const tools = useFocusTools()
 
   return (
     <SettingsPage title="Appearance" description="How Atlas looks on this device.">
@@ -63,7 +62,6 @@ export function AppearancePage() {
       </SettingsGroup>
 
       <SettingsGroup title="Home and navigation">
-        <NameRow />
         <SettingsRow
           label="Orb"
           hint="It moves with sound and your voice, and opens a menu to talk, play a sound or focus. Drag it anywhere."
@@ -75,6 +73,19 @@ export function AppearancePage() {
             options={ORB_SHOWS}
             value={orb}
             onChange={(show) => writeSphereSettings({ show })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="Focus tools"
+          hint="The bar on the right of Home: clock, timer, music and image. The orb's menu on Home has this switch too."
+        >
+          <Segmented
+            kind="choice"
+            size="md"
+            label="Focus tools"
+            options={FOCUS_TOOLS_SHOWS}
+            value={tools}
+            onChange={setFocusTools}
           />
         </SettingsRow>
         <SettingsRow
@@ -149,34 +160,6 @@ function ClockStyleRow() {
           </button>
         ))}
       </fieldset>
-    </SettingsRow>
-  )
-}
-
-function NameRow() {
-  const { displayName, setDisplayName } = useShell()
-  const [draft, setDraft] = useState(displayName)
-  const changed = draft !== displayName
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    setDisplayName(draft)
-  }
-
-  return (
-    <SettingsRow label={<label htmlFor="display-name">Your name</label>} hint="Used on Home.">
-      <form className="flex items-center gap-2" onSubmit={onSubmit}>
-        <Input
-          id="display-name"
-          className="w-44"
-          value={draft}
-          autoComplete="nickname"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <Button type="submit" size="sm" variant="secondary" disabled={!changed}>
-          {changed ? 'Save' : 'Saved'}
-        </Button>
-      </form>
     </SettingsRow>
   )
 }

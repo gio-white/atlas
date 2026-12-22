@@ -1,9 +1,9 @@
-import { motion } from 'motion/react'
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { MODE_ICONS } from '@/components/focus/modeIcons'
 import { Glass } from '@/components/glass/Glass'
+import { RailHighlight } from '@/components/glass/RailHighlight'
 import { enterFocusFullscreen } from '@/components/shell/useFullscreen'
 import { FOCUS_MODES, FOCUS_PATH, type FocusEntryState, type FocusModeId } from '@/lib/focus'
 import { cn } from '@/lib/utils'
@@ -47,14 +47,7 @@ export function FocusTools({
           mode.id === last || pointed === mode.id ? 'text-ink' : 'text-[var(--glass-ink-dim)]',
         )}
       >
-        {pointed === mode.id && (
-          <motion.span
-            aria-hidden
-            layoutId={highlight}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="absolute inset-0 rounded-[inherit] bg-[var(--glass-fill-active)]"
-          />
-        )}
+        {pointed === mode.id && <RailHighlight layoutId={highlight} />}
         <Icon
           className={cn(
             'relative shrink-0',

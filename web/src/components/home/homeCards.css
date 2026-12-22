@@ -1,0 +1,199 @@
+/* Home's day dial (`DayDial`), week of blocks (`WeekCard`) and habit tiles (`HabitTiles`). Your
+   colour marks sessions and what is done, blue marks sleep, amber the sun and what needs an answer. */
+:root {
+  --dial-light: color-mix(in srgb, var(--warn) 45%, var(--ink));
+  --sun: #ffd27a;
+  --sun-ink: #7a4300;
+  --moon: #dfe5ff;
+  --moon-ink: #39407c;
+}
+
+/* The dial's ring: 96 ticks, one per quarter of an hour. */
+.dial {
+  container-type: inline-size;
+}
+
+.dial-tick {
+  stroke: var(--ink);
+  stroke-opacity: 0.24;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition:
+    stroke 200ms var(--ease-soft),
+    stroke-width 200ms var(--ease-soft);
+}
+
+.dial-tick[data-kind="day"] {
+  stroke: var(--dial-light);
+  stroke-opacity: 0.7;
+}
+
+.dial-tick[data-kind="sleep"] {
+  stroke: var(--blue-strong);
+  stroke-opacity: 0.85;
+  stroke-width: 3.2;
+}
+
+.dial-tick[data-kind="session"] {
+  stroke: var(--brand-soft);
+  stroke-opacity: 1;
+  stroke-width: 3.4;
+}
+
+.dial-tick[data-status="completed"] {
+  stroke: var(--brand);
+}
+
+.dial-tick[data-status="missed"] {
+  stroke: var(--muted);
+  stroke-opacity: 0.6;
+}
+
+.dial-tick[data-picked="true"] {
+  stroke-width: 5;
+}
+
+.dial-hour {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.dial-start {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink);
+}
+
+.dial-dot {
+  fill: var(--ink);
+}
+
+/* The pressable square over the ring: the drawing without the room for its labels. */
+.dial-press {
+  left: 9.24%;
+  top: 2.53%;
+  width: 81.52%;
+  height: 94.94%;
+}
+
+.dial-bead circle:first-child {
+  fill: var(--moon);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--moon-ink) 45%, var(--moon)));
+}
+
+.dial-bead[data-day="true"] circle:first-child {
+  fill: var(--sun);
+  filter: drop-shadow(0 0 7px var(--sun));
+}
+
+.dial-bead .dial-bead-mark {
+  fill: var(--moon-ink);
+}
+
+.dial-bead[data-day="true"] .dial-bead-mark {
+  fill: none;
+  stroke: var(--sun-ink);
+}
+
+.dial-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  font-size: var(--text-sm);
+}
+
+.dial-key {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--brand-soft);
+}
+
+.dial-key[data-status="completed"] {
+  background: var(--brand);
+}
+
+.dial-key[data-status="missed"] {
+  background: var(--muted);
+}
+
+.dial-key[data-status="sun"] {
+  background: var(--sun);
+}
+
+/* This week: a column per day, a block per session. Done is filled, planned is outlined, one
+   waiting for an answer is striped in amber, one that didn't happen is faint and struck through. */
+.week-day {
+  border-radius: 18px;
+  background: var(--glass-inset);
+}
+
+.week-day[data-today="true"] {
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+.week-block {
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--quiet-fill);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: background-color 200ms var(--ease-soft);
+}
+
+.week-block:hover {
+  background: var(--quiet-fill-hover);
+}
+
+.week-block[data-state="done"] {
+  color: var(--brand-ink);
+  background: linear-gradient(180deg, var(--brand-soft), var(--brand));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.week-block[data-state="ask"] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--warn) 18%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+
+.week-block[data-state="missed"] {
+  color: var(--muted);
+  background: var(--glass-inset);
+  box-shadow: none;
+  text-decoration: line-through;
+}
+
+.week-block[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.week-answer {
+  border-radius: 20px;
+  background: var(--glass-inset);
+}
+
+.week-answer[data-state="ask"] {
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+}
+
+/* A habit's tile: a warm wash once today is done. */
+.habit-tile {
+  background: var(--glass-inset);
+  transition: background-color 200ms var(--ease-soft);
+}
+
+.habit-tile[data-done="true"] {
+  background: color-mix(in srgb, var(--brand) 17%, transparent);
+}
+
+.habit-extra {
+  stroke: var(--tier-gold);
+}

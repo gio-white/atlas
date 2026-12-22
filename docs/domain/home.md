@@ -4,21 +4,19 @@
 
 The single daily entry point, at `/`: what to do today, and where you stand. It merged the old
 Home dashboard and the quest Today page ([redesign brief](../plans/redesign-brief.md) §5, phase 3),
-and since December 2026 follows Giorgio's Cadence sketch: a hero with the time and the focus
-tools, then a bento grid of cards, each a doorway into its section.
+and since December 2026 is a hero with your day on a dial, then a grid of cards, each a doorway
+into its section ([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)).
 
 ## Concepts
 
 - **Block** — one self-contained part of Home. Each reads its own source and fails on its own:
   a block whose request fails says "Couldn't load this right now." and the rest still show.
-- **Hero** — the top of Home, kept short so the cards' figures show on the first screen: a
-  glass bento of three panes (the time, the date (also the *As of* picker) and a line for the
-  day; the month; the orb), the focus tools, over a background you choose. Its settings stay on
-  this device.
-- **Orb** — a liquid glass orb in the hero that moves with sound: with a sound you pick, and
-  with your voice while the header's **Speak** listens or answers; pressing it starts Speak. A
-  small one floats on every page (**Floating orb**, below). Sound is only measured as levels in
-  the browser; nothing is recorded, kept, or sent.
+- **Hero** — the top of Home: one quote a day, the day as a 24-hour dial with what comes next, the
+  month, and the focus tools, over a background you choose. Its settings stay on this device.
+- **Dial** — the day as a ring, midnight at the top: daylight, sleep, and sessions.
+- **Orb** — a liquid glass orb that floats on every page (**Orb**, below) and moves with what it
+  hears: a sound you pick, an input or a tab, or your voice while **Speak** listens. Sound is only
+  measured as levels in the browser; nothing is recorded, kept, or sent.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
   computed when Home loads and never stored.
 
@@ -27,7 +25,9 @@ tools, then a bento grid of cards, each a doorway into its section.
 Home stores nothing on the server. On this device it keeps the hero background choice
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
-`home`; `web/src/lib/focusImageStore.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
+`home`; `web/src/lib/focusImageStore.ts`), whether the focus tools show (`atlas-home-tools`: `shown`,
+the default, or `hidden`), the habits you chose for Home (`atlas-home-habits`, a JSON list of up to six
+slugs; `web/src/lib/homeHabits.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
 `show` `everywhere` (default) | `home` | `off` (an older `on: false` reads as `off`), `source` `atlas` | `input` |
 `share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`), and where the floating orb sits (`atlas-orb-place`, JSON `x` and `y`,
 each 0 to 1 of the room it can move in; `web/src/lib/orbPlace.ts`). It reads sessions, tasks, habits, sleep, screen time, and the
@@ -55,6 +55,23 @@ end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
   ([sleep](sleep.md)): nights without data are left out.
 - **Screen score** — the week's score from the screen dashboard ([screen time](screen-time.md)).
 
+**The dial** (`web/src/lib/dayDial.ts`, drawn by the browser from facts it already has):
+
+- 96 ticks, one per quarter of an hour, clockwise from midnight at the top. A tick is a session's
+  when its quarter falls inside one, else sleep's when it falls between falling asleep and waking
+  up, else day or night by the light (`dialTicks`). Cancelled sessions are left out.
+- **Daylight** (`web/src/lib/daylight.ts`): sunrise and sunset from the NOAA solar equations, for the
+  city your browser's time zone is named after (`Europe/Copenhagen`), so no location is asked for and
+  nothing is sent. It can be off by some minutes elsewhere in the zone. For a zone it does not know,
+  or a day with no sunrise or sunset, the ring shows no daylight and the bead counts 07:00 to 19:00
+  as day.
+- **What comes next** (`currentSession`): the session running now, else the next planned one today.
+- Start times are written beside the ring, leaving out one that would touch another
+  (`labelledStarts`).
+
+**Habits on Home** (`homeHabits`): the ones you chose, in the Habits page's order; until you choose,
+the first six, Priority first. A chosen habit that is archived is skipped.
+
 ## API
 
 | Method | Path | Purpose | Status |
@@ -66,7 +83,8 @@ Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /vi
 (`days` from the Monday four weeks before the *As of* week through the *As of* day, 29–35),
 `GET /screen/dashboard?period=day`, and `GET /screen/daily` once (from the Monday four weeks
 before the *As of* week through the *As of* day, for the Screen time bars in both views), and the
-write endpoints of the controls it reuses (session, a habit's day and freezes, and
+write endpoints of the controls it reuses (session, with `POST /time-blocks/{id}/complete` also from
+the timer a session starts, a habit's day and freezes, and
 `PATCH /tasks/{id}` to tick off a goal's next step).
 
 ## Screens
@@ -75,36 +93,43 @@ write endpoints of the controls it reuses (session, a habit's day and freezes, a
 with its settings in `web/src/lib/homeHero.ts`. The background you pick fills the whole screen and
 stays put while you scroll; the hero and the cards float over it, and the header floats over the
 hero with no bar behind it. On Home the header holds only **Style**, **Speak** and **Add**: the
-date (*As of*) sits under the clock, and the focus tools replace the header's **Focus**, so each
+date (*As of*) sits beside the dial, and the focus tools replace the header's **Focus**, so each
 appears once.
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- **Layout** (since 21 December 2026, Giorgio's Liquid Glass bento): three glass panes in one
-  row from lg, 1.6 : 1 : 1, gap 16px: the clock pane, the month, the orb. From md the clock pane
-  spans the row and the month and orb sit side by side under it; on phones the month is left out
-  and the orb pane is a short row (orb beside its player), so Sleep still starts near the first
-  screen. With the orb off (Settings → Appearance → **Orb**) the clock pane and the month
-  share the row. Panes are 19rem tall from md, so nothing moves as the time or sound changes.
-  Content fills the screen, 24px from its left edge (16px on phones), with room on the right for
-  the focus tools. The hero, the cards, and the header share that edge.
-- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): the corners of every card (32px), blur 24px
-  with saturation 140%, the panel tint (`--glass-panel-tint`, about `rgba(28, 30, 36, 0.58)` in
-  dark), a 1px specular rim (`--glass-rim-top` / `--glass-rim-bottom`: white 18% along the top,
-  6% along the bottom in dark, drawn as inset shadows so it adds no size), a short glint in the
-  middle of the top edge, and a soft drop shadow. The clock pane has a faint warm light pool in
-  its top-left corner. With Solid cards (Settings → Appearance) the panes do not blur.
-- **Clock pane**: "Good evening, Alex" (the page's `h1`, ink at 70%), the time on the shared clock
-  face (flip cards by default, [design system](../product/design-system.md#clock-face); 24-hour on
-  every device, turning over each minute) at 52px on phones, 72px from md and 84px
-  from xl, on translucent glass tiles (`tone="glass"`: white at 17 → 8% in dark, a crisp split
-  line), then the date and the line of the day. The date is the *As of* control (`AsOfControl`
-  with `variant="hero"`): a frosted pill with a calendar icon, "Monday, 21 December 2026", the
-  same format as the header on other pages; pressing it opens the
-  [small calendar](calendar-view.md#screens), and on another day
-  it reads "As of 15 Dec 2026" with **Back to today**. The line of the day is one of a fixed list
-  of short lines, the same all day and the next one tomorrow (`lineOfTheDay`), set large and bold.
-  The time is always now, also on another *As of* day.
+- **Layout**: the quote on the picture itself, then two glass panes in one row from lg, 2 : 1, gap
+  16px: your day and the month. Below lg the month goes under the day, and a phone has no month.
+  Content fills the screen, 24px from its edges (16px on phones); from lg 96px stay free on the
+  right for the focus tools while they show, and go back to the cards when they are hidden. The
+  hero and the cards share those edges.
+- **Quote** (`quoteOfTheDay` in `homeHero.ts`): one a day from a fixed list, with its author and the
+  work it is from; only lines whose source is known. It has no pane, so it stays apart from the day,
+  and keeps room for two lines so a longer one moves nothing. From md it sits beside the header's
+  buttons. There is no greeting; the page's `h1` is "Home", for screen readers.
+- **Panes** (`heroBento.css`, `.hero-pane`, on the shared glass tokens): the corners of every card
+  (32px), blur 24px with saturation 140%, the panel tint (`--glass-panel-tint`), a 1px specular rim
+  (`--glass-rim-top` / `--glass-rim-bottom`, drawn as inset shadows so it adds no size), a short
+  glint in the middle of the top edge, and a soft drop shadow. The day pane has a faint warm light
+  pool in its top-left corner. With Solid cards (Settings → Appearance) the panes do not blur.
+- **Your day** (`DayDial.tsx`, `homeCards.css`):
+  - *The ring*: a fine tick per quarter of an hour, 0 at the top and 6, 12, 18 inside. Ticks are
+    brighter while it is light outside, blue where you slept, and longer in your colour where a
+    session is; each session's start has a dot and its time outside the ring, as has your bedtime.
+    The sun by day, the moon by night, sits at the time it is now, and the time stands in the middle
+    (24-hour, turning over on the minute).
+  - *Beside it*: the date, which is the *As of* control (`AsOfControl` with `variant="hero"`): it
+    opens the [small calendar](calendar-view.md#screens), and on another day reads "As of 15 Dec
+    2026" with **Back to today**. Then "Next, in 1h 45m" (or "Now, until 16:00"), the session, and
+    **Start 1h**: it opens the [timer](focus.md#rules-and-calculations) for the session's length
+    (what is left of one under way) and marks the session done when the time is up. With nothing
+    left, "Nothing else planned / The rest of the day is yours".
+  - *The day's sessions*, in time order, with the sunset (before dawn, the sunrise) between them.
+    Each says "Done", "Didn’t happen", "To answer", or its length. Pressing one, there or on the
+    ring, puts its name and hours in the middle; pressing it again, or the middle, brings the time
+    back.
+  - On another *As of* day: that day's sessions, its sunset, no sun or moon, no time to go and no
+    Start. The middle still shows the time now.
 - **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
   capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
   glass bead in your colour (the shared `.bead`, with a warm glow, `aria-current="date"`);
@@ -112,71 +137,13 @@ appears once.
   [calendar](calendar-view.md): on the day you press, or on the day Home shows from the heading
   (which has an expand icon) and anywhere else. A day lifts a little on hover and dips on press.
   A phone has no month pane; there the date's small calendar opens the same one. To show
-  Home as of another day, use the date under the clock, or **Show Home on this day** in the
+  Home as of another day, use the date beside the dial, or **Show Home on this day** in the
   calendar.
-- **Orb pane** (`HeroOrb.tsx`; the orb is `components/orb/LiveOrb.tsx`, drawing in `components/orb/GlassOrb.tsx`,
-  numbers in `lib/glassOrb.ts`, the sound in `lib/orbPlayer.ts`): a liquid
-  glass orb drawn on a 2D canvas (no WebGL, no extra chunk; it replaced the three.js point sphere,
-  [decision 0025](../decisions/0025-canvas-glass-orb.md)), with a player under it. The orb is a
-  tinted glass body lit in its main colour on one side and a counter colour on the other, three
-  ribbons of fine strands turning slowly inside (each follows one part of the sound: low, mid,
-  high), a halo, a darker edge for thickness, and a specular highlight with a bright rim.
-  - **States**: resting, your colour greyed with slate (`brandTones` in `lib/brand.ts`), breathing 1.0 → 1.03 over 5 s.
-    With a sound playing, your colour, growing with the volume
-    (1 + level × 0.18), its ribbons turning and rippling faster. While the header's **Speak**
-    listens, cyan-blue (#38BDF8, the Speak colour), leaning in a little and quickening and growing
-    with your voice; while Atlas works, violet; then green, amber or red with the result. Colours
-    cross-fade over about half a second (`orbState`, `orbTones`, `orbScale`, `orbPace`,
-    `orbGlow`).
-  - **Sound**: one 256-point analyser (`SphereListener`): its RMS each frame on a decibel scale
-    (−50 dBFS is silence, −6 dBFS full; `loudness`), smoothed so it swells in ~60 ms and settles
-    in ~350 ms (`LevelFollower`), and three log bands from 80 Hz to 8 kHz (`spectrumBands`) for
-    the ribbons. Voice uses the capture's input level and the same three bands of your voice
-    (`voiceLevel`, `voiceSpectrum`).
-  - **Pointer**: pointing at the orb or dragging across it leans its highlight toward the pointer
-    (eased, ~0.2 s); it drifts back when the pointer leaves. **Pressing the orb** starts Speak, or
-    sends what you said while it listens (`toggleVoice`); it is a button named "Talk to Atlas" /
-    "Send what you said", and it dips slightly on press.
-  - **Player**: a frosted pill under the orb, one width so nothing moves: a glowing peach play /
-    pause button, the sound's name, which opens a menu: the four Atlas sounds (Rain, Waves, Deep
-    noise, White noise, the same as Focus → Music, sharing its last sound and volume; White noise
-    when none was picked), **An input…** and **A tab or screen…**, and five small live waveform
-    bars that follow the same level and bands as the orb. Picking one starts it. An input opens
-    **Follow an input**, the list of audio inputs (names show once one is allowed), with a note
-    to pick a loopback (Stereo Mix on Windows, "Monitor of …" on Linux, a virtual cable on a Mac)
-    to follow what the computer plays. A tab or screen asks the browser to share one with its
-    audio; the picture is dropped at once, and with no audio it says "Nothing to hear: turn on
-    “Share audio” when you pick." A refused permission says "Couldn’t get that sound. Check the
-    browser’s permission." Ending the share stops it. Inputs and shares are only measured, never
-    played back; Atlas sounds play to the speakers. While Speak listens, works, or shows its
-    result, the pill shows what it is doing instead: "Listening…", "Working on it…",
-    then "Done. It’s in the Inbox", "Kept in the Inbox" or "That didn’t work".
-  - **Cost**: the canvas's pixel ratio is capped at 2; it draws nothing while the tab is hidden
-    (`visibilityState`) or the orb is off screen. The orb, ribbons and bars are written straight
-    from the frame loop, never through React.
-  - **Less motion** (on Windows, Animation effects off): the orb does not breathe or zoom much
-    (a third of the growth); its ribbons keep drifting at a third of the pace and it shows life by
-    a slow opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
-- **Floating orb** (`components/orb/FloatingOrb.tsx`, on every page but Focus): the same orb at
-  56px, floating over the page, in the bottom right corner until you move it.
-  - **Moving it**: drag it anywhere, or press Shift and an arrow key. It stays where you leave it,
-    on this device, in the same part of the screen when the window changes. Dropped within 48px of
-    a side it slides against it; it never rests on the header or the dock (`settle`,
-    `placeToPoint`). **Back to the corner** in its menu undoes a move.
-  - **Pressing it** opens a menu: **Talk to Atlas**, **Start a focus timer** (25 minutes),
-    **Open Focus**, and the four sounds (press the playing one to stop it). A press that moves more
-    than 6px is a drag and opens nothing. While Atlas listens, a press sends what you said.
-  - **One player**: the large orb, the floating orb and Focus → Music share it, so a sound carries
-    on from page to page. When the orb is not on every page, leaving Home or Focus stops the sound,
-    since nothing else on the page could.
-  - On Home it stays too, beside the large orb: both show the same sound and voice.
-  - **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
-  - **Cost**: at rest it draws 20 frames a second; with sound or voice, every frame.
 - **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
   view without covering a card: from lg as a small glass tile above the focus tools at the right
   edge; below lg in a compact glass bar at the top centre (28px), with the focus tools beside it
-  as icons. The bar fades (and slides) in and out (`useScrolledPast`, an
-  IntersectionObserver on the hero's time); hidden, it is inert.
+  as icons. With the focus tools hidden, there is no tile from lg. The bar fades (and slides) in and out (`useScrolledPast`, an
+  IntersectionObserver on the hero's panes); hidden, it is inert.
 - **Focus tools** (`FocusTools.tsx`): one liquid glass rail with a tile per tool, **Clock**,
   **Timer**, **Music**, **Image**. From lg it is centred in the 96px kept free at the right edge,
   vertically centred, and fixed there: it never moves as you scroll. Below lg it is a row under the
@@ -185,7 +152,9 @@ appears once.
   its name slides out to the left, over the page, so the rail keeps its size. On touch and below lg
   the name sits under the icon. A press sinks the tile. Each opens `/focus?mode=…` in that tool and
   asks for full screen in the same tap, like the header's Focus button on other pages
-  ([focus](focus.md)). The tool used last has its icon in the accent.
+  ([focus](focus.md)). The tool used last has its icon in the accent. **Hide focus tools** in the
+  orb's menu on Home, or Settings → Appearance → **Focus tools** (Shown or Hidden), takes the rail
+  away and brings it back (`useFocusTools`).
 - Behind everything, the background, under a light veil of the canvas colour so text stays
   readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
@@ -193,24 +162,60 @@ appears once.
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
   is shown goes back to Dusk.
 
-**Cards**, in a grid. First your day at a glance, **Sleep**, **Screen time**, **This week**, and
-**Habits**: one column on a phone; from `md` Sleep and Screen time are wide and stacked one above
-the other, with This week and Habits side by side under them; from `xl` three columns (widths
-1.3 : 1.35 : 1.05), Sleep over Screen time on the left and This week and Habits each as tall as
-the two stacked cards. Then To confirm, the Challenge event card while one
-runs, and Quests, each full width. Each card is a pane of liquid glass over the background
-(`HomeBlock`, [design system](../product/design-system.md#liquid-glass)),
-with no drawn edge; solid surfaces inside it, such as a session row, turn translucent and lose
-their outline. Every card has an icon and a title (one line), which links into its section where
-there is one, and a small chip on the right. In reading order (the order on a phone):
+**Orb** (`components/orb/`; drawing in `GlassOrb.tsx`, numbers in `lib/glassOrb.ts`, the sound in
+`lib/orbPlayer.ts`), on every page but Focus: a 56px liquid glass orb drawn on a 2D canvas
+([decision 0025](../decisions/0025-canvas-glass-orb.md)), floating over the page, in the bottom right
+corner until you move it. Home has no other orb.
 
-- **Card sizes** from `xl`: there are two rows of one fixed height (14rem each).
-  Sleep and Screen time fill one row each; This week and Habits span both. Once a Sleep or
-  Screen time card is at least 20rem wide inside (from `md`), its figure, with the change on
-  one line under the caption and Screen time's legend under that, sits on the left (11rem) and
-  the bars (4.5rem tall, 4rem on a phone) fill the rest beside it. This week's sessions and
-  the Habits list scroll inside, the last rows fading at the bottom edge (`.scroll-fade`), so no
-  card grows, shrinks, or pushes another. Below `xl` each card has its natural height.
+- **Look**: a tinted glass body lit in its main colour on one side and a counter colour on the
+  other, two wide ribbons of silk folding slowly over each other inside, a halo, a darker edge for
+  thickness, and a specular highlight with a bright rim that leans toward the pointer.
+- **Movement**: low sounds open the first ribbon, middle ones the second, high ones add a shimmer
+  (`ORB_BANDS`, `spectrumBands`, 80 Hz to 8 kHz). The level is one 256-point analyser's RMS on a
+  decibel scale (−50 dBFS is silence, −6 dBFS full; `loudness`), smoothed so the orb swells in
+  ~140 ms and settles in ~620 ms (`LevelFollower`): it flows with the music and does not jump with
+  it. It grows with the volume (1 + level × 0.18), and breathes 1.0 → 1.03 over 5 s at rest. Voice
+  uses the capture's input level and the same three bands (`voiceLevel`, `voiceSpectrum`).
+- **Colour says what it hears** (`orbTones`): your colour, quieter beside a dusk blue, at rest
+  (`brandTones`); your colour with an Atlas sound; green while it follows an input or a tab
+  (`FOLLOWING_TONES`); cyan-blue (#38BDF8, the Speak colour) while Speak listens; violet while Atlas
+  works; then green, amber or red with the result. Colours cross-fade over about half a second.
+- **Moving it**: drag it anywhere, or press Shift and an arrow key. It stays where you leave it,
+  on this device, in the same part of the screen when the window changes. Dropped within 48px of
+  a side it slides against it; it never rests on the header or the dock (`settle`,
+  `placeToPoint`). **Back to the corner** in its menu undoes a move.
+- **Pressing it** opens a menu: **Talk to Atlas**, **Start a focus timer** (25 minutes), **Open
+  Focus**, on Home **Hide focus tools** / **Show focus tools**, and sounds. A press that moves more
+  than 6px is a drag and opens nothing. While Atlas listens, a press sends what you said.
+- **Sounds**: the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus →
+  Music, at its volume; press the playing one to stop it), **An input…** and **A tab…**. An input
+  opens **Follow an input** (`InputDialog.tsx`), the list of audio inputs (names show once one is
+  allowed), with a note to pick a loopback (Stereo Mix on Windows, "Monitor of …" on Linux, a
+  virtual cable on a Mac) to follow what the computer plays. A tab asks the browser to share one
+  with its audio; the picture is dropped at once. While it follows, the menu offers **Stop following
+  …**; ending the share stops it too. A refused permission, or a share without audio, says so in the
+  menu. Inputs and shares are only measured, never played back.
+- **One player**: the orb and Focus → Music share it, so a sound carries on from page to page. When
+  the orb is not on every page, leaving Home or Focus stops the sound, since nothing else on the
+  page could.
+- **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
+- **Cost**: the pixel ratio is capped at 2; it draws nothing while the tab is hidden, 20 frames a
+  second at rest, and every frame with sound or voice, straight from the frame loop, never through
+  React.
+- **Less motion** (on Windows, Animation effects off): the orb does not breathe or zoom much (a
+  third of the growth); its ribbons keep folding at a third of the pace and it shows life by a slow
+  opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
+
+**Cards**, in rows: **Sleep** and **Screen time** side by side from `md`; **This week** and **Habits**
+side by side from `lg` (1.12 : 1); the Challenge event card while one runs; and **Quests**. On a phone
+they are one column in that order. Each card is a pane of liquid glass over the background
+(`HomeBlock`, [design system](../product/design-system.md#liquid-glass)), with no drawn edge; solid
+surfaces inside it turn translucent and lose their outline. Every card has an icon and a title (one
+line), which links into its section where there is one, and a small chip on the right. Cards in one
+row share a height, and nothing in them moves another card. Once a Sleep or Screen time card is at
+least 20rem wide inside (from `md`), its figure, with the change on one line under the caption and
+Screen time's legend under that, sits on the left (11rem) and the bars (4.5rem tall, 4rem on a phone)
+fill the rest beside it. In reading order:
 
 1. **Sleep** (blue; `StatusBlocks.tsx`) — a **Day / Week** switch in the heading (one device
    setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
@@ -275,40 +280,45 @@ there is one, and a small chip on the right. In reading order (the order on a ph
      bottom **Open Screen time** goes to Stats → Screen time.
 
    Links to Stats → Screen time.
-3. **This week** (`WeekCard.tsx`; on `xl` its day tiles sit above the day's sessions; side by side once the card is 36rem wide) — the chip reads "5 of 7 sessions kept" (Sessions kept, from This week
-   so far) on the current week. Monday to Sunday as day tiles, each with two thin bars in your colour: soft, the
-   share of that day's scheduled habits done (from the Habits card's read, `HabitsDay.week`, so
-   only on the *As of* week); strong, the minutes of sessions planned that day, full at 4h
-   (`plannedMinutesByDay`, cancelled sessions left out); the *As of* day is chosen to start with, and choosing another tile shows that day's
-   sessions. The arrows (**Previous week**, **Next week**) move a week at a time; another week's
-   heading is its range ("16–22 Nov 2026"), and coming back lands on the *As of* day. Each
-   session shows its task, "09:00–10:30 · path", and its state once answered; **Session done**
-   (calendar check) while planned, and a **More** menu with **Outcome achieved**, **Cancel
-   session** (or **Didn't happen** once it has started), and **Edit session**
-   ([time blocks](time-blocks.md#screens)). The *As of* day's sessions come from
-   `GET /views/today`, other days from `GET /views/plan`. Empty: "No sessions today." / "No
-   sessions on this day." **Plan a session**, beside the day's name, opens the session dialog. The
-   day's sessions keep one height (11rem; filling the card on `xl`) and scroll inside, so neither the button nor the cards
-   below move as you choose days.
-4. **Habits** (habits brief §10, `HabitsTodayBlock.tsx`) — the chip "3 of 6 done" is the card's only total; then a
-   **mini matrix** (`HabitsMiniMatrix.tsx`, on `GET /views/habits/week` for the *As of* week,
-   read with the day): a row of weekday letters, then one small glass row per habit (Priority
-   first) with its name, the week's days as small pills in the Habits matrix's style (Done peach
-   with a check, today outlined), and a small target ring. A tap on a day acts as on the Habits
-   page (a habit you tick toggles, a data habit's day opens its menu; right-click for the day's
-   actions); a tap on a name opens the same detail as the Habits matrix (heatmap, note, target,
-   trend, Start 25m focus) in a centred glass window, or a bottom sheet on a phone
-   (`HabitDetailDialog.tsx`, [habits](habits.md#screens)). If the week cannot load, the card
-   falls back to the day's scheduled habits by time of day as compact rows (`HabitDayList` with
-   `compact`): status icon, name with the period's progress, and the streak. After a
-   change Home reloads the cards habits move; a failed write shows its message in the card. Empty: "No habits yet"
-   with **New habit**; with habits but none scheduled: "No habits scheduled today." ("…on this
-   day." for another *As of* day).
-5. **To confirm** — only when sessions from **earlier days** still need an answer (the *As of* day's own are answered
-   in This week, so none shows twice), full width, right after the cards above, with the chip "1 session" / "3 sessions". One compact line each (two columns from lg,
-   three from 2xl): the day and time ("Tue 15 Dec / 20:00–21:00"), the task, **Done**, and icon
-   buttons **Didn't happen** and **Edit session** (`QuestBlocks.tsx`).
-   **Challenge** (event card) — only while a challenge runs or waits for data, and for 3 days
+3. **This week** (`WeekCard.tsx`) — the week's sessions as blocks. The chip reads "2 of 5 sessions
+   kept" (Sessions kept, from This week so far) on the current week.
+   - *Days*: a column per day, Monday to Sunday, once the card is 34rem wide, each 18rem tall and
+     scrolling inside; narrower, a row per day. The *As of* day is tinted.
+   - *Blocks*: one per session with its start time and task (`blockState`): filled in your colour
+     when done, outlined when planned, **striped when it needs an answer** (its time has passed and
+     you have not said whether it happened, `unconfirmed`), faint when it didn't happen. Cancelled
+     sessions are left out.
+   - *The row under the days* is about one session: the block you pressed, or, with none pressed,
+     the oldest one that needs an answer, also from earlier weeks. That one asks "Did it happen?"
+     with **Yes** (session done), **No** (didn't happen) and **Plan again** (opens the session
+     dialog), and says how many more wait after it. A planned one has **Session done**. All but the
+     asking one have a **More** menu: **Outcome achieved**, **Cancel session** (or **Didn't happen**
+     once it has started), **Edit session** ([time blocks](time-blocks.md#screens)). With nothing
+     to ask it says "Nothing waiting for an answer." It keeps one height.
+   - The arrows (**Previous week**, **Next week**) move a week at a time; another week's heading is
+     its range ("16–22 Nov 2026"). **Plan a session** opens the session dialog. The *As of* day's
+     sessions come from `GET /views/today`, other days from `GET /views/plan`. There is no separate
+     To confirm card.
+4. **Habits** (`HabitsTodayBlock.tsx`, `HabitTiles.tsx`) — up to six habits as tiles, on
+   `GET /views/habits/week` for the *As of* week. The chip "5 of 12 done" counts every habit of the
+   day, not only the tiles.
+   - *A tile*: a ring cut into one piece per day the habit's target asks for, filled as you do them,
+     with the habit's icon inside (a check once done today, and the tile is tinted). Days past the target
+     fill a second, thin gold ring outside it, with "+1" after "5 of 5" (`target.extra`,
+     [habits](habits.md#target-and-pace)). The flame shows the streak from 2 up. The icon comes from
+     the data the habit reads, else words in its name, else its time of day (`lib/habitIcon.ts`).
+   - *Pressing the ring* ticks or unticks the *As of* day; a data habit's opens its day menu, and a
+     day that asks nothing opens the habit. Right-click for the day's actions. *Pressing the name*
+     opens the same detail as the Habits matrix in a window, or a bottom sheet on a phone
+     (`HabitDetailDialog.tsx`, [habits](habits.md#screens)).
+   - **Choose** turns the tiles into a list of every active habit to tick, up to six; **Ready** goes
+     back. The choice stays on this device. **All habits** (from `sm`; the heading does the same)
+     opens the Habits page.
+   - If the week cannot load, the card falls back to the day's scheduled habits by time of day as
+     compact rows (`HabitDayList` with `compact`). After a change Home reloads the cards habits move;
+     a failed write shows its message in the card. Empty: "No habits yet" with **New habit**; none
+     chosen: "No habits on Home. Press Choose to pick up to six."
+5. **Challenge** (event card) — only while a challenge runs or waits for data, and for 3 days
    after one ends (`homeChallenges`, `HOME_RESULT_DAYS`), full width with an accent ring
    (`ChallengeBlock.tsx`): each challenge with its badge (in the tier's metal once earned), title,
    day line, completion in percent with the pace or "Gold earned", the tier bar, "Bronze so far ·
@@ -355,7 +365,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/lib/orbPlace.test.ts` — the floating orb's place: the corner, dropping it, the sides, the
   dock, a smaller window, and an unreadable place.
 - `web/src/components/orb/FloatingOrb.test.tsx` — its menu, sending while Atlas listens, moving
-  without opening the menu, showing on Home beside the large orb, and its setting.
+  without opening the menu, hiding the focus tools on Home, and its setting.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),
@@ -363,25 +373,35 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/lib/spectrum.test.ts` — log-spaced bands, every band at least one bin.
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today an amber
   bead, the shown day's month and ring, opening the calendar from a day, the heading, and the pane.
-- `web/src/components/home/HomeHero.test.tsx` — the three glass panes, the orb's player and its
-  Off setting, pressing the orb starts Speak, pressing a day in the month opens the calendar, which can set As of; the date as the As of picker; the greeting, the focus tools' rail and
-  their links with the last tool's icon in the accent, picking and remembering the background
-- `web/src/components/home/WeekCard.test.tsx` — planned minutes per day, the day tiles, another day's sessions
-  from the plan, moving a week at a time
-- `web/src/lib/homeHero.test.ts` — background choices and their storage, the line of the day
+- `web/src/components/home/HomeHero.test.tsx` — the quote and its author outside the panes, the two
+  panes, no greeting, a day in the month opening the calendar, the date as the As of picker, the
+  focus tools' rail, hiding it, and picking and remembering the background
+- `web/src/components/home/DayDial.test.tsx` — the time in the middle, Start for the next session
+  and for what is left of one, a session picked from the list and from the ring, nothing planned,
+  another day
+- `web/src/lib/dayDial.test.ts`, `web/src/lib/daylight.test.ts` — the ring's geometry, ticks, start
+  labels, the session now or next; sunrise and sunset against known times
+- `web/src/components/home/WeekCard.test.tsx` — a block's state, a block per session on its day,
+  pressing one, asking about the oldest without an answer, moving a week at a time
+- `web/src/lib/homeHero.test.ts` — background choices and their storage, the quote of the day, the
+  focus tools' switch
+- `web/src/lib/homeHabits.test.ts`, `web/src/lib/habitIcon.test.ts` — which habits show, never more
+  than six, the stored choice; a habit's icon
 - `web/src/lib/homeWeeks.test.ts` — the five Mondays, days to load, week averages over days with
   data only, the span labels, and the remembered Day / Week choice
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits card: what it loads, the
   one count beside a heading that opens the Habits page (no ring), the groups by time of day, reasons, progress, and
   streaks; ticking and unticking, then Home reloading; the row menu and Open habit keeping the As
-  of date; a failed tick; New habit when there are none, and the not-scheduled wording
+  of date; a failed tick; New habit when there are none, and the not-scheduled wording; the tiles: ticking,
+  the detail, the second ring and streak, choosing which show
 - `web/src/components/quests/time/execution.test.tsx` — Home's sessions on This week: time range
-  and path, Session done never completes the task, Outcome achieved from the More menu, To
-  confirm answered as done or as didn't happen
-- `web/src/lib/greeting.test.ts`
+  and path, Session done never completes the task, Outcome achieved from the More menu, a past session
+  answered with Yes or No
 
 ## Status
 
 Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026, replaced by the glass bento and orb 21 December 2026; Home
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
-To confirm, Quests tones, no note).
+To confirm, Quests tones, no note; Home rethink, 22 December 2026: the dial, one orb, the week of
+blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)). Still to come from that rethink: the orb's
+arc of tools and a Quests card with pinned quests.

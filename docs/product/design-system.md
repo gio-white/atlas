@@ -31,7 +31,7 @@ big figures (`font-display`; `h1`–`h3` use it by default) and **Ubuntu** for e
 Clocks and the Focus space's displays set their own size. Days read "Mon 21 Dec" (`shortDay` in
 `web/src/lib/dates.ts`) and times are 24-hour ("07:05"), whatever the device's locale.
 
-Light mode uses the same palette's light values. Home's hero adds the time, the month, and the orb over that background. Theme is stored as `atlas-theme` and applied in
+Light mode uses the same palette's light values. Home's hero adds the day's dial and the month over that background. Theme is stored as `atlas-theme` and applied in
 `index.html` before paint; first visit follows `prefers-color-scheme`; it is changed in
 Settings → Appearance. Display name is local-only (`atlas-display-name`, default Alex) and
 edited in the same place.
@@ -67,9 +67,9 @@ dark) for screen time. Used for that section's heading icon and, for sleep, its 
 always beside the section's name, never for meaning.
 
 **The orb** — drawn on a canvas, so its tones are in `web/src/lib/glassOrb.ts` and
-`brandTones` (`brand.ts`): your colour greyed with slate at rest, your colour with sound, then fixed
-ones ( cyan-blue #38BDF8 while listening, violet while
-Atlas works, then green / amber / red), since it is drawn on a canvas and reads the same in both
+`brandTones` (`brand.ts`): your colour, quieter beside a dusk blue, at rest, your colour with an
+Atlas sound, then fixed ones (green while it follows an input or a tab, cyan-blue #38BDF8 while
+listening, violet while Atlas works, then green / amber / red), since it is drawn on a canvas and reads the same in both
 themes ([home](../domain/home.md)).
 
 **Quest level tones** — one per quest level, used only on Quests and always beside the level's
@@ -135,14 +135,15 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation is a floating liquid glass capsule at the bottom centre with the five
-destinations, a hair-thin glowing divider (`.dock-divider`), and Settings, on every screen size
-(`web/src/components/shell/Dock.tsx`, [decision 0024](../decisions/0024-liquid-glass-design-system.md)).
-A dock item is an icon on a pill-squircle tile (`rounded-tile`, 24px on a 60px tile; 18px on
-44px below 768px) whose label is its accessible name; with a mouse, pointing at it shows the name
-in a small glass label above. Icons rest frosted silver-white (`--glass-ink-dim`); the active
-one sits on a raised glass pill lit amber-peach from inside (`MorphPill`, `.glass-pill`), its
-icon in `--pill-ink` with a soft glow. The icons are drawn in `DockIcons.tsx` after Lucide's, in
+The shell's navigation is a floating glass rail at the bottom centre with the five destinations, a
+hair-thin divider (`.dock-divider`), and Settings, on every screen size
+(`web/src/components/shell/Dock.tsx`). It follows Home's focus tools
+([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)): a 22px rail, 6px of padding, and
+44px tiles (52px wide from 768px) with 16px corners, whose label is the accessible name; with a
+mouse, the name slides out above the tile over the page. Icons rest dim (`--glass-ink-dim`); the page
+you're on has its icon in your colour on a soft highlight (`RailHighlight`,
+`web/src/components/glass/RailHighlight.tsx`, `.dock-current`), which the focus tools use for the
+tile you point at. The icons are drawn in `DockIcons.tsx` after Lucide's, in
 parts that move. Unless Settings → Appearance → Dock is Always show, the dock hides to a small
 glass handle until you reach for it ([navigation](navigation.md#shell) has the exact rules).
 
@@ -161,25 +162,25 @@ radius equals the inner radius plus that padding (inner radius = outer radius �
 curves then run parallel with an even gap all round. Home's focus
 tools rail is 22px around 16px tiles with 6px of padding, its compact clock bar 20px around 14px
 tiles, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
-pills) already satisfies the rule; the dock is a capsule holding pill-squircle tiles, as the
-Liquid Glass spec asks ([decision 0024](../decisions/0024-liquid-glass-design-system.md)). Cards
+pills) already satisfies the rule; the dock is 22px around 16px tiles, as the focus tools. Cards
 are `rounded-card` (32px); a chip or tile inside a card with 16px padding is `rounded-2xl` (16px). Check new
 work against it: a container whose corners look tighter or looser than its contents is a defect.
 
 **Dock motion** (Motion, `motion/react`):
 
-- **Pill morph**: every active item renders a `MorphPill` with one `layoutId`, so the pill glides
-  from the old item to the new on a spring (`PILL_SPRING`: stiffness 380, damping 28, mass 0.9).
-  While it glides, its speed, read once per frame, stretches it along the path (up to 18%) and
-  squeezes it a little across; on landing the stretch springs back to round. The dock moves the
-  pill on the press, before the next page has loaded. The section tabs use the same pill.
+- **Highlight**: the dock's `RailHighlight` has one `layoutId`, so it glides from the old item to the
+  new on a spring (stiffness 420, damping 34), on the press, before the next page has loaded.
+- **Pill morph** (the section tabs): every active tab renders a `MorphPill` with one `layoutId`, so
+  the pill glides on `PILL_SPRING` (stiffness 380, damping 28, mass 0.9). While it glides, its
+  speed, read once per frame, stretches it along the path (up to 18%) and squeezes it a little
+  across; on landing the stretch springs back to round.
 - **Icon motions** (on hover, and once when a page opens): Home's roof lifts, the map unfolds,
   the swap arrows shift apart, the chart's bars wave one after another, the leaning book stands
   up, the gear turns 90°.
 - **Press detent**: a tile sinks to 0.94 with a deeper inner shade and springs back past 1
   (about 1.03) on release. Elsewhere the `press` utility does the same in CSS (the `scale`
   property, so it never fights a translate).
-- **Badge inertia**: the Inbox bead (`.bead`) lags a beat behind the pill when it moves, and a
+- **Badge inertia**: the Inbox bead (`.bead`) lags a beat behind the highlight when it moves, and a
   new count pops in with an overshoot while the old one collapses.
 - **Sliding**: the pane slides in on a decelerating curve (420ms,
   `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), as one
@@ -198,7 +199,7 @@ button); in dark Speak is tinted glass with a back-glow (#38BDF8 at 25% fill, 40
 the solid voice colour. Where the tabs don't fit beside the buttons
 (a tablet), the tabs scroll sideways; the date, the icon, and the buttons keep their room. The header's rows keep one height on every page, and Home reserves the same
 room, so changing page never moves the page under it. Pages never repeat their title in their body; they open with their description and
-actions. On Home **Style** stands in for the date and Focus and the hero carries the greeting. A
+actions. On Home **Style** stands in for the date and Focus and the header has no title. A
 fading hairline runs under the header, the same frosted bar on every page. Focus (`/focus`) sits
 outside the shell, over the same softened background, with the same glass panels, capsules and play
 bead ([focus](../domain/focus.md)). Behaviour and

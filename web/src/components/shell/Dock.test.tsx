@@ -53,13 +53,13 @@ describe('Dock', () => {
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Home' }))
   })
 
-  it('puts the glass pill on the page you are on', () => {
+  it('puts the highlight on the page you are on', () => {
     render(
       <MemoryRouter>
         <Dock active="stats" search="" inboxCount={0} />
       </MemoryRouter>,
     )
-    const pill = screen.getByTestId('morph-pill')
-    expect(screen.getByRole('link', { name: 'Stats' }).contains(pill)).toBe(true)
+    const highlight = screen.getByTestId('dock-current')
+    expect(screen.getByRole('link', { name: 'Stats' }).contains(highlight)).toBe(true)
   })
 })

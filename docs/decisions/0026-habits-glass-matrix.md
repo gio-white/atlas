@@ -1,6 +1,7 @@
 # 0026 — Habits is a Liquid Glass weekly matrix, animated with Motion
 
 Status: accepted (2026-12-21, Giorgio).
+Amended by [0031](0031-home-is-the-day-on-a-dial.md) on Habits on Home.
 
 ## Context
 

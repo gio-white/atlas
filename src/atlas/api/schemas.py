@@ -299,6 +299,7 @@ class HabitTargetOut(BaseModel):
     expected: int
     left: int
     pace: Pace
+    extra: int
 
 
 class HabitSpanKeptOut(BaseModel):
