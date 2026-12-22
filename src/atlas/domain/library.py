@@ -67,7 +67,9 @@ def library_dashboard_math(
     finished_in = [
         title
         for title in titles
-        if title.finished_on is not None and range_start <= title.finished_on <= range_end
+        if title.status is LibraryStatus.DONE
+        and title.finished_on is not None
+        and range_start <= title.finished_on <= range_end
     ]
     started_in = [
         title
@@ -135,7 +137,11 @@ def _recently_finished(
     limit: int = RECENTLY_FINISHED_LIMIT,
 ) -> tuple[LibraryTitleView, ...]:
     finished = [
-        title for title in titles if title.finished_on is not None and title.finished_on <= as_of
+        title
+        for title in titles
+        if title.status is LibraryStatus.DONE
+        and title.finished_on is not None
+        and title.finished_on <= as_of
     ]
     ordered = sorted(
         finished,

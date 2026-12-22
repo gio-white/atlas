@@ -67,11 +67,12 @@ Many-to-many link. Unique `(title_id, topic_id)`.
 
 `library_dashboard_math` is a pure function of `LibraryTitleView` rows, `as_of`, and `period` (no wall clock, no image bytes). The current range is `bucket_for(as_of, period)` clipped so an in-progress week or month ends at `as_of`. Period mix uses `finished_on`. Library columns are the current catalog.
 
-- **Finished in range** — titles with `finished_on` in the clipped period.
+- **Finished in range** — titles that are `done` with `finished_on` in the clipped period. A title moved
+  back from done keeps its `finished_on` but no longer counts.
 - **Started in range** — titles with `started_on` in range.
 - **Queued / in progress / done / dropped** — current library snapshot counts.
 - **By kind / by topic** — counts of titles finished in range, with share of that finished set.
-- **Recently finished** — latest `finished_on` on or before `as_of` (up to 8).
+- **Recently finished** — `done` titles, latest `finished_on` on or before `as_of` (up to 8).
 - **Library** — titles grouped by status.
 
 ## API
@@ -112,22 +113,36 @@ The section is **Library** at `/library`, the same name as its API (`/library/�
 `/entertainment/…` addresses redirect. The header's tabs are Shelf · Videos · Books · Podcasts ·
 Music · Insights, and its **Add** starts with **Title**.
 
-- **Shelf** (`/library`, `LibraryPage.tsx`): an add-from-link bar with **Add from link** and **Add by
-  hand**, then your titles as covers in three rows (`shelf` in `web/src/lib/library.ts`): **In
-  progress**, **Wishlist**, **Finished lately**. An empty row is left out. A cover (`Cover` in
-  `Posters.tsx`) shows its picture at 4:5, or its kind's icon, then its name, who made it, and your
-  progress or the day you finished; pressing it opens the title. At the bottom, links to
-  **Everything** and, when there are any, **Other**.
+- **Every page** shares one row at the top, a search or link capsule on the left and **Add title** on
+  the right (Insights has the period instead), and the same two windows (`useTitleWindows.tsx`): a
+  title's details and the form.
+- **Shelf** (`/library`, `LibraryPage.tsx`): paste a link to look it up and add it, then
+  (`shelf` in `web/src/lib/library.ts`) **In progress** as large cards (`ProgressCard`: cover, kind,
+  name, who made it, your bookmark large, the day you started), and **Wishlist** and **Finished
+  lately** as covers, up to 12 each, on one card with **See all**, which opens Everything on that
+  status. An empty group is left out. At the bottom, links to **Everything** and, when there are any,
+  **Other**.
+- **Covers** (`Posters.tsx`): 2:3, so film posters and book covers show whole; on Podcasts and Music
+  they are square. In a tall frame a square or wide picture (podcast, music, video) is shown whole over
+  a blurred copy of itself. A title without a picture shows its kind's icon on a pane lit in your
+  colour. Under it: name, who made it, and where you are with it (your bookmark, the day you finished
+  and your rating, or its status). Pressing it opens the details.
 - **A category** (`/library/:category`: `videos` = film, series, anime, video; `books`, `podcasts`,
-  `music`, `other`, or `all`): a table from `GET /library/titles` with status chips, tag and
-  minimum-rating filters, free-text search, and sortable columns (`?sort=` / `?dir=`); a list on a
-  phone. Status and rating are edited inline; the title opens the add / edit dialog (tags typed
-  free-form, link, notes, poster, delete).
-- **Adding from a link** (the dialog or the shelf's bar) calls `POST /library/lookup` and prefills
-  name, kind, creator, and poster; a link already saved is flagged.
+  `music`, `other`, or `all`, `LibraryBrowser.tsx`): from `GET /library/titles`, as **Covers** or as
+  a **List**, with one switch; the choice is kept on the device (`atlas-library-layout`, covers at
+  first). Both share free-text search, a status switch with counts (`?status=`), tag and minimum-rating
+  filters, and sorting (`?sort=` / `?dir=`). The list is a table with sortable headings, or rows on a
+  phone; status and rating are edited in it.
+- **Details** (`TitleDetails.tsx`): the cover, name, dates, who recommended it, notes and tags, with
+  status, rating and bookmark changed in place (the bookmark saves on Enter or on leaving the box),
+  **Open link**, and **Edit** for the form with everything else, delete included. A change shows at
+  once and is then saved; if saving fails, the saved value returns with a message (`quickEdit` in
+  `useLibrary.ts`).
+- **Adding from a link** (the form or the Shelf's capsule) calls `POST /library/lookup` and prefills
+  name, kind, creator, and cover; a link already saved is named.
 - **Insights** (`/library/insights`): the period dashboard from `GET /library/dashboard`, with the Day
   / Week / Month switch and arrows shared with Screen time (`PeriodBar`): finished by kind and by tag
-  as named bars, and what you finished last. Counts are computed by the server.
+  as named bars, and what you finished last as covers. Counts are computed by the server.
 
 Old `?cat=` and `?view=insights` addresses redirect. Category grouping, the shelf, filtering, and
 sorting are client-side view logic in `web/src/lib/library.ts`.
@@ -139,7 +154,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `tests/domain/test_library.py`, `tests/domain/test_library_link.py`
 - `tests/services/test_library.py`, `tests/services/test_library_lookup.py`
 - `tests/api/test_library.py`
-- `web/src/lib/library.test.ts`
+- `web/src/lib/library.test.ts`, `web/src/pages/Library.test.tsx`
 
 ## Status
 

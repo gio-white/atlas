@@ -9,10 +9,13 @@ export function RatingStars({
   value,
   onChange,
   label,
+  large = false,
 }: {
   value: number | null
   onChange?: (next: number | null) => void
   label: string
+  /** Bigger stars, where rating is one of the main things to do. */
+  large?: boolean
 }) {
   if (onChange === undefined) {
     return (
@@ -37,7 +40,7 @@ export function RatingStars({
             onChange(value === star ? null : star)
           }}
         >
-          <Star className={cn('size-4', starTone(value, star))} aria-hidden />
+          <Star className={cn(large ? 'size-5' : 'size-4', starTone(value, star))} aria-hidden />
         </button>
       ))}
     </fieldset>

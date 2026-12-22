@@ -95,3 +95,13 @@ def test_empty_library_has_zero_mix_counts():
     assert dash.by_topic == ()
     assert dash.recently_finished == ()
     assert dash.library.queued == ()
+
+
+def test_a_title_moved_back_from_done_no_longer_counts_as_finished():
+    titles = [
+        _title("again", status=LibraryStatus.IN_PROGRESS, finished_on=date(2026, 8, 12)),
+        _title("kept", status=LibraryStatus.DONE, finished_on=date(2026, 8, 12)),
+    ]
+    math = library_dashboard_math(titles, as_of=AS_OF, period=Period.WEEK)
+    assert math.finished_in_range == 1
+    assert [title.slug for title in math.recently_finished] == ["kept"]

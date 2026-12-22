@@ -40,7 +40,7 @@ export function TitleDialog({
   initialLink = null,
   defaultKind,
   topics,
-  takenSlugs,
+  titles,
   onSaved,
 }: {
   open: boolean
@@ -49,7 +49,8 @@ export function TitleDialog({
   initialLink?: string | null
   defaultKind: LibraryKind
   topics: LibraryTopic[]
-  takenSlugs: string[]
+  /** Everything in the library, to spot a link or a name already there. */
+  titles: LibraryTitle[]
   onSaved: () => Promise<void>
 }) {
   const editing = title !== null
@@ -79,7 +80,7 @@ export function TitleDialog({
   async function runLookup(url: string) {
     const cleaned = url.trim()
     if (!/^https?:\/\/\S+$/.test(cleaned)) {
-      setLookupNote('Paste a full http(s) link to look it up.')
+      setLookupNote('Paste a full link, starting with https://.')
       return
     }
     const run = ++lookupRun.current
@@ -97,16 +98,17 @@ export function TitleDialog({
       if (!posterFile) setPosterUrl((current) => fill(current, found.image_url))
       if (found.kind !== null && !editing) setKind(found.kind)
       if (found.existing !== null && found.existing !== title?.slug) {
-        setLookupNote(`Already in your library (${found.existing}).`)
+        const saved = titles.find((item) => item.slug === found.existing)
+        setLookupNote(`Already in your library${saved ? `: ${saved.name}` : ''}.`)
       } else if (found.name === null) {
-        setLookupNote('No title found at that link; fill it in by hand.')
+        setLookupNote('Nothing found at that link. Fill it in by hand.')
       }
     } catch (caught) {
       if (run !== lookupRun.current) return
       setLookupNote(
         caught instanceof ApiError
-          ? `Could not look that up: ${caught.message}`
-          : 'Could not look that up.',
+          ? `Couldn’t look that up: ${caught.message}`
+          : 'Couldn’t look that up.',
       )
     } finally {
       if (run === lookupRun.current) setLookingUp(false)
@@ -148,7 +150,7 @@ export function TitleDialog({
     event.preventDefault()
     const cleaned = name.trim()
     if (cleaned === '') {
-      setError('name must be a non-empty string')
+      setError('Give it a title.')
       return
     }
     const fields = {
@@ -170,9 +172,13 @@ export function TitleDialog({
     try {
       let saved: LibraryTitle
       if (title === null) {
-        const slug = uniqueTitleSlug(cleaned, kind, takenSlugs)
+        const slug = uniqueTitleSlug(
+          cleaned,
+          kind,
+          titles.map((item) => item.slug),
+        )
         if (!isValidSlug(slug)) {
-          setError('Name must contain letters or digits so a slug can be derived.')
+          setError('The title needs at least one letter or number.')
           setPending(false)
           return
         }
@@ -192,7 +198,7 @@ export function TitleDialog({
       onOpenChange(false)
       await onSaved()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not save title')
+      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save the title.')
     } finally {
       setPending(false)
     }
@@ -210,7 +216,7 @@ export function TitleDialog({
       onOpenChange(false)
       await onSaved()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not delete title')
+      setError(caught instanceof ApiError ? caught.message : 'Couldn’t delete the title.')
       setPending(false)
     }
   }
@@ -221,7 +227,9 @@ export function TitleDialog({
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit title' : 'Add to the library'}</DialogTitle>
           <DialogDescription>
-            Something you have seen, are into, or want to get to.
+            {editing
+              ? 'Its link, dates, tags, notes, and cover.'
+              : 'Something you have seen, are into, or want to get to.'}
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
@@ -304,7 +312,9 @@ export function TitleDialog({
           </Field>
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-muted">Rating</span>
-            <RatingStars value={rating} onChange={setRating} label="rating" />
+            <div className="flex h-9 items-center">
+              <RatingStars value={rating} onChange={setRating} label="rating" />
+            </div>
           </div>
           <Field id="title-started" label="Started">
             <Input
@@ -347,8 +357,10 @@ export function TitleDialog({
                     <label
                       key={topic.slug}
                       className={cn(
-                        'cursor-pointer rounded-full border px-3 py-1 text-xs',
-                        checked ? 'border-accent bg-accent/12 text-ink' : 'border-line text-muted',
+                        'inline-flex min-h-8 cursor-pointer items-center rounded-full px-3 text-xs has-focus-visible:ring-2 has-focus-visible:ring-accent motion-safe:transition-colors',
+                        checked
+                          ? 'bg-accent/20 text-ink'
+                          : 'bg-[var(--quiet-fill)] text-muted hover:text-ink',
                       )}
                     >
                       <input
@@ -386,7 +398,7 @@ export function TitleDialog({
               placeholder="What stuck with you, quotes, why you want to see it"
             />
           </Field>
-          <Field id="title-image-url" label="Poster URL">
+          <Field id="title-image-url" label="Cover link">
             <div className="flex items-center gap-2">
               {/^https?:\/\//.test(posterUrl.trim()) ? (
                 <img
@@ -403,10 +415,11 @@ export function TitleDialog({
               />
             </div>
           </Field>
-          <Field id="title-image-file" label="Or upload a poster">
+          <Field id="title-image-file" label="Or upload a cover">
             <Input
               id="title-image-file"
               type="file"
+              className="cursor-pointer py-1 pl-1 text-muted file:mr-3 file:h-full file:cursor-pointer file:rounded-md file:border-0 file:bg-[var(--quiet-fill)] file:px-3 file:text-xs file:font-medium file:text-ink"
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(event) => setPosterFile(event.target.files?.[0] ?? null)}
             />

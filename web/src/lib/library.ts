@@ -59,6 +59,11 @@ export const STATUSES: { id: LibraryStatus; label: string }[] = [
   { id: 'dropped', label: 'Dropped' },
 ]
 
+/** A status from the address (`?status=`), or null for any. */
+export function parseStatus(raw: string | null): LibraryStatus | null {
+  return STATUSES.find((status) => status.id === raw)?.id ?? null
+}
+
 export const STATUS_LABEL: Record<LibraryStatus, string> = {
   queued: 'Wishlist',
   in_progress: 'In progress',
@@ -106,6 +111,40 @@ export function filterTitles(
       .concat(title.topics.map((topic) => topic.name))
       .some((field) => field?.toLowerCase().includes(query))
   })
+}
+
+/** How a category is laid out: its covers, or a table to compare and edit in. */
+export type LibraryLayout = 'covers' | 'list'
+
+const LAYOUT_STORAGE_KEY = 'atlas-library-layout'
+
+/** The layout last used on this device; covers at first. */
+export function readLayout(): LibraryLayout {
+  try {
+    return localStorage.getItem(LAYOUT_STORAGE_KEY) === 'list' ? 'list' : 'covers'
+  } catch {
+    return 'covers'
+  }
+}
+
+export function storeLayout(layout: LibraryLayout): void {
+  try {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, layout)
+  } catch {
+    // private mode / disabled storage
+  }
+}
+
+/** The kinds whose pictures are square or wide: whole on a tall cover, they need a backing. */
+const NOT_TALL: LibraryKind[] = ['video', 'podcast', 'music']
+
+export function isTall(kind: LibraryKind): boolean {
+  return !NOT_TALL.includes(kind)
+}
+
+/** Podcasts and music have square covers, so a page of only those uses square frames. */
+export function coverFrame(id: CategoryId): 'tall' | 'square' {
+  return id === 'podcasts' || id === 'music' ? 'square' : 'tall'
 }
 
 export type SortKey = 'name' | 'kind' | 'status' | 'rating' | 'finished_on' | 'created_at'
@@ -207,7 +246,7 @@ export function parseTags(text: string): string[] {
 const SHELF_LIMIT = 12
 
 /** The Library's front page: everything in progress, the newest of the wishlist, and the titles
- * finished last. */
+ * finished last, with how many titles are wished for and done in all. */
 export function shelf(titles: LibraryTitle[]) {
   const by = (status: LibraryStatus, key: SortKey) =>
     sortTitles(
@@ -219,5 +258,6 @@ export function shelf(titles: LibraryTitle[]) {
     inProgress: by('in_progress', 'created_at'),
     wishlist: by('queued', 'created_at').slice(0, SHELF_LIMIT),
     finished: by('done', 'finished_on').slice(0, SHELF_LIMIT),
+    counts: statusCounts(titles),
   }
 }
