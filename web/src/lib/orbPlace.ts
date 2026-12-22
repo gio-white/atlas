@@ -3,8 +3,6 @@
  * share of the free room, so it stays in the same part of the screen when the window changes.
  */
 
-import { useSyncExternalStore } from 'react'
-
 /** 0 … 1 from left to right and from top to bottom of the room the orb can move in. */
 export type OrbPlace = { x: number; y: number }
 export type Point = { x: number; y: number }
@@ -89,25 +87,4 @@ export function savePlace(place: OrbPlace): void {
   } catch {
     // private mode / disabled storage
   }
-}
-
-// Whether Home's large orb is on screen: the floating one steps aside for it.
-let largeShown = false
-const watchers = new Set<() => void>()
-
-export function setLargeOrbShown(shown: boolean): void {
-  if (shown === largeShown) return
-  largeShown = shown
-  for (const watcher of watchers) watcher()
-}
-
-export function useLargeOrbShown(): boolean {
-  return useSyncExternalStore(
-    (watcher) => {
-      watchers.add(watcher)
-      return () => watchers.delete(watcher)
-    },
-    () => largeShown,
-    () => false,
-  )
 }

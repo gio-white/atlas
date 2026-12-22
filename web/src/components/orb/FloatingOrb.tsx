@@ -32,7 +32,6 @@ import {
   readPlace,
   savePlace,
   settle,
-  useLargeOrbShown,
 } from '@/lib/orbPlace'
 import { playSound, stopSound, useOrbPlayer } from '@/lib/orbPlayer'
 import { cn } from '@/lib/utils'
@@ -61,13 +60,12 @@ const viewSize = () => ({
 /**
  * The orb on every page: it floats over the page, shows what Atlas is doing (a sound playing,
  * listening, working), and opens a small menu: talk, sounds, a focus timer, Focus. Drag it
- * anywhere (or Shift and the arrow keys); it stays where you leave it, on this device. On Home it
- * steps aside while the large orb is on screen. While Atlas listens, a press sends what you said.
+ * anywhere (or Shift and the arrow keys); it stays where you leave it, on this device. While
+ * Atlas listens, a press sends what you said.
  */
 export function FloatingOrb() {
   const { show } = useSphereSettings()
-  const largeShown = useLargeOrbShown()
-  if (show !== 'everywhere' || largeShown) return null
+  if (show !== 'everywhere') return null
   return <Orb />
 }
 
