@@ -29,8 +29,8 @@ records that a session happened; it never completes the task.
 | `start_at`          | datetime      | UTC, indexed                                             |
 | `end_at`            | datetime      | UTC                                                      |
 | `status`            | enum          | `scheduled \| completed \| cancelled \| missed`          |
-| `provider`          | enum          | `internal` (an external calendar later)                  |
-| `external_event_id` | str \| None   | for a future calendar sync                               |
+| `provider`          | enum          | always `internal`                                                         |
+| `external_event_id` | str \| None   | unused; see [sending](calendars.md#sending-sessions)                               |
 | `created_at`, `updated_at` | datetime |                                                   |
 
 `CHECK ck_time_block_end_after_start`: `end_at > start_at`. Unique index

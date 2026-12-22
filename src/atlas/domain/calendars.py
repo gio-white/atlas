@@ -1,5 +1,5 @@
-"""Google Calendar, read only: the consent URL, and turning Google's calendar list and event
-JSON into plain values. No I/O here; `atlas.services.calendars` does the HTTP."""
+"""Google Calendar: the consent URL, turning Google's calendar list and event JSON into plain
+values, and a session into the event Atlas sends. No I/O here; the services do the HTTP."""
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
@@ -11,6 +11,11 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 GOOGLE_API = "https://www.googleapis.com/calendar/v3"
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+SEND_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
+"""Reaches only calendars this app made itself, never your own."""
+SENT_CALENDAR_NAME = "Atlas"
+SENT_EVENT_NOTE = "Planned in Atlas. Change it there: edits made here are put back."
+_SENT_MARK = "atlas"
 DEFAULT_CALENDAR_COLOR = "#7c8db5"
 
 
@@ -35,15 +40,16 @@ class EventView:
     location: str | None
 
 
-def consent_url(client_id: str, redirect_uri: str, state: str) -> str:
+def consent_url(client_id: str, redirect_uri: str, state: str, *, send: bool = False) -> str:
     """Google's consent page. `access_type=offline` and `prompt=consent` make Google hand out a
-    refresh token every time, so reconnecting always repairs a revoked or expired grant."""
+    refresh token every time, so reconnecting always repairs a revoked or expired grant.
+    `send` also asks to keep a calendar of Atlas's own."""
     query = urlencode(
         {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": CALENDAR_SCOPE,
+            "scope": f"{CALENDAR_SCOPE} {SEND_SCOPE}" if send else CALENDAR_SCOPE,
             "access_type": "offline",
             "prompt": "consent",
             "include_granted_scopes": "true",
@@ -99,6 +105,63 @@ def parse_event(item: dict[str, Any], zone: tzinfo) -> EventView | None:
         all_day=all_day,
         location=location,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SentSession:
+    """What Google should show for one session. Two equal values need no request."""
+
+    title: str
+    start_at: datetime
+    end_at: datetime
+
+    @property
+    def fingerprint(self) -> str:
+        return f"{self.start_at.isoformat()}|{self.end_at.isoformat()}|{self.title}"
+
+    def event(self) -> dict[str, Any]:
+        """The whole event, so sending it again also undoes anything changed in Google."""
+        return {
+            "summary": self.title,
+            "description": SENT_EVENT_NOTE,
+            "status": "confirmed",
+            "start": {"dateTime": _wire(self.start_at)},
+            "end": {"dateTime": _wire(self.end_at)},
+            "extendedProperties": {"private": {_SENT_MARK: "session"}},
+        }
+
+
+def sent_session(
+    title: str, start_at: datetime, end_at: datetime, *, completed: bool
+) -> SentSession:
+    return SentSession(
+        title=f"✓ {title}" if completed else title,
+        start_at=start_at.astimezone(UTC),
+        end_at=end_at.astimezone(UTC),
+    )
+
+
+def is_sent_event(item: dict[str, Any]) -> bool:
+    """Whether Atlas made this event. One you added to the Atlas calendar by hand is not."""
+    private = (item.get("extendedProperties") or {}).get("private") or {}
+    return private.get(_SENT_MARK) == "session"
+
+
+def event_fingerprint(item: dict[str, Any]) -> str:
+    """`SentSession.fingerprint` of an event as Google has it; empty when it cannot match (made
+    all-day or recurring)."""
+    if item.get("recurrence"):
+        return ""
+    try:
+        start = _instant(item["start"]["dateTime"], UTC)
+        end = _instant(item["end"]["dateTime"], UTC)
+    except (KeyError, ValueError):
+        return ""
+    return SentSession(str(item.get("summary") or ""), start, end).fingerprint
+
+
+def _wire(value: datetime) -> str:
+    return value.isoformat().replace("+00:00", "Z")
 
 
 def _attendees(item: dict[str, Any]) -> list[dict[str, Any]]:

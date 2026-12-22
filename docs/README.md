@@ -72,6 +72,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/seed.py` | `docs/architecture/cli.md` |
 | `src/atlas/services/seed_quests.py` | `docs/architecture/cli.md`, `docs/domain/quests.md` |
 | `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |
+| `src/atlas/services/calendar_push.py` | `docs/domain/calendars.md` |
+| `src/atlas/services/google_api.py` | `docs/domain/calendars.md` |
 | `src/atlas/services/challenges.py` | `docs/domain/challenges.md` |
 | `src/atlas/services/capture*.py` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
 | `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |

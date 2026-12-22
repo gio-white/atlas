@@ -1,4 +1,4 @@
-"""Request and response bodies for `/calendars` (Google Calendar, read only)."""
+"""Request and response bodies for `/calendars` (Google Calendar)."""
 
 from datetime import datetime
 
@@ -22,11 +22,21 @@ class CalendarOut(_Read):
     position: int
 
 
+class CalendarPushOut(_Read):
+    enabled: bool
+    allowed: bool
+    pending: int
+    sent_at: datetime | None
+    error: str | None
+    needs_sign_in: bool
+
+
 class CalendarsOut(_Read):
     configured: bool
     account: str | None
     redirect_uri: str
     calendars: list[CalendarOut]
+    sessions: CalendarPushOut
 
 
 class CalendarEventOut(_Read):
@@ -55,8 +65,13 @@ class CalendarUpdate(_Write):
     visible: bool
 
 
+class CalendarPushUpdate(_Write):
+    enabled: bool
+
+
 class GoogleConnect(_Write):
     return_to: str = "/quests/plan"
+    send_sessions: bool = False
 
 
 class GoogleConnectOut(BaseModel):

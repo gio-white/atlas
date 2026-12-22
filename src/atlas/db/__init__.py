@@ -9,6 +9,8 @@ from atlas.db.engine import (
 )
 from atlas.db.models import (
     Ambition,
+    CalendarPush,
+    CalendarPushEvent,
     CalendarSource,
     Capture,
     CaptureItem,
@@ -42,6 +44,8 @@ from atlas.db.models import (
 
 __all__ = [
     "Ambition",
+    "CalendarPush",
+    "CalendarPushEvent",
     "CalendarSource",
     "Capture",
     "CaptureItem",

@@ -1,6 +1,7 @@
 import { CalendarDays, Check, Copy, LogOut, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import { SendSessions } from '@/components/quests/time/SendSessions'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -110,6 +111,7 @@ export function CalendarsDialog({
   onSync,
   onDisconnect,
   onToggle,
+  onSend,
   hours,
   onHours,
   showCancelled,
@@ -120,15 +122,17 @@ export function CalendarsDialog({
   calendars: Calendars | null
   busy: boolean
   error: string | null
-  onConnect: () => void
+  onConnect: (sendSessions: boolean) => void
   onSync: () => void
   onDisconnect: () => void
   onToggle: (calendar: CalendarSource) => void
+  onSend: (enabled: boolean) => void
   hours: PlanHours
   onHours: (hours: PlanHours) => void
   showCancelled: boolean
   onShowCancelled: (show: boolean) => void
 }) {
+  const [sendToo, setSendToo] = useState(true)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
@@ -165,7 +169,7 @@ export function CalendarsDialog({
         <div className="border-t border-line/60 pt-4">
           <h3 className="text-base font-medium text-ink">Google Calendar</h3>
           <p className="text-sm text-muted">
-            Atlas reads your calendars so you can plan around them. It never changes them.
+            Atlas reads your calendars so you can plan around them, and never changes them.
           </p>
         </div>
         {error !== null && (
@@ -183,7 +187,19 @@ export function CalendarsDialog({
               Sign in with Google and allow Atlas to see your calendars. You can choose which ones
               show on the Plan afterwards.
             </p>
-            <Button onClick={onConnect} disabled={busy} className="self-start">
+            <label className="flex items-start gap-3 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-accent"
+                checked={sendToo}
+                onChange={(event) => setSendToo(event.target.checked)}
+              />
+              <span>
+                Also send my sessions to Google, in a new calendar called Atlas. Google shows a box
+                for each permission: tick both.
+              </span>
+            </label>
+            <Button onClick={() => onConnect(sendToo)} disabled={busy} className="self-start">
               <CalendarDays className="size-4" aria-hidden />
               Connect Google Calendar
             </Button>
@@ -193,6 +209,13 @@ export function CalendarsDialog({
             <p className="text-sm text-muted">
               Connected as <span className="font-medium text-ink">{calendars.account}</span>
             </p>
+            <SendSessions
+              sending={calendars.sessions}
+              busy={busy}
+              onChange={onSend}
+              onSignIn={() => onConnect(true)}
+            />
+            <h4 className="-mb-2 text-sm font-medium text-ink">Shown on the Plan</h4>
             <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
               {calendars.calendars.map((calendar) => (
                 <li key={calendar.id}>

@@ -4,7 +4,7 @@ import pytest
 
 from atlas.api.deps import get_google_http
 from atlas.services.calendars import clear_calendar_cache
-from tests.services.test_calendars import FakeGoogle
+from tests.services.test_calendar_push import WritableGoogle
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def google(client, monkeypatch):
     monkeypatch.setenv("ATLAS_GOOGLE_CLIENT_ID", "client-1")
     monkeypatch.setenv("ATLAS_GOOGLE_CLIENT_SECRET", "secret-1")
     clear_calendar_cache()
-    fake = FakeGoogle()
+    fake = WritableGoogle()
     client.app.dependency_overrides[get_google_http] = lambda: fake
     yield fake
     clear_calendar_cache()
@@ -39,6 +39,14 @@ def test_calendars_say_what_to_register_before_setup(client, monkeypatch):
         "account": None,
         "redirect_uri": "http://testserver/calendars/google/callback",
         "calendars": [],
+        "sessions": {
+            "enabled": False,
+            "allowed": False,
+            "pending": 0,
+            "sent_at": None,
+            "error": None,
+            "needs_sign_in": False,
+        },
     }
     assert client.post("/calendars/google/connect", json={}).status_code == 409
 
@@ -86,3 +94,24 @@ def test_toggle_events_and_disconnect(client, google):
     assert client.delete("/calendars/google").status_code == 204
     assert client.get("/calendars").json()["account"] is None
     assert client.patch("/calendars/999", json={"visible": True}).status_code == 404
+
+
+def test_turning_sending_on_needs_a_new_sign_in_then_saves(client, google):
+    sign_in(client)
+    google.scope = None
+    assert client.put("/calendars/google/sessions", json={"enabled": True}).status_code == 409
+    url = client.post("/calendars/google/connect", json={"send_sessions": True}).json()["url"]
+    assert "calendar.app.created" in url
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    back = client.get(
+        "/calendars/google/callback", params={"code": "c", "state": state}, follow_redirects=False
+    )
+    assert back.headers["location"] == "/quests/plan?calendar=connected"
+    sessions = client.get("/calendars").json()["sessions"]
+    assert sessions["enabled"] and sessions["allowed"] and sessions["sent_at"]
+    off = client.put("/calendars/google/sessions", json={"enabled": False})
+    assert off.json()["sessions"]["enabled"] is False
+    # Signing in again for another reason keeps asking for what was in use.
+    client.put("/calendars/google/sessions", json={"enabled": True})
+    again = client.post("/calendars/google/connect", json={}).json()["url"]
+    assert "calendar.app.created" in again
