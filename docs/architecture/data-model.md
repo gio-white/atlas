@@ -8,7 +8,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `Ambition`, `Goal`, `Milestone`, `SideQuest`, `Chapter`, `Task` | [quests](../domain/quests.md#data-model) |
 | `TimeBlock` | [time blocks](../domain/time-blocks.md#data-model) |
 | `Capture`, `CaptureItem`, `Note` | [capture](../domain/capture.md#data-model) |
-| `GoogleAccount`, `CalendarSource` | [calendars](../domain/calendars.md#data-model) |
+| `GoogleAccount`, `CalendarSource`, `CalendarPush`, `CalendarPushEvent` | [calendars](../domain/calendars.md#data-model) |
 | `Habit`, `HabitRule`, `HabitMark`, `HabitNote`, `HabitFreeze`, `HabitSupport` | [habits](../domain/habits.md#data-model) |
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
 | `SleepSession`, `SleepSessionStage` | [sleep](../domain/sleep.md#data-model) |

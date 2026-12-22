@@ -76,6 +76,7 @@ IMPLEMENTED_PATHS = frozenset(
         "/calendars/sync",
         "/calendars/events",
         "/calendars/google/connect",
+        "/calendars/google/sessions",
         "/calendars/google/callback",
         "/calendars/google",
         "/captures",

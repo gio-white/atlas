@@ -6,7 +6,7 @@ from fastapi import Depends, Request
 from sqlmodel import Session
 
 from atlas.services import http_get_text
-from atlas.services.calendars import GoogleHttp, UrllibGoogleHttp
+from atlas.services.google_api import GoogleHttp, UrllibGoogleHttp
 from atlas.services.library_lookup import Fetch
 
 

@@ -1,6 +1,7 @@
 # 0015 — Google Calendar, read only, through your own OAuth client
 
-Status: accepted (2026-12-09, Giorgio).
+Status: accepted (2026-12-09, Giorgio). Extended by [0029](0029-sessions-go-one-way-to-google.md):
+sessions are also sent to a calendar of Atlas's own.
 
 ## Context
 

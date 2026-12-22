@@ -1408,7 +1408,7 @@ export function getPlan(start: string, end: string): Promise<Plan> {
   return request(`/views/plan${queryString({ start, end })}`)
 }
 
-// --- Google Calendar (read only) -----------------------------------------------------------
+// --- Google Calendar -----------------------------------------------------------------------
 
 export type CalendarSource = {
   id: number
@@ -1419,12 +1419,23 @@ export type CalendarSource = {
   visible: boolean
   position: number
 }
+/** Sending sessions to Google. `pending` counts changes Google was not told yet; `allowed` is
+ * whether Google has given permission for the Atlas calendar. */
+export type CalendarSending = {
+  enabled: boolean
+  allowed: boolean
+  pending: number
+  sent_at: string | null
+  error: string | null
+  needs_sign_in: boolean
+}
 /** `configured`: the server has an OAuth client. `account`: the connected Google account. */
 export type Calendars = {
   configured: boolean
   account: string | null
   redirect_uri: string
   calendars: CalendarSource[]
+  sessions: CalendarSending
 }
 export type CalendarEvent = {
   calendar_id: number
@@ -1458,9 +1469,16 @@ export function getCalendarEvents(
 ): Promise<CalendarEvents> {
   return request(`/calendars/events${queryString({ start, end, refresh: refresh || undefined })}`)
 }
-/** The Google consent page to send the browser to; Google comes back to `returnTo`. */
-export function connectGoogle(returnTo: string): Promise<{ url: string }> {
-  return send('/calendars/google/connect', 'POST', { return_to: returnTo })
+/** The Google consent page to send the browser to; Google comes back to `returnTo`.
+ * `sendSessions` also asks to keep an Atlas calendar, and turns sending on once allowed. */
+export function connectGoogle(returnTo: string, sendSessions: boolean): Promise<{ url: string }> {
+  return send('/calendars/google/connect', 'POST', {
+    return_to: returnTo,
+    send_sessions: sendSessions,
+  })
+}
+export function setSendingSessions(enabled: boolean): Promise<Calendars> {
+  return send('/calendars/google/sessions', 'PUT', { enabled })
 }
 export function disconnectGoogle(): Promise<void> {
   return send('/calendars/google', 'DELETE')

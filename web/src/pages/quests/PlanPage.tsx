@@ -42,6 +42,7 @@ import {
   rescheduleTimeBlock,
   type ScheduledBlock,
   setCalendarVisible,
+  setSendingSessions,
   syncCalendars,
   type TimeBlock,
   updateQuestTask,
@@ -83,6 +84,7 @@ type PlanSpan = 'day' | 'week'
 const SESSIONS_KEY = 'atlas.plan.showSessions'
 const SPAN_KEY = 'atlas.plan.span'
 const NOTICE_MS = 8000
+const SENDING_POLL_MS = 3000
 /** The id of a session drawn before the API has answered. */
 const PENDING_ID = -1
 
@@ -194,6 +196,22 @@ export function PlanPage() {
       setEventsAhead([])
     }
   }, [account, loadEvents])
+
+  // While the dialog is open, follow how far sending sessions has got.
+  useEffect(() => {
+    if (!manageOpen || account === null) return
+    const read = () =>
+      getCalendars()
+        .then(({ sessions }) =>
+          setCalendars((current) => (current === null ? current : { ...current, sessions })),
+        )
+        .catch(() => {
+          // The last known state stays.
+        })
+    void read()
+    const timer = window.setInterval(read, SENDING_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [manageOpen, account])
 
   // Something may have changed elsewhere: another tab or device, a voice capture, a new task.
   useEffect(() => {
@@ -475,6 +493,12 @@ export function PlanPage() {
     }
   }
 
+  /** Google's consent page, which comes back here. */
+  async function signIn(sendSessions: boolean) {
+    const { url } = await connectGoogle(window.location.pathname, sendSessions)
+    window.location.assign(url)
+  }
+
   async function withBusy(action: () => Promise<void>) {
     setBusy(true)
     setCalendarError(null)
@@ -528,6 +552,9 @@ export function PlanPage() {
 
   const fit = armed !== null ? sessionMinutes(armed) : drag?.mode === 'move' ? drag.minutes : null
   const shownTotals = (plan?.days ?? []).filter((day) => days.includes(day.date))
+  // Sending that turned itself off is said on the page; one that is only waiting is not.
+  const sending = calendars?.sessions
+  const stopped = sending !== undefined && !sending.enabled ? sending.error : null
   const planned = shownTotals.reduce((sum, day) => sum + day.planned_minutes, 0)
   const done = shownTotals.reduce((sum, day) => sum + day.done_minutes, 0)
 
@@ -617,6 +644,21 @@ export function PlanPage() {
           <p role="status" className="rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink">
             {calendarError}
           </p>
+        )}
+
+        {stopped !== null && !manageOpen && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink"
+          >
+            <span className="min-w-0 flex-1">{stopped}</span>
+            <CloseButton
+              label="Dismiss"
+              onClick={() =>
+                void withBusy(async () => setCalendars(await setSendingSessions(false)))
+              }
+            />
+          </div>
         )}
 
         {plan === null ? (
@@ -756,10 +798,11 @@ export function PlanPage() {
           }}
           showCancelled={showCancelled}
           onShowCancelled={setShowCancelled}
-          onConnect={() =>
+          onConnect={(sendSessions) => void withBusy(() => signIn(sendSessions))}
+          onSend={(enabled) =>
             void withBusy(async () => {
-              const { url } = await connectGoogle(window.location.pathname)
-              window.location.assign(url)
+              if (enabled && !calendars?.sessions.allowed) await signIn(true)
+              else setCalendars(await setSendingSessions(enabled))
             })
           }
           onSync={() =>

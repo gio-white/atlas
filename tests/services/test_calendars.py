@@ -5,6 +5,7 @@ import pytest
 from sqlmodel import select
 
 from atlas.db import CalendarSource, GoogleAccount
+from atlas.domain.calendars import SEND_SCOPE
 from atlas.services import ConflictError, UpstreamError, ValidationError
 from atlas.services.calendars import (
     GoogleAuthError,
@@ -52,6 +53,7 @@ class FakeGoogle:
         self.refresh_fails = False
         self.broken: set[str] = set()
         self.issued = 0
+        self.scope: str | None = None
 
     def post_form(self, url, data):
         self.calls.append((url, data))
@@ -63,6 +65,8 @@ class FakeGoogle:
         tokens = {"access_token": f"token-{self.issued}", "expires_in": 3600}
         if data["grant_type"] == "authorization_code":
             tokens["refresh_token"] = "refresh-1"
+            if self.scope is not None:
+                tokens["scope"] = self.scope
         return tokens
 
     def get_json(self, url, params, token):
@@ -90,8 +94,8 @@ def google_env(monkeypatch):
     clear_calendar_cache()
 
 
-def connect(session, google):
-    url = start_google_sign_in(redirect_uri=REDIRECT, return_to="/quests/plan")
+def connect(session, google, *, send=False):
+    url = start_google_sign_in(redirect_uri=REDIRECT, return_to="/quests/plan", send=send)
     state = parse_qs(urlsplit(url).query)["state"][0]
     return finish_google_sign_in(session, code="code-1", state=state, http=google)
 
@@ -214,3 +218,11 @@ def test_range_limits(session):
         calendar_events(session, start=END, end=START)
     with pytest.raises(ValidationError):
         calendar_events(session, start=START, end=START + timedelta(days=90))
+
+
+def test_sign_in_needs_the_calendars_to_be_visible(session):
+    google = FakeGoogle()
+    google.scope = SEND_SCOPE
+    with pytest.raises(ValidationError, match="tick every box"):
+        connect(session, google)
+    assert session.exec(select(GoogleAccount)).all() == []
