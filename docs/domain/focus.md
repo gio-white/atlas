@@ -15,7 +15,7 @@ is a tool, not a tracker: nothing about a focus session is saved.
   opened, so a timer keeps counting and music keeps playing while another tool is on screen.
 - **Block**: one stretch of a timer: a countdown, or a Pomodoro focus block, short break, or long
   break.
-- **Controls**: Exit, the mode switcher, and Full screen, in one row at the top.
+- **Controls**: Exit, the tool switcher, and Full screen, in one row at the top.
 
 ## Data model
 
@@ -32,7 +32,10 @@ its longest side as a JPEG.
 - **Which mode opens**: the `?mode=` in the address if it names a mode, else the last mode
   used on this device, else Clock (`resolveFocusMode` in `web/src/lib/focus.ts`).
 - **Full screen**: the header's Focus button asks the browser for full screen in the same tap
-  (browsers only allow it from a tap or key press). The Full screen control toggles it later.
+  (browsers only allow it from a tap or key press), unless the app is already in full screen. The
+  Full screen control, or F, toggles it later. Leaving Focus gives the screen back only if Focus
+  took it: an app you had put in full screen yourself stays so
+  (`web/src/components/shell/useFullscreen.ts`, [navigation](../product/navigation.md#shell)).
   Where the browser has no Fullscreen API (iPhone Safari), the control is hidden and the space
   still covers the whole app.
 - **Screen stays on**: the space asks for a Screen Wake Lock when it opens and again each time
@@ -43,10 +46,10 @@ its longest side as a JPEG.
   after 3 seconds without one (`CONTROLS_HIDE_MS`). A mouse resting on them, or keyboard focus
   inside them, keeps them up; a tap or click on them does not. The pointer is hidden while they
   are hidden.
-- **Leaving**: Exit, or Esc, leaves full screen and goes back to the page Focus was opened from
+- **Leaving**: Exit, Esc, or the browser's Back goes back to the page Focus was opened from
   (kept in the link's state; Home when there is none, such as a page load at `/focus`). In full
   screen the browser takes the first Esc to leave full screen; the next one leaves Focus.
-- **Clock**: hours and minutes, 24-hour on every device, and the date underneath ("Sunday 6 December"). It turns over
+- **Clock**: hours and minutes, 24-hour on every device, and the date underneath ("Tue 22 Dec"). It turns over
   on the minute and catches up as soon as the tab is visible again (`clockFace`,
   `msUntilNextMinute`).
 - **Timer, Pomodoro** (`web/src/lib/focusTimer.ts`): focus 25 min, short break 5, long break 15,
@@ -87,33 +90,42 @@ None. Focus reads and writes nothing on the server.
 ## Screens
 
 - `/focus` (`web/src/pages/FocusPage.tsx`): the focus space, outside the app shell. The controls
-  row: Exit focus (✕) on the left, the tool switcher (Clock · Timer · Music · Image, the active
-  one in the accent; `?mode=` keeps it in the address) in the middle,
-  Full screen / Leave full screen on the right. The mode fills the rest of the screen.
+  row: Exit focus (✕) on the left, the tool switcher (Clock · Timer · Music · Image, the app's
+  `Segmented` with an icon each from `md`; `?mode=` keeps it in the address) in the middle,
+  Full screen / Leave full screen on the right, all 44px glass capsules. Behind the tools is the
+  background you chose for Home, softened as on every page (`ChosenBackdrop`, `AmbientLight`). The
+  space and each tool fade in over 320ms while the tool rises 10px (`focus.css`; still with
+  reduced motion). A phone on its side gets tighter spacing (the `low` variant).
 - Clock (`web/src/components/focus/ClockMode.tsx`): the time in very large on the shared clock face
-  (flip cards by default, [design system](../product/design-system.md#clock-face); scales with the
-  screen width), the date beneath it in `muted`.
-- Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large on the same clock face (each
-  second flips),
-  a thin progress bar (accent for focus, `good` for breaks), then Reset, Start / Pause, Skip;
-  while fresh, the settings steppers (or countdown presets) underneath. The settings area keeps a
-  fixed height, also while hidden, so the face never moves when you switch Pomodoro / Countdown,
-  change a setting, or press Start.
-- Music (`MusicMode.tsx`): Playing / Paused, the sound's name, a large Play / Pause, four sound
-  tiles, and the volume slider.
-- Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, controls on top, and a
-  picker row at the bottom: Dusk · Sea · Night · Yours, Use your own / Replace, remove, Show the
-  time. The time over a picture uses the clock face’s `image` tone: dark glass cards, white digits.
-- Entry: the **Focus** button in the header on every page but Home, and on Home the hero's focus
-  tiles, one per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
-  It is an icon on phones and icon plus label on wider screens.
-- Colours come from the theme tokens only (`canvas`, `ink`, `muted`, `surface`, `line`, `accent`),
-  so the space follows the active theme and style.
+  (flip cards by default, Home's glass ones made solid so a turning digit never
+  shows through, [design system](../product/design-system.md#clock-face); scales with
+  the screen, up to 16rem), a thin line that fills once a minute, and the date.
+- Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large on
+  the same clock face (each second flips), then how far along you are: while focusing, one piece per
+  round up to the long break, finished rounds full and the current one filling; in a break one line
+  in `good`, in a countdown one line in the accent. Then Reset, Start / Pause (the glowing play bead
+  of Home's orb), Skip; while fresh, a glass panel with the settings steppers (or countdown presets
+  and a stepper) underneath. The panel's place keeps a fixed height, also while hidden, so the face
+  never moves when you switch Pomodoro / Countdown, change a setting, or press Start.
+- Music (`MusicMode.tsx`): a glass player with a wave of bars, Play / Pause, the sound's name with
+  Playing / Paused, and the volume; under it a glass tray with the four sounds, the warm pill gliding
+  to the one chosen. The wave is drawn, not measured: it moves at a pace set for each sound (rain
+  quick, waves slow) and rests when paused.
+- Image (`ImageMode.tsx`, `scenes.tsx`): the picture over the whole screen, fading in when you change
+  it, controls on top, and a glass tray at the bottom: a small view of each picture (Dusk, Sea,
+  Night, Yours) with a tick on the one shown, **Show the time**, Use your own / Replace, and remove.
+  The time over a picture uses the clock face’s `image` tone (dark glass cards, white digits) with
+  the date under it.
+- Entry: the **Focus** button in the header on every page but Home, and on Home the focus
+  tools' rail, one tile per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
+- Colours come from the theme tokens and your colour, so the space follows the active theme.
 
 ## Tests
 
 - `web/src/lib/focus.test.ts`: which mode opens, the clock face in a
   24-hour time in any locale, time to the next minute.
+- `web/src/components/shell/FullscreenButton.test.tsx`: full screen on and off, F and when it is
+  ignored, no button without browser support, leaving Focus gives back only the screen it took.
 - `web/src/lib/focusTimer.test.ts`: start, pause, resume from the clock; a block ending readies
   the break; the long break after every fourth block; countdown stops at zero; skip; stored
   settings clamped; time left format and round label.

@@ -2,6 +2,7 @@ import { Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ClockDigits } from '@/components/clock/ClockDigits'
+import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
 import type { FocusModeProps } from '@/lib/focus'
 import { readFocusPref, writeFocusPref } from '@/lib/focus'
@@ -31,10 +32,52 @@ const KINDS: { id: TimerKind; label: string }[] = [
   { id: 'countdown', label: 'Countdown' },
 ]
 
-const pill =
-  'min-h-9 rounded-full px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
-const roundButton =
-  'inline-flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40'
+const PRESETS = COUNTDOWN_PRESETS.map((minutes) => ({
+  id: String(minutes),
+  label: `${minutes} min`,
+  short: String(minutes),
+}))
+
+const stepButton =
+  'press inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--quiet-fill)] text-muted hover:bg-[var(--quiet-fill-hover)] hover:text-ink focus-visible:outline-none disabled:opacity-40'
+const sideButton =
+  'glass press relative inline-flex size-12 items-center justify-center rounded-full text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none disabled:text-[var(--glass-ink-dim)]/40'
+
+/**
+ * How far along you are: while focusing, one piece per round up to the long break (as a habit's
+ * ring has one per day), the current one filling; in a break or a countdown, one line.
+ */
+function Progress({
+  timer,
+  rounds,
+  progress,
+}: {
+  timer: TimerState
+  rounds: number
+  progress: number
+}) {
+  const current = timer.focusDone % rounds
+  const pieces =
+    timer.phase === 'focus'
+      ? Array.from({ length: rounds }, (_, round) =>
+          round < current ? 1 : round === current ? progress : 0,
+        )
+      : [progress]
+  return (
+    <div className="flex h-1.5 w-[min(22rem,75vw)] gap-1.5" aria-hidden>
+      {pieces.map((filled, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces, never reordered
+        <div key={index} className="focus-track flex-1">
+          <div
+            className="focus-fill"
+            data-break={timer.phase === 'short' || timer.phase === 'long' || undefined}
+            style={{ width: `${Math.min(100, Math.max(0, filled * 100))}%` }}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function Stepper({
   label,
@@ -54,24 +97,24 @@ function Stepper({
   const down = value <= 10 ? 1 : 5
   const up = value < 10 ? 1 : 5
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-1.5">
       <span className="text-xs text-muted">{label}</span>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center">
         <button
           type="button"
-          className={cn(roundButton, 'size-8 text-muted hover:bg-raised hover:text-ink')}
+          className={stepButton}
           aria-label={`Less ${label.toLowerCase()}`}
           disabled={value <= min}
           onClick={() => onChange(clampSetting(setting, value - down))}
         >
           <Minus className="size-4" aria-hidden />
         </button>
-        <span className="min-w-12 text-center text-sm font-medium text-ink tabular-nums">
+        <span className="min-w-[4.25rem] text-center text-sm font-medium whitespace-nowrap text-ink tabular-nums">
           {value} {unit}
         </span>
         <button
           type="button"
-          className={cn(roundButton, 'size-8 text-muted hover:bg-raised hover:text-ink')}
+          className={stepButton}
           aria-label={`More ${label.toLowerCase()}`}
           disabled={value >= max}
           onClick={() => onChange(clampSetting(setting, value + up))}
@@ -189,7 +232,7 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
   )
 
   return (
-    <div className="flex w-full max-w-xl flex-col items-center gap-6 text-center md:gap-8">
+    <div className="focus-rise flex w-full max-w-2xl flex-col items-center gap-7 text-center md:gap-8 low:gap-3">
       <Segmented
         label="Timer"
         kind="choice"
@@ -200,36 +243,29 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
         onChange={(kind) => changeSettings({ kind })}
       />
 
-      <div className="flex flex-col items-center gap-3">
-        <p className="text-sm font-medium tracking-wide text-muted uppercase" aria-live="polite">
+      <div className="flex flex-col items-center gap-5 low:gap-2">
+        <p className="font-display text-xl font-medium text-ink/75" aria-live="polite">
           {ended ? 'Time’s up' : phaseLabel(timer, settings)}
           {preset?.habit ? ` · ${preset.habit}` : ''}
         </p>
         <p role="timer" aria-label="Time left" className="text-ink">
           <ClockDigits
+            tone="glass"
             value={formatTimerFace(left, timer.durationMs)}
-            className="text-[clamp(3.25rem,17vw,11rem)]"
+            className={
+              timer.durationMs >= 3_600_000
+                ? 'text-[clamp(3rem,min(15vw,26vh),11rem)] low:text-[20vh]'
+                : 'text-[clamp(3rem,min(22vw,26vh),11rem)] low:text-[20vh]'
+            }
           />
         </p>
-        <div className="h-1 w-[min(20rem,70vw)] overflow-hidden rounded-full bg-raised" aria-hidden>
-          <div
-            className={cn(
-              'h-full rounded-full',
-              timer.phase === 'short' || timer.phase === 'long' ? 'bg-good' : 'bg-accent',
-            )}
-            style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
-          />
-        </div>
+        <Progress timer={timer} rounds={settings.roundsPerLong} progress={progress} />
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-5">
         <button
           type="button"
-          className={cn(
-            roundButton,
-            'size-12 text-muted hover:bg-raised hover:text-ink',
-            secondary,
-          )}
+          className={cn(sideButton, secondary)}
           aria-label="Reset"
           disabled={fresh}
           onClick={reset}
@@ -238,25 +274,21 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
         </button>
         <button
           type="button"
-          className={cn(roundButton, 'size-16 bg-accent text-on-accent hover:bg-accent/90')}
+          className="hero-play inline-flex size-[4.5rem] items-center justify-center rounded-full text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:opacity-40"
           aria-label={running ? 'Pause' : timer.leftMs < timer.durationMs ? 'Resume' : 'Start'}
           disabled={ended}
           onClick={toggle}
         >
           {running ? (
-            <Pause className="size-7" aria-hidden />
+            <Pause className="size-7 fill-current" aria-hidden />
           ) : (
-            <Play className="size-7 translate-x-0.5" aria-hidden />
+            <Play className="size-7 translate-x-0.5 fill-current" aria-hidden />
           )}
         </button>
         {settings.kind === 'pomodoro' ? (
           <button
             type="button"
-            className={cn(
-              roundButton,
-              'size-12 text-muted hover:bg-raised hover:text-ink',
-              secondary,
-            )}
+            className={cn(sideButton, secondary)}
             aria-label={timer.phase === 'focus' ? 'Skip to break' : 'Skip to focus'}
             onClick={skip}
           >
@@ -269,68 +301,64 @@ export function TimerMode({ active, controlsVisible }: FocusModeProps) {
 
       {/* The settings get a fixed height, also while they are hidden, so the face above stays
           put when you switch Pomodoro / Countdown or press Start. */}
-      <div className="flex h-[10.5rem] w-full items-start justify-center sm:h-[7.5rem]">
-        {fresh && settings.kind === 'countdown' && (
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex flex-wrap justify-center gap-2">
-              {COUNTDOWN_PRESETS.map((minutes) => (
-                <button
-                  key={minutes}
-                  type="button"
-                  aria-pressed={settings.countdownMinutes === minutes}
-                  className={cn(
-                    pill,
-                    'border border-line',
-                    settings.countdownMinutes === minutes
-                      ? 'border-accent text-accent'
-                      : 'text-muted hover:text-ink',
-                  )}
-                  onClick={() => changeSettings({ countdownMinutes: minutes })}
-                >
-                  {minutes} min
-                </button>
-              ))}
-            </div>
-            <Stepper
-              label="Minutes"
-              unit="min"
-              setting="countdownMinutes"
-              value={settings.countdownMinutes}
-              onChange={(value) => changeSettings({ countdownMinutes: value })}
-            />
-          </div>
-        )}
-        {fresh && settings.kind === 'pomodoro' && (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-            <Stepper
-              label="Focus"
-              unit="min"
-              setting="focusMinutes"
-              value={settings.focusMinutes}
-              onChange={(value) => changeSettings({ focusMinutes: value })}
-            />
-            <Stepper
-              label="Short break"
-              unit="min"
-              setting="shortMinutes"
-              value={settings.shortMinutes}
-              onChange={(value) => changeSettings({ shortMinutes: value })}
-            />
-            <Stepper
-              label="Long break"
-              unit="min"
-              setting="longMinutes"
-              value={settings.longMinutes}
-              onChange={(value) => changeSettings({ longMinutes: value })}
-            />
-            <Stepper
-              label="Long break every"
-              unit="rounds"
-              setting="roundsPerLong"
-              value={settings.roundsPerLong}
-              onChange={(value) => changeSettings({ roundsPerLong: value })}
-            />
-          </div>
+      <div className="flex h-[10.75rem] w-full items-start justify-center sm:h-24">
+        {fresh && (
+          <Glass
+            variant="panel"
+            radius={32}
+            className="relative w-full rounded-card px-4 py-5 sm:w-auto sm:px-6"
+          >
+            {settings.kind === 'countdown' ? (
+              <div className="flex flex-col items-center justify-center gap-5 sm:h-14 sm:flex-row sm:gap-6">
+                <Segmented
+                  label="Length"
+                  kind="choice"
+                  size="md"
+                  options={PRESETS}
+                  value={String(settings.countdownMinutes)}
+                  onChange={(minutes) => changeSettings({ countdownMinutes: Number(minutes) })}
+                />
+                <Stepper
+                  label="Minutes"
+                  unit="min"
+                  setting="countdownMinutes"
+                  value={settings.countdownMinutes}
+                  onChange={(value) => changeSettings({ countdownMinutes: value })}
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+                <Stepper
+                  label="Focus"
+                  unit="min"
+                  setting="focusMinutes"
+                  value={settings.focusMinutes}
+                  onChange={(value) => changeSettings({ focusMinutes: value })}
+                />
+                <Stepper
+                  label="Short break"
+                  unit="min"
+                  setting="shortMinutes"
+                  value={settings.shortMinutes}
+                  onChange={(value) => changeSettings({ shortMinutes: value })}
+                />
+                <Stepper
+                  label="Long break"
+                  unit="min"
+                  setting="longMinutes"
+                  value={settings.longMinutes}
+                  onChange={(value) => changeSettings({ longMinutes: value })}
+                />
+                <Stepper
+                  label="Long break every"
+                  unit="rounds"
+                  setting="roundsPerLong"
+                  value={settings.roundsPerLong}
+                  onChange={(value) => changeSettings({ roundsPerLong: value })}
+                />
+              </div>
+            )}
+          </Glass>
         )}
       </div>
     </div>

@@ -1,0 +1,168 @@
+/* The focus space (pages/FocusPage.tsx) and its tools. It shares the glass flip tiles and the
+   play bead with Home's hero (components/home/heroBento.css). */
+
+/* The space covers the whole window, so it takes the room kept for the page's scrollbar too. */
+html:has(.focus-space) {
+  scrollbar-gutter: auto;
+}
+
+/* Opening Focus, and changing tool, fades in. Only opacity here: a transform would make the
+   scene the container of the full-window picture inside it. */
+.focus-space,
+.focus-scene {
+  animation: focus-fade 320ms var(--ease-soft);
+}
+
+.focus-rise {
+  animation: focus-rise 420ms var(--ease-soft);
+}
+
+@keyframes focus-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes focus-rise {
+  from {
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+/* The big flip cards are Home's glass ones made solid: a timer turns one over each second, and
+   through a clear card the old and new digits would show on top of each other. */
+.focus-space .flip-face[data-tone="glass"] {
+  --flip-card-top: #ffffff;
+  --flip-card-bottom: #f1f1f8;
+}
+
+.dark .focus-space .flip-face[data-tone="glass"] {
+  --flip-card-top: color-mix(in srgb, #fff 18%, var(--canvas));
+  --flip-card-bottom: color-mix(in srgb, #fff 10%, var(--canvas));
+}
+
+/* The tool switcher floats over a picture as well as the calm background, so it is frosted. */
+.focus-switch {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+/* A thin track: the minute under the clock, a timer's rounds and breaks. */
+.focus-track {
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.focus-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+}
+
+.focus-fill[data-break] {
+  background: var(--good);
+}
+
+/* The minute fills once a minute, started where the minute already is. */
+.focus-minute {
+  transform-origin: left;
+  animation: focus-minute 60s linear both;
+}
+
+@keyframes focus-minute {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The sound's wave: bars that rise and fall while it plays, at the pace of the sound. */
+.focus-wave > span {
+  background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+  transform: scaleY(0.12);
+  opacity: 0.45;
+  transition:
+    transform 500ms var(--ease-soft),
+    opacity 500ms var(--ease-soft);
+}
+
+.focus-wave[data-playing="true"] > span {
+  opacity: 1;
+  animation: focus-wave var(--pace) ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+}
+
+@keyframes focus-wave {
+  from {
+    transform: scaleY(0.14);
+  }
+  to {
+    transform: scaleY(var(--peak));
+  }
+}
+
+/* The volume: a glass track filled up to a round white thumb. */
+.focus-range {
+  appearance: none;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.focus-range::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) var(--fill),
+    color-mix(in srgb, var(--ink) 14%, transparent) var(--fill)
+  );
+}
+
+.focus-range::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.focus-range::-moz-range-progress {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.focus-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: -0.375rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+
+.focus-range::-moz-range-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-space,
+  .focus-scene,
+  .focus-rise,
+  .focus-wave[data-playing="true"] > span {
+    animation: none;
+  }
+
+  .focus-wave[data-playing="true"] > span {
+    transform: scaleY(calc(var(--peak) * 0.7));
+  }
+}

@@ -70,7 +70,12 @@ export function ChosenBackdrop() {
     <>
       <div className="fixed inset-0 -z-20 bg-raised" aria-hidden>
         {shown !== 'plain' && (
-          <canvas ref={canvas} width={SOFT_WIDTH} height={SOFT_HEIGHT} className="size-full" />
+          <canvas
+            ref={canvas}
+            width={SOFT_WIDTH}
+            height={SOFT_HEIGHT}
+            className="size-full object-cover"
+          />
         )}
         {shown !== 'plain' && shown !== 'own' && (
           <div ref={scene} className="hidden">

@@ -99,9 +99,9 @@ and `/week` redirect to `/habits`.
   tabs, the tabs take it and the title is for screen readers only.
 - **Header**: the same compact row on every page but Home: the date as a frosted capsule ("Mon,
   21 Dec 2026"; "21 Dec 2026" on phones), which is also the **As of** control; the page title and
-  section tabs (above); **Focus**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves under the
-  clock (still the **As of** control) and the hero's focus tiles stand in for **Focus**, so Home's header holds
-  **Style**, **Speak**, and **Add**. It sticks
+  section tabs (above); **Focus**, **Full screen**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves under the
+  clock (still the **As of** control) and the hero's focus tools stand in for **Focus**, so Home's header holds
+  **Style**, **Full screen**, **Speak**, and **Add**. It sticks
   to the top on every page except Home, where it floats over the hero with no bar behind it;
   elsewhere it has the same frosted bar and fading hairline on every page, Habits included.
   - Pressing the date opens the date picker. While another date is chosen it reads
@@ -112,6 +112,12 @@ and `/week` redirect to `/habits`.
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
     full screen in the same tap. It is a round glass icon button, named "Focus" on hover and to
     a screen reader, and remembers the page you came from for Exit.
+  - **Full screen** puts the whole app in full screen, and **Leave full screen** brings it back
+    (`FullscreenButton.tsx`, `useFullscreen.ts`). It is a round glass icon button whose arrows point
+    out, then in. **F** does the same, except while you type, with a modifier key, or with a dialog
+    or menu open; Esc also leaves, as in any browser. Full screen lasts as you move between pages.
+    The button is not shown where the browser has no full screen for pages (iPhone Safari), nor in
+    the header of a phone narrower than 380px.
   - **Speak** records a voice capture for the Inbox: a glowing cyan glass pill (solid cyan in
     light), red while it listens, with a floating panel under the header
     ([capture](../domain/capture.md#screens)).
