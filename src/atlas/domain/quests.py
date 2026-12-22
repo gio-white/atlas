@@ -8,6 +8,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
+from itertools import pairwise
 
 from atlas.domain.enums import (
     ChapterState,
@@ -267,14 +268,37 @@ def as_percentages(weights: Sequence[float | None]) -> list[float | None]:
     return [round(weight / total * 100, 1) for weight in relative]
 
 
+def child_shares(node: QuestNode) -> dict[tuple[QuestKind, int], float]:
+    """How much each item counts toward `node` (0..1, adding up to 1), by (kind, id).
+
+    A milestone, side quest, or chapter shares by task weight, chapters folded in, so its keys are
+    tasks. In a goal or ambition every milestone or goal is one equal part, and the loose tasks
+    directly on it are together one more part, split evenly between them: ticking off a small
+    task never counts as much as a whole goal. With only loose tasks they share everything.
+    """
+    if node.is_task:
+        return {}
+    if node.kind in WEIGHTED_TASK_ROOTS or node.kind is QuestKind.CHAPTER:
+        tasks = list(walk_tasks(node))
+        shares = task_shares([task.weight for task in tasks])
+        return {(task.kind, task.id): share for task, share in zip(tasks, shares, strict=True)}
+    children = node.live_children()
+    loose = sum(1 for child in children if child.is_task)
+    parts = len(children) - loose + (1 if loose else 0)
+    return {
+        (child.kind, child.id): 1 / parts / (loose if child.is_task else 1) for child in children
+    }
+
+
 def progress(node: QuestNode) -> float | None:
     """Progress in [0, 1], or None when a container has nothing under it.
 
     A task is 1 when completed, else 0 (in progress counts 0). A milestone, side quest, or
     chapter is the weighted share of its completed tasks (chapters folded in, `task_shares`). A
-    goal or ambition is the plain average of its milestones, goals, and direct tasks; a child
-    with no progress counts 0. Completing a container by hand does not change its progress,
-    except that a completed container with nothing under it counts 1.
+    goal or ambition averages its milestones or goals, its loose tasks together counting as one
+    of them (`child_shares`); a child with no progress counts 0. Completing a container by hand
+    does not change its progress, except that a completed container with nothing under it
+    counts 1.
     """
     if node.is_task:
         return 1.0 if node.completed else 0.0
@@ -282,12 +306,35 @@ def progress(node: QuestNode) -> float | None:
         tasks = list(walk_tasks(node))
         if not tasks:
             return 1.0 if node.completed else None
-        shares = task_shares([task.weight for task in tasks])
-        return sum(share for share, task in zip(shares, tasks, strict=True) if task.completed)
+        shares = child_shares(node)
+        return sum(shares[task.kind, task.id] for task in tasks if task.completed)
     children = node.live_children()
     if not children:
         return 1.0 if node.completed else None
-    return sum(progress(child) or 0.0 for child in children) / len(children)
+    shares = child_shares(node)
+    return sum(shares[child.kind, child.id] * (progress(child) or 0.0) for child in children)
+
+
+def shares_above(chain: Sequence[QuestNode]) -> list[float]:
+    """How much `chain[0]` counts toward each item above it (0..1), nearest first.
+
+    `chain` runs from the item up to its root, without chapters (their tasks count straight
+    toward the milestone or side quest).
+    """
+    share = 1.0
+    shares: list[float] = []
+    for child, parent in pairwise(chain):
+        share *= child_shares(parent).get((child.kind, child.id), 0.0)
+        shares.append(share)
+    return shares
+
+
+def finishing_adds(chain: Sequence[QuestNode]) -> list[float]:
+    """What finishing everything left in `chain[0]` adds to the progress of each item above it
+    (`shares_above` times what is left). A finished or archived item adds nothing."""
+    item = chain[0]
+    left = 0.0 if item.completed or item.archived else 1.0 - (progress(item) or 0.0)
+    return [share * left for share in shares_above(chain)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -350,6 +397,45 @@ def pace(
     if lag < -PACE_SLACK_DAYS:
         return Pace(PaceState.AHEAD, -lag, days_left, expected)
     return Pace(PaceState.ON_PACE, 0, days_left, expected)
+
+
+# --- Activity --------------------------------------------------------------------------------
+
+
+class Warmth(StrEnum):
+    WARM = "warm"
+    COLD = "cold"
+
+
+WARM_DAYS = 7
+"""Worked on within this many days: warm."""
+COLD_DAYS = 21
+"""Nothing for more than this many days: cold."""
+
+
+@dataclass(frozen=True, slots=True)
+class Activity:
+    last_worked_on: date | None
+    """The last day a task was started or finished or a session was kept; None when never."""
+    quiet_days: int
+    """Days since then, or since the item was created when nothing has happened yet."""
+    warmth: Warmth | None
+
+
+def activity(worked_on: Iterable[date], created: date, today: date, *, completed: bool) -> Activity:
+    """How recently an item was worked on, from the days work happened under it.
+
+    A new item counts from the day it was created, so it never starts cold, and only real work
+    makes it warm. A completed item is never cold.
+    """
+    last = max((day for day in worked_on if day <= today), default=None)
+    quiet = max((today - (last or created)).days, 0)
+    warmth = None
+    if last is not None and quiet <= WARM_DAYS:
+        warmth = Warmth.WARM
+    elif quiet > COLD_DAYS and not completed:
+        warmth = Warmth.COLD
+    return Activity(last_worked_on=last, quiet_days=quiet, warmth=warmth)
 
 
 # --- Next action (plan §4.6) -----------------------------------------------------------------

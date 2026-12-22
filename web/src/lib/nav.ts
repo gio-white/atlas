@@ -143,10 +143,7 @@ export function pageTitle(pathname: string): PageTitle {
   const quests = { label: 'Quests', to: '/quests' }
   const habits = { label: 'Habits', to: '/habits' }
   const library = { label: 'Library', to: '/library' }
-  // These pages hold their own name, large, so the header only leads back up. A goal in an
-  // ambition names the ambition here (`useHeaderTitle`).
-  if (path.startsWith('/quests/ambitions/') || path.startsWith('/quests/goals/'))
-    return { title: 'Quests', parent: null, to: '/quests' }
+  // A side quest's page holds its own name, large, so the header only leads back up.
   if (path.startsWith('/quests/side-quests/'))
     return { title: 'Side quests', parent: quests, to: '/quests/side-quests' }
   if (path.startsWith('/habit/')) return { title: 'Habit', parent: habits }

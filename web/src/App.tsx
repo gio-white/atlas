@@ -2,7 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { type ComponentType, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
-import { Redirect } from '@/components/shell/Redirect'
+import { Redirect, ToMap } from '@/components/shell/Redirect'
 import { SectionLayout } from '@/components/shell/SectionLayout'
 import { HomePage } from '@/pages/HomePage'
 import { HabitsPage } from '@/pages/habits/HabitsPage'
@@ -57,9 +57,7 @@ const EntriesPage = lazyPage(() => import('@/pages/EntriesPage'), 'EntriesPage')
 const ScreenPage = lazyPage(() => import('@/pages/ScreenPage'), 'ScreenPage')
 const ThisWeekPage = lazyPage(() => import('@/pages/ThisWeekPage'), 'ThisWeekPage')
 const SleepPage = lazyPage(() => import('@/pages/SleepPage'), 'SleepPage')
-const AmbitionPage = lazyPage(() => import('@/pages/quests/AmbitionPage'), 'AmbitionPage')
 const PlanPage = lazyPage(() => import('@/pages/quests/PlanPage'), 'PlanPage')
-const GoalPage = lazyPage(() => import('@/pages/quests/GoalPage'), 'GoalPage')
 const InboxPage = lazyPage(() => import('@/pages/quests/InboxPage'), 'InboxPage')
 const MainQuestsPage = lazyPage(() => import('@/pages/quests/MainQuestsPage'), 'MainQuestsPage')
 const SideQuestPage = lazyPage(() => import('@/pages/quests/SideQuestPage'), 'SideQuestPage')
@@ -96,8 +94,6 @@ export default function App() {
               <Route path="/quests/inbox" element={<InboxPage />} />
               <Route path="/quests/plan" element={<PlanPage />} />
             </Route>
-            <Route path="/quests/ambitions/:id" element={<AmbitionPage />} />
-            <Route path="/quests/goals/:id" element={<GoalPage />} />
             <Route path="/quests/side-quests/:id" element={<SideQuestPage />} />
 
             <Route path="/habits" element={<HabitsPage />} />
@@ -124,6 +120,10 @@ export default function App() {
               <Route path="/settings/metrics" element={<MetricsPage />} />
               <Route path="/settings/entries" element={<EntriesPage />} />
             </Route>
+
+            {/* Ambitions and goals had pages of their own before the map. */}
+            <Route path="/quests/ambitions/:id" element={<ToMap kind="ambition" />} />
+            <Route path="/quests/goals/:id" element={<ToMap kind="goal" />} />
 
             {/* Addresses from before the rail. Each one lands on the page's new home. */}
             <Route path="/side-quests" element={<Redirect to="/quests/side-quests" />} />

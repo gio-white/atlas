@@ -115,7 +115,11 @@ describe('pageTitle', () => {
   })
 
   it('puts the page above before a detail page', () => {
-    expect(pageTitle('/quests/goals/4')).toEqual({ title: 'Quests', parent: null, to: '/quests' })
+    expect(pageTitle('/quests/side-quests/4')).toEqual({
+      title: 'Side quests',
+      parent: { label: 'Quests', to: '/quests' },
+      to: '/quests/side-quests',
+    })
     expect(pageTitle('/habit/run').parent?.label).toBe('Habits')
     expect(pageTitle('/library/all')).toEqual({
       title: 'Everything',

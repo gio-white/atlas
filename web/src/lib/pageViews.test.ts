@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
-  getMainQuests: vi.fn(async () => ({ main: true })),
+  getQuestMap: vi.fn(async () => ({ main: true })),
   getHabitsSpan: vi.fn(async () => ({ span: 'week' })),
   listFreezes: vi.fn(async () => []),
   listHabits: vi.fn(async () => [{ slug: 'old', archived_at: '2026-12-01T00:00:00' }]),
@@ -27,7 +27,7 @@ describe('preloadPageViews', () => {
   it('remembers each main page’s default view under the key the page reads', async () => {
     keepView(viewKey.week('2026-12-16'), { week: 'already' })
     await preloadPageViews('2026-12-16')
-    expect(peekView(viewKey.quest('main-quests'))).toEqual({ main: true })
+    expect(peekView(viewKey.quest('quest-map'))).toEqual({ main: true })
     expect(peekView(viewKey.habits('week', '2026-12-16'))).toEqual({
       view: { span: 'week' },
       freezes: [],

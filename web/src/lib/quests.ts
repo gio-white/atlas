@@ -87,25 +87,19 @@ export function pathLabel(path: ItemRef[]): string {
 }
 
 /**
- * The screen that shows an item. Goals, ambitions, and side quests have their own pages;
- * milestones and chapters live on the nearest goal or side quest page, so the ancestor path
- * decides. Returns null when nothing navigable is known (an Inbox task).
+ * The address that shows an item. Main quests hold everything under an ambition or a goal, so
+ * those open the map with the item chosen (`/quests#goal-4`). Side quests have their own page, and
+ * a chapter or task in one is a place on it. Returns null when nothing navigable is known (an
+ * Inbox task).
  */
 export function itemHref(item: ItemRef, path: ItemRef[] = []): string | null {
-  const direct = pageHref(item)
-  if (direct !== null) return direct
-  for (const ancestor of [...path].reverse()) {
-    const href = pageHref(ancestor)
-    if (href !== null) return href
-  }
-  return null
-}
-
-function pageHref(ref: ItemRef): string | null {
-  if (ref.kind === 'goal') return `/quests/goals/${ref.id}`
-  if (ref.kind === 'ambition') return `/quests/ambitions/${ref.id}`
-  if (ref.kind === 'side_quest') return `/quests/side-quests/${ref.id}`
-  return null
+  if (item.kind === 'side_quest') return `/quests/side-quests/${item.id}`
+  const place = `#${item.kind}-${item.id}`
+  if (item.kind === 'ambition' || item.kind === 'goal' || item.kind === 'milestone')
+    return `/quests${place}`
+  const side = path.find((above) => above.kind === 'side_quest')
+  if (side !== undefined) return `/quests/side-quests/${side.id}${place}`
+  return path.length > 0 ? `/quests${place}` : null
 }
 
 /** Where a task's parent lives on screen, or null for Inbox and standalone tasks. */

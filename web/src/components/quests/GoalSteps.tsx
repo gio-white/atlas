@@ -1,14 +1,6 @@
-import { type FormEvent, useEffect, useId, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -19,6 +11,7 @@ import {
   createQuestTask,
   listAmbitions,
 } from '@/lib/api'
+import type { GoalDraft } from '@/lib/questMap'
 import { parseFirstSteps } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
@@ -32,47 +25,23 @@ const TEXTAREA =
   'w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
 
 /**
- * A new goal in three short steps: the outcome and why it matters, what done means and by when,
- * then the first steps (milestones with their tasks, or tasks). Only the title is required;
- * every other field can be skipped. Saving opens the new goal.
+ * A new goal in three short steps, in the details pane beside the map: the outcome and why it
+ * matters, what done means and by when, then the first steps (milestones with their tasks, or
+ * tasks). Only the title is required; every other field can be skipped. `onDraft` hears every
+ * change, so the map can show the branch growing before it is saved.
  */
-export function GoalWizard({
-  open,
-  onOpenChange,
+export function GoalSteps({
   ambitionId = null,
-  onSaved,
+  onDraft,
+  onCancel,
+  onCreated,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   ambitionId?: number | null
-  onSaved?: () => void
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        {open && (
-          <WizardForm
-            ambitionId={ambitionId}
-            onClose={() => onOpenChange(false)}
-            onSaved={onSaved}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function WizardForm({
-  ambitionId,
-  onClose,
-  onSaved,
-}: {
-  ambitionId: number | null
-  onClose: () => void
-  onSaved?: () => void
+  onDraft?: (draft: GoalDraft) => void
+  onCancel: () => void
+  onCreated: (goalId: number) => void
 }) {
   const id = useId()
-  const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [title, setTitle] = useState('')
   const [why, setWhy] = useState('')
@@ -83,7 +52,13 @@ function WizardForm({
   const [firstSteps, setFirstSteps] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const steps = parseFirstSteps(firstSteps)
+  const steps = useMemo(() => parseFirstSteps(firstSteps), [firstSteps])
+
+  const heard = useRef(onDraft)
+  heard.current = onDraft
+  useEffect(() => {
+    heard.current?.({ title, ambitionId: ambition === '' ? null : Number(ambition), steps })
+  }, [title, ambition, steps])
 
   useEffect(() => {
     listAmbitions()
@@ -124,9 +99,7 @@ function WizardForm({
           await createQuestTask({ title: task, parent_kind: 'milestone', parent_id: milestone.id })
         }
       }
-      onSaved?.()
-      onClose()
-      navigate(`/quests/goals/${goal.id}`)
+      onCreated(goal.id)
     } catch (caught) {
       setError(errorMessage(caught, "Couldn't save the goal."))
     } finally {
@@ -136,12 +109,12 @@ function WizardForm({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={next}>
-      <DialogHeader>
-        <DialogTitle>New goal</DialogTitle>
-        <DialogDescription>
+      <div>
+        <h3 className="text-xl font-semibold text-ink">New goal</h3>
+        <p className="text-sm text-muted">
           Step {step + 1} of {STEPS.length}: {STEPS[step]}
-        </DialogDescription>
-      </DialogHeader>
+        </p>
+      </div>
       <ol className="flex gap-1.5" aria-hidden>
         {STEPS.map((name, index) => (
           <li
@@ -264,7 +237,7 @@ function WizardForm({
             Back
           </Button>
         ) : (
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
         )}

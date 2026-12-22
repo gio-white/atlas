@@ -11,6 +11,8 @@ from atlas.domain.quests import (
     QuestNode,
     QuestRuleError,
     TaskTimes,
+    Warmth,
+    activity,
     as_percentages,
     chapter_state,
     check_block_window,
@@ -18,9 +20,11 @@ from atlas.domain.quests import (
     check_can_miss,
     check_can_schedule,
     check_parent,
+    child_shares,
     complete_block,
     completed_with_open_items,
     completion_check,
+    finishing_adds,
     is_unconfirmed,
     next_action,
     node_chapter_state,
@@ -280,6 +284,62 @@ def test_goal_progress_is_the_plain_average_of_its_children():
     )
     # Weights above tasks are ignored: milestone 0.5 and task 1, averaged.
     assert progress(goal) == pytest.approx(0.75)
+
+
+def test_loose_tasks_together_count_as_one_part():
+    goal = node(QuestKind.GOAL, task(DONE), task(TaskStatus.TODO))
+    loose_done, loose_open = task(DONE), task(TaskStatus.TODO)
+    ambition = node(QuestKind.AMBITION, goal, loose_done, loose_open)
+    shares = child_shares(ambition)
+    assert shares[goal.kind, goal.id] == pytest.approx(0.5)
+    assert shares[loose_done.kind, loose_done.id] == pytest.approx(0.25)
+    assert sum(shares.values()) == pytest.approx(1)
+    # The goal is half done and so are the loose tasks.
+    assert progress(ambition) == pytest.approx(0.5)
+
+
+def test_only_loose_tasks_share_everything_and_archived_ones_count_for_nothing():
+    goal = node(
+        QuestKind.GOAL,
+        task(DONE),
+        task(TaskStatus.TODO),
+        task(TaskStatus.TODO, archived=True),
+        node(QuestKind.MILESTONE, archived=True),
+    )
+    assert progress(goal) == pytest.approx(0.5)
+    assert len(child_shares(goal)) == 2
+
+
+def test_finishing_adds_to_every_item_above():
+    first = task(TaskStatus.TODO)
+    milestone = node(QuestKind.MILESTONE, node(QuestKind.CHAPTER, first), task(DONE))
+    goal = node(QuestKind.GOAL, milestone, node(QuestKind.MILESTONE))
+    ambition = node(QuestKind.AMBITION, goal, node(QuestKind.GOAL), task(TaskStatus.TODO))
+    adds = finishing_adds([first, milestone, goal, ambition])
+    assert adds == pytest.approx([1 / 2, 1 / 4, 1 / 12])
+    # The milestone is half done already, so finishing it adds the other half.
+    assert finishing_adds([milestone, goal, ambition]) == pytest.approx([1 / 4, 1 / 12])
+    assert finishing_adds([task(DONE), goal]) == [0.0]
+    assert finishing_adds([ambition]) == []
+
+
+def test_activity_is_warm_for_a_week_and_cold_after_three():
+    today = date(2026, 12, 22)
+
+    def at(*days: int, created: int = 90, completed: bool = False):
+        worked = [today - timedelta(days=day) for day in days]
+        return activity(worked, today - timedelta(days=created), today, completed=completed)
+
+    assert at(30, 7).warmth is Warmth.WARM
+    assert at(30, 7).last_worked_on == date(2026, 12, 15)
+    assert at(8).warmth is None
+    assert at(21).warmth is None
+    assert at(22).warmth is Warmth.COLD
+    assert at(22, completed=True).warmth is None
+    # Nothing done yet: counted from the day it was created, and never warm.
+    fresh = at(created=3)
+    assert (fresh.last_worked_on, fresh.quiet_days, fresh.warmth) == (None, 3, None)
+    assert at(created=22).warmth is Warmth.COLD
 
 
 def test_task_weights_are_percentages_of_their_milestone():
