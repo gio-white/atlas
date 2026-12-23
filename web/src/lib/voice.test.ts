@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { elapsedLabel, encodeWav, mixDown, problemFromError, voiceBlocker } from './voice'
+import {
+  elapsedLabel,
+  encodeWav,
+  mixDown,
+  problemFromError,
+  VoiceRecording,
+  voiceBlocker,
+} from './voice'
 
 describe('voice helpers', () => {
   it('encodes 16 kHz mono 16-bit WAV', () => {
@@ -37,5 +44,26 @@ describe('voice helpers', () => {
   it('shows elapsed time as m:ss', () => {
     expect(elapsedLabel(7400)).toBe('0:07')
     expect(elapsedLabel(83_000)).toBe('1:23')
+  })
+})
+
+describe('VoiceRecording', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lets go of the microphone when recording cannot start', async () => {
+    const track = { stop: vi.fn() }
+    vi.stubGlobal('navigator', {
+      mediaDevices: { getUserMedia: async () => ({ getTracks: () => [track] }) },
+    })
+    vi.stubGlobal(
+      'MediaRecorder',
+      class {
+        constructor() {
+          throw new Error('no format')
+        }
+      },
+    )
+    await expect(VoiceRecording.start()).rejects.toThrow('no format')
+    expect(track.stop).toHaveBeenCalledOnce()
   })
 })

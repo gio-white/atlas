@@ -4,7 +4,7 @@
  * choice is a device preference, like the theme; "Hide until needed" is the default.
  */
 
-import { useSyncExternalStore } from 'react'
+import { devicePreference } from '@/lib/devicePreference'
 
 export type DockMode = 'auto' | 'always'
 
@@ -16,44 +16,22 @@ export const DOCK_MODES: readonly { id: DockMode; label: string }[] = [
 export const DOCK_STORAGE_KEY = 'atlas-dock'
 const DEFAULT_DOCK_MODE: DockMode = 'auto'
 
-const CHANGE_EVENT = 'atlas-dock'
-
 export function isDockMode(value: string | null): value is DockMode {
   return DOCK_MODES.some((mode) => mode.id === value)
 }
 
-export function readDockMode(): DockMode {
-  try {
-    const value = localStorage.getItem(DOCK_STORAGE_KEY)
-    return isDockMode(value) ? value : DEFAULT_DOCK_MODE
-  } catch {
-    return DEFAULT_DOCK_MODE
-  }
-}
+const preference = devicePreference(
+  DOCK_STORAGE_KEY,
+  (stored): DockMode => (isDockMode(stored) ? stored : DEFAULT_DOCK_MODE),
+)
+
+export const readDockMode = preference.read
 
 /** Keeps the choice on this device; the dock follows at once. */
-export function setDockMode(mode: DockMode): void {
-  try {
-    localStorage.setItem(DOCK_STORAGE_KEY, mode)
-  } catch {
-    // private mode / disabled storage
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
+export const setDockMode = preference.write
 
 /** The dock mode in use, following changes from this tab and others. */
-export function useDockMode(): DockMode {
-  return useSyncExternalStore(subscribe, readDockMode, () => DEFAULT_DOCK_MODE)
-}
+export const useDockMode = preference.use
 
 /**
  * Where keyboard focus goes in the dock (`count` icons, `index` focused now) for a key: the arrow

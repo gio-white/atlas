@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 /**
  * The last answer of each read view seen in this tab, by key (a view name plus its date and
@@ -32,7 +32,8 @@ export function forgetViews(): void {
 /**
  * `useState` for a page's loaded view, remembered under `key`. When `key` changes, the value is
  * the remembered answer for the new key or, when there is none yet, the last value shown (so a
- * toggle never drops back to the skeleton). Setting a non-null value remembers it.
+ * toggle never drops back to the skeleton). Setting a non-null value remembers it. A late answer
+ * for a key the page has left is remembered under that key and changes nothing on screen.
  */
 type Next<T> = T | null | ((current: T | null) => T | null)
 
@@ -42,15 +43,19 @@ export function useRememberedView<T>(key: string): [T | null, (next: Next<T>) =>
     value: peekView<T>(key),
   }))
   const value = state.key === key ? state.value : (peekView<T>(key) ?? state.value)
+  // What the page shows now, readable by a setter called several times before the next render.
+  const shown = useRef({ key, value })
+  if (shown.current.key !== key) shown.current = { key, value }
   const set = useCallback(
     (next: Next<T>) => {
-      setState((current) => {
-        const base = current.key === key ? current.value : (peekView<T>(key) ?? current.value)
-        const resolved =
-          typeof next === 'function' ? (next as (current: T | null) => T | null)(base) : next
-        if (resolved !== null) keepView(key, resolved)
-        return { key, value: resolved }
-      })
+      const current = shown.current.key === key
+      const base = current ? shown.current.value : peekView<T>(key)
+      const resolved =
+        typeof next === 'function' ? (next as (current: T | null) => T | null)(base) : next
+      if (resolved !== null) keepView(key, resolved)
+      if (!current) return
+      shown.current = { key, value: resolved }
+      setState(shown.current)
     },
     [key],
   )

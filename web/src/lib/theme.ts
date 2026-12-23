@@ -1,3 +1,5 @@
+import { readStored, writeStored } from '@/lib/devicePreference'
+
 export type Theme = 'light' | 'dark'
 
 const THEME_STORAGE_KEY = 'atlas-theme'
@@ -15,22 +17,6 @@ function applyTheme(theme: Theme): void {
   document.documentElement.classList.toggle('dark', theme === 'dark')
 }
 
-function persistTheme(theme: Theme): void {
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme)
-  } catch {
-    // private mode / disabled storage
-  }
-}
-
-function readStoredTheme(): string | null {
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
 function prefersDarkScheme(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false
@@ -39,10 +25,10 @@ function prefersDarkScheme(): boolean {
 }
 
 export function currentTheme(): Theme {
-  return resolveTheme(readStoredTheme(), prefersDarkScheme())
+  return resolveTheme(readStored(THEME_STORAGE_KEY), prefersDarkScheme())
 }
 
 export function setTheme(theme: Theme): void {
   applyTheme(theme)
-  persistTheme(theme)
+  writeStored(THEME_STORAGE_KEY, theme)
 }

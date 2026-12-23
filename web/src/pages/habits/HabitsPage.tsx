@@ -10,7 +10,7 @@ import { HabitMatrix } from '@/components/habits/matrix/HabitMatrix'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
-import { ApiError, archiveHabit, type HabitFlag, type HabitSpan, setHabitFlag } from '@/lib/api'
+import { ApiError, archiveHabit, type HabitFlag, setHabitFlag } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { priorityFirst } from '@/lib/habitFlags'
 import { HABITS_CHANGED_EVENT, mondayOf, notifyHabitsChanged } from '@/lib/habits'
@@ -23,6 +23,8 @@ import {
 } from '@/lib/habitsPage'
 import { type HabitsLoaded, loadHabitsPage, viewKey } from '@/lib/pageViews'
 import { weekSteps } from '@/lib/thisWeek'
+import { useNewest } from '@/lib/useNewest'
+import { useReturn } from '@/lib/useReturn'
 import { todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -44,50 +46,39 @@ export function HabitsPage() {
   const [loaded, setLoaded] = useRememberedView<Loaded>(viewKey.habits(span, asOf))
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(
-    (day: string, which: HabitSpan): Promise<Loaded> => loadHabitsPage(day, which),
-    [],
-  )
+  const begin = useNewest()
+  const reload = useCallback(async () => {
+    const newest = begin()
+    const next = await loadHabitsPage(asOf, span)
+    if (!newest()) return
+    setLoaded(next)
+    setError(null)
+  }, [asOf, span, begin, setLoaded])
 
   useEffect(() => {
     let cancelled = false
-    load(asOf, span)
-      .then((next) => {
-        if (!cancelled) {
-          setLoaded(next)
-          setError(null)
-        }
-      })
-      .catch((caught: unknown) => {
-        if (!cancelled) {
-          setError(caught instanceof ApiError ? caught.message : 'Couldn’t load your habits.')
-        }
-      })
+    reload().catch((caught: unknown) => {
+      if (!cancelled) {
+        setError(caught instanceof ApiError ? caught.message : 'Couldn’t load your habits.')
+      }
+    })
     return () => {
       cancelled = true
     }
-  }, [asOf, span, load, setLoaded])
+  }, [reload])
 
+  // Something changed here or, when you come back to the tab, elsewhere.
+  const refresh = useCallback(() => void reload().catch(() => undefined), [reload])
+  useReturn(refresh)
   useEffect(() => {
-    function refresh() {
-      load(asOf, span)
-        .then(setLoaded)
-        .catch(() => undefined)
-    }
     window.addEventListener(HABITS_CHANGED_EVENT, refresh)
     return () => window.removeEventListener(HABITS_CHANGED_EVENT, refresh)
-  }, [asOf, span, load, setLoaded])
+  }, [refresh])
 
-  const actions = useDayActions(async () => {
-    setLoaded(await load(asOf, span))
-  })
+  const actions = useDayActions(reload)
 
   const [menuError, setMenuError] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
-
-  async function reload() {
-    setLoaded(await load(asOf, span))
-  }
 
   /** Flag at once on screen, then save; a failed save puts back what the server has. */
   async function flagHabit(slug: string, flag: HabitFlag | null) {

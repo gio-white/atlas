@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { HabitDetail, HabitSpanRow, HabitsSpanView } from '@/lib/api'
 
+import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { dayResult, habit, MANUAL, READ, WAKE, WEEK_DAYS } from './testFixtures'
 
 const api = vi.hoisted(() => ({
@@ -168,6 +169,20 @@ describe('HabitsPage', () => {
     expect(screen.getByText('This week · All habits')).toBeVisible()
     expect(screen.getByText('Kept this week').parentElement).toHaveTextContent('87%')
     expect(screen.getByText('+27 pts vs last week')).toBeVisible()
+  })
+
+  it('ignores an older answer that arrives after a newer one', async () => {
+    let answerFirst = (_: typeof WEEK) => {}
+    api.getHabitsSpan.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerFirst = resolve
+      }),
+    )
+    renderPage()
+    await act(async () => void window.dispatchEvent(new Event(HABITS_CHANGED_EVENT)))
+    expect(await screen.findAllByRole('button', { name: NAMES })).toHaveLength(3)
+    await act(async () => answerFirst({ ...WEEK, rows: WEEK.rows.slice(0, 1) }))
+    expect(screen.getAllByRole('button', { name: NAMES })).toHaveLength(3)
   })
 
   it("opens a habit's detail from its row, narrows the stats, and closes it again", async () => {

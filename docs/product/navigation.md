@@ -124,6 +124,8 @@ and `/week` redirect to `/habits`.
     **Challenge**, **Title** in the Library, **Metric** in Settings → Metrics. Then, everywhere, **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
+- **A new day**: without `?on=`, an open tab moves on to the new day at midnight, or when you come
+  back to it (`useToday`).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
 - **The orb** floats on every page but Focus, wherever you last dropped it: talk, a focus timer,

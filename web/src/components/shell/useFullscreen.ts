@@ -16,7 +16,7 @@ export function fullscreenSupported(): boolean {
 }
 
 /** Asks for full screen. Must run inside a click or key press; quietly does nothing otherwise. */
-export function enterFullscreen(): void {
+function enterFullscreen(): void {
   if (!fullscreenSupported() || document.fullscreenElement) return
   takenByFocus = false
   document.documentElement.requestFullscreen().catch(() => undefined)

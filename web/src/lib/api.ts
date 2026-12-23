@@ -195,10 +195,10 @@ export type HabitsSpanView = {
 
 export type HabitKept = { done: number; target: number; share: number | null }
 
-export type HabitPeriodState = 'kept' | 'missed' | 'running' | 'waiting' | 'frozen' | 'upcoming'
+type HabitPeriodState = 'kept' | 'missed' | 'running' | 'waiting' | 'frozen' | 'upcoming'
 
 /** One period of a habit: a day, a Monday–Sunday week, or a calendar month. */
-export type HabitPeriod = {
+type HabitPeriod = {
   period: Period
   start: string
   end: string
@@ -983,7 +983,7 @@ export type PromoteKind = Exclude<QuestKind, 'task'>
 export type QuestStatus = 'active' | 'completed' | 'archived'
 export type TaskStatus = 'todo' | 'in_progress' | 'completed'
 export type TaskPriority = 'low' | 'normal' | 'high'
-export type ChapterState = 'empty' | 'not_started' | 'in_progress' | 'completed'
+type ChapterState = 'empty' | 'not_started' | 'in_progress' | 'completed'
 /** `missed`: the session's time came and it did not happen ("Didn't happen"). */
 export type TimeBlockStatus = 'scheduled' | 'completed' | 'cancelled' | 'missed'
 
@@ -1118,7 +1118,7 @@ export type MilestoneTree = {
   chapters: ChapterTree[]
   tasks: QuestTask[]
 }
-export type AmbitionSection = { ambition: Ambition; goals: QuestGoal[]; tasks: QuestTask[] }
+type AmbitionSection = { ambition: Ambition; goals: QuestGoal[]; tasks: QuestTask[] }
 export type MainQuests = { ambitions: AmbitionSection[]; independent_goals: QuestGoal[] }
 export type GoalTree = { goal: QuestGoal; milestones: MilestoneTree[]; tasks: QuestTask[] }
 /** How an item counts toward one item above it: its share, and what finishing it adds (0–1). */

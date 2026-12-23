@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ChallengeBlock } from '@/components/home/ChallengeBlock'
 import {
@@ -41,6 +41,7 @@ import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { useFocusTools } from '@/lib/homeHero'
 import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
+import { useReturn } from '@/lib/useReturn'
 import { cn } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -106,14 +107,30 @@ export function HomePage() {
   const [data, setData] = useRememberedView<HomeData>(viewKey.home(asOf))
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
 
+  // Each source shows its newest read only: a slow one must not put back what a later change moved.
+  const turns = useRef<Partial<Record<keyof HomeData, number>>>({})
+  const read = useCallback(
+    async (keys: (keyof HomeData)[]) => {
+      const mine = keys.map((key) => {
+        const turn = (turns.current[key] ?? 0) + 1
+        turns.current[key] = turn
+        return turn
+      })
+      const all = await loadHome(asOf, keys)
+      const newest = keys.filter((key, index) => turns.current[key] === mine[index])
+      return { all, newest: Object.fromEntries(newest.map((key) => [key, all[key]])) }
+    },
+    [asOf],
+  )
+
   // A change reloads only the sources it can move, so the rest of Home neither waits for nor
   // repeats reads that cannot have changed.
   const reload = useCallback(
     async (keys: (keyof HomeData)[]) => {
-      const next = await loadHome(asOf, keys)
-      setData((current) => (current === null ? null : { ...current, ...next }))
+      const { newest } = await read(keys)
+      setData((current) => (current === null ? null : { ...current, ...newest }))
     },
-    [asOf, setData],
+    [read, setData],
   )
   const refresh = useCallback(() => reload(ALL_SOURCES), [reload])
   const refreshHabits = useCallback(() => reload(HABIT_SOURCES), [reload])
@@ -121,13 +138,24 @@ export function HomePage() {
 
   useEffect(() => {
     let cancelled = false
-    void loadHome(asOf).then((next) => {
-      if (!cancelled) setData(next as HomeData)
+    void read(ALL_SOURCES).then(({ all, newest }) => {
+      if (!cancelled)
+        setData((current) => (current === null ? (all as HomeData) : { ...current, ...newest }))
     })
     return () => {
       cancelled = true
     }
-  }, [asOf, setData])
+  }, [read, setData])
+
+  // Back from another tab or device: read again. A source that fails now keeps what it showed.
+  useReturn(() => {
+    void read(ALL_SOURCES).then(({ newest }) => {
+      const answered = Object.entries(newest).filter(([, value]) => value !== null)
+      setData((current) =>
+        current === null ? null : { ...current, ...Object.fromEntries(answered) },
+      )
+    })
+  })
 
   // A habit made from the Habits block's New habit button shows at once.
   useEffect(() => {

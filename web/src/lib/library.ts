@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '@/lib/devicePreference'
 import type { LibraryKind, LibraryStatus, LibraryTitle } from './api'
 
 export const KINDS: LibraryKind[] = [
@@ -120,19 +121,11 @@ const LAYOUT_STORAGE_KEY = 'atlas-library-layout'
 
 /** The layout last used on this device; covers at first. */
 export function readLayout(): LibraryLayout {
-  try {
-    return localStorage.getItem(LAYOUT_STORAGE_KEY) === 'list' ? 'list' : 'covers'
-  } catch {
-    return 'covers'
-  }
+  return readStored(LAYOUT_STORAGE_KEY) === 'list' ? 'list' : 'covers'
 }
 
 export function storeLayout(layout: LibraryLayout): void {
-  try {
-    localStorage.setItem(LAYOUT_STORAGE_KEY, layout)
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(LAYOUT_STORAGE_KEY, layout)
 }
 
 /** The kinds whose pictures are square or wide: whole on a tall cover, they need a backing. */

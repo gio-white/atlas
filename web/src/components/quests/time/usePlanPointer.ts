@@ -18,7 +18,7 @@ const EDGE_SPEED = 9
 /** How long a drag rests on a day in the day strip before that day opens. */
 const DAY_REST_MS = 350
 
-export type DragMode = 'move' | 'resize' | 'create'
+type DragMode = 'move' | 'resize' | 'create'
 export type DragStart = {
   mode: DragMode
   /** What moves. Null when a new session is drawn on empty time. */

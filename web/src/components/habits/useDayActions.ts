@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
@@ -13,9 +13,11 @@ import {
 import { type PaintMode, paintChanges, paintedResult } from '@/lib/habitMatrix'
 import { ownDayFreeze, type RowAction } from '@/lib/habits'
 
+const NO_DAYS: ReadonlySet<string> = new Set()
+
 /**
  * The writes behind a habit's day, shared by the Habits page's calendar, Home's Habits card, and the habit page:
- * ticking, the row menu's actions, then `reload`. `busy` is the `slug:day` being saved; a failed
+ * ticking, the row menu's actions, then `reload`. `isBusy` says a day is being saved; a failed
  * write leaves its message in `error`.
  *
  * Ticking a day Done shows at once: `shown` gives the day as Done while the write is on its way,
@@ -29,31 +31,47 @@ import { ownDayFreeze, type RowAction } from '@/lib/habits'
 export function useDayActions(reload: () => Promise<void>) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState<ReadonlySet<string>>(NO_DAYS)
   const [error, setError] = useState<string | null>(null)
-  const [ticked, setTicked] = useState<string | null>(null)
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(NO_DAYS)
   /** Days a drag painted, shown as painted until the server answers (`slug:day` → result). */
   const [painted, setPainted] = useState<ReadonlyMap<string, HabitDayResult>>(new Map())
 
+  // Days saved while others are still on their way keep showing what you did until the last one is
+  // settled: only that one's reload is sure to hold them all.
+  const saving = useRef(0)
+  /** Painted days whose stroke is being saved; a stroke still being drawn is not among them. */
+  const committed = useRef(new Set<string>())
+  function settle() {
+    saving.current -= 1
+    if (saving.current > 0) return
+    setBusy(NO_DAYS)
+    setTicked(NO_DAYS)
+    const done = committed.current
+    committed.current = new Set()
+    setPainted((before) => new Map([...before].filter(([day]) => !done.has(day))))
+  }
+
   async function run(key: string, write: () => Promise<unknown>, ahead = false) {
-    if (ahead) setTicked(key)
-    else setBusy(key)
+    const mark = ahead ? setTicked : setBusy
+    saving.current += 1
+    mark((days) => new Set(days).add(key))
     setError(null)
     try {
       await write()
       await reload()
     } catch (caught: unknown) {
       setError(caught instanceof ApiError ? caught.message : 'Couldn’t save that. Try again.')
+      mark((days) => new Set([...days].filter((day) => day !== key)))
     } finally {
-      if (ahead) setTicked(null)
-      else setBusy(null)
+      settle()
     }
   }
 
   /** Tick a habit you tick: a Done day's mark is removed, any other day becomes Done. */
   function toggle(slug: string, result: HabitDayResult) {
     const key = `${slug}:${result.day}`
-    if (busy === key || ticked === key) return
+    if (busy.has(key) || ticked.has(key)) return
     if (result.status === 'done') void run(key, () => clearHabitDay(slug, result.day))
     else void run(key, () => setHabitDay(slug, result.day, 'done'), true)
   }
@@ -70,6 +88,8 @@ export function useDayActions(reload: () => Promise<void>) {
   async function commitPaint(slug: string, results: HabitDayResult[], mode: PaintMode) {
     const changed = results.filter((result) => paintChanges(mode, result))
     if (changed.length === 0) return
+    saving.current += 1
+    for (const result of changed) committed.current.add(`${slug}:${result.day}`)
     setError(null)
     try {
       await Promise.all(
@@ -82,11 +102,7 @@ export function useDayActions(reload: () => Promise<void>) {
       setError(caught instanceof ApiError ? caught.message : 'Couldn’t save that. Try again.')
       await reload().catch(() => undefined)
     } finally {
-      setPainted((before) => {
-        const next = new Map(before)
-        for (const result of changed) next.delete(`${slug}:${result.day}`)
-        return next
-      })
+      settle()
     }
   }
 
@@ -117,16 +133,15 @@ export function useDayActions(reload: () => Promise<void>) {
   }
 
   return {
-    busy,
     error,
     toggle,
     previewPaint,
     commitPaint,
     act,
-    isBusy: (slug: string, day: string) => busy === `${slug}:${day}`,
+    isBusy: (slug: string, day: string) => busy.has(`${slug}:${day}`),
     /** The day as it shows: Done at once while a tick is being saved. */
     shown: (slug: string, result: HabitDayResult): HabitDayResult =>
       painted.get(`${slug}:${result.day}`) ??
-      (ticked === `${slug}:${result.day}` ? { ...result, status: 'done', reason: null } : result),
+      (ticked.has(`${slug}:${result.day}`) ? { ...result, status: 'done', reason: null } : result),
   }
 }

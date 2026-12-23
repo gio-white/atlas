@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.schemas import SleepSessionCreate, SleepSessionOut, SleepViewOut
-from atlas.api.serialize import sleep_session_out, sleep_sessions_out
+from atlas.api.serialize import sleep_session_out
 from atlas.domain import SleepStageSpan, Source
 from atlas.services import (
     delete_sleep_session,
@@ -29,7 +29,10 @@ def get_sleep_view(
 
 @router.get("/sessions", response_model=list[SleepSessionOut])
 def get_sessions(session: SessionDep, occurred_on: date | None = None) -> list[SleepSessionOut]:
-    return sleep_sessions_out(session, list_sleep_sessions(session, occurred_on=occurred_on))
+    return [
+        sleep_session_out(session, row)
+        for row in list_sleep_sessions(session, occurred_on=occurred_on)
+    ]
 
 
 @router.post("/sessions", response_model=SleepSessionOut, status_code=201)

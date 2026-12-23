@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { ApiError } from '@/lib/api'
 import { viewKey } from '@/lib/pageViews'
+import { useNewest } from '@/lib/useNewest'
 import { useRememberedView } from '@/lib/viewCache'
 
 export function errorMessage(caught: unknown, fallback: string): string {
@@ -19,18 +20,18 @@ export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, c
   const [error, setError] = useState<string | null>(null)
   const loadRef = useRef(load)
   loadRef.current = load
-  const generation = useRef(0)
+  const begin = useNewest()
 
   const reload = useCallback(async () => {
-    const mine = ++generation.current
+    const newest = begin()
     try {
       const next = await loadRef.current()
-      if (mine === generation.current) {
+      if (newest()) {
         setData(next)
         setError(null)
       }
     } catch (caught) {
-      if (mine === generation.current) {
+      if (newest()) {
         setError(
           caught instanceof ApiError && caught.status === 404
             ? 'This item no longer exists.'
@@ -38,7 +39,7 @@ export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, c
         )
       }
     }
-  }, [fallbackError, setData])
+  }, [fallbackError, setData, begin])
 
   return { data, error, reload, setData }
 }

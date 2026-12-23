@@ -59,7 +59,6 @@ from atlas.services import (
     list_screen_categories,
     list_screen_devices,
     sleep_stages,
-    sleep_stages_by_session,
     title_view_for,
     title_views_for,
 )
@@ -256,15 +255,6 @@ def screen_session_records_out(session: Session, rows: list[Any]) -> list[Screen
 
 
 def sleep_session_out(session: Session, row: Any) -> SleepSessionOut:
-    return _sleep_session_out(row, sleep_stages(session, row.id))
-
-
-def sleep_sessions_out(session: Session, rows: list[Any]) -> list[SleepSessionOut]:
-    stages = sleep_stages_by_session(session, rows)
-    return [_sleep_session_out(row, stages[row.id]) for row in rows]
-
-
-def _sleep_session_out(row: Any, stages: list[Any]) -> SleepSessionOut:
     return SleepSessionOut(
         id=row.id,
         started_at=row.started_at,
@@ -273,7 +263,7 @@ def _sleep_session_out(row: Any, stages: list[Any]) -> SleepSessionOut:
         note=row.note,
         source=Source(row.source),
         created_at=row.created_at,
-        stages=[SleepStageOut.model_validate(stage) for stage in stages],
+        stages=[SleepStageOut.model_validate(stage) for stage in sleep_stages(session, row.id)],
     )
 
 

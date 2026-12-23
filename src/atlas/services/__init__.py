@@ -122,7 +122,6 @@ from atlas.services.sleep import (
     list_sleep_sessions,
     log_sleep_session,
     sleep_stages,
-    sleep_stages_by_session,
     sleep_view,
 )
 from atlas.services.week import (
@@ -260,6 +259,5 @@ __all__ = [
     "list_sleep_sessions",
     "log_sleep_session",
     "sleep_stages",
-    "sleep_stages_by_session",
     "sleep_view",
 ]

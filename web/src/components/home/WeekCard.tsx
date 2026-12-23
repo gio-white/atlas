@@ -20,8 +20,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { getPlan, type ScheduledBlock, type TodayQuests, type WeekSoFar } from '@/lib/api'
+import type { ScheduledBlock, TodayQuests, WeekSoFar } from '@/lib/api'
 import { parseIsoDate, weekdayLabel } from '@/lib/dates'
+import { loadPlanPage, viewKey } from '@/lib/pageViews'
 import {
   addDays,
   BLOCK_STATUS_LABELS,
@@ -32,10 +33,10 @@ import {
   utcToLocal,
   weekDays,
   weekLabel,
-  weekRangeUtc,
   weekStart,
 } from '@/lib/timeBlocks'
 import { cn } from '@/lib/utils'
+import { keepView } from '@/lib/viewCache'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
@@ -68,9 +69,10 @@ function useWeekPlan(monday: string, reloadKey: unknown) {
   useEffect(() => {
     let cancelled = false
     void reloadKey
-    const range = weekRangeUtc(monday)
-    getPlan(range.start, range.end)
+    loadPlanPage(monday)
       .then((plan) => {
+        // Plan opens on the same answer.
+        keepView(viewKey.plan(monday), plan)
         if (!cancelled) setBlocks(plan.blocks)
       })
       .catch(() => {

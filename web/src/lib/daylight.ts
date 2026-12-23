@@ -62,7 +62,7 @@ const RAD = Math.PI / 180
 /** Sunrise and sunset as instants. */
 export type Daylight = { sunrise: Date; sunset: Date }
 
-export function deviceZone(): string {
+function deviceZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 

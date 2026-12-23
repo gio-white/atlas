@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { addDays, weekDays, weekStart } from '@/lib/timeBlocks'
 
 /**
@@ -63,19 +64,11 @@ const STORAGE_PREFIX = 'atlas.home.view.'
 
 /** The view a card was last left on (Day when never chosen or storage is unavailable). */
 export function readCardView(card: string): CardView {
-  try {
-    return window.localStorage.getItem(STORAGE_PREFIX + card) === 'week' ? 'week' : 'day'
-  } catch {
-    return 'day'
-  }
+  return readStored(STORAGE_PREFIX + card) === 'week' ? 'week' : 'day'
 }
 
 export function saveCardView(card: string, view: CardView): void {
-  try {
-    window.localStorage.setItem(STORAGE_PREFIX + card, view)
-  } catch {
-    // Storage can be full or blocked; the toggle still works for this visit.
-  }
+  writeStored(STORAGE_PREFIX + card, view)
 }
 
 /** A week's span on two short lines, for a narrow bar: "23–29" over "Nov", "30–6" over "Nov–Dec". */

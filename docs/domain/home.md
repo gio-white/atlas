@@ -336,7 +336,7 @@ fill the rest beside it. In reading order:
 
 Home has no note: the journal stays at `/journal` ([journal](journal.md#screens)).
 
-Every change made from Home reloads what it can move, so the cards follow: a session answered or
+Home reads again when you come back to its tab, and moves on to the new day at midnight. Every change made from Home reloads what it can move, so the cards follow: a session answered or
 planned reloads every card; a habit ticked, frozen, or made reloads Habits, This week so far
 (Habits kept), and the Challenge card; a next step ticked reloads Quests and today's sessions. A session's confirmation ("Session cancelled.") floats near the top of the
 window and fades after five seconds (`StatusToast`), so the cards never move for it. Old addresses: `/today` redirects to `/`.

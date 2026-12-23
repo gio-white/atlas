@@ -3,9 +3,8 @@
  * show beside it. The choices stay on this device; your own photo is kept in this browser (`focusImageStore`, slot `home`).
  */
 
-import { useSyncExternalStore } from 'react'
-
 import { SCENES, type SceneId } from '@/components/focus/scenes'
+import { devicePreference, readStored, writeStored } from '@/lib/devicePreference'
 
 /** A built-in scene, your own photo, or no picture at all (Plain). */
 export type HeroBackground = SceneId | 'own' | 'plain'
@@ -18,20 +17,12 @@ export function isHeroBackground(value: string | null): value is HeroBackground 
 }
 
 export function readHeroBackground(): HeroBackground {
-  try {
-    const value = localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)
-    return isHeroBackground(value) ? value : DEFAULT_HERO_BACKGROUND
-  } catch {
-    return DEFAULT_HERO_BACKGROUND
-  }
+  const value = readStored(HERO_BACKGROUND_STORAGE_KEY)
+  return isHeroBackground(value) ? value : DEFAULT_HERO_BACKGROUND
 }
 
 export function persistHeroBackground(value: HeroBackground): void {
-  try {
-    localStorage.setItem(HERO_BACKGROUND_STORAGE_KEY, value)
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(HERO_BACKGROUND_STORAGE_KEY, value)
 }
 
 /** What to draw: your own photo only once it has loaded, else the default scene. */
@@ -131,9 +122,6 @@ export function openHomeStyle(): void {
   window.dispatchEvent(new Event(OPEN_HOME_STYLE_EVENT))
 }
 
-export const FOCUS_TOOLS_STORAGE_KEY = 'atlas-home-tools'
-const FOCUS_TOOLS_EVENT = 'atlas-home-tools'
-
 /** Settings > Appearance > Focus tools, also in the orb's menu on Home. */
 export const FOCUS_TOOLS_SHOWS = [
   { id: 'shown', label: 'Shown' },
@@ -141,33 +129,11 @@ export const FOCUS_TOOLS_SHOWS = [
 ] as const
 export type FocusToolsShow = (typeof FOCUS_TOOLS_SHOWS)[number]['id']
 
-export function readFocusTools(): FocusToolsShow {
-  try {
-    return localStorage.getItem(FOCUS_TOOLS_STORAGE_KEY) === 'hidden' ? 'hidden' : 'shown'
-  } catch {
-    return 'shown'
-  }
-}
+const focusTools = devicePreference(
+  'atlas-home-tools',
+  (stored): FocusToolsShow => (stored === 'hidden' ? 'hidden' : 'shown'),
+)
 
 /** Shows or hides the focus tools on Home, on this device. */
-export function setFocusTools(value: FocusToolsShow): void {
-  try {
-    localStorage.setItem(FOCUS_TOOLS_STORAGE_KEY, value)
-  } catch {
-    // private mode / disabled storage
-  }
-  window.dispatchEvent(new Event(FOCUS_TOOLS_EVENT))
-}
-
-function subscribeFocusTools(onChange: () => void): () => void {
-  window.addEventListener(FOCUS_TOOLS_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(FOCUS_TOOLS_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
-
-export function useFocusTools(): FocusToolsShow {
-  return useSyncExternalStore(subscribeFocusTools, readFocusTools, () => 'shown')
-}
+export const setFocusTools = focusTools.write
+export const useFocusTools = focusTools.use

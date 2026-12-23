@@ -93,21 +93,6 @@ def sleep_stages(session: Session, session_id: int | None) -> list[SleepSessionS
     return list(session.exec(statement).all())
 
 
-def sleep_stages_by_session(
-    session: Session, rows: Sequence[SleepSession]
-) -> dict[int | None, list[SleepSessionStage]]:
-    """`sleep_stages` for a whole list, in one read."""
-    found: dict[int | None, list[SleepSessionStage]] = {row.id: [] for row in rows}
-    statement = (
-        select(SleepSessionStage)
-        .where(col(SleepSessionStage.session_id).in_(found))
-        .order_by(col(SleepSessionStage.started_at))
-    )
-    for stage in session.exec(statement).all():
-        found[stage.session_id].append(stage)
-    return found
-
-
 def delete_sleep_session(session: Session, session_id: int) -> None:
     row = require_sleep_session(session, session_id)
     for stage in sleep_stages(session, row.id):

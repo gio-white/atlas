@@ -29,6 +29,7 @@ import {
   type HabitDetail,
   type HabitFreeze,
   type HabitSpanRow,
+  type HabitsSpanView,
   restoreHabit,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
@@ -43,11 +44,17 @@ import {
   ruleSummary,
   splitFreezes,
 } from '@/lib/habits'
-import { viewKey } from '@/lib/pageViews'
-import { useRememberedView } from '@/lib/viewCache'
+import { type HabitsLoaded, viewKey } from '@/lib/pageViews'
+import { useNewest } from '@/lib/useNewest'
+import { useReturn } from '@/lib/useReturn'
+import { peekView, useRememberedView } from '@/lib/viewCache'
 
 function message(caught: unknown, fallback: string): string {
   return caught instanceof ApiError ? caught.message : fallback
+}
+
+function weekRow(week: HabitsSpanView | undefined, slug: string): HabitSpanRow | null {
+  return week?.rows.find((item) => item.habit.slug === slug) ?? null
 }
 
 /** An archived habit's row: it is in no week, so it has its streaks and nothing due. */
@@ -78,7 +85,9 @@ export function HabitPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useRememberedView<HabitDetail>(viewKey.habit(slug, asOf))
-  const [row, setRow] = useState<HabitSpanRow | null>(null)
+  const [row, setRow] = useState<HabitSpanRow | null>(() =>
+    weekRow(peekView<HabitsLoaded>(viewKey.habits('week', asOf))?.view, slug),
+  )
   const [error, setError] = useState<string | null>(null)
   const [pageError, setPageError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -89,45 +98,38 @@ export function HabitPage() {
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
 
-  const load = useCallback(() => getHabitDetail(slug, asOf), [slug, asOf])
+  // The detail panel draws the habit's row of the week, which only active habits have. Both are
+  // read together, so the page opens whole; without its week it still opens.
+  const begin = useNewest()
+  const refresh = useCallback(async () => {
+    const newest = begin()
+    const [next, week] = await Promise.all([
+      getHabitDetail(slug, asOf),
+      getHabitsSpan('week', asOf).catch(() => null),
+    ])
+    if (!newest()) return
+    if (week !== null) setRow(weekRow(week, slug))
+    setDetail(next)
+    setError(null)
+  }, [slug, asOf, begin, setDetail])
 
   useEffect(() => {
     let cancelled = false
-    load()
-      .then((next) => {
-        if (!cancelled) {
-          setDetail(next)
-          setError(null)
-        }
-      })
-      .catch((caught: unknown) => {
-        if (!cancelled) {
-          setError(
-            caught instanceof ApiError && caught.status === 404
-              ? 'There is no habit at this address.'
-              : message(caught, 'Couldn’t load this habit.'),
-          )
-        }
-      })
+    refresh().catch((caught: unknown) => {
+      if (!cancelled) {
+        setError(
+          caught instanceof ApiError && caught.status === 404
+            ? 'There is no habit at this address.'
+            : message(caught, 'Couldn’t load this habit.'),
+        )
+      }
+    })
     return () => {
       cancelled = true
     }
-  }, [load, setDetail])
+  }, [refresh])
+  useReturn(() => void refresh().catch(() => undefined))
 
-  // The detail panel draws the habit's row of the week, which only active habits have.
-  const active = detail !== null && detail.habit.archived_at === null
-  const loadRow = useCallback(async () => {
-    const week = await getHabitsSpan('week', asOf)
-    setRow(week.rows.find((item) => item.habit.slug === slug) ?? null)
-  }, [slug, asOf])
-  useEffect(() => {
-    if (active) void loadRow().catch(() => undefined)
-  }, [active, loadRow])
-
-  const refresh = async () => {
-    setDetail(await load())
-    if (active) await loadRow()
-  }
   const actions = useDayActions(refresh)
 
   // The header names the habit: "Habits › Call family".
@@ -146,7 +148,7 @@ export function HabitPage() {
     setPageError(null)
     try {
       await write()
-      setDetail(await load())
+      await refresh()
     } catch (caught: unknown) {
       setPageError(message(caught, fallback))
     } finally {

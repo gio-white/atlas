@@ -1,5 +1,6 @@
 import type { DayFigures } from '@/lib/api'
 import { parseIsoDate, shortDay } from '@/lib/dates'
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { formatMinutes } from '@/lib/format'
 import { countLabel } from '@/lib/quests'
 import { addDays } from '@/lib/timeBlocks'
@@ -240,18 +241,10 @@ export function heatReading(
 export const HEAT_STORAGE_KEY = 'atlas-calendar-heat'
 
 export function readHeatChoice(): HeatChoice {
-  try {
-    const stored = window.localStorage.getItem(HEAT_STORAGE_KEY)
-    return HEAT_CHOICES.find((choice) => choice.id === stored)?.id ?? 'off'
-  } catch {
-    return 'off'
-  }
+  const stored = readStored(HEAT_STORAGE_KEY)
+  return HEAT_CHOICES.find((choice) => choice.id === stored)?.id ?? 'off'
 }
 
 export function persistHeatChoice(choice: HeatChoice): void {
-  try {
-    window.localStorage.setItem(HEAT_STORAGE_KEY, choice)
-  } catch {
-    // Private windows can refuse storage; the choice then lasts until the calendar closes.
-  }
+  writeStored(HEAT_STORAGE_KEY, choice)
 }

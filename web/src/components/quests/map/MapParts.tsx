@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Compass, Diamond, Flag, type LucideIcon } from 'lucide-react'
 
 import type { MapNode, MoreNode, NodeState } from '@/lib/questMap'
-import { moreLabel } from '@/lib/questMap'
+import { isDraft, moreLabel } from '@/lib/questMap'
 import { paceLabel, progressLabel } from '@/lib/quests'
 import { cn } from '@/lib/utils'
 
@@ -167,5 +167,51 @@ export function TickButton({
     >
       <span>{done && <Check aria-hidden strokeWidth={3.5} />}</span>
     </button>
+  )
+}
+
+/** An item on the map with what is under it: its card, and the arrow that opens or folds it. */
+export function MapCard({
+  node,
+  open,
+  selected,
+  onSelect,
+  onToggle,
+}: {
+  node: MapNode
+  open: boolean
+  selected: boolean
+  onSelect: (node: MapNode) => void
+  onToggle: (node: MapNode) => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        data-face={node.key}
+        className="map-card"
+        aria-label={nodeName(node)}
+        aria-pressed={selected}
+        onClick={() => onSelect(node)}
+      >
+        <NodeDot node={node} />
+        <span className="map-label">
+          <span className="map-title">{node.title}</span>
+          <NodeFacts node={node} />
+          {node.kind === 'milestone' && <Pieces node={node} />}
+        </span>
+      </button>
+      {node.kind !== 'ambition' && node.children.length > 0 && !isDraft(node) && (
+        <button
+          type="button"
+          className="map-fold"
+          aria-expanded={open}
+          aria-label={open ? `Show less of ${node.title}` : `Show everything in ${node.title}`}
+          onClick={() => onToggle(node)}
+        >
+          <ChevronDown className="size-4" aria-hidden />
+        </button>
+      )}
+    </>
   )
 }
