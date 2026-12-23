@@ -13,7 +13,7 @@ from sqlmodel import Session, col, select
 
 from atlas.db.models import GoogleAccount
 from atlas.domain.calendars import GOOGLE_API, GOOGLE_TOKEN_URL
-from atlas.domain.quests import as_utc
+from atlas.domain.instants import as_utc
 from atlas.services.errors import ConflictError, UpstreamError
 from atlas.settings import GoogleClient, load_settings
 

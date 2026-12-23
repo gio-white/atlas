@@ -10,7 +10,7 @@ that always works, and the place ranking and date reading are shared by both.
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, time
+from datetime import date
 from enum import StrEnum
 
 from atlas.domain.enums import TaskPriority
@@ -607,15 +607,3 @@ def needs_review(states: Iterable[ItemState], status: CaptureStatus) -> bool:
     if status is CaptureStatus.PARSING:
         return True
     return any(state is ItemState.PROPOSED for state in states)
-
-
-def time_or_none(value: str | None) -> time | None:
-    if not value:
-        return None
-    match = re.fullmatch(r"(\d{1,2}):(\d{2})", value.strip())
-    if match is None:
-        return None
-    hour, minute = int(match.group(1)), int(match.group(2))
-    if hour > 23 or minute > 59:
-        return None
-    return time(hour, minute)

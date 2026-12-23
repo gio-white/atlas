@@ -42,7 +42,6 @@ export type MapNode = NodeBase &
     | { kind: 'milestone'; item: QuestMilestone | null }
     | { kind: 'task'; item: QuestTask | null; chapter: { id: number; title: string } | null }
   )
-export type MapKind = MapNode['kind']
 
 /** Stands for the items a branch keeps folded, or, when it is open, for "Show less". */
 export type MoreNode = {
@@ -55,7 +54,7 @@ export type MoreNode = {
 export type Shown = MapNode | MoreNode
 
 export const OWN_KEY = 'own'
-export const OWN_TITLE = 'On their own'
+const OWN_TITLE = 'On their own'
 
 // ---------------------------------------------------------------- The tree
 
@@ -213,7 +212,7 @@ export function withUnder(node: MapNode): MapNode[] {
 
 /** A goal being written, as a branch that is not there yet. */
 export type GoalDraft = { title: string; ambitionId: number | null; steps: FirstStep[] }
-export const DRAFT_KEY = 'draft-goal'
+const DRAFT_KEY = 'draft-goal'
 export const isDraft = (node: MapNode) => node.key.startsWith('draft-')
 
 /** `root` with the goal being written added after its goals. The original is left alone. */
@@ -339,7 +338,7 @@ export function foldedOrNot(node: MapNode, detail: Detail): Detail {
   return withMode(detail, node, shown ? 'none' : node.kind === 'goal' ? 'open' : 'peek')
 }
 
-export function withMode(detail: Detail, node: MapNode, mode: BranchMode): Detail {
+function withMode(detail: Detail, node: MapNode, mode: BranchMode): Detail {
   return { ...detail, branches: new Map(detail.branches).set(node.key, mode) }
 }
 

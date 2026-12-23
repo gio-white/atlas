@@ -1,8 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo
 
 from atlas.domain.enums import SleepStage
+from atlas.domain.instants import as_utc, interval_minutes
 
 SLEEP_WINDOW_DAYS = 7
 
@@ -93,16 +94,16 @@ def resolve_sleep_session(
     stages: Sequence[SleepStageSpan],
     timezone: tzinfo,
 ) -> SleepSessionSpec:
-    start = _as_utc(started_at)
-    end = _as_utc(ended_at)
+    start = as_utc(started_at)
+    end = as_utc(ended_at)
     if end <= start:
         raise ValueError("ended_at must be after started_at")
     spans = sorted(
         (
             SleepStageSpan(
                 stage=SleepStage(span.stage),
-                started_at=_as_utc(span.started_at),
-                ended_at=_as_utc(span.ended_at),
+                started_at=as_utc(span.started_at),
+                ended_at=as_utc(span.ended_at),
             )
             for span in stages
         ),
@@ -121,7 +122,7 @@ def resolve_sleep_session(
         started_at=start,
         ended_at=end,
         occurred_on=end.astimezone(timezone).date(),
-        minutes=_minutes(start, end),
+        minutes=interval_minutes(start, end),
         stages=tuple(spans),
     )
 
@@ -131,15 +132,15 @@ def sleep_night(view: SleepSessionView, timezone: tzinfo) -> SleepNight:
     totals = dict.fromkeys(SleepStage, 0.0)
     segments: list[SleepSegment] = []
     for span in view.stages:
-        totals[span.stage] += _minutes(span.started_at, span.ended_at)
+        totals[span.stage] += interval_minutes(span.started_at, span.ended_at)
         segments.append(
             SleepSegment(
                 stage=span.stage,
-                start_offset=_minutes(midnight, span.started_at),
-                end_offset=_minutes(midnight, span.ended_at),
+                start_offset=interval_minutes(midnight, span.started_at),
+                end_offset=interval_minutes(midnight, span.ended_at),
             )
         )
-    in_bed = _minutes(view.started_at, view.ended_at)
+    in_bed = interval_minutes(view.started_at, view.ended_at)
     asleep = (
         totals[SleepStage.REM] + totals[SleepStage.LIGHT] + totals[SleepStage.DEEP]
         if view.stages
@@ -150,8 +151,8 @@ def sleep_night(view: SleepSessionView, timezone: tzinfo) -> SleepNight:
         session_id=view.id,
         started_at=view.started_at,
         ended_at=view.ended_at,
-        bed_offset=_minutes(midnight, view.started_at),
-        wake_offset=_minutes(midnight, view.ended_at),
+        bed_offset=interval_minutes(midnight, view.started_at),
+        wake_offset=interval_minutes(midnight, view.ended_at),
         in_bed_minutes=in_bed,
         asleep_minutes=asleep,
         stages=SleepStageMinutes(
@@ -171,7 +172,7 @@ class NightReading:
 
     bed_offset: float
     wake_offset: float
-    asleep_minutes: float
+    asleep_minutes: float | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,7 +194,7 @@ def night_readings(sessions: Sequence[NightSession], timezone: tzinfo) -> dict[d
     main: dict[date, NightSession] = {}
     for item in sessions:
         current = main.get(item.occurred_on)
-        if current is None or _minutes(item.started_at, item.ended_at) > _minutes(
+        if current is None or interval_minutes(item.started_at, item.ended_at) > interval_minutes(
             current.started_at, current.ended_at
         ):
             main[item.occurred_on] = item
@@ -203,13 +204,13 @@ def night_readings(sessions: Sequence[NightSession], timezone: tzinfo) -> dict[d
         if item.stages:
             totals = dict.fromkeys(SleepStage, 0.0)
             for stage, started_at, ended_at in item.stages:
-                totals[stage] += _minutes(started_at, ended_at)
+                totals[stage] += interval_minutes(started_at, ended_at)
             asleep = totals[SleepStage.REM] + totals[SleepStage.LIGHT] + totals[SleepStage.DEEP]
         else:
-            asleep = _minutes(item.started_at, item.ended_at)
+            asleep = interval_minutes(item.started_at, item.ended_at)
         out[day] = NightReading(
-            bed_offset=_minutes(midnight, item.started_at),
-            wake_offset=_minutes(midnight, item.ended_at),
+            bed_offset=interval_minutes(midnight, item.started_at),
+            wake_offset=interval_minutes(midnight, item.ended_at),
             asleep_minutes=asleep,
         )
     return out
@@ -245,7 +246,7 @@ def sleep_week_math(
             SleepDay(date=day, night=None if view is None else sleep_night(view, timezone))
         )
     nights = [day.night for day in window if day.night is not None]
-    recorded = [_as_utc(view.created_at) for view in sessions if view.created_at is not None]
+    recorded = [as_utc(view.created_at) for view in sessions if view.created_at is not None]
     staged = [night for night in nights if night.segments]
     return SleepWeekMath(
         as_of=as_of,
@@ -274,7 +275,7 @@ def sleep_week_math(
 
 
 def _span(view: SleepSessionView) -> float:
-    return _minutes(view.started_at, view.ended_at)
+    return interval_minutes(view.started_at, view.ended_at)
 
 
 def _mean(values: Sequence[float]) -> float | None:
@@ -288,13 +289,3 @@ def _spread(values: Sequence[float]) -> float | None:
         return None
     mean = sum(values) / len(values)
     return (sum((value - mean) ** 2 for value in values) / len(values)) ** 0.5
-
-
-def _minutes(start: datetime, end: datetime) -> float:
-    return (_as_utc(end) - _as_utc(start)).total_seconds() / 60.0
-
-
-def _as_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)

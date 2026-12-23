@@ -105,8 +105,8 @@ export async function followSource(
       sourceName: name || (source === 'share' ? 'Shared audio' : 'Input'),
     })
   } catch (caught) {
+    // Nothing was started, so what was playing still plays.
     change({
-      playing: false,
       problem:
         caught instanceof Error && caught.message === 'no-audio'
           ? 'Nothing to hear: turn on “Share audio” when you pick.'

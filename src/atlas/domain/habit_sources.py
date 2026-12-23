@@ -22,6 +22,8 @@ class SourceFeed(StrEnum):
     """Which fact store a source reads. Completeness rules are per feed (brief §3)."""
 
     SLEEP = "sleep"
+    SLEEP_STAGES = "sleep_stages"
+    """Nights with their time asleep, which takes every stage of every night to add up."""
     SCREEN = "screen"
     SESSIONS = "sessions"
 
@@ -85,7 +87,7 @@ SOURCES: dict[HabitSource, SourceSpec] = {
             HabitSource.TIME_ASLEEP,
             label="Time asleep",
             subject="Time asleep",
-            feed=SourceFeed.SLEEP,
+            feed=SourceFeed.SLEEP_STAGES,
             measure=SourceMeasure.MINUTES,
             thresholds=DURATION_THRESHOLDS,
             default_threshold=HabitThreshold.AT_LEAST,

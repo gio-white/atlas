@@ -19,6 +19,7 @@ from atlas.api.schemas import (
 )
 from atlas.api.serialize import (
     library_title_out_for,
+    library_titles_out,
     library_topic_out,
 )
 from atlas.domain import LibraryKind, LibraryStatus, Period
@@ -94,16 +95,10 @@ def get_titles(
     topic: str | None = None,
     include_archived: bool = False,
 ) -> list[LibraryTitleOut]:
-    return [
-        library_title_out_for(session, title)
-        for title in list_library_titles(
-            session,
-            kind=kind,
-            status=status,
-            topic=topic,
-            include_archived=include_archived,
-        )
-    ]
+    titles = list_library_titles(
+        session, kind=kind, status=status, topic=topic, include_archived=include_archived
+    )
+    return library_titles_out(session, titles)
 
 
 @router.post("/titles", response_model=LibraryTitleOut, status_code=201)

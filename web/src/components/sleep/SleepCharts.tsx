@@ -133,26 +133,7 @@ export function NightsChart({
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={label}>
       <title>{label}</title>
-      {axis.ticks.map((tick) => (
-        <g key={tick}>
-          <line
-            x1={axisWidth}
-            x2={width}
-            y1={y(tick)}
-            y2={y(tick)}
-            className="stroke-line"
-            strokeWidth="1"
-          />
-          <text
-            x="0"
-            y={y(tick)}
-            dominantBaseline="middle"
-            className="fill-muted text-2xs tabular-nums"
-          >
-            {formatClock(tick)}
-          </text>
-        </g>
-      ))}
+      <GridLines ticks={axis.ticks} y={y} from={axisWidth} to={width} format={formatClock} />
       {showAverages &&
         [view.average_bed_offset, view.average_wake_offset].map((offset, index) =>
           offset === null ? null : (
@@ -177,15 +158,14 @@ export function NightsChart({
         const night = day.night
         return (
           <g key={day.date}>
-            {labelled(index, count) && (
-              <text
-                {...axisLabelPosition(cx, width)}
-                y={height - 2}
-                className={cn('text-2xs', index === count - 1 ? 'fill-ink' : 'fill-muted')}
-              >
-                {dayLabel(day.date, count)}
-              </text>
-            )}
+            <DayAxisLabel
+              date={day.date}
+              index={index}
+              count={count}
+              cx={cx}
+              width={width}
+              y={height - 2}
+            />
             {night === null ? (
               <GapColumn
                 x={cx - barWidth / 2}
@@ -280,40 +260,26 @@ export function AsleepTrend({
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={label}>
       <title>{label}</title>
-      {ticks.map((tick) => (
-        <g key={tick}>
-          <line
-            x1={axisWidth}
-            x2={width}
-            y1={y(tick)}
-            y2={y(tick)}
-            className="stroke-line"
-            strokeWidth="1"
-          />
-          <text
-            x="0"
-            y={y(tick)}
-            dominantBaseline="middle"
-            className="fill-muted text-2xs tabular-nums"
-          >
-            {tick / 60}h
-          </text>
-        </g>
-      ))}
+      <GridLines
+        ticks={ticks}
+        y={y}
+        from={axisWidth}
+        to={width}
+        format={(tick) => `${tick / 60}h`}
+      />
       {view.days.map((day, index) => {
         const cx = axisWidth + column * index + column / 2
         const night = day.night
         return (
           <g key={day.date}>
-            {labelled(index, count) && (
-              <text
-                {...axisLabelPosition(cx, width)}
-                y={height - 2}
-                className={cn('text-2xs', index === count - 1 ? 'fill-ink' : 'fill-muted')}
-              >
-                {dayLabel(day.date, count)}
-              </text>
-            )}
+            <DayAxisLabel
+              date={day.date}
+              index={index}
+              count={count}
+              cx={cx}
+              width={width}
+              y={height - 2}
+            />
             {night === null ? (
               <GapColumn
                 x={cx - barWidth / 2}
@@ -387,5 +353,62 @@ export function StageSplit({ stages }: { stages: SleepStageMinutes }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+/** A chart's levels: a line across at each tick, named at its left. */
+function GridLines({
+  ticks,
+  y,
+  from,
+  to,
+  format,
+}: {
+  ticks: number[]
+  y: (value: number) => number
+  from: number
+  to: number
+  format: (tick: number) => string
+}) {
+  return ticks.map((tick) => (
+    <g key={tick}>
+      <line x1={from} x2={to} y1={y(tick)} y2={y(tick)} className="stroke-line" strokeWidth="1" />
+      <text
+        x="0"
+        y={y(tick)}
+        dominantBaseline="middle"
+        className="fill-muted text-2xs tabular-nums"
+      >
+        {format(tick)}
+      </text>
+    </g>
+  ))
+}
+
+/** A day's name under its column, on the days that have room for one; the last day stands out. */
+function DayAxisLabel({
+  date,
+  index,
+  count,
+  cx,
+  width,
+  y,
+}: {
+  date: string
+  index: number
+  count: number
+  cx: number
+  width: number
+  y: number
+}) {
+  if (!labelled(index, count)) return null
+  return (
+    <text
+      {...axisLabelPosition(cx, width)}
+      y={y}
+      className={cn('text-2xs', index === count - 1 ? 'fill-ink' : 'fill-muted')}
+    >
+      {dayLabel(date, count)}
+    </text>
   )
 }

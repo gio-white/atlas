@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, col, func, select
 
@@ -18,6 +18,7 @@ from atlas.domain import (
     resolve_sleep_session,
     sleep_week_math,
 )
+from atlas.domain.instants import as_utc
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ValidationError
 from atlas.services.lookups import require_sleep_session
@@ -113,11 +114,14 @@ def sleep_view(
     return _week_math(session, as_of, days)
 
 
-def sleep_night_readings(session: Session, start: date, end: date) -> dict[date, NightReading]:
+def sleep_night_readings(
+    session: Session, start: date, end: date, *, asleep: bool = True
+) -> dict[date, NightReading]:
     """Each day's night from `start` to `end`: the night you woke up from that day, the longest
     when there are several (`sleep_week_math`), reduced to what data habits read. Habits read
     every night since their first day, so this skips the stage breakdown and the averages the
-    sleep page needs."""
+    sleep page needs. Without `asleep` it leaves out the time asleep too, and never reads a
+    stage: bed and wake times come from the night alone."""
     if end < start:
         return {}
     in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
@@ -132,7 +136,7 @@ def sleep_night_readings(session: Session, start: date, end: date) -> dict[date,
         .order_by(*_SESSION_ORDER)
     ).all()
     stages: dict[int | None, list[tuple[SleepStage, datetime, datetime]]] = {}
-    if rows:
+    if rows and asleep:
         statement = (
             select(
                 SleepSessionStage.session_id,
@@ -145,19 +149,20 @@ def sleep_night_readings(session: Session, start: date, end: date) -> dict[date,
             .order_by(col(SleepSessionStage.started_at))
         )
         for session_id, stage, started_at, ended_at in session.exec(statement).all():
-            stages.setdefault(session_id, []).append(
-                (SleepStage(stage), _coerce_utc(started_at), _coerce_utc(ended_at))
-            )
+            stages.setdefault(session_id, []).append((stage, started_at, ended_at))
     sessions = [
         NightSession(
-            started_at=_coerce_utc(started_at),
-            ended_at=_coerce_utc(ended_at),
+            started_at=started_at,
+            ended_at=ended_at,
             occurred_on=occurred_on,
             stages=tuple(stages.get(row_id, ())),
         )
         for row_id, started_at, ended_at, occurred_on in rows
     ]
-    return night_readings(sessions, load_settings().timezone)
+    readings = night_readings(sessions, load_settings().timezone)
+    if asleep:
+        return readings
+    return {day: replace(night, asleep_minutes=None) for day, night in readings.items()}
 
 
 def _week_math(session: Session, as_of: date, days: int) -> SleepWeekMath:
@@ -169,7 +174,7 @@ def _week_math(session: Session, as_of: date, days: int) -> SleepWeekMath:
         _session_views(session, start, as_of), as_of, load_settings().timezone, days=days
     )
     latest = session.exec(select(func.max(col(SleepSession.created_at)))).one()
-    return replace(math, last_recorded_at=None if latest is None else _coerce_utc(latest))
+    return replace(math, last_recorded_at=None if latest is None else as_utc(latest))
 
 
 def _session_views(session: Session, start: date, end: date) -> list[SleepSessionView]:
@@ -205,25 +210,19 @@ def _session_views(session: Session, start: date, end: date) -> list[SleepSessio
             stages_by_session.setdefault(session_id, []).append(
                 SleepStageSpan(
                     stage=SleepStage(stage),
-                    started_at=_coerce_utc(started_at),
-                    ended_at=_coerce_utc(ended_at),
+                    started_at=as_utc(started_at),
+                    ended_at=as_utc(ended_at),
                 )
             )
     return [
         SleepSessionView(
             id=row_id,
-            started_at=_coerce_utc(started_at),
-            ended_at=_coerce_utc(ended_at),
+            started_at=as_utc(started_at),
+            ended_at=as_utc(ended_at),
             occurred_on=occurred_on,
             stages=tuple(stages_by_session.get(row_id, [])),
             note=note,
-            created_at=_coerce_utc(created_at),
+            created_at=as_utc(created_at),
         )
         for row_id, started_at, ended_at, occurred_on, note, created_at in rows
     ]
-
-
-def _coerce_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)

@@ -2,6 +2,7 @@
 // the hours you plan in. Used to light up the times a task fits and to offer the next one. Only a
 // suggestion: any time can still be chosen.
 
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { addDays, clockMinutes, dayPlacement, localToUtc, utcToLocal } from '@/lib/timeBlocks'
 
 export type Busy = { start_at: string; end_at: string }
@@ -11,9 +12,9 @@ export type PlanHours = { from: number; to: number }
 export type Gap = { date: string; start: number; end: number }
 
 export const DEFAULT_HOURS: PlanHours = { from: 8 * 60, to: 21 * 60 }
-export const HOURS_KEY = 'atlas.plan.hours'
+const HOURS_KEY = 'atlas.plan.hours'
 /** How far ahead the next free time is looked for. */
-export const SEARCH_DAYS = 14
+const SEARCH_DAYS = 14
 const STEP = 15
 
 /** The free gaps of one local day, none of them in the past. */
@@ -64,19 +65,10 @@ export function searchRange(today: string): { start: string; end: string } {
 }
 
 export function readHours(): PlanHours {
-  try {
-    const [from, to] = (window.localStorage.getItem(HOURS_KEY) ?? '').split('-').map(Number)
-    if (from >= 0 && to <= 24 * 60 && to - from >= 60) return { from, to }
-  } catch {
-    // Private mode: use the default.
-  }
-  return DEFAULT_HOURS
+  const [from, to] = (readStored(HOURS_KEY) ?? '').split('-').map(Number)
+  return from >= 0 && to <= 24 * 60 && to - from >= 60 ? { from, to } : DEFAULT_HOURS
 }
 
 export function saveHours(hours: PlanHours): void {
-  try {
-    window.localStorage.setItem(HOURS_KEY, `${hours.from}-${hours.to}`)
-  } catch {
-    // Private mode: the choice lasts until reload.
-  }
+  writeStored(HOURS_KEY, `${hours.from}-${hours.to}`)
 }

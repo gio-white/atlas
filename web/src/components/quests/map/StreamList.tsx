@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import {
   type Detail,
@@ -13,7 +12,7 @@ import {
 import { useMediaQuery } from '@/lib/useMediaQuery'
 
 import { celebrate } from './effects'
-import { NodeDot, NodeFacts, nodeName, Pieces, Pips, TickButton } from './MapParts'
+import { MapCard, nodeName, Pips, TickButton } from './MapParts'
 
 type ListProps = {
   root: MapNode
@@ -139,34 +138,13 @@ function Row({ node, selected, children }: ListProps & { node: Shown; children: 
 }
 
 function Card({ node, detail, selected, onSelect, onToggle }: ListProps & { node: MapNode }) {
-  const open = modeOf(node, detail) === 'open'
   return (
-    <>
-      <button
-        type="button"
-        className="map-card"
-        aria-label={nodeName(node)}
-        aria-pressed={selected?.key === node.key}
-        onClick={() => onSelect(node)}
-      >
-        <NodeDot node={node} />
-        <span className="map-label">
-          <span className="map-title">{node.title}</span>
-          <NodeFacts node={node} />
-          {node.kind === 'milestone' && <Pieces node={node} />}
-        </span>
-      </button>
-      {node.kind !== 'ambition' && node.children.length > 0 && !isDraft(node) && (
-        <button
-          type="button"
-          className="map-fold"
-          aria-expanded={open}
-          aria-label={open ? `Show less of ${node.title}` : `Show everything in ${node.title}`}
-          onClick={() => onToggle(node)}
-        >
-          <ChevronDown className="size-4" aria-hidden />
-        </button>
-      )}
-    </>
+    <MapCard
+      node={node}
+      open={modeOf(node, detail) === 'open'}
+      selected={selected?.key === node.key}
+      onSelect={onSelect}
+      onToggle={onToggle}
+    />
   )
 }

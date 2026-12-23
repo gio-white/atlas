@@ -36,7 +36,7 @@ from atlas.domain.habits import (
     periods,
     share,
 )
-from atlas.domain.quests import as_utc
+from atlas.domain.instants import as_utc
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ValidationError
 from atlas.services.habit_data import HabitData
@@ -45,6 +45,7 @@ from atlas.services.habits import (
     get_habit,
     habit_notes,
     habit_view,
+    habit_views_on,
     list_freezes,
     list_habits,
 )
@@ -333,15 +334,14 @@ def habits_day(
     )
     results = _settle_streaks(session, recent, last, clock)
     week = [_count(results, monday + timedelta(days=offset)) for offset in range(7)]
+    scheduled = [item for item in results if item.day(day).status is not DayStatus.NOT_SCHEDULED]
+    views = habit_views_on(session, [item.habit for item in scheduled], day)
     rows = []
-    for item in results:
-        result = item.day(day)
-        if result.status is DayStatus.NOT_SCHEDULED:
-            continue
+    for item, view in zip(scheduled, views, strict=True):
         rows.append(
             HabitDayRow(
-                view=habit_view(session, item.habit, on=day),
-                result=result,
+                view=view,
+                result=item.day(day),
                 streak=item.streak(),
                 progress=item.progress(day),
             )
@@ -396,12 +396,13 @@ def _habits_span(
             session, before_first, before_last, now=now, data=data
         )
     }
+    views = habit_views_on(session, [item.habit for item in results], today)
     rows = []
-    for item in results:
+    for item, view in zip(results, views, strict=True):
         kept, judged = kept_last_4_weeks(item.periods, today)
         rows.append(
             HabitSpanRow(
-                view=habit_view(session, item.habit, on=today),
+                view=view,
                 days=[item.day(day) for day in days],
                 streak=item.streak(),
                 progress=item.progress(today),

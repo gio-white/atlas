@@ -142,7 +142,7 @@ export function goal(id: number, title: string, overrides: Partial<QuestGoal> = 
   }
 }
 
-export function ambition(id: number, title: string, overrides: Partial<Ambition> = {}): Ambition {
+function ambition(id: number, title: string, overrides: Partial<Ambition> = {}): Ambition {
   return {
     ...STATE,
     id,

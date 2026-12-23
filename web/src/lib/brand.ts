@@ -5,7 +5,7 @@
  * on a canvas, so it takes the same colour from here (`brandTones`).
  */
 
-import { useSyncExternalStore } from 'react'
+import { devicePreference } from '@/lib/devicePreference'
 
 /** The colours Settings offers. To add one, add a line; to change the default, change
  * `DEFAULT_BRAND` and `--brand` in `index.css`. */
@@ -23,45 +23,30 @@ export const DEFAULT_BRAND: BrandId = 'peach'
 /** Holds the colour itself, so `index.html` can apply it without knowing the names. */
 export const BRAND_STORAGE_KEY = 'atlas-colour'
 
-const CHANGE_EVENT = 'atlas-colour'
+function colourOf(id: BrandId): string {
+  return (BRANDS.find((brand) => brand.id === id) ?? BRANDS[0]).colour
+}
 
 function brandOf(colour: string | null): (typeof BRANDS)[number] {
   return BRANDS.find((brand) => brand.colour === colour) ?? BRANDS[0]
 }
 
-export function readBrand(): BrandId {
-  try {
-    return brandOf(localStorage.getItem(BRAND_STORAGE_KEY)).id
-  } catch {
-    return DEFAULT_BRAND
-  }
-}
+const preference = devicePreference(
+  BRAND_STORAGE_KEY,
+  (stored): BrandId => brandOf(stored).id,
+  colourOf,
+)
+
+export const readBrand = preference.read
 
 /** Keeps the choice on this device and recolours the app at once. */
 export function setBrand(id: BrandId): void {
-  const { colour } = BRANDS.find((brand) => brand.id === id) ?? BRANDS[0]
-  try {
-    localStorage.setItem(BRAND_STORAGE_KEY, colour)
-  } catch {
-    // private mode / disabled storage
-  }
-  document.documentElement.style.setProperty('--brand', colour)
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
+  document.documentElement.style.setProperty('--brand', colourOf(id))
+  preference.write(id)
 }
 
 /** The colour in use, following changes from this tab and others. */
-export function useBrand(): BrandId {
-  return useSyncExternalStore(subscribe, readBrand, () => DEFAULT_BRAND)
-}
+export const useBrand = preference.use
 
 /** `colour` moved toward `other` by `share` (0 … 1), both as `#rrggbb`. */
 function blend(colour: string, other: string, share: number): string {
@@ -80,7 +65,7 @@ export function brandTones(id: BrandId): {
   audio: readonly [string, string]
   idle: readonly [string, string]
 } {
-  const { colour } = BRANDS.find((brand) => brand.id === id) ?? BRANDS[0]
+  const colour = colourOf(id)
   const soft = blend(colour, '#ffffff', 0.4)
   return { audio: [soft, colour], idle: [blend(soft, '#8488c4', 0.12), '#8488c4'] }
 }

@@ -18,7 +18,9 @@ import {
 } from '@/lib/api'
 import { dayCountLabel } from '@/lib/habits'
 import { homeHabits, readHomeHabits, saveHomeHabits } from '@/lib/homeHabits'
+import { habitsLoaded, viewKey } from '@/lib/pageViews'
 import { cn, todayIso } from '@/lib/utils'
+import { keepView } from '@/lib/viewCache'
 
 import { HabitChooser, HabitTiles } from './HabitTiles'
 import { BlockEmpty, HomeBlock } from './HomeBlock'
@@ -40,6 +42,8 @@ export async function loadHabitsToday(day: string): Promise<HabitsToday> {
     listFreezes(),
     listHabits(),
   ])
+  // Habits opens on the same week.
+  if (week !== null) keepView(viewKey.habits('week', day), habitsLoaded(week, freezes, habits))
   return { view, week, freezes, hasHabits: habits.some((habit) => habit.archived_at === null) }
 }
 

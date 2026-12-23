@@ -4,8 +4,7 @@
  * levels, in the browser: nothing is recorded, kept, or sent.
  */
 
-import { useSyncExternalStore } from 'react'
-
+import { devicePreference } from '@/lib/devicePreference'
 import { AmbientPlayer, type AmbientSound, audio } from '@/lib/focusAudio'
 import { rms } from '@/lib/glassOrb'
 import { spectrumBands } from '@/lib/spectrum'
@@ -38,7 +37,6 @@ export const DEFAULT_SPHERE: SphereSettings = {
   source: 'atlas',
   deviceId: null,
 }
-const CHANGE_EVENT = 'atlas-sphere'
 
 export function parseSphereSettings(raw: string | null): SphereSettings {
   if (raw === null) return DEFAULT_SPHERE
@@ -56,45 +54,15 @@ export function parseSphereSettings(raw: string | null): SphereSettings {
   }
 }
 
-let cachedRaw: string | null | undefined
-let cached: SphereSettings = DEFAULT_SPHERE
+const preference = devicePreference(SPHERE_STORAGE_KEY, parseSphereSettings, JSON.stringify)
 
-export function readSphereSettings(): SphereSettings {
-  let raw: string | null = null
-  try {
-    raw = localStorage.getItem(SPHERE_STORAGE_KEY)
-  } catch {
-    raw = null
-  }
-  if (raw !== cachedRaw) {
-    cachedRaw = raw
-    cached = parseSphereSettings(raw)
-  }
-  return cached
-}
+export const readSphereSettings = preference.read
 
 export function writeSphereSettings(change: Partial<SphereSettings>): void {
-  const next = { ...readSphereSettings(), ...change }
-  try {
-    localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // private mode / disabled storage
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT))
+  preference.write({ ...preference.read(), ...change })
 }
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
-
-export function useSphereSettings(): SphereSettings {
-  return useSyncExternalStore(subscribe, readSphereSettings, () => DEFAULT_SPHERE)
-}
+export const useSphereSettings = preference.use
 
 /**
  * Plays and measures the sound the orb follows. One at a time: starting a source stops the last.

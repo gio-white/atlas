@@ -50,6 +50,8 @@ One work in the library: a film, series, anime, video, book, podcast, album or t
 
 Titles are removed with a hard delete (their tag links go with them), so the slug can be reused. `archived_at` is honored on list and import only.
 
+Lists read titles without `image_bytes` (up to 2 MB each); `image_media_type`, set and cleared with it, says whether there is one.
+
 An image is optional. Setting a remote URL clears the blob; uploading a file (≤2 MiB) clears the URL. On the wire, titles expose a single `image` field: the remote URL, `/library/titles/{slug}/image` when a blob exists, or `null`.
 
 ### LibraryTitleTopic

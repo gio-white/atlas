@@ -3,6 +3,8 @@
  * share of the free room, so it stays in the same part of the screen when the window changes.
  */
 
+import { readStored, writeStored } from '@/lib/devicePreference'
+
 /** 0 … 1 from left to right and from top to bottom of the room the orb can move in. */
 export type OrbPlace = { x: number; y: number }
 export type Point = { x: number; y: number }
@@ -74,17 +76,9 @@ export function parsePlace(raw: string | null): OrbPlace {
 }
 
 export function readPlace(): OrbPlace {
-  try {
-    return parsePlace(localStorage.getItem(ORB_PLACE_KEY))
-  } catch {
-    return DEFAULT_PLACE
-  }
+  return parsePlace(readStored(ORB_PLACE_KEY))
 }
 
 export function savePlace(place: OrbPlace): void {
-  try {
-    localStorage.setItem(ORB_PLACE_KEY, JSON.stringify(place))
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(ORB_PLACE_KEY, JSON.stringify(place))
 }

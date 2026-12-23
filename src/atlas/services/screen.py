@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime
 
 from sqlalchemy import ColumnElement
 from sqlmodel import Session, and_, col, func, not_, or_, select
@@ -42,6 +42,7 @@ from atlas.domain import (
     rollup,
     screen_dashboard_math,
 )
+from atlas.domain.instants import as_utc_or_none, naive_day_range
 from atlas.domain.screen import (
     ScreenAppShare,
     ScreenCategoryShare,
@@ -412,7 +413,7 @@ def create_screen_device(
     device = ScreenDevice(
         slug=slug,
         name=name if name is not None else display_name(slug),
-        complete_through=_coerce_utc(complete_through),
+        complete_through=as_utc_or_none(complete_through),
     )
     session.add(device)
     session.commit()
@@ -446,8 +447,8 @@ def update_screen_device(
             raise ValidationError("name must be a non-empty string")
         device.name = name
     if complete_through is not None:
-        through = _coerce_utc(complete_through)
-        current = _coerce_utc(device.complete_through)
+        through = as_utc_or_none(complete_through)
+        current = as_utc_or_none(device.complete_through)
         if current is None or (through is not None and through > current):
             device.complete_through = through
     session.add(device)
@@ -800,7 +801,7 @@ def screen_daily(session: Session, *, start: date, end: date) -> list[ScreenDayB
 def latest_screen_recorded_at(session: Session) -> datetime | None:
     """The newest `created_at` over every screen session: when data last arrived."""
     latest = session.exec(select(func.max(col(ScreenSession.created_at)))).one()
-    return _coerce_utc(latest)
+    return as_utc_or_none(latest)
 
 
 def _apps_for_category(session: Session, category_id: int | None) -> list[ScreenApp]:
@@ -880,8 +881,8 @@ def screen_session_views(
                 id=row.id,
                 minutes=row.minutes,
                 occurred_on=row.occurred_on,
-                started_at=_coerce_utc(row.started_at),
-                ended_at=_coerce_utc(row.ended_at),
+                started_at=as_utc_or_none(row.started_at),
+                ended_at=as_utc_or_none(row.ended_at),
                 app_slug=app.slug,
                 app_name=app.name,
                 category_slug=category.slug,
@@ -941,12 +942,7 @@ def screen_minutes(session: Session, *, start: date, end: date) -> list[ScreenMi
 def _counts_toward(start: date, end: date) -> ColumnElement[bool]:
     zone = load_settings().timezone
     # Stored timestamps are naive UTC.
-    low = datetime.combine(start, time.min, tzinfo=zone).astimezone(UTC).replace(tzinfo=None)
-    high = (
-        datetime.combine(end + timedelta(days=1), time.min, tzinfo=zone)
-        .astimezone(UTC)
-        .replace(tzinfo=None)
-    )
+    low, high = naive_day_range(start, end, zone)
     has_interval = and_(
         col(ScreenSession.started_at).is_not(None), col(ScreenSession.ended_at).is_not(None)
     )
@@ -958,14 +954,6 @@ def _counts_toward(start: date, end: date) -> ColumnElement[bool]:
             col(ScreenSession.occurred_on) <= end,
         ),
     )
-
-
-def _coerce_utc(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
 
 
 def _sessions_on(

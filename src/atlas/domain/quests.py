@@ -4,9 +4,9 @@ time blocks. Pure functions over in-memory values; the services build the trees 
 Definitions are in docs/domain/quests.md and docs/domain/time-blocks.md.
 """
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from enum import StrEnum
 from itertools import pairwise
 
@@ -17,6 +17,7 @@ from atlas.domain.enums import (
     TaskStatus,
     TimeBlockStatus,
 )
+from atlas.domain.instants import as_utc, interval_minutes
 
 
 class QuestKind(StrEnum):
@@ -315,26 +316,34 @@ def progress(node: QuestNode) -> float | None:
     return sum(shares[child.kind, child.id] * (progress(child) or 0.0) for child in children)
 
 
-def shares_above(chain: Sequence[QuestNode]) -> list[float]:
+Shares = dict[tuple[QuestKind, int], float]
+
+
+def shares_above(
+    chain: Sequence[QuestNode], shares_of: Callable[[QuestNode], Shares] = child_shares
+) -> list[float]:
     """How much `chain[0]` counts toward each item above it (0..1), nearest first.
 
     `chain` runs from the item up to its root, without chapters (their tasks count straight
-    toward the milestone or side quest).
+    toward the milestone or side quest). `shares_of` lets a caller with many items remember each
+    parent's `child_shares`.
     """
     share = 1.0
     shares: list[float] = []
     for child, parent in pairwise(chain):
-        share *= child_shares(parent).get((child.kind, child.id), 0.0)
+        share *= shares_of(parent).get((child.kind, child.id), 0.0)
         shares.append(share)
     return shares
 
 
-def finishing_adds(chain: Sequence[QuestNode]) -> list[float]:
+def finishing_adds(
+    chain: Sequence[QuestNode], shares_of: Callable[[QuestNode], Shares] = child_shares
+) -> list[float]:
     """What finishing everything left in `chain[0]` adds to the progress of each item above it
     (`shares_above` times what is left). A finished or archived item adds nothing."""
     item = chain[0]
     left = 0.0 if item.completed or item.archived else 1.0 - (progress(item) or 0.0)
-    return [share * left for share in shares_above(chain)]
+    return [share * left for share in shares_above(chain, shares_of)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -482,15 +491,8 @@ def next_action(node: QuestNode, now: datetime) -> QuestNode | None:
 # --- Time blocks (plan §4.7) -----------------------------------------------------------------
 
 
-def as_utc(value: datetime) -> datetime:
-    """Treat a naive datetime (as SQLite returns it) as UTC."""
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
-
-
 def block_minutes(block: BlockView) -> float:
-    return (as_utc(block.end_at) - as_utc(block.start_at)).total_seconds() / 60
+    return interval_minutes(block.start_at, block.end_at)
 
 
 TAKES_NO_TIME = frozenset({TimeBlockStatus.CANCELLED, TimeBlockStatus.MISSED})

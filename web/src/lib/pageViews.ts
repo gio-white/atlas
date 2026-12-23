@@ -43,13 +43,21 @@ export const viewKey = {
 
 export type HabitsLoaded = { view: HabitsSpanView; freezes: HabitFreeze[]; archived: Habit[] }
 
+export function habitsLoaded(
+  view: HabitsSpanView,
+  freezes: HabitFreeze[],
+  habits: Habit[],
+): HabitsLoaded {
+  return { view, freezes, archived: habits.filter((habit) => habit.archived_at !== null) }
+}
+
 export async function loadHabitsPage(day: string, span: HabitSpan): Promise<HabitsLoaded> {
   const [view, freezes, habits] = await Promise.all([
     getHabitsSpan(span, day),
     listFreezes(),
     listHabits(),
   ])
-  return { view, freezes, archived: habits.filter((habit) => habit.archived_at !== null) }
+  return habitsLoaded(view, freezes, habits)
 }
 
 export type ChallengesLoaded = { view: ChallengesView; catalog: CatalogEntry[] }

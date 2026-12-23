@@ -1,6 +1,7 @@
 from collections import Counter
 from datetime import date
 
+from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 
 from atlas.db.models import LibraryTitle, LibraryTitleTopic, LibraryTopic
@@ -142,7 +143,12 @@ def list_library_titles(
     topic: str | None = None,
     include_archived: bool = False,
 ) -> list[LibraryTitle]:
-    statement = select(LibraryTitle).order_by(LibraryTitle.slug)
+    # A list never shows the picture itself, which can be 2 MB a title.
+    statement = (
+        select(LibraryTitle)
+        .options(defer(col(LibraryTitle.image_bytes)))
+        .order_by(LibraryTitle.slug)
+    )
     if not include_archived:
         statement = statement.where(not_archived(LibraryTitle.archived_at))
     if kind is not None:
@@ -277,7 +283,8 @@ def get_title_image(session: Session, slug: str) -> tuple[bytes, str]:
 
 
 def title_image_href(title: LibraryTitle) -> str | None:
-    if title.image_bytes:
+    # Set together with `image_bytes`, and light to read.
+    if title.image_media_type is not None:
         return f"/library/titles/{title.slug}/image"
     return title.image_url
 
@@ -303,6 +310,12 @@ def title_view_for(session: Session, title: LibraryTitle) -> LibraryTitleView:
     return _title_view(title, title_topics(session, title))
 
 
+def title_views_for(session: Session, titles: list[LibraryTitle]) -> list[LibraryTitleView]:
+    """`title_view_for` for a whole list, with one read of the topics."""
+    topics = _topics_by_title_id(session)
+    return [_title_view(title, topics.get(title.id or 0, [])) for title in titles]
+
+
 def library_dashboard(
     session: Session,
     *,
@@ -310,7 +323,9 @@ def library_dashboard(
     period: Period = Period.WEEK,
 ) -> LibraryDashboardMath:
     as_of = resolve_today(as_of)
-    return library_dashboard_math(_title_views(session), as_of=as_of, period=period)
+    return library_dashboard_math(
+        title_views_for(session, list_library_titles(session)), as_of=as_of, period=period
+    )
 
 
 def titles_finished_by_day(session: Session, start: date, end: date) -> dict[date, int]:
@@ -324,12 +339,6 @@ def titles_finished_by_day(session: Session, start: date, end: date) -> dict[dat
         )
     ).all()
     return dict(Counter(day for day in days if day is not None))
-
-
-def _title_views(session: Session) -> list[LibraryTitleView]:
-    titles = list_library_titles(session)
-    topics_by_title = _topics_by_title_id(session)
-    return [_title_view(title, topics_by_title.get(title.id or 0, [])) for title in titles]
 
 
 def _title_view(

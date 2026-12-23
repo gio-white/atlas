@@ -118,7 +118,7 @@ a habit support an item at most once.
 ### Sources
 
 `SOURCES` in `src/atlas/domain/habit_sources.py`, one entry per source. Each has a picker label,
-the subject of its rule line, the fact store it reads (`feed`: sleep, screen, or sessions), its
+the subject of its rule line, the fact store it reads (`feed`: sleep, sleep with its stages, screen, or sessions), its
 measure (minutes, or a time of day), the thresholds it allows, and a default threshold and value.
 
 | Source             | Rule line                              | Thresholds        | Default         |
@@ -146,7 +146,9 @@ midnight; None when nothing arrived), `complete` (the day's data is final), and 
 data for the day arrived). It only reads; nothing in Atlas is written. A load names the feeds it
 reads (`HabitData.load(start, end, feeds)`, all by default): `habit_results` reads only the feeds
 its habits' data rules use, so a wake-time habit's page never reads screen time, and a shared load
-is reused only when it holds those feeds for those days (`HabitData.covers`).
+is reused only when it holds those feeds for those days (`HabitData.covers`). Only `time_asleep` needs
+a night's stages (`SourceFeed.SLEEP_STAGES`); wake time and bedtime come from the night alone, so
+their habits never read a stage.
 
 - **Sleep** (`wake_time`, `bedtime`, `time_asleep`): the night that ends on the day, the longest
   when there are several (`sleep_night_readings`, the night `sleep_week_math` picks on Stats →
@@ -435,7 +437,8 @@ writes behind a day (ticking and the row menu) are shared (`useDayActions`, `Day
 `web/src/components/habits/`): each writes through the API, then the screen reloads; a failed
 write shows its error above the calendar and leaves the screen as it was. Ticking a day Done
 shows Done at once (`shown`), and the streak, progress, and counts follow when the server
-answers; it is the one answer known before the server judges the day. Unticking and the menu's
+answers; it is the one answer known before the server judges the day. Several days ticked quickly each keep showing
+what you did until the last one is saved; one that fails goes back alone. Unticking and the menu's
 actions dim the day until the server answers.
 
 **Habits** (`/habits`, `web/src/pages/habits/HabitsPage.tsx`), on `GET /views/habits/week` for

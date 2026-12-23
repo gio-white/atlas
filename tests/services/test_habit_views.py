@@ -408,5 +408,15 @@ def test_a_habit_page_reads_only_its_own_feed(session):
     assert data.screen == {} and data.planned == {}
     assert data.covers(MON, SAT, frozenset({SourceFeed.SLEEP}))
     assert not data.covers(MON, SAT)
+    # Wake time comes from the night alone, so its stages are not read.
+    assert data.nights[MON].asleep_minutes is None
     detail = habit_detail(session, habit.slug, as_of=MON)
     assert detail.recent[0].status is DayStatus.DONE
+
+
+def test_a_time_asleep_habit_reads_the_stages(session):
+    habit = _data(session, "Sleep", HabitSource.TIME_ASLEEP, HabitThreshold.AT_LEAST, 6 * 60)
+    log_sleep_session(session, started_at=_at(MON, 0), ended_at=_at(MON, 6, 30))
+    data = HabitData.load(session, MON, SAT, frozenset({SourceFeed.SLEEP_STAGES}))
+    assert data.nights[MON].asleep_minutes == 390
+    assert habit_detail(session, habit.slug, as_of=MON).recent[0].value == 390

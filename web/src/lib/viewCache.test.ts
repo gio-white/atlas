@@ -33,4 +33,16 @@ describe('viewCache', () => {
     act(() => result.current[1](4))
     expect(peekView('c')).toBe(4)
   })
+
+  it('keeps a late answer for a view you have left without showing it', () => {
+    const { result, rerender } = renderHook(({ k }) => useRememberedView<string>(k), {
+      initialProps: { k: 'monday' },
+    })
+    const answerMonday = result.current[1]
+    rerender({ k: 'tuesday' })
+    act(() => result.current[1]('tuesday’s'))
+    act(() => answerMonday('monday’s'))
+    expect(result.current[0]).toBe('tuesday’s')
+    expect(peekView('monday')).toBe('monday’s')
+  })
 })

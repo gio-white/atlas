@@ -58,8 +58,8 @@ from atlas.domain.challenges import (
     window_days,
 )
 from atlas.domain.habits import Pace
+from atlas.domain.instants import interval_minutes, naive_day_range
 from atlas.domain.quests import QuestKind
-from atlas.domain.screen import local_date
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ConflictError, NotFoundError, ValidationError
 from atlas.services.habit_views import habit_clock, habit_results
@@ -663,14 +663,17 @@ def _session_minutes(session: Session, item: ItemKey | None, start: date, last: 
     if last < start:
         return 0.0
     timezone = load_settings().timezone
-    statement = select(TimeBlock).where(TimeBlock.status == TimeBlockStatus.COMPLETED)
+    first, end = naive_day_range(start, last, timezone)
+    statement = select(TimeBlock).where(
+        TimeBlock.status == TimeBlockStatus.COMPLETED,
+        col(TimeBlock.start_at) >= first,
+        col(TimeBlock.start_at) < end,
+    )
     if item is not None:
         statement = statement.where(col(TimeBlock.task_id).in_(_tasks_under(session, item)))
-    minutes = 0.0
-    for block in session.exec(statement).all():
-        if start <= local_date(block.start_at, timezone) <= last:
-            minutes += (block.end_at - block.start_at).total_seconds() / 60
-    return minutes
+    return sum(
+        interval_minutes(block.start_at, block.end_at) for block in session.exec(statement).all()
+    )
 
 
 def _tasks_under(session: Session, item: ItemKey) -> list[int]:

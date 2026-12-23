@@ -2,22 +2,23 @@
 Inbox, Today, and Plan. Every number comes from `atlas.domain.quests` via `QuestIndex`."""
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlmodel import Session
 
 from atlas.domain import QuestStatus, TaskPriority, TaskStatus, TimeBlockStatus
+from atlas.domain.instants import as_utc, day_bounds
 from atlas.domain.quests import (
     TAKES_NO_TIME,
     Activity,
     BlockView,
     QuestKind,
     RescheduleReason,
-    as_utc,
     block_minutes,
     is_unconfirmed,
     needs_reschedule,
+    next_action,
     overlapping_ids,
 )
 from atlas.services.clock import resolve_today
@@ -474,11 +475,11 @@ def _next_actions(index: QuestIndex, now: datetime) -> list[TaskView]:
         for row in _sorted(index.rows[kind].values()):
             if QuestStatus(row.status) is not QuestStatus.ACTIVE:
                 continue
-            action = index.container_view(kind, row.id, now).next_action
+            action = next_action(index.node(kind, row.id), now)
             if action is None or action.id in seen:
                 continue
             seen.add(action.id)
-            actions.append(action)
+            actions.append(index.task_view(action.id, now))
     return actions
 
 
@@ -487,10 +488,7 @@ def _upcoming(row, now: datetime) -> bool:
 
 
 def local_day_bounds(day: date) -> tuple[datetime, datetime]:
-    zone = load_settings().timezone
-    start = datetime.combine(day, time.min, tzinfo=zone)
-    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
-    return start.astimezone(UTC), end.astimezone(UTC)
+    return day_bounds(day, load_settings().timezone)
 
 
 def _ambition_section(

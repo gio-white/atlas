@@ -1,7 +1,7 @@
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 from functools import lru_cache
 
 from atlas.domain.buckets import bucket_for, previous_bucket
@@ -14,6 +14,7 @@ from atlas.domain.enums import (
     ScreenJudgment,
     ScreenScoreBand,
 )
+from atlas.domain.instants import as_utc, interval_minutes, local_date
 from atlas.domain.models import (
     EntryView,
     ScreenAppSpec,
@@ -25,14 +26,6 @@ from atlas.domain.models import (
 from atlas.domain.rollup import rollup
 
 MINUTES_EPSILON = 0.01
-
-
-def interval_minutes(started_at: datetime, ended_at: datetime) -> float:
-    return (_as_utc(ended_at) - _as_utc(started_at)).total_seconds() / 60.0
-
-
-def local_date(instant: datetime, timezone: tzinfo) -> date:
-    return _as_utc(instant).astimezone(timezone).date()
 
 
 def resolve_screen_session(
@@ -49,8 +42,8 @@ def resolve_screen_session(
     if has_start != has_end:
         raise ValueError("started_at and ended_at must both be set, or both omitted")
     if has_start and has_end:
-        start = _as_utc(started_at)
-        end = _as_utc(ended_at)
+        start = as_utc(started_at)
+        end = as_utc(ended_at)
         if end <= start:
             raise ValueError("ended_at must be after started_at")
         derived = interval_minutes(start, end)
@@ -77,12 +70,6 @@ def resolve_screen_session(
         occurred_on=occurred_on if occurred_on is not None else today,
         minutes=value,
     )
-
-
-def _as_utc(value: datetime) -> datetime:
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
 
 
 def direction_for_judgment(judgment: ScreenJudgment) -> Direction:
@@ -253,8 +240,8 @@ def clip_interval_hours(
     ended_at: datetime,
     timezone: tzinfo,
 ) -> tuple[tuple[date, int, float], ...]:
-    start = _as_utc(started_at).astimezone(timezone)
-    end = _as_utc(ended_at).astimezone(timezone)
+    start = as_utc(started_at).astimezone(timezone)
+    end = as_utc(ended_at).astimezone(timezone)
     if end <= start:
         return ()
     cursor = start.replace(minute=0, second=0, microsecond=0)
@@ -808,13 +795,13 @@ def _sequence_insight(
             continue
         if any(start <= day <= end for day in attributed_day_minutes(view, timezone)):
             overlapping.append(view)
-    overlapping.sort(key=lambda view: _as_utc(view.started_at) if view.started_at else datetime.min)
+    overlapping.sort(key=lambda view: as_utc(view.started_at) if view.started_at else datetime.min)
     pairs: Counter[tuple[str, str]] = Counter()
     names: dict[str, str] = {}
     for left, right in zip(overlapping, overlapping[1:], strict=False):
         if left.ended_at is None or right.started_at is None:
             continue
-        gap = _as_utc(right.started_at) - _as_utc(left.ended_at)
+        gap = as_utc(right.started_at) - as_utc(left.ended_at)
         if timedelta(0) <= gap <= SEQUENCE_GAP and left.app_slug != right.app_slug:
             pairs[(left.app_slug, right.app_slug)] += 1
             names[left.app_slug] = left.app_name

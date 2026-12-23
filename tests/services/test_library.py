@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from sqlalchemy import inspect
 from sqlmodel import select
 
 from atlas.db.models import Entry
@@ -20,6 +21,7 @@ from atlas.services import (
     library_dashboard,
     list_library_titles,
     set_title_image,
+    title_views_for,
     update_library_title,
 )
 
@@ -83,6 +85,19 @@ def test_image_url_and_upload_are_exclusive(session):
     assert cleared.image_url == "https://example.com/other.jpg"
     with pytest.raises(NotFoundError):
         get_title_image(session, "poster")
+
+
+def test_a_list_names_the_picture_without_reading_it(session):
+    create_library_title(session, "poster", kind=LibraryKind.BOOK, topics=["design"])
+    create_library_title(session, "linked", kind=LibraryKind.BOOK, image_url="https://a.b/c.jpg")
+    set_title_image(session, "poster", PNG, media_type="image/png")
+    session.expunge_all()
+    titles = list_library_titles(session)
+    views = {view.slug: view for view in title_views_for(session, titles)}
+    assert views["poster"].image == "/library/titles/poster/image"
+    assert [topic.slug for topic in views["poster"].topics] == ["design"]
+    assert views["linked"].image == "https://a.b/c.jpg"
+    assert all("image_bytes" in inspect(title).unloaded for title in titles)
 
 
 def test_image_rejects_large_and_unknown_types(session):

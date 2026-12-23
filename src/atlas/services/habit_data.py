@@ -8,7 +8,7 @@ one rule and day. Adding a source later means a `HabitSource` member, its entry 
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import date, datetime, tzinfo
 
 from sqlmodel import Session, col, select
 
@@ -17,7 +17,7 @@ from atlas.domain import NightReading, ScreenJudgment, TimeBlockStatus
 from atlas.domain.enums import HabitSource
 from atlas.domain.habit_sources import SourceFeed, source_spec
 from atlas.domain.habits import MINUTES_IN_DAY, NO_READING, Reading, RuleSpec
-from atlas.domain.quests import as_utc
+from atlas.domain.instants import as_utc, day_bounds, naive_day_range
 from atlas.services.screen import screen_minutes
 from atlas.services.sleep import sleep_night_readings
 from atlas.settings import load_settings
@@ -70,7 +70,11 @@ class HabitData:
             start=start,
             end=end,
             timezone=timezone,
-            nights=sleep_night_readings(session, start, end) if SourceFeed.SLEEP in feeds else {},
+            nights=(
+                sleep_night_readings(session, start, end, asleep=SourceFeed.SLEEP_STAGES in feeds)
+                if feeds & {SourceFeed.SLEEP, SourceFeed.SLEEP_STAGES}
+                else {}
+            ),
             screen=_screen_days(session, start, end) if SourceFeed.SCREEN in feeds else {},
             complete_through=tuple(
                 as_utc(device.complete_through)
@@ -94,7 +98,7 @@ class HabitData:
             return NO_READING
         source = HabitSource(rule.source)
         match source_spec(source).feed:
-            case SourceFeed.SLEEP:
+            case SourceFeed.SLEEP | SourceFeed.SLEEP_STAGES:
                 return self._sleep(source, day)
             case SourceFeed.SCREEN:
                 return self._screen(source, rule.source_ref, day)
@@ -119,10 +123,10 @@ class HabitData:
         """All devices together. A day is complete only when every active device has sent data
         covering the whole day; with no active device it never is (brief §3)."""
         totals = self.screen.get(day)
-        day_start, day_end = _bounds(day, self.timezone)
-        complete = self.devices > 0 and len(self.complete_through) == self.devices
-        complete = complete and all(moment >= day_end for moment in self.complete_through)
-        received = totals is not None or any(m > day_start for m in self.complete_through)
+        day_start, day_end = day_bounds(day, self.timezone)
+        reported = self.complete_through
+        complete = 0 < self.devices == len(reported) and min(reported) >= day_end
+        received = totals is not None or (len(reported) > 0 and max(reported) > day_start)
         if not received:
             return NO_READING
         totals = totals or ScreenDay()
@@ -158,25 +162,18 @@ def _screen_days(session: Session, start: date, end: date) -> dict[date, ScreenD
 def _planned(session: Session, start: date, end: date, timezone: tzinfo) -> dict[date, float]:
     """Sessions planned: any session on the day, created at any time; cancelled ones do not
     count, done and "didn't happen" ones do (habits plan, assumptions)."""
-    first, _ = _bounds(start, timezone)
-    _, last = _bounds(end, timezone)
+    first, last = naive_day_range(start, end, timezone)
     blocks = session.exec(
         select(TimeBlock).where(
-            col(TimeBlock.start_at) >= first.replace(tzinfo=None),
-            col(TimeBlock.start_at) < last.replace(tzinfo=None),
+            col(TimeBlock.start_at) >= first,
+            col(TimeBlock.start_at) < last,
             TimeBlock.status != TimeBlockStatus.CANCELLED,
         )
     ).all()
     earliest: dict[date, float] = {}
     for block in blocks:
         day = as_utc(block.start_at).astimezone(timezone).date()
-        midnight, _ = _bounds(day, timezone)
+        midnight, _ = day_bounds(day, timezone)
         minute = (as_utc(block.created_at) - midnight).total_seconds() / 60
         earliest[day] = min(earliest.get(day, minute), minute)
     return earliest
-
-
-def _bounds(day: date, timezone: tzinfo) -> tuple[datetime, datetime]:
-    start = datetime.combine(day, time.min, tzinfo=timezone)
-    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=timezone)
-    return start.astimezone(UTC), end.astimezone(UTC)

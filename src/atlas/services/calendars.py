@@ -28,7 +28,7 @@ from atlas.domain.calendars import (
     parse_calendar_list,
     parse_event,
 )
-from atlas.domain.quests import as_utc
+from atlas.domain.instants import as_utc
 from atlas.services.calendar_push import (
     PUSH_LOCK,
     CalendarPushView,

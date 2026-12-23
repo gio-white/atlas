@@ -53,12 +53,14 @@ from atlas.domain import (
 from atlas.services import (
     freeze_habit_slug,
     habit_view,
+    habit_views_on,
     list_metrics,
     list_screen_apps,
     list_screen_categories,
     list_screen_devices,
     sleep_stages,
     title_view_for,
+    title_views_for,
 )
 
 
@@ -120,6 +122,11 @@ def habit_rule_out(rule: Any, source_ref_name: str | None) -> HabitRuleOut:
 
 def habit_out(session: Session, habit: Any) -> HabitOut:
     return habit_view_out(habit_view(session, habit))
+
+
+def habits_out(session: Session, habits: list[Any]) -> list[HabitOut]:
+    views = habit_views_on(session, habits)
+    return [habit_view_out(view) for view in views]
 
 
 def habit_view_out(view: Any) -> HabitOut:
@@ -287,6 +294,10 @@ def library_title_out(view: Any) -> LibraryTitleOut:
         image=view.image,
         created_at=view.created_at,
     )
+
+
+def library_titles_out(session: Session, titles: list[Any]) -> list[LibraryTitleOut]:
+    return [library_title_out(view) for view in title_views_for(session, titles)]
 
 
 def library_title_out_for(session: Session, title: Any) -> LibraryTitleOut:

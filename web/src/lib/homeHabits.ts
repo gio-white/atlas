@@ -4,6 +4,7 @@
  */
 
 import type { HabitSpanRow } from '@/lib/api'
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { priorityFirst } from '@/lib/habitFlags'
 
 export const HOME_HABITS = 6
@@ -12,7 +13,7 @@ export const HOME_HABITS_STORAGE_KEY = 'atlas-home-habits'
 /** The slugs you chose, in the order you chose them; null until you do. */
 export function readHomeHabits(): string[] | null {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(HOME_HABITS_STORAGE_KEY) ?? 'null')
+    const value: unknown = JSON.parse(readStored(HOME_HABITS_STORAGE_KEY) ?? 'null')
     if (!Array.isArray(value)) return null
     return value.filter((slug): slug is string => typeof slug === 'string').slice(0, HOME_HABITS)
   } catch {
@@ -21,11 +22,7 @@ export function readHomeHabits(): string[] | null {
 }
 
 export function saveHomeHabits(slugs: string[]): void {
-  try {
-    localStorage.setItem(HOME_HABITS_STORAGE_KEY, JSON.stringify(slugs))
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(HOME_HABITS_STORAGE_KEY, JSON.stringify(slugs))
 }
 
 /** The habits Home shows, in the Habits page's order. One you chose and later archived is skipped. */

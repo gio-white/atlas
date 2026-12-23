@@ -135,9 +135,15 @@ export class VoiceRecording {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
     })
-    const recording = new VoiceRecording(stream, new MediaRecorder(stream), new AudioContext())
-    recording.recorder.start()
-    return recording
+    try {
+      const recording = new VoiceRecording(stream, new MediaRecorder(stream), new AudioContext())
+      recording.recorder.start()
+      return recording
+    } catch (error) {
+      // Nothing holds the stream yet, so nothing else would let go of the microphone.
+      for (const track of stream.getTracks()) track.stop()
+      throw error
+    }
   }
 
   /** Loudness now, from 0 (silence) to 1. */

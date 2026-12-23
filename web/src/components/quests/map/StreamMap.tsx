@@ -1,4 +1,4 @@
-import { ChevronDown, Maximize, Minus, Plus } from 'lucide-react'
+import { Maximize, Minus, Plus } from 'lucide-react'
 import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -32,7 +32,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 import { celebrate } from './effects'
-import { NodeDot, NodeFacts, nodeName, Pieces, Pips, TickButton } from './MapParts'
+import { MapCard, nodeName, Pips, TickButton } from './MapParts'
 
 /** How long branches take to glide to a new place. */
 const GLIDE_MS = 420
@@ -599,35 +599,13 @@ function NodeFace({
       </div>
     )
   }
-  const open = modeOf(node, detail) === 'open'
   return (
-    <>
-      <button
-        type="button"
-        data-face={node.key}
-        aria-label={nodeName(node)}
-        aria-pressed={selected}
-        className="map-card"
-        onClick={() => onSelect(node)}
-      >
-        <NodeDot node={node} />
-        <span className="map-label">
-          <span className="map-title">{node.title}</span>
-          <NodeFacts node={node} />
-          {node.kind === 'milestone' && <Pieces node={node} />}
-        </span>
-      </button>
-      {node.kind !== 'ambition' && node.children.length > 0 && !isDraft(node) && (
-        <button
-          type="button"
-          className="map-fold"
-          aria-expanded={open}
-          aria-label={open ? `Show less of ${node.title}` : `Show everything in ${node.title}`}
-          onClick={() => onToggle(node)}
-        >
-          <ChevronDown className="size-4" aria-hidden />
-        </button>
-      )}
-    </>
+    <MapCard
+      node={node}
+      open={modeOf(node, detail) === 'open'}
+      selected={selected}
+      onSelect={onSelect}
+      onToggle={onToggle}
+    />
   )
 }

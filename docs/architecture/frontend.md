@@ -23,6 +23,23 @@ Home (with the session controls it shares with Plan) and the Habits page are in 
 
 Package manager is pnpm (`web/pnpm-lock.yaml`, `packageManager` in `web/package.json`). Biome is the only linter and formatter (`web/biome.json`). Never npm, yarn, ESLint, Prettier, or oxlint. Dev: `cd web && pnpm install && pnpm dev` on `:5173`; Vite proxies API prefixes to `127.0.0.1:8000`. Document navigations (`Accept: text/html` or `Sec-Fetch-Dest: document`) to paths under an API prefix (`/journal`, and the old addresses `/screen`, `/sleep`, `/library`, `/side-quests`, which the SPA then redirects) still get the SPA; the proxy also forwards the quest API prefixes (`/ambitions`, `/goals`, `/milestones`, `/side-quests`, `/chapters`, `/tasks`, `/time-blocks`) the capture ones (`/captures`, `/capture-items`, `/notes`), and the challenge ones (`/challenges`, `/challenge-catalog`). If the API is down, the proxy returns JSON `{detail}` instead of an HTML 502, and review pages keep their chrome with that message. Prod: `cd web && pnpm build` then `atlas serve` serves API and `web/dist` together. Frontend gates: `pnpm lint`, `pnpm test`, `pnpm build`. Vitest runs in Node by default; a component test that renders React opts into the DOM with a `// @vitest-environment jsdom` comment at the top of its file (for example `web/src/pages/displayOnly.test.tsx`).
 
+## Keeping a page current
+
+- `useNewest` (`web/src/lib/useNewest.ts`): when several reads overlap, only the newest one's
+  answer is shown, so a slow read never puts back what a later change moved. Home, Habits, a
+  habit's page, Plan, and the quest pages use it (Home per source).
+- `useReturn` (`useReturn.ts`): reads again when you come back to the tab. Home, Habits, a habit's
+  page, and Plan use it. On Home a source that fails then keeps what it showed.
+- `useToday` (`useToday.ts`): today's date, turning over at midnight and when the tab comes back,
+  so an open tab moves on to the new day (`Layout`'s *As of* without `?on=`).
+
+## Choices kept on the device
+
+`web/src/lib/devicePreference.ts` is the one way to `localStorage`: `readStored` / `writeStored` for a
+plain value, and `devicePreference(key, parse, format)` for one the app follows at once in every
+tab (your colour, cards, clock style, dock, orb, focus tools). Storage that is blocked or full
+falls back to the default.
+
 ## Remembered views
 
 Opening a page, going back to one, or flipping a toggle never drops back to the loading skeleton
@@ -37,6 +54,10 @@ server every time and replaces what it shows with the answer, so nothing compute
 judged in the browser, and a reload of the tab starts empty. Pages that use it: Home, Habits, a
 habit's page, Challenges, Plan, This week, Sleep, Screen time, Library insights, and the quest
 pages through `useQuestView(load, message, cacheKey)`. The keys and the reads behind the main pages live in `web/src/lib/pageViews.ts` (`viewKey`, `loadHabitsPage`, `loadChallengesPage`, `loadPlanPage`), shared by the pages and the preload.
+
+An answer that arrives for a key the page has left is remembered under that key and changes
+nothing on screen. Home keeps what it reads anyway for the pages that open on it (the week for
+Habits, the plan, and the shell's Inbox), so the preload does not read them again.
 
 About a second after the shell first shows a date, once the browser is idle, `Layout` reads the main pages' views for that date in the background, one after another (`preloadPageViews`: Main quests, Habits, Plan, Side quests, Inbox, This week, Sleep, Screen time, Challenges, each as the page opens by default), and remembers them, so the first visit to each page also opens on content (Giorgio's choice, 2026-12-16). A view already remembered is skipped, and a failed read is left to the page. It costs about ten small requests each time Atlas opens or the date changes. Vitest clears the views after each test
 (`web/src/test/setup.ts`).

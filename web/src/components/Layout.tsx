@@ -25,9 +25,11 @@ import {
 import { getInbox } from '@/lib/api'
 import type { OpenCalendar, ShellContext } from '@/lib/asOf'
 import { activeDestination, destinationLabel, pageTitle, sectionFor } from '@/lib/nav'
-import { preloadPageViews } from '@/lib/pageViews'
+import { preloadPageViews, viewKey } from '@/lib/pageViews'
 import { INBOX_CHANGED_EVENT } from '@/lib/quests'
+import { useToday } from '@/lib/useToday'
 import { todayIso } from '@/lib/utils'
+import { keepView } from '@/lib/viewCache'
 
 /** The header's height: two rows on a phone, one from `md`. */
 const HEADER_SPACE = 'h-[7.125rem] md:h-[4.25rem]'
@@ -51,6 +53,8 @@ function useInboxCount(): number {
     void changes
     getInbox()
       .then((inbox) => {
+        // The Inbox opens on the same answer.
+        keepView(viewKey.quest('inbox'), inbox)
         if (!cancelled) setCount(inbox.count)
       })
       .catch(() => {
@@ -136,7 +140,8 @@ export function Layout() {
   const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const on = searchParams.get('on')
-  const asOf = on ?? todayIso()
+  const today = useToday()
+  const asOf = on ?? today
   usePreloadPageViews(asOf)
   useSpecularLight()
   // Only the "As of" date follows you between destinations; a page's own filters stay behind.

@@ -1,5 +1,3 @@
-from collections.abc import Sequence
-
 from sqlmodel import Session, col, select
 
 from atlas.db.models import (
@@ -15,7 +13,6 @@ from atlas.db.models import (
     ScreenSession,
     SleepSession,
 )
-from atlas.domain import Period
 from atlas.services.errors import AlreadyExistsError, NotFoundError, ValidationError
 
 
@@ -128,19 +125,6 @@ def metric_by_id(session: Session, metric_id: int) -> Metric:
     if metric is None:
         raise NotFoundError("metric", metric_id)
     return metric
-
-
-def normalize_weekdays(weekdays: Sequence[int] | None, period: Period) -> list[int] | None:
-    if weekdays is None:
-        return None
-    if period is not Period.DAY:
-        raise ValidationError("weekdays are only valid when period is day")
-    values = sorted({int(day) for day in weekdays})
-    if not values:
-        raise ValidationError("weekdays must not be empty")
-    if any(day < 1 or day > 7 for day in values):
-        raise ValidationError("weekdays must be ISO weekdays 1-7 (Mon-Sun)")
-    return values
 
 
 def not_archived(column):

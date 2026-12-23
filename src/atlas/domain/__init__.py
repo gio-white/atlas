@@ -54,6 +54,7 @@ from atlas.domain.enums import (
     TimeOfDay,
     ValueType,
 )
+from atlas.domain.instants import interval_minutes, local_date
 from atlas.domain.library import (
     LIBRARY_STATUSES,
     RECENTLY_FINISHED_LIMIT,
@@ -92,8 +93,6 @@ from atlas.domain.screen import (
     clipped_period_range,
     day_minutes,
     direction_for_judgment,
-    interval_minutes,
-    local_date,
     member_apps,
     minutes_in_range,
     previous_like_for_like,

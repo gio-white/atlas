@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readFocusTools } from '@/lib/homeHero'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
 import { ORB_PLACE_KEY } from '@/lib/orbPlace'
 import { setVoicePhase, VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
@@ -80,10 +79,10 @@ describe('FloatingOrb', () => {
     renderOrb('/')
     press(orb())
     fireEvent.click(screen.getByRole('menuitem', { name: /Hide focus tools/ }))
-    expect(readFocusTools()).toBe('hidden')
+    expect(window.localStorage.getItem('atlas-home-tools')).toBe('hidden')
     press(orb())
     fireEvent.click(screen.getByRole('menuitem', { name: /Show focus tools/ }))
-    expect(readFocusTools()).toBe('shown')
+    expect(window.localStorage.getItem('atlas-home-tools')).toBe('shown')
     cleanup()
     renderOrb()
     press(orb())

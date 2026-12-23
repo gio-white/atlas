@@ -1,9 +1,10 @@
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 
 from sqlmodel import Session, col, select
 
 from atlas.db.models import Entry, Metric, ScreenApp, ScreenSession
 from atlas.domain import AUTOMATIC_METRIC_ORIGINS, Source, ValueType
+from atlas.domain.instants import as_utc_or_none
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ValidationError
 from atlas.services.lookups import (
@@ -33,7 +34,7 @@ def log_entry(
     entry = Entry(
         metric_id=metric.id,
         occurred_on=_require_date(occurred_on if occurred_on is not None else resolve_today(None)),
-        occurred_at=_as_utc(occurred_at),
+        occurred_at=as_utc_or_none(occurred_at),
         value_num=value_num,
         value_bool=value_bool,
         value_text=value_text,
@@ -70,7 +71,9 @@ def amend_entry(
     if occurred_at is not _UNSET:
         if occurred_at is not None and not isinstance(occurred_at, datetime):
             raise ValidationError("occurred_at must be a datetime or None")
-        entry.occurred_at = _as_utc(occurred_at) if isinstance(occurred_at, datetime) else None
+        entry.occurred_at = (
+            as_utc_or_none(occurred_at) if isinstance(occurred_at, datetime) else None
+        )
     if note is not _UNSET:
         if note is not None and not isinstance(note, str):
             raise ValidationError("note must be a string or None")
@@ -192,11 +195,3 @@ def _require_date(value: object) -> date:
     if isinstance(value, datetime) or not isinstance(value, date):
         raise ValidationError("occurred_on must be a date")
     return value
-
-
-def _as_utc(value: datetime | None) -> datetime | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)

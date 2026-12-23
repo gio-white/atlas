@@ -14,7 +14,8 @@ from sqlmodel import Session, col, select
 from atlas.db.models import LibraryTitle, Milestone, Task, TimeBlock
 from atlas.domain import LibraryStatus, QuestStatus, TaskStatus, TimeBlockStatus
 from atlas.domain.habits import DayStatus
-from atlas.domain.quests import as_utc, sessions_kept
+from atlas.domain.instants import as_utc, local_date, naive_day_range
+from atlas.domain.quests import sessions_kept
 from atlas.services.errors import ValidationError
 from atlas.services.habit_data import HabitData
 from atlas.services.habit_views import habits_by_day, habits_on
@@ -208,15 +209,12 @@ def _clock(now: datetime | None, today: date | None) -> tuple[datetime, date]:
 
 
 def _local_date(at: datetime) -> date:
-    return as_utc(at).astimezone(load_settings().timezone).date()
+    return local_date(at, load_settings().timezone)
 
 
 def _naive_bounds(start: date, end: date) -> tuple[datetime, datetime]:
     """The span's UTC bounds as the database stores them, without a zone."""
-    return (
-        local_day_bounds(start)[0].replace(tzinfo=None),
-        local_day_bounds(end)[1].replace(tzinfo=None),
-    )
+    return naive_day_range(start, end, load_settings().timezone)
 
 
 def _blocks(session: Session, start: date, end: date) -> list[TimeBlock]:

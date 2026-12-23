@@ -5,7 +5,7 @@
  * default. `index.html` applies it before the first paint.
  */
 
-import { useSyncExternalStore } from 'react'
+import { devicePreference } from '@/lib/devicePreference'
 
 export type CardSurface = 'frosted' | 'solid'
 
@@ -19,20 +19,16 @@ const DEFAULT_CARD_SURFACE: CardSurface = 'frosted'
 /** The attribute on `<html>` that the stylesheet reads (`index.css`, `.glass-panel`). */
 const CARD_SURFACE_ATTRIBUTE = 'data-cards'
 
-const CHANGE_EVENT = 'atlas-cards'
-
 export function isCardSurface(value: string | null): value is CardSurface {
   return CARD_SURFACES.some((surface) => surface.id === value)
 }
 
-export function readCardSurface(): CardSurface {
-  try {
-    const value = localStorage.getItem(CARD_SURFACE_STORAGE_KEY)
-    return isCardSurface(value) ? value : DEFAULT_CARD_SURFACE
-  } catch {
-    return DEFAULT_CARD_SURFACE
-  }
-}
+const preference = devicePreference(
+  CARD_SURFACE_STORAGE_KEY,
+  (stored): CardSurface => (isCardSurface(stored) ? stored : DEFAULT_CARD_SURFACE),
+)
+
+export const readCardSurface = preference.read
 
 function applyCardSurface(surface: CardSurface): void {
   if (typeof document === 'undefined') return
@@ -41,25 +37,9 @@ function applyCardSurface(surface: CardSurface): void {
 
 /** Keeps the choice on this device and redraws the cards at once. */
 export function setCardSurface(surface: CardSurface): void {
-  try {
-    localStorage.setItem(CARD_SURFACE_STORAGE_KEY, surface)
-  } catch {
-    // private mode / disabled storage
-  }
   applyCardSurface(surface)
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
+  preference.write(surface)
 }
 
 /** The card surface in use, following changes from this tab and others. */
-export function useCardSurface(): CardSurface {
-  return useSyncExternalStore(subscribe, readCardSurface, () => DEFAULT_CARD_SURFACE)
-}
+export const useCardSurface = preference.use

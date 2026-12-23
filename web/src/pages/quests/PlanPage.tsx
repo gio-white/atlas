@@ -1,7 +1,6 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentProps, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
 import { PageError, PageHeader } from '@/components/PageState'
@@ -50,6 +49,7 @@ import {
 } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
 import { shortDay } from '@/lib/dates'
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { formatMinutes } from '@/lib/format'
 import { nextFree, type PlanHours, readHours, saveHours, searchRange } from '@/lib/freeTime'
 import { loadPlanPage, viewKey } from '@/lib/pageViews'
@@ -67,7 +67,9 @@ import {
   weekStart,
 } from '@/lib/timeBlocks'
 import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useNewest } from '@/lib/useNewest'
 import { useNow } from '@/lib/useNow'
+import { useReturn } from '@/lib/useReturn'
 import { todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -87,22 +89,6 @@ const NOTICE_MS = 8000
 const SENDING_POLL_MS = 3000
 /** The id of a session drawn before the API has answered. */
 const PENDING_ID = -1
-
-function readStored(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function store(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value)
-  } catch {
-    // Private mode: the choice lasts until reload.
-  }
-}
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback
@@ -144,43 +130,44 @@ export function PlanPage() {
   const range = useMemo(() => weekRangeUtc(monday), [monday])
   const search = useMemo(() => searchRange(today), [today])
 
-  // Only the newest answer counts: a slow read must not put back what a later change moved.
-  const reading = useRef(0)
+  const beginPlan = useNewest()
   const load = useCallback(async () => {
-    reading.current += 1
-    const turn = reading.current
+    const newest = beginPlan()
     listTimeBlocks(search.start, search.end)
-      .then((rows) => turn === reading.current && setAhead(rows))
+      .then((rows) => newest() && setAhead(rows))
       .catch(() => {
         // Free times then go by the week shown alone.
       })
     try {
       const fresh = await loadPlanPage(monday)
-      if (turn !== reading.current) return
+      if (!newest()) return
       setPlan(fresh)
       setError(null)
     } catch (err) {
-      if (turn === reading.current) setError(errorText(err, 'Couldn’t load your plan.'))
+      if (newest()) setError(errorText(err, 'Couldn’t load your plan.'))
     }
-  }, [monday, search, setPlan])
+  }, [monday, search, setPlan, beginPlan])
 
   useEffect(() => {
     void load()
   }, [load])
 
+  const beginEvents = useNewest()
   const loadEvents = useCallback(async () => {
+    const newest = beginEvents()
     try {
       const [week, soon] = await Promise.all([
         getCalendarEvents(range.start, range.end),
         getCalendarEvents(search.start, search.end),
       ])
+      if (!newest()) return
       setEvents(week.events)
       setEventsAhead(soon.events)
       setCalendarError(week.errors[0]?.message ?? null)
     } catch (err) {
-      setCalendarError(errorText(err, 'Couldn’t read Google Calendar.'))
+      if (newest()) setCalendarError(errorText(err, 'Couldn’t read Google Calendar.'))
     }
-  }, [range, search])
+  }, [range, search, beginEvents])
 
   useEffect(() => {
     getCalendars()
@@ -214,19 +201,15 @@ export function PlanPage() {
   }, [manageOpen, account])
 
   // Something may have changed elsewhere: another tab or device, a voice capture, a new task.
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'hidden') return
-      void load()
-      if (account !== null) void loadEvents()
-    }
-    document.addEventListener('visibilitychange', refresh)
-    window.addEventListener(INBOX_CHANGED_EVENT, refresh)
-    return () => {
-      document.removeEventListener('visibilitychange', refresh)
-      window.removeEventListener(INBOX_CHANGED_EVENT, refresh)
-    }
+  const refresh = useCallback(() => {
+    void load()
+    if (account !== null) void loadEvents()
   }, [load, loadEvents, account])
+  useReturn(refresh)
+  useEffect(() => {
+    window.addEventListener(INBOX_CHANGED_EVENT, refresh)
+    return () => window.removeEventListener(INBOX_CHANGED_EVENT, refresh)
+  }, [refresh])
 
   // Coming back from Google's sign-in page.
   useEffect(() => {
@@ -601,7 +584,7 @@ export function PlanPage() {
             value={span}
             onChange={(next) => {
               setChosenSpan(next)
-              store(SPAN_KEY, next)
+              writeStored(SPAN_KEY, next)
             }}
             options={[
               { id: 'day', label: 'Day' },
@@ -626,7 +609,7 @@ export function PlanPage() {
               calendars={calendars}
               showSessions={showSessions}
               onToggleSessions={() => {
-                store(SESSIONS_KEY, String(!showSessions))
+                writeStored(SESSIONS_KEY, String(!showSessions))
                 setShowSessions(!showSessions)
               }}
               onToggle={(calendar) => void toggleCalendar(calendar)}

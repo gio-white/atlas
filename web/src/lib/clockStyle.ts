@@ -4,7 +4,7 @@
  * device preference, like the theme; Flip is the default.
  */
 
-import { useSyncExternalStore } from 'react'
+import { devicePreference } from '@/lib/devicePreference'
 
 export type ClockStyle = 'flip' | 'plain'
 
@@ -18,44 +18,22 @@ const DEFAULT_CLOCK_STYLE: ClockStyle = 'flip'
 /** One flip, top half falling then bottom half landing. */
 export const FLIP_MS = 560
 
-const CHANGE_EVENT = 'atlas-clock-style'
-
 export function isClockStyle(value: string | null): value is ClockStyle {
   return CLOCK_STYLES.some((style) => style.id === value)
 }
 
-export function readClockStyle(): ClockStyle {
-  try {
-    const value = localStorage.getItem(CLOCK_STYLE_STORAGE_KEY)
-    return isClockStyle(value) ? value : DEFAULT_CLOCK_STYLE
-  } catch {
-    return DEFAULT_CLOCK_STYLE
-  }
-}
+const preference = devicePreference(
+  CLOCK_STYLE_STORAGE_KEY,
+  (stored): ClockStyle => (isClockStyle(stored) ? stored : DEFAULT_CLOCK_STYLE),
+)
+
+export const readClockStyle = preference.read
 
 /** Keeps the style on this device and redraws every clock on screen. */
-export function setClockStyle(style: ClockStyle): void {
-  try {
-    localStorage.setItem(CLOCK_STYLE_STORAGE_KEY, style)
-  } catch {
-    // private mode / disabled storage
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
+export const setClockStyle = preference.write
 
 /** The clock style in use, following changes from this tab and others. */
-export function useClockStyle(): ClockStyle {
-  return useSyncExternalStore(subscribe, readClockStyle, () => DEFAULT_CLOCK_STYLE)
-}
+export const useClockStyle = preference.use
 
 /** One piece of a face: a digit card, or the colon between groups. */
 export type ClockCell =

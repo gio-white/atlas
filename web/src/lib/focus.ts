@@ -5,6 +5,7 @@
  */
 
 import { shortDay } from '@/lib/dates'
+import { readStored, writeStored } from '@/lib/devicePreference'
 import { todayIso } from '@/lib/utils'
 
 export type FocusModeId = 'clock' | 'timer' | 'music' | 'image'
@@ -38,19 +39,11 @@ export function resolveFocusMode(fromAddress: string | null, stored: string | nu
 }
 
 export function readStoredFocusMode(): string | null {
-  try {
-    return localStorage.getItem(FOCUS_MODE_STORAGE_KEY)
-  } catch {
-    return null
-  }
+  return readStored(FOCUS_MODE_STORAGE_KEY)
 }
 
 export function persistFocusMode(mode: FocusModeId): void {
-  try {
-    localStorage.setItem(FOCUS_MODE_STORAGE_KEY, mode)
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(FOCUS_MODE_STORAGE_KEY, mode)
 }
 
 export type ClockFace = {
@@ -95,19 +88,11 @@ export function sessionTimerLink(blockId: number, title: string, minutes: number
 
 /** Reads one focus preference kept on this device (`atlas-focus-<name>`). */
 export function readFocusPref(name: string): string | null {
-  try {
-    return localStorage.getItem(`atlas-focus-${name}`)
-  } catch {
-    return null
-  }
+  return readStored(`atlas-focus-${name}`)
 }
 
 export function writeFocusPref(name: string, value: string): void {
-  try {
-    localStorage.setItem(`atlas-focus-${name}`, value)
-  } catch {
-    // private mode / disabled storage
-  }
+  writeStored(`atlas-focus-${name}`, value)
 }
 
 /** What every mode gets from the shell. */

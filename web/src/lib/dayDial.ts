@@ -11,7 +11,7 @@ import { localToUtc } from '@/lib/timeBlocks'
 /** The dial is drawn in a square of this size, centred. */
 export const DIAL = 300
 const CENTRE = DIAL / 2
-export const TICKS = 96
+const TICKS = 96
 const HOUR = 3_600_000
 
 /** A stretch of the day in hours since its midnight; `from` is negative for the evening before. */
