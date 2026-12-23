@@ -1,4 +1,4 @@
-import { AudioLines, CornerDownRight, Focus, Mic, Timer } from 'lucide-react'
+import { AudioLines, CornerDownRight, Focus, Mic, PanelRight, Timer } from 'lucide-react'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import {
   type KeyboardEvent,
@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { InputDialog } from '@/components/orb/InputDialog'
 import { LiveOrb } from '@/components/orb/LiveOrb'
 import { enterFocusFullscreen } from '@/components/shell/useFullscreen'
 import {
@@ -22,6 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { FOCUS_PATH, type FocusEntryState } from '@/lib/focus'
 import { AMBIENT_SOUNDS } from '@/lib/focusAudio'
+import { setFocusTools, useFocusTools } from '@/lib/homeHero'
 import { useSphereSettings } from '@/lib/homeSphere'
 import { FADE, SPRING_SOFT } from '@/lib/motion'
 import {
@@ -33,7 +35,13 @@ import {
   savePlace,
   settle,
 } from '@/lib/orbPlace'
-import { playSound, stopSound, useOrbPlayer } from '@/lib/orbPlayer'
+import {
+  followSource,
+  playSound,
+  stopSound,
+  stopUnlessFloating,
+  useOrbPlayer,
+} from '@/lib/orbPlayer'
 import { cn } from '@/lib/utils'
 import { toggleVoice, useVoicePhase } from '@/lib/voiceSignal'
 
@@ -59,13 +67,15 @@ const viewSize = () => ({
 
 /**
  * The orb on every page: it floats over the page, shows what Atlas is doing (a sound playing,
- * listening, working), and opens a small menu: talk, sounds, a focus timer, Focus. Drag it
+ * listening, working), and opens a small menu: talk, sounds, a focus timer, Focus, and on Home
+ * whether the focus tools show. Drag it
  * anywhere (or Shift and the arrow keys); it stays where you leave it, on this device. While
  * Atlas listens, a press sends what you said.
  */
 export function FloatingOrb() {
   const { show } = useSphereSettings()
-  if (show !== 'everywhere') return null
+  const { pathname } = useLocation()
+  if (show === 'off' || (show === 'home' && pathname !== '/')) return null
   return <Orb />
 }
 
@@ -74,8 +84,10 @@ function Orb() {
   const location = useLocation()
   const reduced = useReducedMotion() === true
   const phase = useVoicePhase()
-  const { playing, sound } = useOrbPlayer()
+  const { playing, sound, sourceName, problem } = useOrbPlayer()
+  const tools = useFocusTools()
   const [open, setOpen] = useState(false)
+  const [choosingInput, setChoosingInput] = useState(false)
   const [held, setHeld] = useState(false)
   const [place, setPlace] = useState(readPlace)
   const placeRef = useRef(place)
@@ -97,6 +109,9 @@ function Orb() {
     },
     [reduced, x, y],
   )
+
+  // Without an orb on the next page nothing there could stop the sound, so it stops here.
+  useEffect(() => stopUnlessFloating, [])
 
   // Keep its part of the screen when the window changes.
   useEffect(() => {
@@ -232,6 +247,14 @@ function Orb() {
             hint="Clock, timer, music, image"
             onSelect={() => openFocus(FOCUS_PATH)}
           />
+          {location.pathname === '/' && (
+            <Choice
+              icon={<PanelRight />}
+              label={tools === 'shown' ? 'Hide focus tools' : 'Show focus tools'}
+              hint="The bar on the right of Home"
+              onSelect={() => setFocusTools(tools === 'shown' ? 'hidden' : 'shown')}
+            />
+          )}
           <DropdownMenuSeparator />
           <p className="flex items-center gap-2 px-3 pt-1.5 pb-1 text-xs text-muted">
             <AudioLines className="size-4" aria-hidden />
@@ -239,7 +262,7 @@ function Orb() {
           </p>
           <div className="grid grid-cols-2 gap-1">
             {AMBIENT_SOUNDS.map((option) => {
-              const on = playing && sound === option.id
+              const on = playing && sourceName === null && sound === option.id
               return (
                 <DropdownMenuItem
                   key={option.id}
@@ -256,6 +279,25 @@ function Orb() {
               )
             })}
           </div>
+          {sourceName === null ? (
+            <div className="grid grid-cols-2 gap-1">
+              <DropdownMenuItem className="px-3" onSelect={() => setChoosingInput(true)}>
+                An input…
+              </DropdownMenuItem>
+              <DropdownMenuItem className="px-3" onSelect={() => void followSource('share')}>
+                A tab…
+              </DropdownMenuItem>
+            </div>
+          ) : (
+            <DropdownMenuItem className="bg-good/15 px-3 text-good" onSelect={stopSound}>
+              <span className="truncate">Stop following {sourceName}</span>
+            </DropdownMenuItem>
+          )}
+          {problem !== null && (
+            <p role="status" className="px-3 pt-1 pb-1.5 text-xs text-bad">
+              {problem}
+            </p>
+          )}
           {moved && (
             <>
               <DropdownMenuSeparator />
@@ -267,6 +309,14 @@ function Orb() {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <InputDialog
+        open={choosingInput}
+        onOpenChange={setChoosingInput}
+        onPick={(id) => {
+          setChoosingInput(false)
+          void followSource('input', id)
+        }}
+      />
     </motion.div>
   )
 }

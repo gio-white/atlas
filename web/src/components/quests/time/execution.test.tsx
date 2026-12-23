@@ -101,9 +101,7 @@ function renderInShell(node: ReactNode) {
   return render(
     <MemoryRouter initialEntries={['/']}>
       <Routes>
-        <Route
-          element={<Outlet context={{ asOf: TODAY, displayName: 'Test', openLog: () => {} }} />}
-        >
+        <Route element={<Outlet context={{ asOf: TODAY, openLog: () => {} }} />}>
           <Route path="*" element={node} />
         </Route>
       </Routes>
@@ -119,6 +117,7 @@ afterEach(cleanup)
 
 /** Opens a session's menu on Home's This week card and picks an item. */
 async function chooseFromMenu(item: string) {
+  fireEvent.click(await screen.findByTestId('session-11'))
   const more = await screen.findByRole('button', {
     name: 'More for Write a CLI that parses CSV files',
   })
@@ -134,17 +133,19 @@ describe('Home: today’s sessions', () => {
 
   it('shows the session with its time range and parent path', async () => {
     renderInShell(<HomePage />)
-    const row = await screen.findByTestId('session-11')
-    expect(within(row).getByText('Write a CLI that parses CSV files')).toBeInTheDocument()
+    const block = await screen.findByTestId('session-11')
+    expect(block).toHaveTextContent('09:00Write a CLI that parses CSV files')
+    fireEvent.click(block)
+    const row = screen.getByRole('region', { name: 'Session' })
     expect(row).toHaveTextContent('Become a capable engineer › Backend skills › Rust fundamentals')
-    expect(within(row).getByText('09:00')).toBeInTheDocument()
-    expect(within(row).getByText('10:30')).toBeInTheDocument()
+    expect(row).toHaveTextContent('09:00–10:30')
   })
 
   it('Session done completes the block and never the task', async () => {
     renderInShell(<HomePage />)
+    fireEvent.click(await screen.findByTestId('session-11'))
     fireEvent.click(
-      await screen.findByRole('button', {
+      screen.getByRole('button', {
         name: 'Session done: Write a CLI that parses CSV files',
       }),
     )
@@ -177,7 +178,7 @@ describe('Home: today’s sessions', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('lets you resolve a session to confirm as done or as didn’t happen', async () => {
+  it('asks whether a past session happened, and takes yes or no', async () => {
     const past = block({
       id: 3,
       start_at: localToUtc('2026-11-07', '18:00'),
@@ -188,16 +189,15 @@ describe('Home: today’s sessions', () => {
       today([], { unconfirmed: [{ block: past, task: task() }] }),
     )
     renderInShell(<HomePage />)
-    const section = (await screen.findByRole('heading', { name: 'To confirm' })).closest(
-      'section',
-    ) as HTMLElement
+    await screen.findByText(/Did it happen\?/)
+    const section = screen.getByRole('region', { name: 'Session' })
     expect(
       within(section).queryByRole('button', { name: /Outcome achieved/ }),
     ).not.toBeInTheDocument()
-    fireEvent.click(within(section).getByRole('button', { name: /Didn’t happen/ }))
+    fireEvent.click(within(section).getByRole('button', { name: /^No,/ }))
     await waitFor(() => expect(api.missTimeBlock).toHaveBeenCalledWith(3))
     expect(api.cancelTimeBlock).not.toHaveBeenCalled()
-    fireEvent.click(within(section).getByRole('button', { name: /^Done/ }))
+    fireEvent.click(within(section).getByRole('button', { name: /^Yes,/ }))
     await waitFor(() => expect(api.completeTimeBlock).toHaveBeenCalledWith(3))
     expect(api.updateQuestTask).not.toHaveBeenCalled()
   })

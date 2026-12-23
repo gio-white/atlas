@@ -398,6 +398,8 @@ class PeriodTarget:
     left: int
     """Done days still possible (open, in progress, waiting, upcoming), up to the target."""
     pace: Pace
+    extra: int = 0
+    """Done days past the target: a habit of 5 a week done 6 times has 1."""
 
 
 _STILL_POSSIBLE = (DayStatus.OPEN, DayStatus.IN_PROGRESS, DayStatus.WAITING, DayStatus.UPCOMING)
@@ -413,12 +415,13 @@ def period_target(
     when it ends within the days, so a week across two months belongs to the month it ends in; a
     month counts when it overlaps them. A daily habit's target is its scheduled days (1 each), a
     weekly habit's its weeks' targets, a monthly habit's its month's. `done` is Done days up to
-    each target. `expected` is what a steady pace would have done by now: a past day of a daily
-    habit expects its 1; a week or month expects `floor(target × gone ÷ open)`, gone being its
-    open days before today and open its unfrozen days. A day still waiting for data expects
-    nothing yet. Pace: Kept once done reaches the target; Missed when no day is left to reach
-    it; On track when done is at least `expected`; else Behind. None when the days ask nothing
-    (not scheduled, before the first day, or frozen throughout).
+    each target and `extra` the Done days past it. `expected` is what a steady pace would have
+    done by now: a past day of a daily habit expects its 1; a week or month expects
+    `floor(target × gone ÷ open)`, gone being its open days before today and open its unfrozen
+    days. A day still waiting for data expects nothing yet. Pace: Kept once done reaches the
+    target; Missed when no day is left to reach it; On track when done is at least `expected`;
+    else Behind. None when the days ask nothing (not scheduled, before the first day, or frozen
+    throughout).
     """
     counted = [
         result
@@ -432,9 +435,10 @@ def period_target(
     ]
     if not counted:
         return None
-    done = target = expected = left = 0
+    done = target = expected = left = extra = 0
     for result in counted:
         got = min(result.done, result.target)
+        extra += result.done - got
         target += result.target
         done += got
         possible = sum(1 for day in result.days if day.status in _STILL_POSSIBLE)
@@ -453,7 +457,7 @@ def period_target(
         pace = Pace.ON_TRACK
     else:
         pace = Pace.BEHIND
-    return PeriodTarget(counted[-1].period, done, target, expected, left, pace)
+    return PeriodTarget(counted[-1].period, done, target, expected, left, pace, extra)
 
 
 def share(done: int, target: int) -> float | None:

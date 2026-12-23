@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import '@/components/home/homeCards.css'
 import type { SessionActions } from '@/components/quests/time/useSessionActions'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,8 @@ import { parseIsoDate, weekdayLabel } from '@/lib/dates'
 import {
   addDays,
   BLOCK_STATUS_LABELS,
+  formatBlockDay,
+  formatTimeRange,
   hasStarted,
   pathLabel,
   utcToLocal,
@@ -36,26 +39,27 @@ import { cn } from '@/lib/utils'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
-/** Sessions starting on a local day, in time order. */
+/** Sessions starting on a local day, in time order; cancelled ones are left out. */
 export function sessionsOn(blocks: ScheduledBlock[], day: string): ScheduledBlock[] {
   return blocks
-    .filter((item) => utcToLocal(item.block.start_at).date === day)
+    .filter(({ block }) => block.status !== 'cancelled' && utcToLocal(block.start_at).date === day)
     .sort((a, b) => a.block.start_at.localeCompare(b.block.start_at))
 }
 
-/** Hours of sessions a day that fill a day's planned bar. */
-const FULL_DAY_MINUTES = 4 * 60
+/** How a session's block looks: filled, outlined, striped, or faint. */
+type BlockState = 'done' | 'planned' | 'ask' | 'missed'
 
-/** Minutes of sessions planned on each local day, from the week's sessions. */
-export function plannedMinutesByDay(blocks: ScheduledBlock[]): Map<string, number> {
-  const minutes = new Map<string, number>()
-  for (const { block } of blocks) {
-    if (block.status === 'cancelled') continue
-    const day = utcToLocal(block.start_at).date
-    const length = (Date.parse(block.end_at) - Date.parse(block.start_at)) / 60000
-    minutes.set(day, (minutes.get(day) ?? 0) + Math.max(0, length))
-  }
-  return minutes
+export function blockState({ block }: ScheduledBlock): BlockState {
+  if (block.status === 'completed') return 'done'
+  if (block.status === 'missed' || block.status === 'cancelled') return 'missed'
+  return block.unconfirmed ? 'ask' : 'planned'
+}
+
+const STATE_LABEL: Record<BlockState, string> = {
+  done: BLOCK_STATUS_LABELS.completed,
+  planned: BLOCK_STATUS_LABELS.scheduled,
+  ask: 'Needs an answer',
+  missed: BLOCK_STATUS_LABELS.missed,
 }
 
 /** The week's sessions for the shown week, read again whenever Home reloads (`today` changes). */
@@ -79,11 +83,15 @@ function useWeekPlan(monday: string, reloadKey: unknown) {
   return blocks
 }
 
+const arrow =
+  'squircle flex size-8 items-center justify-center bg-[var(--quiet-fill)] text-muted hover:bg-[var(--quiet-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+
 /**
- * This week: the seven days Monday to Sunday, each with two thin bars (soft: the share of that
- * day's habits done, for the As of week; strong: hours of sessions planned, full at 4h), and the
- * chosen day's sessions underneath (the As of day to start with), each with Session done and a menu for
- * the rest. The arrows move a week at a time.
+ * This week as blocks: a column per day, Monday to Sunday, with a block per session (on a phone a
+ * row per day). A session that is over and has no answer yet is striped. Under the days, one row
+ * says what to do with the block you pressed, or, with none pressed, asks about the oldest session
+ * without an answer: did it happen? Sessions from earlier weeks ask there too. The row keeps its
+ * height, so answering moves nothing. The arrows move a week at a time.
  */
 export function WeekCard({
   today,
@@ -92,7 +100,6 @@ export function WeekCard({
   search,
   actions,
   onPlan,
-  habitsWeek = null,
   className,
 }: {
   today: TodayQuests | null
@@ -101,31 +108,28 @@ export function WeekCard({
   search: string
   actions: SessionActions
   onPlan: () => void
-  /** The As of week's habits, day by day (from Home's Habits read). */
-  habitsWeek?: { day: string; done: number; total: number }[] | null
   className?: string
 }) {
-  const [selected, setSelected] = useState(asOf)
-  useEffect(() => setSelected(asOf), [asOf])
-  const monday = weekStart(selected)
+  const [monday, setMonday] = useState(() => weekStart(asOf))
+  const [picked, setPicked] = useState<number | null>(null)
+  useEffect(() => setMonday(weekStart(asOf)), [asOf])
   const plan = useWeekPlan(monday, today)
   const current = monday === weekStart(asOf)
 
   // The As of day comes from Home's own read of today, so it shows even if the week fails.
-  const sessions =
-    today !== null && selected === today.date ? today.blocks : sessionsOn(plan ?? [], selected)
-  const busyDays = new Set((plan ?? []).map((item) => utcToLocal(item.block.start_at).date))
-  if (today !== null && today.blocks.length > 0) busyDays.add(today.date)
-  const planned = plannedMinutesByDay(plan ?? today?.blocks ?? [])
-  const habitsOn = new Map((habitsWeek ?? []).map((day) => [day.day, day]))
+  const onDay = (day: string) =>
+    sessionsOn(today !== null && day === today.date ? today.blocks : (plan ?? []), day)
+  const waiting = [...(today?.unconfirmed ?? [])].sort((a, b) =>
+    a.block.start_at.localeCompare(b.block.start_at),
+  )
+  const days = weekDays(monday).map((day) => ({ day, sessions: onDay(day) }))
+  const chosen = days.flatMap(({ sessions }) => sessions).find(({ block }) => block.id === picked)
+  const shown = chosen ?? waiting[0] ?? null
 
-  function moveWeek(delta: number) {
-    const next = addDays(monday, delta * 7)
-    setSelected(weekStart(asOf) === next ? asOf : next)
+  function moveWeek(by: number) {
+    setPicked(null)
+    setMonday((from) => addDays(from, by * 7))
   }
-
-  const dayTitle =
-    selected === asOf ? 'Today' : `${weekdayLabel(selected)} ${parseIsoDate(selected).getDate()}`
 
   return (
     <HomeBlock
@@ -134,202 +138,261 @@ export function WeekCard({
       icon={CalendarDays}
       search={search}
       aside={
-        current && week !== null && week.sessions_total > 0
-          ? `${week.sessions_kept} of ${week.sessions_total} sessions kept`
-          : undefined
+        current && week !== null && week.sessions_total > 0 ? (
+          <>
+            {week.sessions_kept} of {week.sessions_total}{' '}
+            <span className="max-sm:sr-only">sessions </span>kept
+          </>
+        ) : undefined
+      }
+      control={
+        <>
+          <button
+            type="button"
+            aria-label="Previous week"
+            onClick={() => moveWeek(-1)}
+            className={arrow}
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            aria-label="Next week"
+            onClick={() => moveWeek(1)}
+            className={arrow}
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={onPlan}
+            className="max-sm:size-8 max-sm:px-0"
+          >
+            <CalendarPlus className="size-4 text-accent" aria-hidden />
+            <span className="max-sm:sr-only">Plan a session</span>
+          </Button>
+        </>
       }
       unavailable={today === null}
       className={className}
     >
-      {/* Side by side when the card is wide, stacked when it is the centre of Home's field of
-          view. */}
-      <div className="@container flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-4 @xl:grid @xl:grid-cols-12 @xl:items-start">
-          <div className="flex flex-col gap-2 @xl:col-span-7">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted">{weekLabel(monday)}</p>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  aria-label="Previous week"
-                  onClick={() => moveWeek(-1)}
-                  className="squircle flex size-7 items-center justify-center border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  <ChevronLeft className="size-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next week"
-                  onClick={() => moveWeek(1)}
-                  className="squircle flex size-7 items-center justify-center border border-line bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  <ChevronRight className="size-4" aria-hidden />
-                </button>
-              </div>
-            </div>
-            <fieldset className="grid grid-cols-7 gap-1 text-center">
-              <legend className="sr-only">Day</legend>
-              {weekDays(monday).map((day) => {
-                const chosen = day === selected
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={chosen}
-                    onClick={() => setSelected(day)}
-                    className={cn(
-                      'flex flex-col items-center gap-1 rounded-lg border py-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
-                      chosen
-                        ? 'border-accent-strong bg-accent-strong/15'
-                        : 'border-transparent bg-raised hover:border-line',
-                    )}
-                  >
-                    <span className={cn('text-xs', chosen ? 'text-accent' : 'text-muted')}>
-                      {weekdayLabel(day)}
-                    </span>
-                    <span className="font-display text-base font-medium text-ink tabular-nums">
-                      {parseIsoDate(day).getDate()}
-                    </span>
-                    <DayBars habits={habitsOn.get(day) ?? null} minutes={planned.get(day) ?? 0} />
-                    {busyDays.has(day) && <span className="sr-only">, has sessions</span>}
-                  </button>
-                )
-              })}
-            </fieldset>
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 @xl:col-span-5">
-            {/* Plan a session sits beside the day's name and the list keeps one height, scrolling
-                inside, so neither the button nor the cards below move as days change. */}
-            <div className="flex min-h-8 items-center justify-between gap-2">
-              <p className="text-xs text-muted">{dayTitle}</p>
-              <Button type="button" size="sm" variant="outline" onClick={onPlan}>
-                <CalendarPlus className="size-4 text-accent" aria-hidden />
-                Plan a session
-              </Button>
-            </div>
-            <div className="scroll-fade -mx-1 h-44 overflow-y-auto px-1 pb-4 xl:h-auto xl:min-h-0 xl:flex-1">
-              {sessions.length === 0 ? (
-                <BlockEmpty>
-                  {selected === asOf ? 'No sessions today.' : 'No sessions on this day.'}
-                </BlockEmpty>
-              ) : (
-                <ol className="flex flex-col gap-1.5">
-                  {sessions.map((item) => (
-                    <SessionLine key={item.block.id} item={item} actions={actions} />
-                  ))}
-                </ol>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className="@container flex min-h-0 flex-1 flex-col gap-3">
+        <ol aria-label="Days" className="grid flex-1 grid-cols-1 gap-1.5 @min-[34rem]:grid-cols-7">
+          {days.map(({ day, sessions }) => (
+            <Day
+              key={day}
+              day={day}
+              isAsOf={day === asOf}
+              sessions={sessions}
+              shown={shown?.block.id ?? null}
+              onPick={(id) => setPicked(id === picked ? null : id)}
+            />
+          ))}
+        </ol>
+        <Answer item={shown} waiting={waiting} actions={actions} />
       </div>
     </HomeBlock>
   )
 }
 
-/** A day tile's two thin bars: habits done (soft) over hours planned (strong). */
-function DayBars({
-  habits,
-  minutes,
+/** One day: its name and number, then its sessions as blocks. */
+function Day({
+  day,
+  isAsOf,
+  sessions,
+  shown,
+  onPick,
 }: {
-  habits: { done: number; total: number } | null
-  minutes: number
+  day: string
+  isAsOf: boolean
+  sessions: ScheduledBlock[]
+  shown: number | null
+  onPick: (id: number) => void
 }) {
-  const habitShare = habits === null || habits.total === 0 ? 0 : habits.done / habits.total
-  const planShare = Math.min(1, minutes / FULL_DAY_MINUTES)
   return (
-    <span className="flex w-7 flex-col gap-0.5" aria-hidden>
-      <span className="h-1 overflow-hidden rounded-full bg-ink/10">
+    <li
+      data-testid={`week-${day}`}
+      data-today={isAsOf}
+      aria-current={isAsOf ? 'date' : undefined}
+      className="week-day flex min-w-0 items-center gap-3 p-1.5 @min-[34rem]:px-1 @min-[34rem]:h-[18rem] @min-[34rem]:flex-col @min-[34rem]:items-stretch @min-[34rem]:gap-2"
+    >
+      <p className="flex w-11 shrink-0 flex-col items-center py-0.5 text-xs text-muted @min-[34rem]:w-auto">
+        {weekdayLabel(day)}
         <span
-          className="block h-full rounded-full bg-[var(--brand-soft)]"
-          style={{ width: `${habitShare * 100}%` }}
-        />
-      </span>
-      <span className="h-1 overflow-hidden rounded-full bg-ink/10">
-        <span
-          className="block h-full rounded-full bg-accent-strong"
-          style={{ width: `${planShare * 100}%` }}
-        />
-      </span>
-    </span>
+          className={cn(
+            'font-display text-base leading-tight font-semibold tabular-nums',
+            isAsOf ? 'text-accent' : 'text-ink',
+          )}
+        >
+          {parseIsoDate(day).getDate()}
+        </span>
+      </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 @min-[34rem]:min-h-0 @min-[34rem]:overflow-y-auto @min-[34rem]:[scrollbar-width:none]">
+        {sessions.map((item) => {
+          const state = blockState(item)
+          return (
+            <button
+              key={item.block.id}
+              type="button"
+              data-testid={`session-${item.block.id}`}
+              data-state={state}
+              aria-pressed={item.block.id === shown}
+              aria-label={`${item.task.title}, ${formatTimeRange(item.block.start_at, item.block.end_at)}, ${STATE_LABEL[state]}`}
+              title={item.task.title}
+              onClick={() => onPick(item.block.id)}
+              className="week-block m-0.5 min-h-10 shrink-0 px-2 py-1.5 @min-[34rem]:px-1.5 text-left text-xs leading-tight focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span className="block tabular-nums opacity-80">
+                {utcToLocal(item.block.start_at).time}
+              </span>
+              <span className="line-clamp-3 break-words hyphens-auto">{item.task.title}</span>
+            </button>
+          )
+        })}
+      </div>
+    </li>
   )
 }
 
-/** One session on This week: its time, task, and path; Session done; and a menu for the rest. */
-function SessionLine({ item, actions }: { item: ScheduledBlock; actions: SessionActions }) {
-  const { block, task } = item
-  const scheduled = block.status === 'scheduled'
-  const started = block.unconfirmed || hasStarted(block)
+/** The row under the days: the session in hand and what you can do with it. */
+function Answer({
+  item,
+  waiting,
+  actions,
+}: {
+  item: ScheduledBlock | null
+  waiting: ScheduledBlock[]
+  actions: SessionActions
+}) {
+  const state = item === null ? null : blockState(item)
+  const others = waiting.filter((other) => other.block.id !== item?.block.id).length
   return (
-    <li
-      data-testid={`session-${block.id}`}
-      className={cn(
-        'flex items-center gap-2 rounded-lg bg-raised py-1.5 pr-1 pl-3',
-        !scheduled && 'opacity-80',
-      )}
+    <section
+      aria-label="Session"
+      data-state={state}
+      className="week-answer flex min-h-32 flex-col justify-center gap-2.5 px-4 py-3 @min-[34rem]:min-h-[4.5rem] @min-[34rem]:flex-row @min-[34rem]:items-center"
     >
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            'truncate text-sm text-ink',
-            task.status === 'completed' && 'line-through decoration-muted',
-          )}
-        >
-          {task.title}
-        </p>
-        <p className="truncate text-xs text-muted">
-          <span className="tabular-nums">
-            <span>{utcToLocal(block.start_at).time}</span>–
-            <span>{utcToLocal(block.end_at).time}</span>
-          </span>
-          {task.path.length > 0 && <> · {pathLabel(task.path)}</>}
-          {!scheduled && <> · {BLOCK_STATUS_LABELS[block.status]}</>}
-        </p>
-      </div>
-      {scheduled && (
+      {item === null || state === null ? (
+        <div className="flex-1">
+          <BlockEmpty>Nothing waiting for an answer.</BlockEmpty>
+        </div>
+      ) : (
+        <>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-ink">{item.task.title}</p>
+            <p className="line-clamp-2 text-xs text-muted">
+              <span className="tabular-nums">
+                {formatBlockDay(item.block.start_at)},{' '}
+                {formatTimeRange(item.block.start_at, item.block.end_at)}
+              </span>
+              {state === 'ask' ? (
+                <>
+                  . Did it happen?
+                  {others > 0 && ` ${others} more after this.`}
+                </>
+              ) : (
+                <>
+                  {' · '}
+                  {STATE_LABEL[state]}
+                  {item.task.path.length > 0 && <> · {pathLabel(item.task.path)}</>}
+                </>
+              )}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {state === 'ask' && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={actions.busy}
+                  onClick={() => actions.onSessionDone(item)}
+                  aria-label={`Yes, it happened: ${item.task.title}`}
+                >
+                  Yes
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={actions.busy}
+                  onClick={() => actions.onMissed(item)}
+                  aria-label={`No, it didn’t happen: ${item.task.title}`}
+                >
+                  No
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={actions.busy}
+                  onClick={() => actions.onEdit(item)}
+                  aria-label={`Plan again: ${item.task.title}`}
+                >
+                  Plan again
+                </Button>
+              </>
+            )}
+            {state === 'planned' && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={actions.busy}
+                onClick={() => actions.onSessionDone(item)}
+                aria-label={`Session done: ${item.task.title}`}
+              >
+                <CalendarCheck className="size-4" aria-hidden />
+                Session done
+              </Button>
+            )}
+            {state !== 'ask' && <MoreMenu item={item} actions={actions} />}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** What else a session can do: finish its task, call it off, change it. */
+function MoreMenu({ item, actions }: { item: ScheduledBlock; actions: SessionActions }) {
+  const { block, task } = item
+  const started = hasStarted(block)
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
         <button
           type="button"
           disabled={actions.busy}
-          onClick={() => actions.onSessionDone(item)}
-          aria-label={`Session done: ${task.title}`}
-          title="Session done"
-          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-done focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+          aria-label={`More for ${task.title}`}
+          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-[var(--quiet-fill)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
         >
-          <CalendarCheck className="size-4" aria-hidden />
+          <MoreHorizontal className="size-4" aria-hidden />
         </button>
-      )}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            disabled={actions.busy}
-            aria-label={`More for ${task.title}`}
-            className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-surface hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {task.status !== 'completed' && (
-            <DropdownMenuItem onSelect={() => actions.onOutcome(item)}>
-              <CircleCheckBig className="size-4 text-done" aria-hidden />
-              Outcome achieved
-            </DropdownMenuItem>
-          )}
-          {scheduled && (
-            <DropdownMenuItem
-              onSelect={() => (started ? actions.onMissed(item) : actions.onCancel(item))}
-            >
-              <Ban className="size-4 text-muted" aria-hidden />
-              {started ? 'Didn’t happen' : 'Cancel session'}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={() => actions.onEdit(item)}>
-            <Pencil className="size-4 text-muted" aria-hidden />
-            Edit session
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {task.status !== 'completed' && (
+          <DropdownMenuItem onSelect={() => actions.onOutcome(item)}>
+            <CircleCheckBig className="size-4 text-done" aria-hidden />
+            Outcome achieved
           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </li>
+        )}
+        {block.status === 'scheduled' && (
+          <DropdownMenuItem
+            onSelect={() => (started ? actions.onMissed(item) : actions.onCancel(item))}
+          >
+            <Ban className="size-4 text-muted" aria-hidden />
+            {started ? 'Didn’t happen' : 'Cancel session'}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => actions.onEdit(item)}>
+          <Pencil className="size-4 text-muted" aria-hidden />
+          Edit session
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

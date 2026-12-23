@@ -676,8 +676,8 @@ main[data-calm] .glass-panel {
   --dock-tint-low: rgb(28 30 36 / 0.5);
 }
 
-/* Resting icons are frosted silver-white; the page you're on is amber-peach. Only colours
-   transition here; scale and the icon motions run in Motion. */
+/* Resting icons are dim; the page you're on is in your colour. Only colours transition here; the
+   highlight, scale and the icon motions run in Motion. */
 .dock-tile {
   color: var(--glass-ink-dim);
   -webkit-tap-highlight-color: transparent;
@@ -687,9 +687,8 @@ main[data-calm] .glass-panel {
     box-shadow 200ms var(--ease-soft);
 }
 
-.dock-tile:hover:not([data-active="true"]) {
+.dock-tile:is(:hover, :focus-visible) {
   color: var(--ink);
-  background: var(--glass-fill-hover);
 }
 
 .dock-tile[data-active="true"] {
@@ -703,9 +702,9 @@ main[data-calm] .glass-panel {
   overflow: visible;
 }
 
-.dock-tile[data-active="true"] .dock-icon {
-  stroke-width: 2.1;
-  filter: drop-shadow(0 0 6px var(--pill-glow));
+/* The highlight under the page you're on: the rail's soft fill with a rim of light. */
+.dock-current {
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
 }
 
 /* A press sinks the tile and deepens the shade inside it. */
@@ -773,14 +772,23 @@ main[data-calm] .glass-panel {
   }
 }
 
+/* A tile's name, as in the focus tools: it slides out over the page, so the rail keeps its size. */
 .dock-label {
   color: var(--ink);
-  background: var(--glass-panel-tint);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+  background: var(--glass-solid);
   box-shadow:
     inset 0 1px 0 var(--glass-rim-top),
     var(--glass-shadow);
+  opacity: 0;
+  translate: -50% 0.375rem;
+  transition:
+    opacity 150ms var(--ease-soft),
+    translate 200ms var(--ease-soft);
+}
+
+.group:is(:hover, :focus-within) > .dock-label {
+  opacity: 1;
+  translate: -50% 0;
 }
 
 @media (hover: none) {
@@ -802,13 +810,6 @@ main[data-calm] .glass-panel {
     0 8px 18px -8px rgb(0 0 0 / 0.55),
     0 0 22px -6px var(--pill-glow);
   transition: box-shadow 200ms var(--ease-soft);
-}
-
-.dock-tile:active .glass-pill {
-  box-shadow:
-    inset 0 1px 0 var(--pill-rim),
-    inset 0 4px 12px var(--glass-press),
-    0 0 18px -6px var(--pill-glow);
 }
 
 /* ── Glass beads (notification and streak counts) ──────────────────────────────────────────

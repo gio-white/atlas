@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { HeroOrb } from '@/components/home/HeroOrb'
+import { readFocusTools } from '@/lib/homeHero'
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
 import { ORB_PLACE_KEY } from '@/lib/orbPlace'
 import { setVoicePhase, VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
@@ -17,9 +17,9 @@ function Where() {
   return <output>{pathname + search}</output>
 }
 
-function renderOrb() {
+function renderOrb(page = '/habits') {
   return render(
-    <MemoryRouter initialEntries={['/habits']}>
+    <MemoryRouter initialEntries={[page]}>
       <FloatingOrb />
       <Where />
     </MemoryRouter>,
@@ -76,20 +76,30 @@ describe('FloatingOrb', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('shows on Home too, beside the large orb', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <HeroOrb />
-        <FloatingOrb />
-      </MemoryRouter>,
-    )
-    expect(screen.getByRole('button', { name: 'Talk to Atlas' })).toBeInTheDocument()
-    expect(orb()).toBeInTheDocument()
+  it('hides and shows the focus tools, on Home only', () => {
+    renderOrb('/')
+    press(orb())
+    fireEvent.click(screen.getByRole('menuitem', { name: /Hide focus tools/ }))
+    expect(readFocusTools()).toBe('hidden')
+    press(orb())
+    fireEvent.click(screen.getByRole('menuitem', { name: /Show focus tools/ }))
+    expect(readFocusTools()).toBe('shown')
+    cleanup()
+    renderOrb()
+    press(orb())
+    expect(screen.queryByRole('menuitem', { name: /focus tools/ })).toBeNull()
   })
 
-  it('shows only when set to every page', () => {
+  it('shows on Home alone when set to Home only, and nowhere when off', () => {
     window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ show: 'home' }))
     renderOrb()
+    expect(screen.queryByRole('button', { name: 'Atlas orb' })).toBeNull()
+    cleanup()
+    renderOrb('/')
+    expect(orb()).toBeInTheDocument()
+    cleanup()
+    window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ show: 'off' }))
+    renderOrb('/')
     expect(screen.queryByRole('button', { name: 'Atlas orb' })).toBeNull()
   })
 })

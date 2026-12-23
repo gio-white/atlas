@@ -103,7 +103,7 @@ const WEEK: HabitsSpanView = {
     })),
     streak: { count: 5, period: 'day' },
     progress: null,
-    target: { period: 'day', done: 5, target: 7, expected: 5, left: 2, pace: 'on_track' },
+    target: { period: 'day', done: 5, target: 7, expected: 5, left: 2, pace: 'on_track', extra: 0 },
     best_streak: 9,
     kept: { done: 5, target: 6, share: 5 / 6 },
     kept_previous: { done: 4, target: 7, share: 4 / 7 },
@@ -118,6 +118,7 @@ const WEEK: HabitsSpanView = {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 14, 9, 0))
   api.getHabitsDay.mockResolvedValue(DAY)
@@ -242,17 +243,66 @@ describe('HabitsTodayBlock', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load this right now.')
   })
 
-  it('shows the week as a mini matrix: tick a day, open a habit for its detail', async () => {
-    api.getHabitDetail.mockReturnValue(new Promise(() => undefined))
-    const onChanged = renderBlock({ ...LOADED, week: WEEK })
-    const block = screen.getByRole('region', { name: 'Habits' })
-    const week = within(block).getByRole('list', { name: 'Habits this week' })
-    expect(within(week).getAllByRole('listitem')).toHaveLength(2)
-    fireEvent.click(within(week).getByLabelText('Read 30 minutes, Sat 14 Nov: Not done yet'))
-    await waitFor(() => expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'))
-    await waitFor(() => expect(onChanged).toHaveBeenCalled())
-    fireEvent.click(within(week).getByRole('button', { name: 'Physical activity' }))
-    expect(await screen.findByRole('dialog', { name: 'Physical activity' })).toBeVisible()
-    expect(api.getHabitDetail).toHaveBeenCalledWith('run', '2026-11-14', 91)
+  describe('tiles', () => {
+    const tiles = () => within(screen.getByRole('list', { name: 'Habits on Home' }))
+
+    it('ticks today from the ring and opens the detail from the name', async () => {
+      api.getHabitDetail.mockReturnValue(new Promise(() => undefined))
+      const onChanged = renderBlock({ ...LOADED, week: WEEK })
+      expect(tiles().getAllByRole('listitem')).toHaveLength(2)
+      fireEvent.click(
+        tiles().getByRole('button', {
+          name: 'Read 30 minutes, Sat 14 Nov: Not done yet, 5 of 7 this week',
+        }),
+      )
+      await waitFor(() =>
+        expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', 'done'),
+      )
+      await waitFor(() => expect(onChanged).toHaveBeenCalled())
+      fireEvent.click(tiles().getByRole('button', { name: 'Physical activity' }))
+      expect(await screen.findByRole('dialog', { name: 'Physical activity' })).toBeVisible()
+      expect(api.getHabitDetail).toHaveBeenCalledWith('run', '2026-11-14', 91)
+    })
+
+    it('shows days past the target as a second ring and a plus, and a streak worth keeping', () => {
+      const [read, run] = WEEK.rows
+      const target = { ...run.target, period: 'week', done: 4, target: 4, extra: 2 }
+      renderBlock({
+        ...LOADED,
+        week: {
+          ...WEEK,
+          rows: [
+            { ...read, streak: { count: 1, period: 'day' } },
+            { ...run, target } as typeof run,
+          ],
+        },
+      })
+      const [first, second] = tiles().getAllByRole('listitem')
+      expect(second.querySelectorAll('.habit-extra')).toHaveLength(2)
+      expect(second).toHaveTextContent('4 of 4+2')
+      expect(
+        within(second).getByRole('button', { name: /4 of 4 this week, 2 more than planned/ }),
+      ).toBeInTheDocument()
+      expect(within(second).getByText(/^Streak/)).toHaveClass('sr-only')
+      expect(first.querySelectorAll('.habit-extra')).toHaveLength(0)
+      expect(within(first).queryByText(/^Streak/)).toBeNull()
+    })
+
+    it('lets you choose which show, remembers it, and links to the full set', () => {
+      renderBlock({ ...LOADED, week: WEEK })
+      expect(screen.getByRole('link', { name: 'All habits' })).toHaveAttribute(
+        'href',
+        '/habits?on=2026-11-14',
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Choose/ }))
+      const chooser = within(screen.getByRole('list', { name: 'Choose habits' }))
+      fireEvent.click(chooser.getByRole('button', { name: 'Read 30 minutes' }))
+      expect(screen.getByText('1 of 6 on Home')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Ready/ }))
+      expect(tiles().getAllByRole('listitem')).toHaveLength(1)
+      cleanup()
+      renderBlock({ ...LOADED, week: WEEK })
+      expect(tiles().getAllByRole('listitem')).toHaveLength(1)
+    })
   })
 })

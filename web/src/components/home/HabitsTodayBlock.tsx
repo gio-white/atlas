@@ -1,9 +1,12 @@
 import { ListChecks } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { HabitDayList } from '@/components/habits/HabitDayList'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError } from '@/components/PageState'
+import { Button } from '@/components/ui/button'
 import {
   getHabitsDay,
   getHabitsSpan,
@@ -14,13 +17,14 @@ import {
   listHabits,
 } from '@/lib/api'
 import { dayCountLabel } from '@/lib/habits'
-import { todayIso } from '@/lib/utils'
+import { homeHabits, readHomeHabits, saveHomeHabits } from '@/lib/homeHabits'
+import { cn, todayIso } from '@/lib/utils'
 
-import { HabitsMiniMatrix } from './HabitsMiniMatrix'
+import { HabitChooser, HabitTiles } from './HabitTiles'
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
-/** What Home's Habits block reads: the Day tab's view of the day, the week holding it (for the
- * mini matrix), the freezes (for Unfreeze), and whether any active habit exists (for the empty
+/** What Home's Habits block reads: the Day tab's view of the day, the week holding it (for
+ * the tiles), the freezes (for Unfreeze), and whether any active habit exists (for the empty
  * state). */
 export type HabitsToday = {
   view: HabitsDay
@@ -40,13 +44,11 @@ export async function loadHabitsToday(day: string): Promise<HabitsToday> {
 }
 
 /**
- * Home's Habits block (habits brief §10). With the week loaded it is a small Habits matrix
- * (`HabitsMiniMatrix`): each habit's week as pills, tap a day to tick it, tap a name for the
- * habit's detail. Otherwise it lists the "As of" day's scheduled habits in the Day tab's
- * groups and order, with "3 of 6 done" beside the heading, which opens Habits → Day. Rows act as
- * on the Day tab: the icon ticks a habit you tick, the name opens the row menu. The count beside the
- * heading is the card's only total. A streak is orange while today could still break it. After a change
- * `onChanged` reloads Home, so Habits kept in This week so far follows.
+ * Home's Habits block: up to six habits as tiles (`HabitTiles`), the ones you pick with **Choose**.
+ * Press a tile's ring to tick it for the day Home shows, its name for the habit's detail; **All
+ * habits** opens the full set. If the week cannot load it lists the day's scheduled habits instead
+ * (`HabitDayList`). The count beside the heading covers every habit of the day, not only the tiles.
+ * After a change `onChanged` reloads Home, so Habits kept in This week so far follows.
  */
 export function HabitsTodayBlock({
   habits,
@@ -60,7 +62,18 @@ export function HabitsTodayBlock({
   className?: string
 }) {
   const actions = useDayActions(onChanged)
+  const [chosen, setChosen] = useState(readHomeHabits)
+  const [choosing, setChoosing] = useState(false)
   const view = habits?.view
+  const week = habits?.week ?? null
+  const rows = week === null ? [] : homeHabits(week.rows, chosen)
+  const tiles = week !== null && week.rows.length > 0
+
+  function choose(slugs: string[]) {
+    setChosen(slugs)
+    saveHomeHabits(slugs)
+  }
+
   return (
     <HomeBlock
       id="habits"
@@ -71,6 +84,32 @@ export function HabitsTodayBlock({
       aside={
         view !== undefined && view.total > 0 ? dayCountLabel(view.done, view.total) : undefined
       }
+      control={
+        tiles && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-pressed={choosing}
+              onClick={() => setChoosing((on) => !on)}
+            >
+              {/* Both words keep their room, so the button never changes width. */}
+              <span className="grid">
+                <span className={cn('col-start-1 row-start-1', choosing && 'invisible')}>
+                  Choose
+                </span>
+                <span className={cn('col-start-1 row-start-1', !choosing && 'invisible')}>
+                  Ready
+                </span>
+              </span>
+            </Button>
+            <Button asChild size="sm" variant="secondary" className="max-sm:hidden">
+              <Link to={{ pathname: '/habits', search }}>All habits</Link>
+            </Button>
+          </>
+        )
+      }
       search={search}
       unavailable={habits === null}
       className={className}
@@ -79,6 +118,30 @@ export function HabitsTodayBlock({
         <div className="flex flex-col items-start gap-2">
           <BlockEmpty>No habits yet</BlockEmpty>
           <NewHabitButton size="sm" />
+        </div>
+      ) : week !== null && tiles ? (
+        <div className="@container flex min-h-0 flex-1 flex-col gap-3">
+          {actions.error !== null && <PageError message={actions.error} />}
+          {choosing ? (
+            <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 lg:max-h-[24rem]">
+              <HabitChooser
+                rows={week.rows}
+                shown={rows.map((row) => row.habit.slug)}
+                onChange={choose}
+              />
+            </div>
+          ) : rows.length === 0 ? (
+            <BlockEmpty>No habits on Home. Press Choose to pick up to six.</BlockEmpty>
+          ) : (
+            <HabitTiles
+              week={week}
+              rows={rows}
+              day={view.day}
+              freezes={habits.freezes}
+              actions={actions}
+              onChanged={onChanged}
+            />
+          )}
         </div>
       ) : view.rows.length === 0 ? (
         <BlockEmpty>
@@ -89,20 +152,7 @@ export function HabitsTodayBlock({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {actions.error !== null && <PageError message={actions.error} />}
-          {/* Where Home gives the card a fixed height (the field of view), the list scrolls
-              inside it instead of stretching the card. */}
-          <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-            {habits.week ? (
-              <HabitsMiniMatrix
-                week={habits.week}
-                freezes={habits.freezes}
-                actions={actions}
-                onChanged={onChanged}
-              />
-            ) : (
-              <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
-            )}
-          </div>
+          <HabitDayList view={view} freezes={habits.freezes} actions={actions} compact />
         </div>
       )}
     </HomeBlock>

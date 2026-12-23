@@ -36,24 +36,22 @@ and `/week` redirect to `/habits`.
 
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
-- **Dock** (every screen size): no rail and no tab bar. A floating liquid glass capsule at the
-  bottom centre, over the page above the safe area, holds one icon per destination, Home,
-  Quests, Habits, Stats, Library, then a hair-thin glowing divider and Settings. There is no
-  logo. Each icon sits on a pill-squircle tile (60px with 24px corners from 768px, 44px with
-  18px below). The active one sits on a raised glass pill lit amber-peach from inside, its icon
-  in amber-peach, and carries `aria-current="page"`; the others are frosted silver-white. When
-  you change page the pill glides to the new icon (it moves on the press, not when the page has
-  loaded), stretching with its speed and settling round. Pointing at an icon plays its small
-  motion (the roof lifts, the map unfolds, the arrows shift apart, the bars wave, the leaning
-  book stands up, the gear turns a quarter) and shows its name in a small glass label above it;
-  on a touch screen the motion plays when its page opens, and there is no label. Pressing a
-  tile sinks it to 0.94 and it springs back past 1. Icons are house, map, repeat arrows, bar
-  chart, books, and a gear; none is a quest level icon (compass, flag, diamond, bookmark,
-  scroll).
+- **Dock** (every screen size): no rail and no tab bar. A floating glass rail at the bottom centre,
+  in the style of Home's focus tools, over the page above the safe area, holds one icon per
+  destination, Home, Quests, Habits, Stats, Library, then a hair-thin divider and Settings. There is
+  no logo. Each icon sits on a 44px tile, 52px wide from 768px. The page you're on has its icon in
+  your colour on a soft highlight, and carries `aria-current="page"`; the others are dim. When you
+  change page the highlight glides to the new icon (it moves on the press, not when the page has
+  loaded). Pointing at an icon plays its small motion (the roof lifts, the map unfolds, the arrows
+  shift apart, the bars wave, the leaning book stands up, the gear turns a quarter) and its name
+  slides out above it, over the page; on a touch screen the motion plays when its page opens, and
+  there is no name. Pressing a tile sinks it to 0.94 and it springs back past 1. Icons are house, map,
+  repeat arrows, bar chart, books, and a gear; none is a quest level icon (compass, flag, diamond,
+  bookmark, scroll).
   - Keyboard: the dock is one tab stop (the page you're on); the arrow keys move between icons
     and wrap, Home and End jump to the ends, Enter opens. Focus shows a frosted ring.
   - Pages use the full width: 16px gutters on phones, 24px from 768px (on Home from 1024px the
-    right keeps 96px for the docked focus tools), and 112px at the bottom so a page's end can
+    right keeps 96px for the docked focus tools while they show), and 112px at the bottom so a page's end can
     scroll clear of the dock.
 - **Hiding the dock** (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
   Appearance → **Dock** is **Hide until needed** (the default) or **Always show**. Hidden, the
@@ -67,7 +65,7 @@ and `/week` redirect to `/habits`.
   - Anywhere, pressing the handle shows it, and tabbing into the dock shows it and keeps it
     while focus is inside. The hidden dock stays in the tab order and in the accessibility
     tree; the handle is for pointers only.
-  - Reduce motion: it shows and hides without sliding; the pill jumps instead of gliding, and
+  - Reduce motion: it shows and hides without sliding; the highlight jumps instead of gliding, and
     icons do not play or sink.
 - **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a glossy
   amber glass bead on the Quests icon in the dock and on the Inbox tab. In the dock a new count
@@ -129,15 +127,15 @@ and `/week` redirect to `/habits`.
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
 - **The orb** floats on every page but Focus, wherever you last dropped it: talk, a focus timer,
-  Focus, and sounds ([home](../domain/home.md)).
+  Focus, sounds, and on Home whether the focus tools show ([home](../domain/home.md)).
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
-  a reach away. The display name, theme, colour, clock style, cards (Frosted or Solid), the orb (Every page, Home only, or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
+  a reach away. The theme, colour, clock style, cards (Frosted or Solid), the orb (Every page, Home only, or Off), focus tools, and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: a short glass bento hero (time, the date as the As of picker, line of the day; the month, which opens the large [calendar](../domain/calendar-view.md); the liquid glass orb with its player; focus tools) over a full-screen background you pick, then glass cards: Sleep, Screen time, This week, Habits (the As of day as on Habits → Day: tick, row menu, "3 of 6 done"), To confirm, Quests ([home](../domain/home.md)) | implemented |
+| `/` | Home: a quote a day, the day as a 24-hour dial (the date as the As of picker, what comes next with Start, the day's sessions), the month, which opens the large [calendar](../domain/calendar-view.md), and focus tools you can hide, over a full-screen background you pick; then glass cards: Sleep, Screen time, This week (a block per session, asking about the ones without an answer), Habits (up to six you choose, as tiles), Quests ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: one ambition at a time as a map of streams (tasks into milestones into goals into the ambition), or everything as a nested table with a search (`?view=table`), with the details of the chosen item beside it (`#goal-4`); new ambition and guided new goal ([quests](../domain/quests.md#the-map)) | implemented |
@@ -155,7 +153,7 @@ and `/week` redirect to `/habits`.
 | `/library` | Library → Shelf: In progress as large cards, then Wishlist and Finished lately as covers; add from a link or with Add title ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), dock (Hide until needed or Always show), and your name, all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), focus tools on Home (Shown or Hidden), and dock (Hide until needed or Always show), all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: device names | implemented |

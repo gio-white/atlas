@@ -63,6 +63,12 @@ its longest side as a JPEG.
   `/focus?mode=timer&for=<name>&minutes=25` (`timerLinkFor`): Timer starts a Pomodoro focus
   block of that length at once and puts the name after the phase ("Focus · Meditate"). The
   length is not saved to your timer settings, and nothing about the block is recorded.
+- **From a session**: **Start** on Home's dial ([home](home.md#screens)) adds `&session=<id>`
+  (`sessionTimerLink`). The focus block is then exactly as long as the session (or what is left of
+  it), 1 minute to 12 hours, under the line "Marks the session done at the end". When the time is up
+  it calls `POST /time-blocks/{id}/complete` and says "Session done"; if that fails, "Couldn’t mark
+  the session done. Answer it on Home." Skip leaves the session planned, Reset starts it over, and
+  leaving Focus early changes nothing.
 - **Timer, Countdown**: presets 5, 10, 15, 25, 45, 60 minutes, or 1–180 with the stepper. At zero
   it chimes, reads "Time’s up", and stops; Reset readies it again.
 - **Time left** is always the block's end time minus now, so it stays right when the tab sleeps;
@@ -86,7 +92,8 @@ its longest side as a JPEG.
 
 ## API
 
-None. Focus reads and writes nothing on the server.
+Focus has no endpoints of its own and reads nothing. A timer started from a session calls
+`POST /time-blocks/{id}/complete` once, when its time is up ([time blocks](time-blocks.md#api)).
 
 ## Screens
 
@@ -104,8 +111,8 @@ None. Focus reads and writes nothing on the server.
 - Timer (`TimerMode.tsx`): Pomodoro / Countdown switch, the block label, the time left very large on
   the same clock face (each second flips), then how far along you are: while focusing, one piece per
   round up to the long break, finished rounds full and the current one filling; in a break one line
-  in `good`, in a countdown one line in the accent. Then Reset, Start / Pause (the glowing play bead
-  of Home's orb), Skip; while fresh, a glass panel with the settings steppers (or countdown presets
+  in `good`, in a countdown one line in the accent. Then Reset, Start / Pause (the glowing play
+  bead), Skip; while fresh, a glass panel with the settings steppers (or countdown presets
   and a stepper) underneath. The panel's place keeps a fixed height, also while hidden, so the face
   never moves when you switch Pomodoro / Countdown, change a setting, or press Start.
 - Music (`MusicMode.tsx`): a glass player with a wave of bars, Play / Pause, the sound's name with
@@ -118,7 +125,7 @@ None. Focus reads and writes nothing on the server.
   The time over a picture uses the clock face’s `image` tone (dark glass cards, white digits) with
   the date under it.
 - Entry: the **Focus** button in the header on every page but Home, and on Home the focus
-  tools' rail, one tile per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
+  tools' rail (unless you hide it), one tile per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
 - Colours come from the theme tokens and your colour, so the space follows the active theme.
 
 ## Tests
@@ -135,7 +142,7 @@ None. Focus reads and writes nothing on the server.
 - `web/src/components/clock/ClockDigits.test.tsx`, `web/src/lib/clockStyle.test.ts`: one card per
   digit, only changed digits flip, reduced motion skips the flip, the style setting switches faces.
 - `web/src/pages/FocusPage.test.tsx`: opens on Clock, switching tools and remembering the last
-  one, a Pomodoro block running into a short break, Exit and Esc go back to the page Focus was opened from, the controls fade and come back on a tap.
+  one, a Pomodoro block running into a short break, Exit and Esc go back to the page Focus was opened from, the controls fade and come back on a tap; a session's timer runs its own length, marks it done, says when that failed, and leaves it alone on Skip.
 
 ## Status
 

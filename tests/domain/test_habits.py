@@ -449,6 +449,15 @@ def test_a_reached_target_is_kept_and_an_unreachable_one_missed():
     assert (missed.left, missed.pace) == (0, Pace.MISSED)
 
 
+def test_days_past_the_target_are_counted_as_extra():
+    weekly = _manual(frequency=HabitFrequency.TIMES_A_WEEK, times=2)
+    over = _target(_facts(weekly, marks={_day(offset): DONE for offset in range(4)}), _day(4))
+    assert over is not None
+    assert (over.done, over.target, over.extra) == (2, 2, 2)
+    met = _target(_facts(weekly, marks={_day(0): DONE, _day(1): DONE}), _day(4))
+    assert met is not None and met.extra == 0
+
+
 def test_specific_days_count_only_their_days_and_a_frozen_week_asks_nothing():
     weekdays = _manual(frequency=HabitFrequency.SPECIFIC_DAYS, weekdays=frozenset({1, 3, 5}))
     target = _target(_facts(weekdays, marks={MON: DONE}), _day(3))

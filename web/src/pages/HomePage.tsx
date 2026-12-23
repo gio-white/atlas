@@ -7,7 +7,6 @@ import {
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
-import { ToConfirmBlock } from '@/components/home/QuestBlocks'
 import {
   QuestsCard,
   ScreenCard,
@@ -38,10 +37,11 @@ import {
 } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
 import { homeChallenges } from '@/lib/challenges'
-import { greetingForHour } from '@/lib/greeting'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
+import { useFocusTools } from '@/lib/homeHero'
 import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
+import { cn } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
@@ -93,19 +93,18 @@ async function loadHome(
 }
 
 /**
- * Home: the single daily entry point. A short hero with the time, the date, a line for the day,
- * and the focus tools over a background you choose; then your day at a glance (Sleep, Screen
- * time, This week, Habits), sessions to confirm, and your quests. Each card is a doorway into its
+ * Home: the single daily entry point. A hero with a quote, your day as a dial, the month and the
+ * focus tools over a background you choose; then Sleep and Screen time, This week (which also asks
+ * about sessions without an answer) beside your Habits, a running challenge, and your quests. Each card is a doorway into its
  * section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
-  const { asOf, displayName, setAsOf, openCalendar } = useShell()
+  const { asOf, setAsOf, openCalendar } = useShell()
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [data, setData] = useRememberedView<HomeData>(viewKey.home(asOf))
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
-  const greeting = greetingForHour(new Date().getHours())
 
   // A change reloads only the sources it can move, so the rest of Home neither waits for nor
   // repeats reads that cannot have changed.
@@ -137,6 +136,8 @@ export function HomePage() {
     return () => window.removeEventListener(HABITS_CHANGED_EVENT, onChange)
   }, [refreshHabits])
 
+  // The cards leave room for the focus tools at the right edge, while they show.
+  const tools = useFocusTools() === 'shown'
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
   const schedule = (task: DialogTask | null) => setScheduling({ task })
@@ -144,8 +145,8 @@ export function HomePage() {
   return (
     <div className="relative isolate flex flex-col">
       <HomeHero
-        displayName={displayName}
-        greeting={greeting}
+        sessions={data?.today?.blocks ?? null}
+        night={data?.sleep?.night ?? null}
         asOf={asOf}
         onAsOfChange={setAsOf}
         onOpenCalendar={openCalendar}
@@ -153,24 +154,23 @@ export function HomePage() {
       {data === null ? (
         <PageLoading />
       ) : (
-        <div className="mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6 lg:pr-24 lg:pl-6">
+        <div
+          className={cn(
+            'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
+            tools && 'lg:pr-24',
+          )}
+        >
           <StatusToast message={status} />
           {error !== null && <PageError message={error} />}
 
-          {/* Your day at a glance: Sleep, Screen time, This week, and Habits. One column on a
-              phone. From md, Sleep and Screen time are wide and stacked one above the other,
-              with This week and Habits side by side under them. From xl they make
-              three columns: Sleep over Screen time on the left, This week in the centre and
-              Habits on the right, both as tall as the two stacked cards. There the rows have
-              fixed heights and every card fills its cell: lists scroll inside, so no card grows,
-              shrinks, or pushes another. */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1.05fr)] xl:grid-rows-[14rem_14rem]">
+          {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
+              as the taller one. One column on a phone. */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             <SleepCard
               sleep={data.sleep}
               goal={sleepGoal(data.habits)}
               asOf={asOf}
               search={search}
-              className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-1 xl:h-full"
             />
             <ScreenCard
               today={data.screen}
@@ -178,8 +178,9 @@ export function HomePage() {
               limit={screenLimit(data.screen, data.habits)}
               asOf={asOf}
               search={search}
-              className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-2 xl:h-full"
             />
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <WeekCard
               today={data.today}
               week={data.week}
@@ -187,19 +188,9 @@ export function HomePage() {
               search={search}
               actions={actions}
               onPlan={() => schedule(null)}
-              habitsWeek={data.habits?.view.week ?? null}
-              className="xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:h-full"
             />
-            <HabitsTodayBlock
-              habits={data.habits}
-              search={search}
-              onChanged={refreshHabits}
-              className="xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:h-full"
-            />
+            <HabitsTodayBlock habits={data.habits} search={search} onChanged={refreshHabits} />
           </div>
-
-          {/* Earlier days' sessions waiting for an answer come right after, as compact rows. */}
-          <ToConfirmBlock today={data.today} search={search} actions={actions} />
           {data.challenges !== null && (
             <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
           )}

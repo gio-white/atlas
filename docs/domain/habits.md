@@ -310,6 +310,8 @@ when it overlaps them.
 - **Target**: a daily habit's scheduled, unfrozen days (1 each); a weekly habit's weeks' targets;
   a monthly habit's month target (`period` says which: `day`, `week`, `month`).
 - **Done**: Done days, up to each period's target.
+- **Extra**: Done days past each period's target (doing a 5× a week habit 6 times gives 1). It never
+  raises Done or Habits kept; Home shows it as a second gold ring.
 - **Expected** (a steady pace by now): each past day of a daily habit expects its 1; a week or
   month expects `floor(target × gone ÷ open)`, gone being its open days before today and open its
   unfrozen days. A day still waiting for data expects nothing yet.
@@ -395,7 +397,7 @@ response adds `starts_on` and `source_ref_name` (the category's or app's name).
 | `POST`   | `/habits/{slug}/supports` | Link the habit to a quest item (`{kind, id}`; `kind` is `ambition`, `goal`, `milestone`, `side_quest`, `chapter`, or `task`); 201 with the item; 400 archived, 404 unknown, 409 already linked | implemented |
 | `DELETE` | `/habits/{slug}/supports/{kind}/{item_id}` | Remove one link (404 if there is none) | implemented |
 | `GET`    | `/views/habits/day`      | Home's Habits card for `as_of` (default today): `day`, `done` / `total`, `week` (Monday–Sunday `{day, done, total}`), and `rows` for the scheduled active habits, Morning first, each `{habit, result, streak, progress}` | implemented |
-| `GET`    | `/views/habits/week`     | The Habits page's Week view for `as_of`'s Monday–Sunday: `span` `week`, `start`, `end`, `rows` (`habit`, every day's result in `days`, `streak`, `progress`, `target` `{period, done, target, expected, left, pace}` or null, `best_streak`, `kept`, `kept_previous`, `kept_last_4_weeks`, and `trend`, the habit's part of Habits kept for each of the last 8 weeks), `kept` (the first day to `as_of`), `kept_previous` (the same days a week earlier), `kept_last_4_weeks` (summed across habits), `days` (`{day, done, total}`), and `trend` (oldest first, `{start, end, done, target, share}`); figures are `{done, target, share}` | implemented |
+| `GET`    | `/views/habits/week`     | The Habits page's Week view for `as_of`'s Monday–Sunday: `span` `week`, `start`, `end`, `rows` (`habit`, every day's result in `days`, `streak`, `progress`, `target` `{period, done, target, extra, expected, left, pace}` or null, `best_streak`, `kept`, `kept_previous`, `kept_last_4_weeks`, and `trend`, the habit's part of Habits kept for each of the last 8 weeks), `kept` (the first day to `as_of`), `kept_previous` (the same days a week earlier), `kept_last_4_weeks` (summed across habits), `days` (`{day, done, total}`), and `trend` (oldest first, `{start, end, done, target, share}`); figures are `{done, target, share}` | implemented |
 | `GET`    | `/views/habits/month`    | The Month view for `as_of`'s calendar month, the same shape with `span` `month`: every day of the month, month targets, `kept_previous` the same days of the month before (its last day when that month is shorter), and `trend` the last 6 months | implemented |
 | `GET`    | `/views/habit/{slug}`    | One habit's page for `as_of`: `current_streak`, `best_streak`, `kept_last_4_weeks`, `history` (periods of the last 12 weeks: `period`, `start`, `end`, `target`, `done`, `state`), `recent` (14 days, newest first; `days` asks for 1 to 91, as the matrix's detail does for 13 weeks), `freezes`, `notes` (`{day, text, updated_at}` within `recent`, oldest first); 400 for `days` out of range, 404 for an unknown habit | implemented |
 
@@ -555,7 +557,7 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
 
 **Day rows** (`HabitDayList.tsx` and `HabitDayRow.tsx`, brief §7): the As of day's scheduled
 habits, on `GET /views/habits/day`. Home's Habits card shows them only when its week could not
-load; otherwise it is a mini matrix ([home](home.md)).
+load; otherwise it shows up to six habits as tiles ([home](home.md)).
 
 - **Groups**: Morning, Afternoon, Evening, Any time, empty ones hidden; when no habit shown has
   a time of day, one list without headings (`dayGroups`). Only habits scheduled that day are
@@ -707,7 +709,7 @@ Route inventory with status: [navigation](../product/navigation.md).
 - `web/src/lib/habitFlags.test.ts` — the three flags with their words, Priority first, the flag for screen readers
 - `tests/db/test_habit_flag_migration.py` — schema 16 adds `habit.flag` and keeps the habits, once
 - `web/src/pages/habits/HabitPage.test.tsx` — the habit page: rule line, figures, history summary, recent days, freezes; a recent day's menu; removing a freeze; archive and restore; Delete asking first, then going to the Habits page; an unknown habit
-- `web/src/components/home/HabitsTodayBlock.test.tsx` — loading the day and its week; the day rows on Home: groups, reasons, progress, streaks; ticking and unticking; a data habit's icon opening the menu; the mini matrix ticking a day and opening a habit's detail
+- `web/src/components/home/HabitsTodayBlock.test.tsx` — loading the day and its week; the day rows on Home: groups, reasons, progress, streaks; ticking and unticking; a data habit's icon opening the menu; the tiles ticking today, opening a habit's detail, the extra ring, and choosing which show
 - `web/src/lib/habitForm.test.ts` — fields from a habit, a new source's starting values, the rule sent for each schedule and check, rule changes (name and time of day not counted), field errors, clock inputs
 - `web/src/components/habits/sheets.test.tsx` — the New habit flow, More options and the stepper, a data rule with its category, name required, the 409 wording; Edit renaming without Apply, a schedule change applied to all past days; freezing with a reason, freezing all habits, To before From
 - `web/src/pages/habits/HabitPage.test.tsx` also: Edit opens filled in and Freeze… from the As of day; neither on an archived habit

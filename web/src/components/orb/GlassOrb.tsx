@@ -4,7 +4,7 @@ import {
   approach,
   LevelFollower,
   mixRgb,
-  ORB_RIBBONS,
+  ORB_BANDS,
   type OrbState,
   type OrbTones,
   orbGlow,
@@ -29,18 +29,18 @@ export interface OrbFrame {
 
 type Rgb = [number, number, number]
 
-/** How many strands make one ribbon, and how many points along each strand. */
-const STRANDS = 12
+/** Two wide ribbons of silk, each this many strands of this many points. */
+const RIBBONS = 2
+const STRANDS = 14
 const STEPS = 40
 /** Each ribbon's resting turn speed (radians a second) and where it starts. */
-const RIBBON_SPIN = [0.16, -0.11, 0.07]
-const RIBBON_START = [0.4, 2.3, 4.4]
+const RIBBON_SPIN = [0.09, -0.07]
+const RIBBON_START = [0.5, 2.6]
 
 /**
- * The liquid glass orb, drawn on a 2D canvas: a glass body with soft energy ribbons
- * swimming inside, a halo, and a specular highlight that leans toward the pointer. It reads
- * `read()` every frame, so the sound it follows never re-renders React; `onLevel` passes the
- * smoothed level and bands on (the player's waveform bars). It stops drawing while `paused`,
+ * The liquid glass orb, drawn on a 2D canvas: a glass body with two wide ribbons of silk
+ * folding slowly inside, a halo, and a specular highlight that leans toward the pointer. It reads
+ * `read()` every frame, so the sound it follows never re-renders React. It stops drawing while `paused`,
  * and with `still` (less motion asked for) it moves at a third of the pace and shows life by a
  * slow glow instead of breathing.
  */
@@ -49,7 +49,6 @@ export function GlassOrb({
   paused,
   still,
   restFps,
-  onLevel,
   className,
 }: {
   read: () => OrbFrame
@@ -57,15 +56,12 @@ export function GlassOrb({
   still: boolean
   /** Frames a second while the orb rests; every frame when left out. */
   restFps?: number
-  onLevel?: (level: number, bands: ArrayLike<number>) => void
   className?: string
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointer = useRef({ x: 0, y: 0, over: false })
   const readRef = useRef(read)
-  const levelRef = useRef(onLevel)
   readRef.current = read
-  levelRef.current = onLevel
 
   // Point at the orb (or drag across it) and its highlight leans that way.
   useEffect(() => {
@@ -99,8 +95,8 @@ export function GlassOrb({
     const ctx = canvas?.getContext('2d') ?? null
     if (canvas === null || ctx === null || paused) return
     const level = new LevelFollower()
-    const bands = new Float32Array(ORB_RIBBONS)
-    const shownBands = new Float32Array(ORB_RIBBONS)
+    const bands = new Float32Array(ORB_BANDS)
+    const shownBands = new Float32Array(ORB_BANDS)
     const angles = RIBBON_START.slice()
     let ripple = 0
     let main: Rgb = parseHex('#c9a28c')
@@ -132,16 +128,15 @@ export function GlassOrb({
       const elapsed = last === 0 ? 16 : Math.min(100, now - last)
       last = now
       const value = level.follow(input.level, elapsed)
-      for (let i = 0; i < ORB_RIBBONS; i++) {
+      for (let i = 0; i < ORB_BANDS; i++) {
         bands[i] = input.bands[i] ?? 0
         shownBands[i] = approach(
           shownBands[i],
           bands[i],
           elapsed,
-          bands[i] > shownBands[i] ? 70 : 300,
+          bands[i] > shownBands[i] ? 140 : 620,
         )
       }
-      levelRef.current?.(value, shownBands)
 
       // Colours cross-fade over about half a second.
       const [mainTo, counterTo] = input.tones
@@ -152,7 +147,7 @@ export function GlassOrb({
       tiltY = approach(tiltY, p.over ? p.y : 0, elapsed, 220)
 
       const pace = orbPace(input.state, value, input.phase, still)
-      for (let i = 0; i < ORB_RIBBONS; i++) angles[i] += RIBBON_SPIN[i] * pace * (elapsed / 1000)
+      for (let i = 0; i < RIBBONS; i++) angles[i] += RIBBON_SPIN[i] * pace * (elapsed / 1000)
       ripple += pace * (elapsed / 1000)
       const scale = orbScale(input.state, value, now, still)
       const glow = orbGlow(input.state, value, now, still)
@@ -255,32 +250,33 @@ function paint(ctx: CanvasRenderingContext2D, width: number, height: number, s: 
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
   ctx.globalCompositeOperation = 'source-over'
 
-  // Ribbons: bands of thin strands that turn inside the glass and ripple with the sound.
+  // Silk: two wide ribbons of overlapping strands that fold slowly over each other. Low sounds
+  // open the first, middle ones the second, and high ones add a shimmer.
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
-  const strength = s.idle ? 1.3 : 1.6 + s.level * 0.8
-  for (let ribbon = 0; ribbon < ORB_RIBBONS; ribbon++) {
+  const strength = (s.idle ? 1.05 : 1.15 + s.level * 0.7) + (s.bands[2] ?? 0) * 0.25
+  for (let ribbon = 0; ribbon < RIBBONS; ribbon++) {
     const angle = s.angles[ribbon]
     const cos = Math.cos(angle)
     const sin = Math.sin(angle)
     const energy = s.bands[ribbon] ?? 0
-    const amp = r * (0.22 + 0.06 * ribbon + energy * 0.22)
-    const waves = 1.1 + ribbon * 0.35
-    const from = ribbon === 1 ? s.counter : s.main
-    const to = ribbon === 1 ? s.main : s.counter
+    const amp = r * (0.2 + 0.05 * ribbon + energy * 0.24)
+    const from = mixRgb(ribbon === 0 ? s.main : s.counter, WHITE, 0.3)
+    const to = mixRgb(ribbon === 0 ? s.counter : s.main, WHITE, 0.15)
     for (let strand = 0; strand < STRANDS; strand++) {
       const spread = (strand / (STRANDS - 1) - 0.5) * 2
-      const alpha = (0.035 + 0.075 * (1 - Math.abs(spread))) * strength
+      const middle = 1 - Math.abs(spread)
+      const alpha = (0.05 + 0.08 * middle) * strength
       ctx.strokeStyle = gradientFor(ctx, cx, cy, r, cos, sin, from, to, alpha)
-      ctx.lineWidth = r * (0.01 + 0.022 * (1 - Math.abs(spread)))
+      ctx.lineWidth = r * (0.02 + 0.03 * middle)
       ctx.beginPath()
       for (let step = 0; step <= STEPS; step++) {
         const u = (step / STEPS) * 2 - 1
         const along = u * r * 1.05
-        const wave =
-          Math.sin(u * Math.PI * waves + s.ripple * (0.9 + ribbon * 0.25) + ribbon) * amp +
-          Math.sin(u * Math.PI * 2.7 - s.ripple * 1.3) * amp * 0.18 * energy
-        const across = wave + spread * r * (0.15 + energy * 0.08) * (1 - 0.6 * u * u)
+        const fold = Math.sin(
+          u * Math.PI * (0.9 + ribbon * 0.25) + s.ripple * (0.5 + ribbon * 0.15) + ribbon * 2,
+        )
+        const across = fold * amp + spread * r * 0.24 * (1 - 0.5 * u * u)
         const x = cx + along * cos - across * sin
         const y = cy + along * sin + across * cos
         if (step === 0) ctx.moveTo(x, y)

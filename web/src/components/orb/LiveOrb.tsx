@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { GlassOrb, type OrbFrame } from '@/components/orb/GlassOrb'
 import { brandTones, useBrand } from '@/lib/brand'
-import { ORB_RIBBONS, orbState, orbTones } from '@/lib/glassOrb'
+import { ORB_BANDS, orbState, orbTones } from '@/lib/glassOrb'
 import { readSound, useOrbPlayer } from '@/lib/orbPlayer'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useVoicePhase, voiceLevel, voiceSpectrum } from '@/lib/voiceSignal'
@@ -19,27 +19,18 @@ function useDocumentHidden(): boolean {
 
 /**
  * The orb, following what Atlas is doing: your colour, greyed, at rest; brighter and swelling with
- * a sound; cyan-blue with your voice while Speak listens, violet while Atlas works, then green,
- * amber or red. Home's large orb and the floating one are both this.
+ * a sound (green while it follows an input or a tab); cyan-blue with your voice while Speak listens,
+ * violet while Atlas works, then green, amber or red.
  */
-export function LiveOrb({
-  paused = false,
-  restFps,
-  onLevel,
-  className,
-}: {
-  paused?: boolean
-  restFps?: number
-  onLevel?: (level: number, bands: ArrayLike<number>) => void
-  className?: string
-}) {
-  const { playing } = useOrbPlayer()
+export function LiveOrb({ restFps, className }: { restFps?: number; className?: string }) {
+  const { playing, sourceName } = useOrbPlayer()
+  const following = sourceName !== null
   const phase = useVoicePhase()
   const brandId = useBrand()
   const brand = useMemo(() => brandTones(brandId), [brandId])
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
   const hidden = useDocumentHidden()
-  const bands = useRef(new Float32Array(ORB_RIBBONS))
+  const bands = useRef(new Float32Array(ORB_BANDS))
   const state = orbState(playing, phase)
 
   const read = useCallback((): OrbFrame => {
@@ -51,17 +42,10 @@ export function LiveOrb({
     } else {
       level = readSound(into)
     }
-    return { state, phase, tones: orbTones(state, phase, brand), level, bands: into }
-  }, [state, phase, brand])
+    return { state, phase, tones: orbTones(state, phase, brand, following), level, bands: into }
+  }, [state, phase, brand, following])
 
   return (
-    <GlassOrb
-      read={read}
-      paused={paused || hidden}
-      still={still}
-      restFps={restFps}
-      onLevel={onLevel}
-      className={className}
-    />
+    <GlassOrb read={read} paused={hidden} still={still} restFps={restFps} className={className} />
   )
 }

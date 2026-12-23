@@ -4,6 +4,7 @@ import { brandTones } from './brand'
 import {
   approach,
   BREATH_MS,
+  FOLLOWING_TONES,
   LevelFollower,
   loudness,
   mixRgb,
@@ -23,13 +24,14 @@ import {
 const BRAND = brandTones('peach')
 
 describe('orbState and orbTones', () => {
-  it('rests in a greyed form of your colour, plays in the colour itself, and listens in cyan-blue', () => {
+  it('rests in a greyed form of your colour, plays in the colour itself, follows a tab in green, and listens in cyan-blue', () => {
     expect(orbState(false, 'idle')).toBe('idle')
     expect(orbState(true, 'idle')).toBe('audio')
     expect(orbState(true, 'listening')).toBe('voice')
     expect(orbTones('idle', 'idle', BRAND)).toBe(BRAND.idle)
     expect(orbTones('audio', 'idle', BRAND)).toBe(BRAND.audio)
-    expect(orbTones('voice', 'listening', BRAND)).toBe(VOICE_TONES)
+    expect(orbTones('audio', 'idle', BRAND, true)).toBe(FOLLOWING_TONES)
+    expect(orbTones('voice', 'listening', BRAND, true)).toBe(VOICE_TONES)
     expect(VOICE_TONES[0]).toBe('#38bdf8')
   })
 
@@ -54,9 +56,9 @@ describe('rms and loudness', () => {
 })
 
 describe('LevelFollower', () => {
-  it('swells quickly and settles slowly, at any frame rate', () => {
+  it('swells softly and settles slowly, at any frame rate', () => {
     const follower = new LevelFollower()
-    follower.follow(1, 100)
+    follower.follow(1, 300)
     expect(follower.value).toBeGreaterThan(0.8)
     follower.follow(0, 100)
     expect(follower.value).toBeGreaterThan(0.6)

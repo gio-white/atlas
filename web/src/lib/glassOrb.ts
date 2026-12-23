@@ -10,14 +10,17 @@ import type { VoicePhase } from '@/lib/voiceSignal'
 /** What the orb is doing: resting, following a sound, or following the header's Speak. */
 export type OrbState = 'idle' | 'audio' | 'voice'
 
-/** How many ribbons swim inside the orb; each follows one part of the sound (low, mid, high). */
-export const ORB_RIBBONS = 3
+/** The parts of a sound the orb hears (low, mid, high): the first two move its two ribbons, the
+ * last its shimmer. */
+export const ORB_BANDS = 3
 
 /** The orb's colours as `[main, counter]`: the ribbons run from one to the other. */
 export type OrbTones = readonly [string, string]
 
 /** The orb at rest and with a sound playing, in your colour (`brandTones`). */
 export type BrandTones = { idle: OrbTones; audio: OrbTones }
+/** Following an input, a tab or a screen: green, so it reads apart from Atlas's own sounds. */
+export const FOLLOWING_TONES: OrbTones = ['#34d399', '#2896be']
 /** Listening: luminous cyan-blue, the Speak button's colour. */
 export const VOICE_TONES: OrbTones = ['#38bdf8', '#a5e8ff']
 /** Atlas working on what you said. */
@@ -35,10 +38,16 @@ export function orbState(playing: boolean, phase: VoicePhase): OrbState {
   return playing ? 'audio' : 'idle'
 }
 
-/** The orb's colours for its state and the voice phase. */
-export function orbTones(state: OrbState, phase: VoicePhase, brand: BrandTones): OrbTones {
+/** The orb's colours say what it hears: your colour for Atlas's sounds, green for an input or a tab
+ * (`following`), cyan-blue for your voice, violet while Atlas works on it. */
+export function orbTones(
+  state: OrbState,
+  phase: VoicePhase,
+  brand: BrandTones,
+  following = false,
+): OrbTones {
   if (state === 'idle') return brand.idle
-  if (state === 'audio') return brand.audio
+  if (state === 'audio') return following ? FOLLOWING_TONES : brand.audio
   if (phase === 'thinking') return THINKING_TONES
   if (phase === 'good' || phase === 'warn' || phase === 'bad') return RESULT_TONES[phase]
   return VOICE_TONES
@@ -64,13 +73,13 @@ export function loudness(value: number): number {
 }
 
 /**
- * Smooths a level so the orb swells quickly and settles slowly: it rises with a ~60 ms time
- * constant and falls with ~350 ms, at any frame rate.
+ * Smooths a level so the orb swells softly and settles slowly: it rises with a ~140 ms time
+ * constant and falls with ~620 ms, at any frame rate.
  */
 export class LevelFollower {
   value = 0
   follow(target: number, elapsedMs: number): number {
-    const tau = target > this.value ? 60 : 350
+    const tau = target > this.value ? 140 : 620
     this.value += (target - this.value) * (1 - Math.exp(-Math.max(0, elapsedMs) / tau))
     return this.value
   }

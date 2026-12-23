@@ -2,6 +2,7 @@
 
 Status: accepted (2026-12-21, Giorgio asked to replace the point sphere with a liquid glass orb
 in a glass bento hero). Supersedes [0020](0020-three-js-for-home-sphere.md).
+Amended by [0031](0031-home-is-the-day-on-a-dial.md) on where the orb sits.
 
 ## Context
 

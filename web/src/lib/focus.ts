@@ -81,6 +81,18 @@ export function timerLinkFor(name: string): string {
 /** Where Exit goes: the page Focus was opened from, kept in the link's state. */
 export type FocusEntryState = { from?: string }
 
+/** The timer for a planned session: it starts at once, for `minutes`, and marks the session done
+ * when the time is up. */
+export function sessionTimerLink(blockId: number, title: string, minutes: number): string {
+  const params = new URLSearchParams({
+    mode: 'timer',
+    for: title,
+    minutes: String(minutes),
+    session: String(blockId),
+  })
+  return `${FOCUS_PATH}?${params}`
+}
+
 /** Reads one focus preference kept on this device (`atlas-focus-<name>`). */
 export function readFocusPref(name: string): string | null {
   try {

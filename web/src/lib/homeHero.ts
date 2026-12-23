@@ -1,7 +1,9 @@
 /**
- * Home's hero: the background you pick for it and the line of the day under the clock. Both
- * stay on this device; your own photo is kept in this browser (`focusImageStore`, slot `home`).
+ * Home's hero: the background you pick for it, the quote of the day, and whether the focus tools
+ * show beside it. The choices stay on this device; your own photo is kept in this browser (`focusImageStore`, slot `home`).
  */
+
+import { useSyncExternalStore } from 'react'
 
 import { SCENES, type SceneId } from '@/components/focus/scenes'
 
@@ -37,29 +39,88 @@ export function shownBackground(choice: HeroBackground, hasOwn: boolean): HeroBa
   return choice === 'own' && !hasOwn ? DEFAULT_HERO_BACKGROUND : choice
 }
 
-/** Short lines for under the clock, one a day, in this order. */
-export const DAILY_LINES: readonly string[] = [
-  'Consistency turns ambitions into reality.',
-  'Small steps, every day.',
-  'Do the next right thing.',
-  'Progress over perfection.',
-  'Show up, then keep going.',
-  'One focused hour beats a scattered day.',
-  'Rest is part of the work.',
-  'Make today count, gently.',
-  'Start where you are.',
-  'Habits are votes for who you want to be.',
-  'Less, but better.',
-  'Finish what matters first.',
-  'The plan is a guide, not a cage.',
-  'Keep the promise you made yourself.',
+/** Something worth a thought, and who said it. */
+export type Quote = { text: string; author: string; source: string }
+
+/** One a day, in this order. Only lines whose author and source are known; no unsourced ones. */
+export const QUOTES: readonly Quote[] = [
+  {
+    text: 'How we spend our days is, of course, how we spend our lives.',
+    author: 'Annie Dillard',
+    source: 'The Writing Life',
+  },
+  {
+    text: 'It is not that we have a short time to live, but that we waste a lot of it.',
+    author: 'Seneca',
+    source: 'On the Shortness of Life',
+  },
+  {
+    text: 'Tell me, what is it you plan to do with your one wild and precious life?',
+    author: 'Mary Oliver',
+    source: 'The Summer Day',
+  },
+  {
+    text: 'My experience is what I agree to attend to.',
+    author: 'William James',
+    source: 'The Principles of Psychology',
+  },
+  {
+    text: 'What stands in the way becomes the way.',
+    author: 'Marcus Aurelius',
+    source: 'Meditations',
+  },
+  {
+    text: 'Life can only be understood backwards; but it must be lived forwards.',
+    author: 'Søren Kierkegaard',
+    source: 'Journals',
+  },
+  {
+    text: 'Attention is the rarest and purest form of generosity.',
+    author: 'Simone Weil',
+    source: 'Letter to Joë Bousquet',
+  },
+  {
+    text: 'A journey of a thousand miles begins with a single step.',
+    author: 'Lao Tzu',
+    source: 'Tao Te Ching',
+  },
+  {
+    text: 'Pay attention. Be astonished. Tell about it.',
+    author: 'Mary Oliver',
+    source: 'Sometimes',
+  },
+  {
+    text: 'We are what we repeatedly do. Excellence, then, is not an act but a habit.',
+    author: 'Will Durant',
+    source: 'The Story of Philosophy',
+  },
+  {
+    text: 'What is now proved was once only imagined.',
+    author: 'William Blake',
+    source: 'The Marriage of Heaven and Hell',
+  },
+  {
+    text: 'Ye were not made to live like unto brutes, but for pursuit of virtue and of knowledge.',
+    author: 'Dante Alighieri',
+    source: 'Inferno, canto XXVI',
+  },
+  {
+    text: 'Adopt the pace of nature: her secret is patience.',
+    author: 'Ralph Waldo Emerson',
+    source: 'Education',
+  },
+  {
+    text: 'The days are long, but the years are short.',
+    author: 'Gretchen Rubin',
+    source: 'The Happiness Project',
+  },
 ]
 
-/** The line for a local `YYYY-MM-DD` day: the same all day, the next one tomorrow. */
-export function lineOfTheDay(isoDate: string): string {
+/** The quote for a local `YYYY-MM-DD` day: the same all day, the next one tomorrow. */
+export function quoteOfTheDay(isoDate: string): Quote {
   const [year, month, day] = isoDate.split('-').map(Number)
   const days = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000)
-  return DAILY_LINES[((days % DAILY_LINES.length) + DAILY_LINES.length) % DAILY_LINES.length]
+  return QUOTES[((days % QUOTES.length) + QUOTES.length) % QUOTES.length]
 }
 
 /** Window event the header's Style button sends to open Home's background picker. */
@@ -68,4 +129,45 @@ export const OPEN_HOME_STYLE_EVENT = 'atlas:open-home-style'
 /** Opens Home's background picker (Home listens while it is shown). */
 export function openHomeStyle(): void {
   window.dispatchEvent(new Event(OPEN_HOME_STYLE_EVENT))
+}
+
+export const FOCUS_TOOLS_STORAGE_KEY = 'atlas-home-tools'
+const FOCUS_TOOLS_EVENT = 'atlas-home-tools'
+
+/** Settings > Appearance > Focus tools, also in the orb's menu on Home. */
+export const FOCUS_TOOLS_SHOWS = [
+  { id: 'shown', label: 'Shown' },
+  { id: 'hidden', label: 'Hidden' },
+] as const
+export type FocusToolsShow = (typeof FOCUS_TOOLS_SHOWS)[number]['id']
+
+export function readFocusTools(): FocusToolsShow {
+  try {
+    return localStorage.getItem(FOCUS_TOOLS_STORAGE_KEY) === 'hidden' ? 'hidden' : 'shown'
+  } catch {
+    return 'shown'
+  }
+}
+
+/** Shows or hides the focus tools on Home, on this device. */
+export function setFocusTools(value: FocusToolsShow): void {
+  try {
+    localStorage.setItem(FOCUS_TOOLS_STORAGE_KEY, value)
+  } catch {
+    // private mode / disabled storage
+  }
+  window.dispatchEvent(new Event(FOCUS_TOOLS_EVENT))
+}
+
+function subscribeFocusTools(onChange: () => void): () => void {
+  window.addEventListener(FOCUS_TOOLS_EVENT, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(FOCUS_TOOLS_EVENT, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
+
+export function useFocusTools(): FocusToolsShow {
+  return useSyncExternalStore(subscribeFocusTools, readFocusTools, () => 'shown')
 }

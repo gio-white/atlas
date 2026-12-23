@@ -30,6 +30,7 @@ const target = (done: number, of: number, pace: HabitTarget['pace'] = 'on_track'
   period: 'day',
   done,
   target: of,
+  extra: 0,
   expected: 0,
   left: 0,
   pace,

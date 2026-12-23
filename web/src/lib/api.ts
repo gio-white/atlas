@@ -144,6 +144,8 @@ export type HabitTarget = {
   expected: number
   left: number
   pace: HabitPace
+  /** Done days past the target: a habit of 5 a week done 6 times has 1. */
+  extra: number
 }
 
 /** Habits kept in one week or month (to the As of day for the current one). */
