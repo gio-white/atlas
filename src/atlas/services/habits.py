@@ -34,7 +34,7 @@ from atlas.domain import (
     TimeOfDay,
 )
 from atlas.domain.habit_sources import SourceMeasure, SourceRef, source_spec
-from atlas.domain.screen import local_date
+from atlas.domain.instants import local_date
 from atlas.services.clock import resolve_today
 from atlas.services.errors import NotFoundError, ValidationError
 from atlas.services.lookups import (
@@ -131,6 +131,29 @@ def rule_on(rules: Sequence[HabitRule], day: date) -> HabitRule:
 def habit_view(session: Session, habit: Habit, *, on: date | None = None) -> HabitView:
     rule = rule_on(habit_rules(session, habit), resolve_today(on))
     return HabitView(habit=habit, rule=rule, source_ref_name=_source_ref_name(session, rule))
+
+
+def habit_views_on(
+    session: Session, habits: Sequence[Habit], on: date | None = None
+) -> list[HabitView]:
+    """`habit_view` for a whole list, reading every rule at once and each source's name once."""
+    rules: dict[int | None, list[HabitRule]] = {habit.id: [] for habit in habits}
+    for rule in session.exec(
+        select(HabitRule)
+        .where(col(HabitRule.habit_id).in_(rules))
+        .order_by(col(HabitRule.starts_on))
+    ).all():
+        rules[rule.habit_id].append(rule)
+    on = resolve_today(on)
+    names: dict[tuple[str | None, str | None], str | None] = {}
+    views = []
+    for habit in habits:
+        rule = rule_on(rules[habit.id], on)
+        source = (rule.source, rule.source_ref)
+        if source not in names:
+            names[source] = _source_ref_name(session, rule)
+        views.append(HabitView(habit=habit, rule=rule, source_ref_name=names[source]))
+    return views
 
 
 def update_habit(

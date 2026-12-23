@@ -39,6 +39,7 @@ from atlas.services.habits import (
     habit_notes,
     habit_rules,
     habit_view,
+    habit_views_on,
     list_freezes,
     list_habits,
     restore_habit,
@@ -66,6 +67,7 @@ from atlas.services.library import (
     title_image_href,
     title_topics,
     title_view_for,
+    title_views_for,
     update_library_title,
     update_library_topic,
 )
@@ -120,6 +122,7 @@ from atlas.services.sleep import (
     list_sleep_sessions,
     log_sleep_session,
     sleep_stages,
+    sleep_stages_by_session,
     sleep_view,
 )
 from atlas.services.week import (
@@ -144,6 +147,7 @@ __all__ = [
     "habit_rules",
     "habit_detail",
     "habit_view",
+    "habit_views_on",
     "habits_day",
     "habits_kept",
     "habits_month",
@@ -238,6 +242,7 @@ __all__ = [
     "title_image_href",
     "title_topics",
     "title_view_for",
+    "title_views_for",
     "update_library_title",
     "update_library_topic",
     "update_habit",
@@ -255,5 +260,6 @@ __all__ = [
     "list_sleep_sessions",
     "log_sleep_session",
     "sleep_stages",
+    "sleep_stages_by_session",
     "sleep_view",
 ]

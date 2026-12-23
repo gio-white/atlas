@@ -53,12 +53,15 @@ from atlas.domain import (
 from atlas.services import (
     freeze_habit_slug,
     habit_view,
+    habit_views_on,
     list_metrics,
     list_screen_apps,
     list_screen_categories,
     list_screen_devices,
     sleep_stages,
+    sleep_stages_by_session,
     title_view_for,
+    title_views_for,
 )
 
 
@@ -120,6 +123,11 @@ def habit_rule_out(rule: Any, source_ref_name: str | None) -> HabitRuleOut:
 
 def habit_out(session: Session, habit: Any) -> HabitOut:
     return habit_view_out(habit_view(session, habit))
+
+
+def habits_out(session: Session, habits: list[Any]) -> list[HabitOut]:
+    views = habit_views_on(session, habits)
+    return [habit_view_out(view) for view in views]
 
 
 def habit_view_out(view: Any) -> HabitOut:
@@ -248,6 +256,15 @@ def screen_session_records_out(session: Session, rows: list[Any]) -> list[Screen
 
 
 def sleep_session_out(session: Session, row: Any) -> SleepSessionOut:
+    return _sleep_session_out(row, sleep_stages(session, row.id))
+
+
+def sleep_sessions_out(session: Session, rows: list[Any]) -> list[SleepSessionOut]:
+    stages = sleep_stages_by_session(session, rows)
+    return [_sleep_session_out(row, stages[row.id]) for row in rows]
+
+
+def _sleep_session_out(row: Any, stages: list[Any]) -> SleepSessionOut:
     return SleepSessionOut(
         id=row.id,
         started_at=row.started_at,
@@ -256,7 +273,7 @@ def sleep_session_out(session: Session, row: Any) -> SleepSessionOut:
         note=row.note,
         source=Source(row.source),
         created_at=row.created_at,
-        stages=[SleepStageOut.model_validate(stage) for stage in sleep_stages(session, row.id)],
+        stages=[SleepStageOut.model_validate(stage) for stage in stages],
     )
 
 
@@ -287,6 +304,10 @@ def library_title_out(view: Any) -> LibraryTitleOut:
         image=view.image,
         created_at=view.created_at,
     )
+
+
+def library_titles_out(session: Session, titles: list[Any]) -> list[LibraryTitleOut]:
+    return [library_title_out(view) for view in title_views_for(session, titles)]
 
 
 def library_title_out_for(session: Session, title: Any) -> LibraryTitleOut:

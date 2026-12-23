@@ -2,9 +2,11 @@
 values, and a session into the event Atlas sends. No I/O here; the services do the HTTP."""
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, tzinfo
 from typing import Any
 from urllib.parse import urlencode
+
+from atlas.domain.instants import day_bounds
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -87,15 +89,15 @@ def parse_event(item: dict[str, Any], zone: tzinfo) -> EventView | None:
     all_day = "date" in start and "dateTime" not in start
     try:
         if all_day:
-            start_at = _local_midnight(date.fromisoformat(start["date"]), zone)
-            end_at = _local_midnight(date.fromisoformat(end.get("date", start["date"])), zone)
+            start_at = day_bounds(date.fromisoformat(start["date"]), zone)[0]
+            end_at = day_bounds(date.fromisoformat(end.get("date", start["date"])), zone)[0]
         else:
             start_at = _instant(start["dateTime"], zone)
             end_at = _instant(end.get("dateTime", start["dateTime"]), zone)
     except (KeyError, ValueError):
         return None
     if all_day and end_at <= start_at:
-        end_at = _local_midnight(date.fromisoformat(start["date"]) + timedelta(days=1), zone)
+        end_at = day_bounds(date.fromisoformat(start["date"]), zone)[1]
     location = str(item.get("location") or "").strip() or None
     return EventView(
         uid=str(item.get("id") or item.get("iCalUID") or start_at.isoformat()),
@@ -174,7 +176,3 @@ def _instant(raw: str, zone: tzinfo) -> datetime:
     if value.tzinfo is None:
         value = value.replace(tzinfo=zone)
     return value.astimezone(UTC)
-
-
-def _local_midnight(day: date, zone: tzinfo) -> datetime:
-    return datetime.combine(day, time.min, tzinfo=zone).astimezone(UTC)

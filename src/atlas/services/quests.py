@@ -31,6 +31,7 @@ from atlas.domain import (
     TimeBlockProvider,
     TimeBlockStatus,
 )
+from atlas.domain.instants import as_utc, as_utc_or_none
 from atlas.domain.quests import (
     TAKES_NO_TIME,
     WEIGHTED_TASK_ROOTS,
@@ -44,10 +45,10 @@ from atlas.domain.quests import (
     QuestRuleError,
     TaskTimes,
     activity,
-    as_utc,
     block_minutes,
     check_can_complete,
     check_parent,
+    child_shares,
     completed_with_open_items,
     completion_check,
     finishing_adds,
@@ -60,7 +61,6 @@ from atlas.domain.quests import (
     progress,
     shares_above,
     task_counts,
-    task_shares,
     transition_task,
     tree_order,
     walk_tasks,
@@ -234,6 +234,7 @@ class QuestIndex:
                 if parent is not None:
                     self.children.setdefault(parent, []).append((kind, row.id))
         self._nodes: dict[Key, QuestNode] = {}
+        self._shares: dict[Key, dict[Key, float]] = {}
         self.timezone = load_settings().timezone
 
     def row(self, kind: QuestKind, item_id: int) -> Any:
@@ -253,6 +254,13 @@ class QuestIndex:
         if key not in self._nodes:
             self._nodes[key] = self._build(kind, item_id)
         return self._nodes[key]
+
+    def shares_of(self, node: QuestNode) -> dict[Key, float]:
+        """`child_shares`, worked out once per container however many of its items ask."""
+        key = (node.kind, node.id)
+        if key not in self._shares:
+            self._shares[key] = child_shares(node)
+        return self._shares[key]
 
     def _build(self, kind: QuestKind, item_id: int) -> QuestNode:
         row = self.row(kind, item_id)
@@ -313,12 +321,7 @@ class QuestIndex:
         root = self.weight_root(row)
         if root is None:
             return None
-        tasks = list(walk_tasks(self.node(*root)))
-        shares = task_shares([task.weight for task in tasks])
-        for share, task in zip(shares, tasks, strict=True):
-            if task.id == row.id:
-                return share
-        return None
+        return self.shares_of(self.node(*root)).get((kind, row.id))
 
     def ordered_children(self, kind: QuestKind, item_id: int, child_kind: QuestKind) -> list[int]:
         nodes = [self.node(*key) for key in self.child_keys(kind, item_id) if key[0] is child_kind]
@@ -344,10 +347,10 @@ class QuestIndex:
             path=self.path(QuestKind.TASK, row),
             inbox=parent is None and row.organized_at is None,
             standalone=parent is None and row.organized_at is not None,
-            organized_at=_utc(row.organized_at),
-            started_at=_utc(row.started_at),
-            completed_at=_utc(row.completed_at),
-            archived_at=_utc(row.archived_at),
+            organized_at=as_utc_or_none(row.organized_at),
+            started_at=as_utc_or_none(row.started_at),
+            completed_at=as_utc_or_none(row.completed_at),
+            archived_at=as_utc_or_none(row.archived_at),
             created_at=as_utc(row.created_at),
             updated_at=as_utc(row.updated_at),
             planned_minutes=sum(
@@ -374,8 +377,8 @@ class QuestIndex:
             weight=getattr(row, "weight", None),
             weight_share=self.weight_share(kind, row),
             status=QuestStatus(status) if status is not None else None,
-            completed_at=_utc(getattr(row, "completed_at", None)),
-            archived_at=_utc(row.archived_at),
+            completed_at=as_utc_or_none(getattr(row, "completed_at", None)),
+            archived_at=as_utc_or_none(row.archived_at),
             created_at=as_utc(row.created_at),
             updated_at=as_utc(row.updated_at),
             parent=self.parent_ref(kind, row),
@@ -414,7 +417,10 @@ class QuestIndex:
         return [
             Above(item=ref, share=share, adds=added)
             for ref, share, added in zip(
-                refs, shares_above(chain), finishing_adds(chain), strict=True
+                refs,
+                shares_above(chain, self.shares_of),
+                finishing_adds(chain, self.shares_of),
+                strict=True,
             )
         ]
 
@@ -1090,10 +1096,6 @@ def _check_estimate(minutes: Any) -> None:
 
 def _now(now: datetime | None) -> datetime:
     return as_utc(now) if now is not None else datetime.now(UTC)
-
-
-def _utc(value: datetime | None) -> datetime | None:
-    return None if value is None else as_utc(value)
 
 
 def _label(kind: QuestKind | ParentKind) -> str:

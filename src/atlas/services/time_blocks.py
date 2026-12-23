@@ -9,9 +9,9 @@ from sqlmodel import Session, col, select
 
 from atlas.db.models import Task, TimeBlock
 from atlas.domain import TaskStatus, TimeBlockStatus
+from atlas.domain.instants import as_utc
 from atlas.domain.quests import (
     QuestRuleError,
-    as_utc,
     check_block_window,
     check_can_miss,
     check_can_reopen,

@@ -12,7 +12,8 @@ from sqlmodel import Session, col, func, select
 
 from atlas.db.models import Milestone, Task, TimeBlock
 from atlas.domain import Period, QuestStatus, TaskStatus
-from atlas.domain.quests import as_utc, sessions_kept
+from atlas.domain.instants import as_utc
+from atlas.domain.quests import sessions_kept
 from atlas.services.clock import resolve_today
 from atlas.services.day_figures import DayFigures, day_figures
 from atlas.services.habit_data import HabitData

@@ -47,6 +47,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/domain/challenge*.py` | `docs/domain/challenges.md` |
 | `src/atlas/domain/capture.py` | `docs/domain/capture.md` |
 | `src/atlas/domain/when.py` | `docs/domain/capture.md` |
+| `src/atlas/domain/instants.py` | `docs/architecture/data-model.md` |
 | `src/atlas/domain/*` | `docs/architecture/overview.md` |
 | `src/atlas/db/models.py` | `docs/architecture/data-model.md`, the feature's `docs/domain/*.md` (Data model) |
 | `src/atlas/db/engine.py` | `docs/architecture/migrations.md` |
@@ -69,6 +70,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/habit_views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
 | `src/atlas/services/port.py` | `docs/architecture/migrations.md` |
 | `src/atlas/services/quest_port.py` | `docs/architecture/migrations.md` |
+| `src/atlas/services/port_fields.py` | `docs/architecture/migrations.md` |
 | `src/atlas/services/seed.py` | `docs/architecture/cli.md` |
 | `src/atlas/services/seed_quests.py` | `docs/architecture/cli.md`, `docs/domain/quests.md` |
 | `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |

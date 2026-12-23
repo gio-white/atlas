@@ -15,7 +15,7 @@ from atlas.api.schemas import (
     HabitRuleIn,
     HabitUpdate,
 )
-from atlas.api.serialize import habit_out
+from atlas.api.serialize import habit_out, habits_out
 from atlas.domain.quests import QuestKind
 from atlas.services import (
     RuleInput,
@@ -53,8 +53,7 @@ def rule_from_body(body: HabitRuleIn) -> RuleInput:
 
 @router.get("", response_model=list[HabitOut])
 def get_habits(session: SessionDep, include_archived: bool = True) -> list[HabitOut]:
-    habits = list_habits(session, include_archived=include_archived)
-    return [habit_out(session, habit) for habit in habits]
+    return habits_out(session, list_habits(session, include_archived=include_archived))
 
 
 @router.post("", response_model=HabitOut, status_code=201)

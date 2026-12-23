@@ -68,6 +68,12 @@ from atlas.services.lookups import (
     require_screen_category,
     require_screen_device,
 )
+from atlas.services.port_fields import (
+    iso_dt,
+    parse_date,
+    parse_datetime,
+    require_field,
+)
 from atlas.services.quest_port import (
     LEGACY_SECTIONS,
     QUEST_SECTIONS,
@@ -214,7 +220,7 @@ def import_all(
     if legacy_areas:
         ignored = (*ignored, AREAS_SECTION)
     archived_areas = {
-        normalize_slug(_require(raw, "slug")): _parse_datetime(raw.get("archived_at"))
+        normalize_slug(require_field(raw, "slug")): parse_datetime(raw.get("archived_at"))
         for raw in legacy_areas
         if raw.get("archived_at")
     }
@@ -239,7 +245,7 @@ def import_all(
         screen_metric_ids = {app.metric_id for app in session.exec(select(ScreenApp)).all()}
         has_sessions = "screen_sessions" in payload
         for raw in payload.get("entries", []):
-            metric = require_metric(session, normalize_slug(_require(raw, "metric")))
+            metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
             if has_sessions and metric.id in screen_metric_ids:
                 continue
             _import_entry(session, raw, metric)
@@ -363,8 +369,8 @@ def _export_notes(session: Session) -> list[dict[str, Any]]:
                 "text": note.text,
                 "occurred_on": note.occurred_on.isoformat(),
                 "link": link,
-                "created_at": _iso_dt(note.created_at),
-                "updated_at": _iso_dt(note.updated_at),
+                "created_at": iso_dt(note.created_at),
+                "updated_at": iso_dt(note.updated_at),
             }
         )
     return rows
@@ -373,15 +379,15 @@ def _export_notes(session: Session) -> list[dict[str, Any]]:
 def _import_note(
     session: Session, raw: dict[str, Any], quest_ids: dict[str, dict[int, int]]
 ) -> None:
-    text = str(_require(raw, "text")).strip()
+    text = str(require_field(raw, "text")).strip()
     if not text:
         raise ValidationError("import note has no text")
-    created = _parse_datetime(raw.get("created_at")) or datetime.now(UTC)
+    created = parse_datetime(raw.get("created_at")) or datetime.now(UTC)
     note = Note(
         text=text,
-        occurred_on=_parse_date(_require(raw, "occurred_on")),
+        occurred_on=parse_date(require_field(raw, "occurred_on")),
         created_at=created,
-        updated_at=_parse_datetime(raw.get("updated_at")) or created,
+        updated_at=parse_datetime(raw.get("updated_at")) or created,
     )
     link = raw.get("link")
     if isinstance(link, dict):
@@ -425,7 +431,7 @@ def _export_habit_supports(session: Session) -> list[dict[str, Any]]:
                 "habit": habit_slugs[link.habit_id],
                 "kind": kind.value,
                 "id": item_id,
-                "created_at": _iso_dt(link.created_at),
+                "created_at": iso_dt(link.created_at),
             }
         )
     return rows
@@ -434,12 +440,12 @@ def _export_habit_supports(session: Session) -> list[dict[str, Any]]:
 def _import_habit_support(
     session: Session, raw: dict[str, Any], quest_ids: dict[str, dict[int, int]]
 ) -> None:
-    habit = require_habit(session, normalize_slug(_require(raw, "habit")))
-    kind = str(_require(raw, "kind"))
+    habit = require_habit(session, normalize_slug(require_field(raw, "habit")))
+    kind = str(require_field(raw, "kind"))
     section = _SUPPORT_SECTIONS.get(kind)
     if section is None:
         raise ValidationError(f"import habit link kind {kind!r} is not a quest item")
-    file_id = int(_require(raw, "id"))
+    file_id = int(require_field(raw, "id"))
     item_id = quest_ids[section].get(file_id)
     if item_id is None:
         raise ValidationError(f"import habit link id {file_id!r} is not in {section}")
@@ -451,7 +457,7 @@ def _import_habit_support(
         session.add(
             HabitSupport(
                 habit_id=habit.id,
-                created_at=_parse_datetime(raw.get("created_at")) or datetime.now(UTC),
+                created_at=parse_datetime(raw.get("created_at")) or datetime.now(UTC),
                 **{SUPPORT_COLUMNS[QuestKind(kind)]: item_id},
             )
         )
@@ -483,9 +489,9 @@ def _export_challenges(session: Session) -> list[dict[str, Any]]:
                 "reward": challenge.reward,
                 "starts_on": challenge.starts_on.isoformat(),
                 "ends_on": challenge.ends_on.isoformat(),
-                "abandoned_at": _iso_dt(challenge.abandoned_at),
-                "settled_at": _iso_dt(challenge.settled_at),
-                "created_at": _iso_dt(challenge.created_at),
+                "abandoned_at": iso_dt(challenge.abandoned_at),
+                "settled_at": iso_dt(challenge.settled_at),
+                "created_at": iso_dt(challenge.created_at),
                 "habits": [
                     {
                         "habit": habit_slugs[link.habit_id],
@@ -522,22 +528,22 @@ def _import_challenge(
 ) -> None:
     challenge = Challenge(
         template=raw.get("template"),
-        title=str(_require(raw, "title")),
+        title=str(require_field(raw, "title")),
         description=raw.get("description"),
-        badge=str(_require(raw, "badge")),
+        badge=str(require_field(raw, "badge")),
         difficulty=ChallengeDifficulty(raw.get("difficulty", ChallengeDifficulty.NORMAL)),
-        tiers=[int(value) for value in _require(raw, "tiers")],
+        tiers=[int(value) for value in require_field(raw, "tiers")],
         reward=raw.get("reward"),
-        starts_on=_parse_date(_require(raw, "starts_on")),
-        ends_on=_parse_date(_require(raw, "ends_on")),
-        abandoned_at=_parse_datetime(raw.get("abandoned_at")),
-        settled_at=_parse_datetime(raw.get("settled_at")),
-        created_at=_parse_datetime(raw.get("created_at")) or datetime.now(UTC),
+        starts_on=parse_date(require_field(raw, "starts_on")),
+        ends_on=parse_date(require_field(raw, "ends_on")),
+        abandoned_at=parse_datetime(raw.get("abandoned_at")),
+        settled_at=parse_datetime(raw.get("settled_at")),
+        created_at=parse_datetime(raw.get("created_at")) or datetime.now(UTC),
     )
     session.add(challenge)
     session.flush()
     for position, link in enumerate(raw.get("habits", [])):
-        habit = require_habit(session, normalize_slug(_require(link, "habit")))
+        habit = require_habit(session, normalize_slug(require_field(link, "habit")))
         session.add(
             ChallengeHabit(
                 challenge_id=challenge.id,
@@ -549,20 +555,20 @@ def _import_challenge(
     for position, total in enumerate(raw.get("totals", [])):
         row = ChallengeTotal(
             challenge_id=challenge.id or 0,
-            kind=ChallengeTotalKind(_require(total, "kind")),
-            label=str(_require(total, "label")),
-            target=float(_require(total, "target")),
+            kind=ChallengeTotalKind(require_field(total, "kind")),
+            label=str(require_field(total, "label")),
+            target=float(require_field(total, "target")),
             position=position,
         )
         if total.get("metric") is not None:
             row.metric_id = require_metric(session, normalize_slug(total["metric"])).id
         item = total.get("item")
         if item is not None:
-            kind = str(_require(item, "kind"))
+            kind = str(require_field(item, "kind"))
             section = _SUPPORT_SECTIONS.get(kind)
             if section is None:
                 raise ValidationError(f"import challenge total kind {kind!r} is not a quest item")
-            item_id = quest_ids[section].get(int(_require(item, "id")))
+            item_id = quest_ids[section].get(int(require_field(item, "id")))
             if item_id is None:
                 raise ValidationError(f"import challenge total item is not in {section}")
             setattr(row, SUPPORT_COLUMNS[QuestKind(kind)], item_id)
@@ -578,7 +584,7 @@ def _export_metric(metric: Metric) -> dict[str, Any]:
         "unit": metric.unit,
         "aggregation": str(metric.aggregation),
         "direction": str(metric.direction),
-        "archived_at": _iso_dt(metric.archived_at),
+        "archived_at": iso_dt(metric.archived_at),
     }
 
 
@@ -593,7 +599,7 @@ def _export_habit(
         "name": habit.name,
         "time_of_day": str(habit.time_of_day),
         "first_day": habit.first_day.isoformat(),
-        "archived_at": _iso_dt(habit.archived_at),
+        "archived_at": iso_dt(habit.archived_at),
         "flag": str(habit.flag) if habit.flag is not None else None,
         "rules": [
             {
@@ -627,13 +633,13 @@ def _export_entry(entry: Entry, metric_by_id: dict[int | None, str]) -> dict[str
     return {
         "metric": metric_by_id[entry.metric_id],
         "occurred_on": entry.occurred_on.isoformat(),
-        "occurred_at": _iso_dt(entry.occurred_at),
+        "occurred_at": iso_dt(entry.occurred_at),
         "value_num": entry.value_num,
         "value_bool": entry.value_bool,
         "value_text": entry.value_text,
         "note": entry.note,
         "source": str(entry.source),
-        "created_at": _iso_dt(entry.created_at),
+        "created_at": iso_dt(entry.created_at),
     }
 
 
@@ -642,7 +648,7 @@ def _export_screen_category(category: ScreenCategory) -> dict[str, Any]:
         "slug": category.slug,
         "name": category.name,
         "judgment": str(category.judgment),
-        "archived_at": _iso_dt(category.archived_at),
+        "archived_at": iso_dt(category.archived_at),
     }
 
 
@@ -656,7 +662,7 @@ def _export_screen_app(
         "name": app.name,
         "category": category_by_id[app.category_id],
         "metric": metric_by_id[app.metric_id],
-        "archived_at": _iso_dt(app.archived_at),
+        "archived_at": iso_dt(app.archived_at),
     }
 
 
@@ -678,8 +684,8 @@ def _export_screen_device(device: ScreenDevice) -> dict[str, Any]:
     return {
         "slug": device.slug,
         "name": device.name,
-        "archived_at": _iso_dt(device.archived_at),
-        "complete_through": _iso_dt(device.complete_through),
+        "archived_at": iso_dt(device.archived_at),
+        "complete_through": iso_dt(device.complete_through),
     }
 
 
@@ -691,29 +697,29 @@ def _export_screen_session(
     return {
         "app": app_by_id[row.app_id],
         "device": device_by_id.get(row.device_id),
-        "started_at": _iso_dt(row.started_at),
-        "ended_at": _iso_dt(row.ended_at),
+        "started_at": iso_dt(row.started_at),
+        "ended_at": iso_dt(row.ended_at),
         "minutes": row.minutes,
         "occurred_on": row.occurred_on.isoformat(),
         "note": row.note,
         "source": str(row.source),
-        "created_at": _iso_dt(row.created_at),
+        "created_at": iso_dt(row.created_at),
     }
 
 
 def _export_sleep_session(row: SleepSession, stages: list[SleepSessionStage]) -> dict[str, Any]:
     return {
-        "started_at": _iso_dt(row.started_at),
-        "ended_at": _iso_dt(row.ended_at),
+        "started_at": iso_dt(row.started_at),
+        "ended_at": iso_dt(row.ended_at),
         "occurred_on": row.occurred_on.isoformat(),
         "note": row.note,
         "source": str(row.source),
-        "created_at": _iso_dt(row.created_at),
+        "created_at": iso_dt(row.created_at),
         "stages": [
             {
                 "stage": str(stage.stage),
-                "started_at": _iso_dt(stage.started_at),
-                "ended_at": _iso_dt(stage.ended_at),
+                "started_at": iso_dt(stage.started_at),
+                "ended_at": iso_dt(stage.ended_at),
             }
             for stage in stages
         ],
@@ -722,12 +728,12 @@ def _export_sleep_session(row: SleepSession, stages: list[SleepSessionStage]) ->
 
 def _import_sleep_session(session: Session, raw: dict[str, Any]) -> None:
     row = SleepSession(
-        started_at=_parse_datetime(_require(raw, "started_at")),
-        ended_at=_parse_datetime(_require(raw, "ended_at")),
-        occurred_on=_parse_date(_require(raw, "occurred_on")),
+        started_at=parse_datetime(require_field(raw, "started_at")),
+        ended_at=parse_datetime(require_field(raw, "ended_at")),
+        occurred_on=parse_date(require_field(raw, "occurred_on")),
         note=raw.get("note"),
         source=Source(raw.get("source", Source.IMPORT)),
-        created_at=_parse_datetime(raw.get("created_at")) or datetime.now(UTC),
+        created_at=parse_datetime(raw.get("created_at")) or datetime.now(UTC),
     )
     session.add(row)
     session.flush()
@@ -735,9 +741,9 @@ def _import_sleep_session(session: Session, raw: dict[str, Any]) -> None:
         session.add(
             SleepSessionStage(
                 session_id=row.id,
-                stage=SleepStage(_require(stage, "stage")),
-                started_at=_parse_datetime(_require(stage, "started_at")),
-                ended_at=_parse_datetime(_require(stage, "ended_at")),
+                stage=SleepStage(require_field(stage, "stage")),
+                started_at=parse_datetime(require_field(stage, "started_at")),
+                ended_at=parse_datetime(require_field(stage, "ended_at")),
             )
         )
 
@@ -746,7 +752,7 @@ def _export_library_topic(topic: LibraryTopic) -> dict[str, Any]:
     return {
         "slug": topic.slug,
         "name": topic.name,
-        "archived_at": _iso_dt(topic.archived_at),
+        "archived_at": iso_dt(topic.archived_at),
     }
 
 
@@ -770,29 +776,29 @@ def _export_library_title(title: LibraryTitle, topics: list[str]) -> dict[str, A
         "image_base64": (
             base64.b64encode(title.image_bytes).decode("ascii") if title.image_bytes else None
         ),
-        "archived_at": _iso_dt(title.archived_at),
-        "created_at": _iso_dt(title.created_at),
+        "archived_at": iso_dt(title.archived_at),
+        "created_at": iso_dt(title.created_at),
     }
 
 
 def _import_library_topic(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     existing = session.exec(select(LibraryTopic).where(LibraryTopic.slug == slug)).first()
     if existing is None:
-        existing = LibraryTopic(slug=slug, name=_require(raw, "name"))
+        existing = LibraryTopic(slug=slug, name=require_field(raw, "name"))
         session.add(existing)
     existing.name = raw.get("name", existing.name)
-    existing.archived_at = _parse_datetime(raw.get("archived_at"))
+    existing.archived_at = parse_datetime(raw.get("archived_at"))
 
 
 def _import_library_title(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     existing = session.exec(select(LibraryTitle).where(LibraryTitle.slug == slug)).first()
     if existing is None:
         existing = LibraryTitle(
             slug=slug,
-            name=_require(raw, "name"),
-            kind=LibraryKind(_require(raw, "kind")),
+            name=require_field(raw, "name"),
+            kind=LibraryKind(require_field(raw, "kind")),
         )
         session.add(existing)
         session.flush()
@@ -802,15 +808,15 @@ def _import_library_title(session: Session, raw: dict[str, Any]) -> None:
     existing.recommended_by = raw.get("recommended_by")
     existing.status = LibraryStatus(raw.get("status", existing.status))
     started_on = raw.get("started_on")
-    existing.started_on = _parse_date(started_on) if started_on else None
+    existing.started_on = parse_date(started_on) if started_on else None
     finished_on = raw.get("finished_on")
-    existing.finished_on = _parse_date(finished_on) if finished_on else None
+    existing.finished_on = parse_date(finished_on) if finished_on else None
     existing.progress = raw.get("progress")
     existing.note = raw.get("note")
     existing.rating = raw.get("rating")
     existing.link = raw.get("link")
-    existing.archived_at = _parse_datetime(raw.get("archived_at"))
-    created_at = _parse_datetime(raw.get("created_at"))
+    existing.archived_at = parse_datetime(raw.get("archived_at"))
+    created_at = parse_datetime(raw.get("created_at"))
     if created_at is not None:
         existing.created_at = created_at
     image_base64 = raw.get("image_base64")
@@ -856,15 +862,15 @@ def _metric_origin(raw: dict[str, Any], slug: str) -> MetricOrigin:
 def _import_metric(
     session: Session, raw: dict[str, Any], archived_areas: dict[str, datetime | None]
 ) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     origin = _metric_origin(raw, slug)
     existing = session.exec(select(Metric).where(Metric.slug == slug)).first()
     if existing is None:
         existing = Metric(
             slug=slug,
-            name=_require(raw, "name"),
-            value_type=ValueType(_require(raw, "value_type")),
-            aggregation=Aggregation(_require(raw, "aggregation")),
+            name=require_field(raw, "name"),
+            value_type=ValueType(require_field(raw, "value_type")),
+            aggregation=Aggregation(require_field(raw, "aggregation")),
             direction=Direction(raw.get("direction", Direction.NEUTRAL)),
         )
         session.add(existing)
@@ -875,23 +881,23 @@ def _import_metric(
     existing.aggregation = Aggregation(raw.get("aggregation", existing.aggregation))
     existing.direction = Direction(raw.get("direction", existing.direction))
     # A metric in an archived area counted as archived, so it stays that way without the area.
-    existing.archived_at = _parse_datetime(raw.get("archived_at")) or archived_areas.get(
+    existing.archived_at = parse_datetime(raw.get("archived_at")) or archived_areas.get(
         raw.get("area", "")
     )
 
 
 def _import_habit(session: Session, raw: dict[str, Any]) -> None:
     """A schema 15+ habit: replaces a habit with the same slug, with its rules and answers."""
-    slug = normalize_slug(_require(raw, "slug"))
-    first_day = _parse_date(_require(raw, "first_day"))
+    slug = normalize_slug(require_field(raw, "slug"))
+    first_day = parse_date(require_field(raw, "first_day"))
     habit = session.exec(select(Habit).where(Habit.slug == slug)).first()
     if habit is None:
-        habit = Habit(slug=slug, name=_require(raw, "name"), first_day=first_day)
+        habit = Habit(slug=slug, name=require_field(raw, "name"), first_day=first_day)
         session.add(habit)
     habit.name = raw.get("name", habit.name)
     habit.first_day = first_day
     habit.time_of_day = TimeOfDay(raw.get("time_of_day") or TimeOfDay.ANYTIME)
-    habit.archived_at = _parse_datetime(raw.get("archived_at"))
+    habit.archived_at = parse_datetime(raw.get("archived_at"))
     habit.flag = HabitFlag(raw["flag"]) if raw.get("flag") else None
     session.flush()
     for model in (HabitRule, HabitMark, HabitNote):
@@ -907,11 +913,11 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
         session.add(
             HabitRule(
                 habit_id=habit.id,
-                starts_on=_parse_date(_require(item, "starts_on")),
-                frequency=HabitFrequency(_require(item, "frequency")),
+                starts_on=parse_date(require_field(item, "starts_on")),
+                frequency=HabitFrequency(require_field(item, "frequency")),
                 weekdays=item.get("weekdays") or None,
                 times=item.get("times"),
-                check=HabitCheck(_require(item, "check")),
+                check=HabitCheck(require_field(item, "check")),
                 source=HabitSource(source) if source else None,
                 source_ref=item.get("source_ref"),
                 threshold=HabitThreshold(threshold) if threshold else None,
@@ -922,16 +928,16 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
         session.add(
             HabitMark(
                 habit_id=habit.id,
-                day=_parse_date(_require(item, "day")),
-                result=HabitMarkResult(_require(item, "result")),
+                day=parse_date(require_field(item, "day")),
+                result=HabitMarkResult(require_field(item, "result")),
             )
         )
     for item in raw.get("notes") or []:
         session.add(
             HabitNote(
                 habit_id=habit.id,
-                day=_parse_date(_require(item, "day")),
-                text=str(_require(item, "text")),
+                day=parse_date(require_field(item, "day")),
+                text=str(require_field(item, "text")),
             )
         )
 
@@ -939,8 +945,8 @@ def _import_habit(session: Session, raw: dict[str, Any]) -> None:
 def _import_habit_freeze(session: Session, raw: dict[str, Any]) -> None:
     habit_slug = raw.get("habit")
     habit_id = require_habit(session, normalize_slug(habit_slug)).id if habit_slug else None
-    start_on = _parse_date(_require(raw, "start_on"))
-    end_on = _parse_date(_require(raw, "end_on"))
+    start_on = parse_date(require_field(raw, "start_on"))
+    end_on = parse_date(require_field(raw, "end_on"))
     same = session.exec(
         select(HabitFreeze).where(
             HabitFreeze.habit_id == habit_id,
@@ -960,22 +966,26 @@ def _import_legacy_habit(session: Session, raw: dict[str, Any], today: date) -> 
     """A habit from an export before schema 15, converted as the schema 15 migration does:
     its schedule becomes the first rule, its past becomes Done marks, its skips and pauses
     become freezes, and the metric it read is archived unless it backs a screen app."""
-    slug = normalize_slug(_require(raw, "slug"))
-    metric = require_metric(session, normalize_slug(_require(raw, "metric")))
+    slug = normalize_slug(require_field(raw, "slug"))
+    metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
     app = session.exec(select(ScreenApp).where(ScreenApp.metric_id == metric.id)).first()
     breaks = [
-        (_parse_date(_require(item, "start_on")), _parse_date(_require(item, "end_on")), item)
+        (
+            parse_date(require_field(item, "start_on")),
+            parse_date(require_field(item, "end_on")),
+            item,
+        )
         for item in raw.get("breaks") or []
     ]
     active_to = raw.get("active_to")
     kind = raw.get("kind") or _legacy_habit_kind(metric)
     legacy = LegacyHabit(
         kind=str(kind),
-        period=Period(_require(raw, "period")),
-        comparator=Comparator(_require(raw, "comparator")),
-        target_value=float(_require(raw, "target_value")),
-        active_from=_parse_date(_require(raw, "active_from")),
-        active_to=_parse_date(active_to) if active_to else None,
+        period=Period(require_field(raw, "period")),
+        comparator=Comparator(require_field(raw, "comparator")),
+        target_value=float(require_field(raw, "target_value")),
+        active_from=parse_date(require_field(raw, "active_from")),
+        active_to=parse_date(active_to) if active_to else None,
         aggregation=Aggregation(metric.aggregation),
         weekdays=frozenset(raw["weekdays"]) if raw.get("weekdays") else None,
         breaks=tuple((start, end) for start, end, _ in breaks),
@@ -987,17 +997,17 @@ def _import_legacy_habit(session: Session, raw: dict[str, Any], today: date) -> 
     ]
     converted = convert_legacy_habit(legacy, entries, today)
     rule = converted.rule
-    archived_at = _parse_datetime(raw.get("archived_at"))
+    archived_at = parse_datetime(raw.get("archived_at"))
     if archived_at is None and legacy.active_to is not None and legacy.active_to < today:
         archived_at = datetime.combine(legacy.active_to, time(23, 59), tzinfo=UTC)
     _import_habit(
         session,
         {
             "slug": slug,
-            "name": _require(raw, "name"),
+            "name": require_field(raw, "name"),
             "time_of_day": raw.get("time_of_day"),
             "first_day": legacy.active_from.isoformat(),
-            "archived_at": _iso_dt(archived_at),
+            "archived_at": iso_dt(archived_at),
             "rules": [
                 {
                     "starts_on": legacy.active_from.isoformat(),
@@ -1047,29 +1057,29 @@ def _legacy_habit_kind(metric: Metric) -> str:
 
 
 def _import_screen_category(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     existing = session.exec(select(ScreenCategory).where(ScreenCategory.slug == slug)).first()
     if existing is None:
         existing = ScreenCategory(
             slug=slug,
-            name=_require(raw, "name"),
-            judgment=ScreenJudgment(_require(raw, "judgment")),
+            name=require_field(raw, "name"),
+            judgment=ScreenJudgment(require_field(raw, "judgment")),
         )
         session.add(existing)
     existing.name = raw.get("name", existing.name)
     existing.judgment = ScreenJudgment(raw.get("judgment", existing.judgment))
-    existing.archived_at = _parse_datetime(raw.get("archived_at"))
+    existing.archived_at = parse_datetime(raw.get("archived_at"))
 
 
 def _import_screen_app(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
-    category = require_screen_category(session, normalize_slug(_require(raw, "category")))
-    metric = require_metric(session, normalize_slug(_require(raw, "metric")))
+    slug = normalize_slug(require_field(raw, "slug"))
+    category = require_screen_category(session, normalize_slug(require_field(raw, "category")))
+    metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
     existing = session.exec(select(ScreenApp).where(ScreenApp.slug == slug)).first()
     if existing is None:
         existing = ScreenApp(
             slug=slug,
-            name=_require(raw, "name"),
+            name=require_field(raw, "name"),
             category_id=category.id,
             metric_id=metric.id,
         )
@@ -1079,22 +1089,22 @@ def _import_screen_app(session: Session, raw: dict[str, Any]) -> None:
     existing.metric_id = metric.id
     metric.origin = MetricOrigin.SCREEN
     session.add(metric)
-    existing.archived_at = _parse_datetime(raw.get("archived_at"))
+    existing.archived_at = parse_datetime(raw.get("archived_at"))
 
 
 def _import_screen_budget(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     existing = session.exec(select(ScreenBudget).where(ScreenBudget.slug == slug)).first()
     if existing is None:
         existing = ScreenBudget(
             slug=slug,
-            name=_require(raw, "name"),
-            target_kind=ScreenBudgetTargetKind(_require(raw, "target_kind")),
-            target_slug=_require(raw, "target_slug"),
-            period=Period(_require(raw, "period")),
-            target_value=float(_require(raw, "target_value")),
-            comparator=Comparator(_require(raw, "comparator")),
-            active_from=_parse_date(_require(raw, "active_from")),
+            name=require_field(raw, "name"),
+            target_kind=ScreenBudgetTargetKind(require_field(raw, "target_kind")),
+            target_slug=require_field(raw, "target_slug"),
+            period=Period(require_field(raw, "period")),
+            target_value=float(require_field(raw, "target_value")),
+            comparator=Comparator(require_field(raw, "comparator")),
+            active_from=parse_date(require_field(raw, "active_from")),
         )
         session.add(existing)
     existing.name = raw.get("name", existing.name)
@@ -1103,34 +1113,34 @@ def _import_screen_budget(session: Session, raw: dict[str, Any]) -> None:
     existing.period = Period(raw.get("period", existing.period))
     existing.target_value = float(raw.get("target_value", existing.target_value))
     existing.comparator = Comparator(raw.get("comparator", existing.comparator))
-    existing.active_from = _parse_date(raw.get("active_from", existing.active_from.isoformat()))
+    existing.active_from = parse_date(raw.get("active_from", existing.active_from.isoformat()))
     active_to = raw.get("active_to")
-    existing.active_to = _parse_date(active_to) if active_to else None
+    existing.active_to = parse_date(active_to) if active_to else None
 
 
 def _import_screen_device(session: Session, raw: dict[str, Any]) -> None:
-    slug = normalize_slug(_require(raw, "slug"))
+    slug = normalize_slug(require_field(raw, "slug"))
     existing = session.exec(select(ScreenDevice).where(ScreenDevice.slug == slug)).first()
     if existing is None:
-        existing = ScreenDevice(slug=slug, name=_require(raw, "name"))
+        existing = ScreenDevice(slug=slug, name=require_field(raw, "name"))
         session.add(existing)
     existing.name = raw.get("name", existing.name)
-    existing.archived_at = _parse_datetime(raw.get("archived_at"))
-    existing.complete_through = _parse_datetime(raw.get("complete_through"))
+    existing.archived_at = parse_datetime(raw.get("archived_at"))
+    existing.complete_through = parse_datetime(raw.get("complete_through"))
 
 
 def _import_screen_session(session: Session, raw: dict[str, Any]) -> None:
-    app = require_screen_app(session, normalize_slug(_require(raw, "app")))
+    app = require_screen_app(session, normalize_slug(require_field(raw, "app")))
     device_slug = raw.get("device")
     device_id = (
         require_screen_device(session, normalize_slug(device_slug)).id if device_slug else None
     )
     metric = require_metric(session, app.slug)
-    created_at = _parse_datetime(raw.get("created_at")) or datetime.now(UTC)
-    started_at = _parse_datetime(raw.get("started_at"))
-    ended_at = _parse_datetime(raw.get("ended_at"))
-    minutes = float(_require(raw, "minutes"))
-    occurred_on = _parse_date(_require(raw, "occurred_on"))
+    created_at = parse_datetime(raw.get("created_at")) or datetime.now(UTC)
+    started_at = parse_datetime(raw.get("started_at"))
+    ended_at = parse_datetime(raw.get("ended_at"))
+    minutes = float(require_field(raw, "minutes"))
+    occurred_on = parse_date(require_field(raw, "occurred_on"))
     entry = Entry(
         metric_id=metric.id,
         occurred_on=occurred_on,
@@ -1189,12 +1199,12 @@ def _backfill_imported_sessions(session: Session) -> None:
 
 def _import_entry(session: Session, raw: dict[str, Any], metric: Metric | None = None) -> Entry:
     if metric is None:
-        metric = require_metric(session, normalize_slug(_require(raw, "metric")))
-    created_at = _parse_datetime(raw.get("created_at")) or datetime.now(UTC)
+        metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
+    created_at = parse_datetime(raw.get("created_at")) or datetime.now(UTC)
     entry = Entry(
         metric_id=metric.id,
-        occurred_on=_parse_date(_require(raw, "occurred_on")),
-        occurred_at=_parse_datetime(raw.get("occurred_at")),
+        occurred_on=parse_date(require_field(raw, "occurred_on")),
+        occurred_at=parse_datetime(raw.get("occurred_at")),
         value_num=raw.get("value_num"),
         value_bool=raw.get("value_bool"),
         value_text=raw.get("value_text"),
@@ -1205,37 +1215,3 @@ def _import_entry(session: Session, raw: dict[str, Any], metric: Metric | None =
     session.add(entry)
     session.flush()
     return entry
-
-
-def _require(raw: dict[str, Any], key: str) -> Any:
-    if key not in raw or raw[key] is None or raw[key] == "":
-        raise ValidationError(f"import is missing required field {key!r}")
-    return raw[key]
-
-
-def _iso_dt(value: datetime | None) -> str | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).isoformat()
-
-
-def _parse_datetime(raw: str | datetime | None) -> datetime | None:
-    if raw is None or raw == "":
-        return None
-    if isinstance(raw, datetime):
-        value = raw
-    else:
-        value = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
-    if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
-
-
-def _parse_date(raw: str | date) -> date:
-    if isinstance(raw, datetime):
-        return raw.date()
-    if isinstance(raw, date):
-        return raw
-    return date.fromisoformat(raw)

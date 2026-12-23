@@ -118,7 +118,7 @@ a habit support an item at most once.
 ### Sources
 
 `SOURCES` in `src/atlas/domain/habit_sources.py`, one entry per source. Each has a picker label,
-the subject of its rule line, the fact store it reads (`feed`: sleep, screen, or sessions), its
+the subject of its rule line, the fact store it reads (`feed`: sleep, sleep with its stages, screen, or sessions), its
 measure (minutes, or a time of day), the thresholds it allows, and a default threshold and value.
 
 | Source             | Rule line                              | Thresholds        | Default         |
@@ -146,7 +146,9 @@ midnight; None when nothing arrived), `complete` (the day's data is final), and 
 data for the day arrived). It only reads; nothing in Atlas is written. A load names the feeds it
 reads (`HabitData.load(start, end, feeds)`, all by default): `habit_results` reads only the feeds
 its habits' data rules use, so a wake-time habit's page never reads screen time, and a shared load
-is reused only when it holds those feeds for those days (`HabitData.covers`).
+is reused only when it holds those feeds for those days (`HabitData.covers`). Only `time_asleep` needs
+a night's stages (`SourceFeed.SLEEP_STAGES`); wake time and bedtime come from the night alone, so
+their habits never read a stage.
 
 - **Sleep** (`wake_time`, `bedtime`, `time_asleep`): the night that ends on the day, the longest
   when there are several (`sleep_night_readings`, the night `sleep_week_math` picks on Stats →

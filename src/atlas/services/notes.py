@@ -98,10 +98,6 @@ def list_notes(
     return views[:limit]
 
 
-def get_note(session: Session, note_id: int) -> NoteView:
-    return note_view(session, _require(session, note_id))
-
-
 def update_note(session: Session, note_id: int, fields: Mapping[str, Any]) -> NoteView:
     row = _require(session, note_id)
     data = dict(fields)

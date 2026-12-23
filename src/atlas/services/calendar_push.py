@@ -33,7 +33,7 @@ from atlas.domain.calendars import (
     is_sent_event,
     sent_session,
 )
-from atlas.domain.quests import as_utc
+from atlas.domain.instants import as_utc
 from atlas.services.errors import ConflictError, ServiceError, UpstreamError
 from atlas.services.google_api import (
     RECONNECT,
