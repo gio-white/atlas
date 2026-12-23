@@ -50,7 +50,6 @@ from atlas.domain.challenges import (
     day_number,
     days_left,
     expected_completion,
-    habit_part,
     next_tier,
     pace,
     tier_reached,
@@ -62,7 +61,8 @@ from atlas.domain.instants import interval_minutes, naive_day_range
 from atlas.domain.quests import QuestKind
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ConflictError, NotFoundError, ValidationError
-from atlas.services.habit_views import habit_clock, habit_results
+from atlas.services.habit_results import habit_results
+from atlas.services.habit_views import habit_clock
 from atlas.services.habits import RuleInput, create_habit, validate_rule
 from atlas.services.lookups import require_habit
 from atlas.services.metrics import create_metric
@@ -542,7 +542,7 @@ def _view(
     for link, habit in zip(links, habits, strict=True):
         if habit is None:
             continue
-        counted = habit_part(results[habit.id].facts, row.starts_on, row.ends_on, clock)
+        counted = results[habit.id].challenge_part(row.starts_on, row.ends_on)
         waiting = waiting or counted.waiting
         part = counted.part
         parts.append(part)

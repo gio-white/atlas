@@ -10,6 +10,7 @@ The CLI is admin only: run the app, create the database, load demo data, and bac
 | `atlas seed`          | Load a demo dataset dated relative to today (or `--on`). Refuses if the database already has data unless `--replace`. Prints counts of every seeded collection. | implemented |
 | `atlas export`        | Write a JSON export to stdout                                                                                                      | implemented |
 | `atlas import <file>` | Load a JSON export. `--replace` clears user rows first. Prints a note when old goal, milestone, or task sections, or the areas of an export from before schema 12, were skipped.  | implemented |
+| `atlas build-native`  | Compile the optional [Rust engine](native.md) from `native/`, which works habits out faster. Needs `cargo`. Run it again after an update; restart `atlas serve` to use it. | implemented |
 | `atlas serve`         | Serve the HTTP API and, when `web/dist` exists, the SPA on `127.0.0.1:8000`.                                                       | implemented |
 
 ## API

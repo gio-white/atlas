@@ -100,7 +100,7 @@ Capture (`POST /screen/sessions`) writes the session and a matching backing `ent
 
 ### Screen dashboard
 
-`screen_dashboard_math` is a pure function of `ScreenSessionView` rows, `as_of`, `period`, and an explicit timezone (no wall clock). Interval sessions are the source of truth for when minutes happened: hour buckets and local-day attribution **clip** `started_at`–`ended_at` into each local hour and day in `ATLAS_TZ` (a 23:30–00:45 session contributes 30m to hour 23 on day D and 45m to hour 0 on day D+1). Duration-only sessions add `minutes` on `occurred_on` and are omitted from the heatmap, late-night share, and sequences.
+`screen_dashboard_math` is a pure function of `ScreenSessionView` rows, `as_of`, `period`, and an explicit timezone (no wall clock). Interval sessions are the source of truth for when minutes happened: hour buckets and local-day attribution **clip** `started_at`–`ended_at` into each local hour and day in `ATLAS_TZ` (a 23:30–00:45 session contributes 30m to hour 23 on day D and 45m to hour 0 on day D+1). The cutting is done in UTC, so the night the clocks change counts the minutes that passed: 01:30–03:30 on the night they go forward is one hour, not two. Duration-only sessions add `minutes` on `occurred_on` and are omitted from the heatmap, late-night share, and sequences.
 
 The current range is `bucket_for(as_of, period)` clipped so an in-progress week or month ends at `as_of`. The previous range is like-for-like elapsed days, not a full previous bucket against a partial current one: previous calendar day; previous ISO week Monday through the same weekday; previous calendar month day 1 through the same elapsed day-of-month (capped at the previous month's last day).
 

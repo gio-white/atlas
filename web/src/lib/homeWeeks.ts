@@ -1,5 +1,6 @@
 import { readStored, writeStored } from '@/lib/devicePreference'
 import { addDays, weekDays, weekStart } from '@/lib/timeBlocks'
+import { formatDate } from './dates'
 
 /**
  * The Day / Week view of Home's Sleep and Screen time cards. Week view rolls the daily figures
@@ -54,9 +55,9 @@ export function weekSpanLabel(monday: string): string {
     const [year, month, date] = day.split('-').map(Number)
     return new Date(year, month - 1, date)
   })
-  const lastLabel = last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const lastLabel = formatDate(last, { day: 'numeric', month: 'short' })
   if (first.getMonth() === last.getMonth()) return `${first.getDate()}–${lastLabel}`
-  const firstLabel = first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const firstLabel = formatDate(first, { day: 'numeric', month: 'short' })
   return `${firstLabel}–${lastLabel}`
 }
 
@@ -78,7 +79,7 @@ export function weekSpanLines(monday: string): { days: string; months: string } 
     const [year, month, date] = day.split('-').map(Number)
     return new Date(year, month - 1, date)
   })
-  const month = (date: Date) => date.toLocaleDateString('en-GB', { month: 'short' })
+  const month = (date: Date) => formatDate(date, { month: 'short' })
   return {
     days: `${first.getDate()}–${last.getDate()}`,
     months: first.getMonth() === last.getMonth() ? month(first) : `${month(first)}–${month(last)}`,

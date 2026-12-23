@@ -1,5 +1,5 @@
 import type { DayFigures } from '@/lib/api'
-import { parseIsoDate, shortDay } from '@/lib/dates'
+import { formatDate, parseIsoDate, shortDay } from '@/lib/dates'
 import { readStored, writeStored } from '@/lib/devicePreference'
 import { formatMinutes } from '@/lib/format'
 import { countLabel } from '@/lib/quests'
@@ -81,11 +81,11 @@ export function yearMonths(year: string): string[] {
 }
 
 export function monthTitle(month: string): string {
-  return parseIsoDate(`${month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  return formatDate(parseIsoDate(`${month}-01`), { month: 'long', year: 'numeric' })
 }
 
 export function monthName(month: string): string {
-  return parseIsoDate(`${month}-01`).toLocaleDateString('en-GB', { month: 'long' })
+  return formatDate(parseIsoDate(`${month}-01`), { month: 'long' })
 }
 
 /**

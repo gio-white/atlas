@@ -13,7 +13,7 @@ import type {
   TaskPriority,
   TaskStatus,
 } from './api'
-import { parseIsoDate } from './dates'
+import { formatDate, parseIsoDate } from './dates'
 import { formatMinutes } from './format'
 
 export const KIND_LABELS: Record<QuestKind, string> = {
@@ -57,7 +57,7 @@ function clamp01(value: number): number {
 
 /** Dates read as "7 Nov 2026" (docs/product/ux-writing.md). */
 export function questDateLabel(isoDate: string): string {
-  return parseIsoDate(isoDate.slice(0, 10)).toLocaleDateString('en-GB', {
+  return formatDate(parseIsoDate(isoDate.slice(0, 10)), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

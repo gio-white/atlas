@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import ColumnElement
 from sqlmodel import Session, and_, col, func, not_, or_, select
@@ -911,7 +912,22 @@ def screen_minutes(session: Session, *, start: date, end: date) -> list[ScreenMi
     """The sessions that count toward a day from `start` to `end` (as `screen_session_views`
     with a window), each as its minutes by local day."""
     timezone = load_settings().timezone
-    statement = (
+    return [
+        ScreenMinutes(
+            app_slug=app_slug,
+            category_slug=category_slug,
+            judgment=ScreenJudgment(judgment),
+            by_day=session_day_minutes(started_at, ended_at, occurred_on, minutes, timezone),
+        )
+        for app_slug, category_slug, judgment, started_at, ended_at, occurred_on, minutes in (
+            session.exec(screen_minutes_query(start, end)).all()
+        )
+    ]
+
+
+def screen_minutes_query(start: date, end: date) -> Any:
+    """Each session of `start`–`end`: app, category, judgment, start, end, day, minutes."""
+    return (
         select(
             ScreenApp.slug,
             ScreenCategory.slug,
@@ -926,17 +942,6 @@ def screen_minutes(session: Session, *, start: date, end: date) -> list[ScreenMi
         .where(_counts_toward(start, end))
         .order_by(col(ScreenSession.id))
     )
-    return [
-        ScreenMinutes(
-            app_slug=app_slug,
-            category_slug=category_slug,
-            judgment=ScreenJudgment(judgment),
-            by_day=session_day_minutes(started_at, ended_at, occurred_on, minutes, timezone),
-        )
-        for app_slug, category_slug, judgment, started_at, ended_at, occurred_on, minutes in (
-            session.exec(statement).all()
-        )
-    ]
 
 
 def _counts_toward(start: date, end: date) -> ColumnElement[bool]:

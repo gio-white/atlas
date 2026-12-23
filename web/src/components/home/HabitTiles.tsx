@@ -141,7 +141,7 @@ function Tile({
       // Nothing to tick today: the ring opens the habit, like its name.
       onClick={
         kind === 'toggle' && result !== null
-          ? () => actions.toggle(habit.slug, result)
+          ? () => actions.toggle(habit.slug, result, day, habit.rule.frequency)
           : kind === 'none'
             ? onOpen
             : undefined

@@ -457,3 +457,17 @@ def test_unknown_device_and_trend_weeks():
     assert math.devices[0].name == "Unknown"
     assert len(math.trend) == 8
     assert math.trend[-1].week_start == date(2026, 8, 10)
+
+
+def test_clip_interval_hours_counts_real_minutes_when_the_clocks_change():
+    rome = ZoneInfo("Europe/Rome")
+    # 29 March: 02:00 jumps to 03:00. 01:30 to 03:30 on the wall is one hour.
+    spring = clip_interval_hours(
+        datetime(2026, 3, 29, 0, 30, tzinfo=UTC), datetime(2026, 3, 29, 1, 30, tzinfo=UTC), rome
+    )
+    assert [(hour, minutes) for _, hour, minutes in spring] == [(1, 30), (3, 30)]
+    # 25 October: 03:00 goes back to 02:00, so that hour passes twice.
+    autumn = clip_interval_hours(
+        datetime(2026, 10, 25, 0, 0, tzinfo=UTC), datetime(2026, 10, 25, 2, 0, tzinfo=UTC), rome
+    )
+    assert [(hour, minutes) for _, hour, minutes in autumn] == [(2, 60), (2, 60)]

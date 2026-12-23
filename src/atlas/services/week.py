@@ -16,7 +16,7 @@ from atlas.domain.instants import as_utc
 from atlas.domain.quests import sessions_kept
 from atlas.services.clock import resolve_today
 from atlas.services.day_figures import DayFigures, day_figures
-from atlas.services.habit_data import HabitData
+from atlas.services.habit_data import AnyData
 from atlas.services.habit_views import (
     habits_kept,
     habits_kept_by_habit,
@@ -105,7 +105,7 @@ def week_numbers(
     *,
     as_of: date,
     now: datetime | None = None,
-    habit_data: HabitData | None = None,
+    habit_data: AnyData | None = None,
 ) -> WeekNumbers:
     monday = as_of - timedelta(days=as_of.weekday())
     week_start, _ = local_day_bounds(monday)
@@ -170,7 +170,7 @@ def week_numbers(
 
 
 def week_days(
-    session: Session, *, as_of: date, now: datetime | None = None, habit_data: HabitData | None
+    session: Session, *, as_of: date, now: datetime | None = None, habit_data: AnyData | None
 ) -> list[DayFigures]:
     """Each day from the Monday of `as_of`'s week to `as_of`, by the same rules as
     `WeekNumbers`, with `as_of` as the last day judged."""

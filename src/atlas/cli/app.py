@@ -4,6 +4,7 @@ from typing import Annotated
 
 import typer
 
+from atlas import native
 from atlas.cli.format import print_imported, print_seeded
 from atlas.cli.parse import parse_iso_date
 from atlas.cli.session import cli_session, fail
@@ -24,7 +25,18 @@ def serve() -> None:
     """Serve the HTTP API and the web UI on localhost."""
     from atlas.api.app import main as serve_api
 
+    typer.echo(native.status())
     serve_api()
+
+
+@app.command("build-native")
+def build_native() -> None:
+    """Compile the Rust engine, which makes habits and the calendar faster. Needs Rust."""
+    try:
+        native.build()
+    except native.NativeBuildError as exc:
+        fail(str(exc))
+    typer.echo(native.status())
 
 
 @app.command()

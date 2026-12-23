@@ -13,11 +13,13 @@ from sqlmodel import Session, col, select
 
 from atlas.db.models import LibraryTitle, Milestone, Task, TimeBlock
 from atlas.domain import LibraryStatus, QuestStatus, TaskStatus, TimeBlockStatus
+from atlas.domain.habit_sources import SourceFeed
 from atlas.domain.habits import DayStatus
 from atlas.domain.instants import as_utc, local_date, naive_day_range
 from atlas.domain.quests import sessions_kept
+from atlas.native import engine
 from atlas.services.errors import ValidationError
-from atlas.services.habit_data import HabitData
+from atlas.services.habit_data import AnyData, load_feeds
 from atlas.services.habit_views import habits_by_day, habits_on
 from atlas.services.library import titles_finished_by_day
 from atlas.services.quest_views import local_day_bounds
@@ -99,7 +101,7 @@ def day_figures(
     end: date,
     today: date | None = None,
     now: datetime | None = None,
-    habit_data: HabitData | None = None,
+    habit_data: AnyData | None = None,
 ) -> list[DayFigures]:
     """Each day from `start` to `end`, one read per section. `today` is the last day judged
     (the real one by default): This week passes its *As of* day."""
@@ -123,16 +125,14 @@ def day_figures(
         if seen
         else {}
     )
-    nights = sleep_night_readings(session, start, judged)
-    screen = (
-        {bar.date: bar for bar in screen_daily(session, start=start, end=judged)} if seen else {}
-    )
+    asleep, screen = _sleep_and_screen(session, start, judged) if seen else ({}, {})
     finished = titles_finished_by_day(session, start, end)
     out = []
     for day in dates:
         views = [block_view(row) for row in blocks[day]]
         kept = sessions_kept(views, *local_day_bounds(day), now) if views else None
-        habit, night, bar = habits.get(day), nights.get(day), screen.get(day)
+        habit = habits.get(day)
+        good, bad, neutral = screen.get(day, (0, 0, 0))
         out.append(
             DayFigures(
                 day=day,
@@ -150,14 +150,36 @@ def day_figures(
                 tasks_completed=tasks[day],
                 habits_done=habit.done if habit is not None else 0,
                 habits_total=habit.total if habit is not None else 0,
-                sleep_minutes=night.asleep_minutes if night is not None else None,
-                screen_good=bar.useful if bar is not None else 0,
-                screen_neutral=bar.neutral if bar is not None else 0,
-                screen_bad=bar.waste if bar is not None else 0,
+                sleep_minutes=asleep.get(day),
+                screen_good=good,
+                screen_neutral=neutral,
+                screen_bad=bad,
                 titles_finished=finished.get(day, 0),
             )
         )
     return out
+
+
+def _sleep_and_screen(
+    session: Session, start: date, end: date
+) -> tuple[dict[date, float | None], dict[date, tuple[float, float, float]]]:
+    """Each day's minutes asleep, and its screen minutes as (good, bad, neutral). A year of them
+    is read by the Rust engine when it is there."""
+    if engine() is None:
+        nights = sleep_night_readings(session, start, end)
+        bars = screen_daily(session, start=start, end=end)
+        return (
+            {day: night.asleep_minutes for day, night in nights.items()},
+            {bar.date: (bar.useful, bar.waste, bar.neutral) for bar in bars},
+        )
+    feeds = load_feeds(session, start, end, frozenset({SourceFeed.SLEEP_STAGES, SourceFeed.SCREEN}))
+    return (
+        {date.fromordinal(day): asleep for day, _bed, _wake, asleep in feeds.night_rows()},
+        {
+            start + timedelta(days=offset): minutes
+            for offset, minutes in enumerate(feeds.screen_rows())
+        },
+    )
 
 
 def day_detail(session: Session, *, day: date, now: datetime | None = None) -> DayDetail:

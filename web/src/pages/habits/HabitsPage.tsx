@@ -131,6 +131,8 @@ export function HabitsPage() {
   else {
     const { freezes, archived } = loaded
     const view = { ...loaded.view, rows: priorityFirst(loaded.view.rows) }
+    const frequencyOf = (habitSlug: string) =>
+      view.rows.find((row) => row.habit.slug === habitSlug)?.habit.rule.frequency
     const handlers: HabitMenuHandlers = {
       onFlag: (habitSlug, flag) => void flagHabit(habitSlug, flag),
       onDay: (habitSlug, day, action) => actions.act(habitSlug, day, action, freezes),
@@ -177,11 +179,13 @@ export function HabitsPage() {
               onStep={(day) => setParam('on', day)}
               onSpan={(next) => setParam(HABIT_SPAN_PARAM, next === 'week' ? null : next)}
               isBusy={actions.isBusy}
-              onToggle={actions.toggle}
+              onToggle={(habitSlug, result) =>
+                actions.toggle(habitSlug, result, view.as_of, frequencyOf(habitSlug))
+              }
               onAction={(habitSlug, day, action) => actions.act(habitSlug, day, action, freezes)}
               paint={{
                 preview: (habitSlug, result, mode) =>
-                  actions.previewPaint(habitSlug, result, mode, view.as_of),
+                  actions.previewPaint(habitSlug, result, mode, view.as_of, frequencyOf(habitSlug)),
                 commit: (habitSlug, results, mode) =>
                   void actions.commitPaint(habitSlug, results, mode),
               }}

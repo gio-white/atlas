@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { Glass } from '@/components/glass/Glass'
 import type { HabitsSpanView } from '@/lib/api'
-import { parseIsoDate, shortDay } from '@/lib/dates'
+import { formatDate, parseIsoDate, shortDay } from '@/lib/dates'
 import { DAY_STATUS_LABEL } from '@/lib/habits'
 import {
   BAR_TONE,
@@ -148,7 +148,7 @@ export function HabitStats({
                 ? date.getDay() === 1 || index === 0
                   ? String(date.getDate())
                   : ''
-                : date.toLocaleDateString('en-GB', { weekday: 'short' }),
+                : formatDate(date, { weekday: 'short' }),
               height,
               strong: item.day === today,
               tone: tone === null ? undefined : COLUMN_TONE[tone],
@@ -171,15 +171,15 @@ export function HabitStats({
               key: item.start,
               label: last
                 ? 'Now'
-                : start.toLocaleDateString(
-                    'en-GB',
+                : formatDate(
+                    start,
                     month ? { month: 'short' } : { day: 'numeric', month: 'short' },
                   ),
               height: item.share,
               strong: last,
               title: `${
                 month
-                  ? start.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+                  ? formatDate(start, { month: 'long', year: 'numeric' })
                   : `Week of ${shortDay(item.start)}`
               }: ${percent(item.share)} kept`,
               value: percent(item.share),

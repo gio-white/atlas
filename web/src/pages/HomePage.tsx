@@ -43,7 +43,7 @@ import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
 import { useReturn } from '@/lib/useReturn'
 import { cn } from '@/lib/utils'
-import { useRememberedView } from '@/lib/viewCache'
+import { keepOnDevice, peekView, useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
 export type HomeData = {
@@ -65,31 +65,57 @@ function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily']> {
   return getScreenDaily(recentWeeks(asOf)[0], asOf)
 }
 
-/** How each of Home's sources loads for the As of day. */
+/** How each of Home's sources loads for the As of day, in the order the page shows them. */
 const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullable<HomeData[K]>> } =
   {
     today: getTodayQuests,
-    habits: loadHabitsToday,
-    week: getWeekSoFar,
-    quests: () => getMainQuests(),
     sleep: (asOf) => getSleepView(asOf, sleepDaysToLoad(asOf)),
     screen: (asOf) => getScreenDashboard('day', asOf),
     screenDays: loadScreenDays,
+    habits: loadHabitsToday,
+    week: getWeekSoFar,
     challenges: getChallenges,
+    quests: () => getMainQuests(),
   }
 
 const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
+
+/** Writing Home down waits for a quiet moment after the last change. */
+const KEEP_AFTER_MS = 500
+
+/** What each row of cards needs before it shows, beyond the rows above. Today comes first: the
+ * hero above them lists its sessions, and grows with them on a phone. */
+const ROWS: (keyof HomeData)[][] = [
+  ['today', 'sleep', 'screen', 'screenDays', 'habits'],
+  ['week'],
+  ['challenges'],
+  ['quests'],
+]
+
+/** How many rows can show: a row waits for the ones above it, so a card that arrives never pushes
+ * down one you are already reading. */
+export function rowsReady(data: Partial<HomeData> | null): number {
+  const waiting = ROWS.findIndex((keys) => keys.some((key) => data?.[key] === undefined))
+  return waiting === -1 ? ROWS.length : waiting
+}
 
 /** What a habit change can move: the Habits block, Habits kept in This week so far, and the
  * challenges, which are windows over habits. */
 const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
 
-/** Loads `keys` (every source by default); a source that fails is null. */
+/** Loads `keys`, a source that fails as null, calling `onOne` as each arrives. */
 async function loadHome(
   asOf: string,
-  keys: (keyof HomeData)[] = ALL_SOURCES,
+  keys: (keyof HomeData)[],
+  onOne: (key: keyof HomeData, value: HomeData[keyof HomeData]) => void,
 ): Promise<Partial<HomeData>> {
-  const values = await Promise.all(keys.map((key) => homeSources[key](asOf).catch(() => null)))
+  const values = await Promise.all(
+    keys.map(async (key) => {
+      const value = await homeSources[key](asOf).catch(() => null)
+      onOne(key, value)
+      return value
+    }),
+  )
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
 }
 
@@ -104,7 +130,22 @@ export function HomePage() {
   const [params] = useSearchParams()
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
-  const [data, setData] = useRememberedView<HomeData>(viewKey.home(asOf))
+  const [data, setData] = useRememberedView<Partial<HomeData>>(viewKey.home(asOf))
+  const ready = rowsReady(data)
+  // On the first load each source shows as it arrives; later reads replace theirs together.
+  const filling = useRef(false)
+  filling.current = ready < ROWS.length
+  // The next time the app opens today, it starts from here while it reads again. Kept only once
+  // everything loaded, and from the day's own answer: `data` can still be the day you came from.
+  useEffect(() => {
+    if (on !== null || data === null) return
+    const timer = setTimeout(() => {
+      const home = peekView<Partial<HomeData>>(viewKey.home(asOf))
+      if (home !== null && ALL_SOURCES.every((key) => home[key] != null))
+        keepOnDevice(viewKey.home(asOf), home)
+    }, KEEP_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [asOf, on, data])
   const [scheduling, setScheduling] = useState<{ task: DialogTask | null } | null>(null)
 
   // Each source shows its newest read only: a slow one must not put back what a later change moved.
@@ -116,18 +157,21 @@ export function HomePage() {
         turns.current[key] = turn
         return turn
       })
-      const all = await loadHome(asOf, keys)
+      const all = await loadHome(asOf, keys, (key, value) => {
+        if (filling.current && turns.current[key] === mine[keys.indexOf(key)])
+          setData((current) => ({ ...current, [key]: value }))
+      })
       const newest = keys.filter((key, index) => turns.current[key] === mine[index])
-      return { all, newest: Object.fromEntries(newest.map((key) => [key, all[key]])) }
+      return Object.fromEntries(newest.map((key) => [key, all[key]])) as Partial<HomeData>
     },
-    [asOf],
+    [asOf, setData],
   )
 
   // A change reloads only the sources it can move, so the rest of Home neither waits for nor
   // repeats reads that cannot have changed.
   const reload = useCallback(
     async (keys: (keyof HomeData)[]) => {
-      const { newest } = await read(keys)
+      const newest = await read(keys)
       setData((current) => (current === null ? null : { ...current, ...newest }))
     },
     [read, setData],
@@ -138,9 +182,8 @@ export function HomePage() {
 
   useEffect(() => {
     let cancelled = false
-    void read(ALL_SOURCES).then(({ all, newest }) => {
-      if (!cancelled)
-        setData((current) => (current === null ? (all as HomeData) : { ...current, ...newest }))
+    void read(ALL_SOURCES).then((newest) => {
+      if (!cancelled) setData((current) => ({ ...current, ...newest }))
     })
     return () => {
       cancelled = true
@@ -149,7 +192,7 @@ export function HomePage() {
 
   // Back from another tab or device: read again. A source that fails now keeps what it showed.
   useReturn(() => {
-    void read(ALL_SOURCES).then(({ newest }) => {
+    void read(ALL_SOURCES).then((newest) => {
       const answered = Object.entries(newest).filter(([, value]) => value !== null)
       setData((current) =>
         current === null ? null : { ...current, ...Object.fromEntries(answered) },
@@ -179,52 +222,60 @@ export function HomePage() {
         onAsOfChange={setAsOf}
         onOpenCalendar={openCalendar}
       />
-      {data === null ? (
-        <PageLoading />
-      ) : (
-        <div
-          className={cn(
-            'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
-            tools && 'lg:pr-24',
-          )}
-        >
-          <StatusToast message={status} />
-          {error !== null && <PageError message={error} />}
+      <div
+        className={cn(
+          'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
+          tools && 'lg:pr-24',
+        )}
+        aria-busy={ready < ROWS.length}
+      >
+        <StatusToast message={status} />
+        {error !== null && <PageError message={error} />}
 
-          {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
-              as the taller one. One column on a phone. */}
+        {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
+            as the taller one. One column on a phone. */}
+        {data !== null && ready > 0 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             <SleepCard
-              sleep={data.sleep}
-              goal={sleepGoal(data.habits)}
+              sleep={data.sleep ?? null}
+              goal={sleepGoal(data.habits ?? null)}
               asOf={asOf}
               search={search}
             />
             <ScreenCard
-              today={data.screen}
-              days={data.screenDays}
-              limit={screenLimit(data.screen, data.habits)}
+              today={data.screen ?? null}
+              days={data.screenDays ?? null}
+              limit={screenLimit(data.screen ?? null, data.habits ?? null)}
               asOf={asOf}
               search={search}
             />
           </div>
+        )}
+        {data !== null && ready > 1 && (
           <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <WeekCard
-              today={data.today}
-              week={data.week}
+              today={data.today ?? null}
+              week={data.week ?? null}
               asOf={asOf}
               search={search}
               actions={actions}
               onPlan={() => schedule(null)}
             />
-            <HabitsTodayBlock habits={data.habits} search={search} onChanged={refreshHabits} />
+            <HabitsTodayBlock
+              habits={data.habits ?? null}
+              search={search}
+              onChanged={refreshHabits}
+            />
           </div>
-          {data.challenges !== null && (
-            <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
-          )}
-          <QuestsCard quests={data.quests} search={search} onChanged={refreshQuests} />
-        </div>
-      )}
+        )}
+        {ready > 2 && data?.challenges != null && (
+          <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
+        )}
+        {data !== null && ready > 3 && (
+          <QuestsCard quests={data.quests ?? null} search={search} onChanged={refreshQuests} />
+        )}
+        {ready < ROWS.length && <PageLoading key={ready} />}
+      </div>
 
       {dialogs}
       <TimeBlockDialog

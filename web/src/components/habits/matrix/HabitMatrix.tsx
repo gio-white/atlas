@@ -12,7 +12,7 @@ import {
 
 import { Segmented } from '@/components/glass/Segmented'
 import type { HabitDayResult, HabitFreeze, HabitSpan, HabitSpanRow } from '@/lib/api'
-import { parseIsoDate, shortDay } from '@/lib/dates'
+import { formatDate, parseIsoDate, shortDay } from '@/lib/dates'
 import { FLAG_LOOK } from '@/lib/habitFlags'
 import { type PaintMode, paintChanges, paintModeFor, stepsBetween } from '@/lib/habitMatrix'
 import {
@@ -310,7 +310,7 @@ export function HabitMatrix({
           </h2>
           <span className="text-sm text-muted tabular-nums">
             {month
-              ? parseIsoDate(start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+              ? formatDate(parseIsoDate(start), { month: 'long', year: 'numeric' })
               : dateRangeLabel(start, end)}
           </span>
         </div>
@@ -538,7 +538,7 @@ function DayHeader({ day, today, month }: { day: string; today: boolean; month: 
       )}
     >
       <span className={month ? 'text-2xs' : 'text-sm'}>
-        {date.toLocaleDateString('en-GB', { weekday: month ? 'narrow' : 'short' })}
+        {formatDate(date, { weekday: month ? 'narrow' : 'short' })}
       </span>
       <span
         className={cn(

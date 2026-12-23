@@ -235,6 +235,7 @@ class QuestIndex:
                     self.children.setdefault(parent, []).append((kind, row.id))
         self._nodes: dict[Key, QuestNode] = {}
         self._shares: dict[Key, dict[Key, float]] = {}
+        self._tasks: dict[tuple[int, datetime], TaskView] = {}
         self.timezone = load_settings().timezone
 
     def row(self, kind: QuestKind, item_id: int) -> Any:
@@ -328,6 +329,16 @@ class QuestIndex:
         return [node.id for node in tree_order(nodes)]
 
     def task_view(self, task_id: int, now: datetime, *, with_blocks: bool = False) -> TaskView:
+        """The task as every view shows it. Without its sessions it is worked out once, however
+        many of a view's sessions belong to it."""
+        if with_blocks:
+            return self._build_task(task_id, now, with_blocks=True)
+        key = (task_id, now)
+        if key not in self._tasks:
+            self._tasks[key] = self._build_task(task_id, now, with_blocks=False)
+        return self._tasks[key]
+
+    def _build_task(self, task_id: int, now: datetime, *, with_blocks: bool) -> TaskView:
         row: Task = self.row(QuestKind.TASK, task_id)
         node = self.node(QuestKind.TASK, task_id)
         rows = self.blocks.get(task_id, [])

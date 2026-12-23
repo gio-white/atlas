@@ -1,7 +1,7 @@
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from functools import lru_cache
 
 from atlas.domain.buckets import bucket_for, previous_bucket
@@ -240,20 +240,20 @@ def clip_interval_hours(
     ended_at: datetime,
     timezone: tzinfo,
 ) -> tuple[tuple[date, int, float], ...]:
-    start = as_utc(started_at).astimezone(timezone)
-    end = as_utc(ended_at).astimezone(timezone)
+    """An interval cut at each local hour: (day, hour, minutes). It is cut in UTC, so the night
+    the clocks change counts the minutes that passed, not those the clock on the wall skipped
+    or repeated."""
+    start, end = as_utc(started_at), as_utc(ended_at)
     if end <= start:
         return ()
-    cursor = start.replace(minute=0, second=0, microsecond=0)
+    hour = timedelta(hours=1)
+    cursor = start.astimezone(timezone).replace(minute=0, second=0, microsecond=0).astimezone(UTC)
     slices: list[tuple[date, int, float]] = []
     while cursor < end:
-        hour_end = cursor + timedelta(hours=1)
-        overlap_start = max(start, cursor)
-        overlap_end = min(end, hour_end)
-        if overlap_end > overlap_start:
-            minutes = (overlap_end - overlap_start).total_seconds() / 60.0
-            slices.append((cursor.date(), cursor.hour, minutes))
-        cursor = hour_end
+        minutes = (min(end, cursor + hour) - max(start, cursor)).total_seconds() / 60.0
+        local = cursor.astimezone(timezone)
+        slices.append((local.date(), local.hour, minutes))
+        cursor += hour
     return tuple(slices)
 
 

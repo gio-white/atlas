@@ -1,3 +1,4 @@
+import gc
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -38,6 +39,19 @@ UVICORN_HOST = "127.0.0.1"
 UVICORN_PORT = 8000
 
 
+# How many new objects between two sweeps for unreachable ones. Python's default (700) makes a
+# year of rows, all still in use, trigger many sweeps in one answer, each finding nothing.
+GC_THRESHOLDS = (50_000, 20, 50)
+
+
+def settle_garbage_collector() -> None:
+    """Leave what the app loaded at start out of later sweeps, and sweep less often. Memory is
+    still freed as soon as nothing refers to it; sweeps only find objects that refer in circles."""
+    gc.collect()
+    gc.freeze()
+    gc.set_threshold(*GC_THRESHOLDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = load_settings()
@@ -46,6 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     resume_interrupted(app.state.session_factory, options_from_settings())
     worker = PushWorker(app.state.session_factory)
     worker.start()
+    settle_garbage_collector()
     try:
         yield
     finally:

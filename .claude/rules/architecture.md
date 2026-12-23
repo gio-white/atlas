@@ -13,7 +13,8 @@ domain    →  (stdlib / typing only)
 - `atlas/domain/` must not import `atlas.db`, `atlas.api`, `atlas.cli`, or `atlas.services`.
 - `atlas/api/` and `atlas/cli/` must not open a session, query tables, or import `atlas.db` except to obtain a session factory they pass into services. They never call SQLModel/SQLAlchemy APIs themselves.
 - Routers and Typer commands call `atlas.services` only. Shared behavior lives in services so API and CLI cannot diverge.
-- The React SPA in `web/` is the only frontend. It consumes the HTTP API only and must not import `atlas.*` or reimplement streaks, Habits kept, or quest progress. The CLI is admin only (`init`, `seed`, `serve`, `export`, `import`) — capture, definition, and review belong in the SPA.
+- The React SPA in `web/` is the only frontend. It consumes the HTTP API only and must not import `atlas.*` or reimplement streaks, Habits kept, or quest progress. The CLI is admin only (`init`, `seed`, `serve`, `build-native`, `export`, `import`) — capture, definition, and review belong in the SPA.
+- `atlas/native/` (the optional Rust engine) is called by services only, and never opens the database (`docs/architecture/native.md`).
 - Ruff enforces the domain import ban. A check finding is work in this cycle (`.claude/rules/checks.md`), not a note for later.
 
 ```python

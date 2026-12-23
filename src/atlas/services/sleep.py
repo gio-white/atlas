@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlmodel import Session, col, func, select
 
@@ -114,6 +115,34 @@ def sleep_view(
     return _week_math(session, as_of, days)
 
 
+def night_queries(start: date, end: date) -> tuple[Any, Any]:
+    """The nights of `start`–`end` (id, start, end, day) and their stages (night id, stage,
+    start, end), both in start order: what `sleep_night_readings` and the Rust engine read."""
+    in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
+    nights = (
+        select(
+            SleepSession.id,
+            SleepSession.started_at,
+            SleepSession.ended_at,
+            SleepSession.occurred_on,
+        )
+        .where(*in_window)
+        .order_by(*_SESSION_ORDER)
+    )
+    stages = (
+        select(
+            SleepSessionStage.session_id,
+            SleepSessionStage.stage,
+            SleepSessionStage.started_at,
+            SleepSessionStage.ended_at,
+        )
+        .join(SleepSession, col(SleepSession.id) == col(SleepSessionStage.session_id))
+        .where(*in_window)
+        .order_by(col(SleepSessionStage.started_at))
+    )
+    return nights, stages
+
+
 def sleep_night_readings(
     session: Session, start: date, end: date, *, asleep: bool = True
 ) -> dict[date, NightReading]:
@@ -124,31 +153,11 @@ def sleep_night_readings(
     stage: bed and wake times come from the night alone."""
     if end < start:
         return {}
-    in_window = (col(SleepSession.occurred_on) >= start, col(SleepSession.occurred_on) <= end)
-    rows = session.exec(
-        select(
-            SleepSession.id,
-            SleepSession.started_at,
-            SleepSession.ended_at,
-            SleepSession.occurred_on,
-        )
-        .where(*in_window)
-        .order_by(*_SESSION_ORDER)
-    ).all()
+    nights, night_stages = night_queries(start, end)
+    rows = session.exec(nights).all()
     stages: dict[int | None, list[tuple[SleepStage, datetime, datetime]]] = {}
     if rows and asleep:
-        statement = (
-            select(
-                SleepSessionStage.session_id,
-                SleepSessionStage.stage,
-                SleepSessionStage.started_at,
-                SleepSessionStage.ended_at,
-            )
-            .join(SleepSession, col(SleepSession.id) == col(SleepSessionStage.session_id))
-            .where(*in_window)
-            .order_by(col(SleepSessionStage.started_at))
-        )
-        for session_id, stage, started_at, ended_at in session.exec(statement).all():
+        for session_id, stage, started_at, ended_at in session.exec(night_stages).all():
             stages.setdefault(session_id, []).append((stage, started_at, ended_at))
     sessions = [
         NightSession(
