@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 
-use rusqlite::params;
 use serde::Serialize;
 
 use crate::app::{Route, get};

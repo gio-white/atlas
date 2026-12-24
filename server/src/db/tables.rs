@@ -389,8 +389,8 @@ table! {
         /// What split it into items: `rules`, or the local model's name.
         parser: Option<String>,
         error: Option<String>,
-        /// A recording, kept only until it is turned into text (16 kHz mono WAV).
-        audio_bytes: Option<Vec<u8>>,
+        /// Set while the capture still holds its recording (16 kHz mono WAV), which goes once it
+        /// is turned into text. The recording, `audio_bytes`, is read on its own: it is large.
         audio_type: Option<String>,
         audio_seconds: Option<f64>,
         occurred_on: Day,

@@ -155,6 +155,17 @@ impl Store<'_> {
         (self.midnight(start), self.midnight(end + 1))
     }
 
+    /// Runs `work` so that, when it fails, only its own writes are undone.
+    pub fn attempt<T>(&self, work: impl FnOnce() -> Result<T>) -> Result<T> {
+        self.db.execute_batch("SAVEPOINT attempt")?;
+        let done = work();
+        if done.is_err() {
+            self.db.execute_batch("ROLLBACK TO attempt")?;
+        }
+        self.db.execute_batch("RELEASE attempt")?;
+        done
+    }
+
     /// The rows of a table that `rest` (`WHERE … ORDER BY …`) picks.
     pub fn rows<T: Table>(&self, rest: &str, params: impl Params) -> Result<Vec<T>> {
         let mut statement = self.db.prepare_cached(&select::<T>(rest))?;

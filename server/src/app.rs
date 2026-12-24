@@ -5,11 +5,14 @@ use std::sync::{Mutex, PoisonError};
 use rusqlite::Connection;
 
 use crate::base::{Clock, Error, Reply, Request, Result, Store};
+use crate::captures::Queue;
 use crate::settings::Settings;
 
 pub struct App {
     db: Mutex<Connection>,
     pub settings: Settings,
+    /// Captures being turned into items.
+    pub captures: Queue,
 }
 
 impl App {
@@ -17,6 +20,7 @@ impl App {
         Self {
             db: Mutex::new(db),
             settings,
+            captures: Queue::default(),
         }
     }
 

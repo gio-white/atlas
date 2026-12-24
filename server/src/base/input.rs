@@ -177,7 +177,8 @@ impl Fields {
 
 #[derive(Debug)]
 pub struct SentFile {
-    pub name: String,
+    /// None for a plain value.
+    pub name: Option<String>,
     pub kind: String,
     pub bytes: Vec<u8>,
 }
@@ -298,7 +299,8 @@ impl Request {
 
     /// A file sent in a form (`multipart/form-data`) under `name`.
     pub fn file(&self, name: &str) -> Result<SentFile> {
-        self.form_file(name).ok_or_else(|| {
+        let file = self.form_part(name).filter(|part| part.name.is_some());
+        file.ok_or_else(|| {
             Issue::new("missing", "Field required")
                 .inside(name)
                 .inside("body")
@@ -306,7 +308,15 @@ impl Request {
         })
     }
 
-    fn form_file(&self, name: &str) -> Option<SentFile> {
+    /// A value sent in a form next to a file, None when it is empty or not there.
+    pub fn form<T: Field>(&self, name: &str) -> Result<Option<T>> {
+        let sent = self.form_part(name).filter(|part| !part.bytes.is_empty());
+        sent.map(|part| T::read(&Value::String(String::from_utf8_lossy(&part.bytes).into())))
+            .transpose()
+            .map_err(|issue| issue.inside(name).inside("body").into())
+    }
+
+    fn form_part(&self, name: &str) -> Option<SentFile> {
         let (_, boundary) = self.header("content-type").split_once("boundary=")?;
         let boundary = boundary.split(';').next()?.trim().trim_matches('"');
         let mark = format!("\r\n--{boundary}");
@@ -327,7 +337,7 @@ impl Request {
             let about = line("content-disposition:");
             if quoted_part(about, "name") == Some(name) {
                 return Some(SentFile {
-                    name: quoted_part(about, "filename")?.to_owned(),
+                    name: quoted_part(about, "filename").map(str::to_owned),
                     kind: line("content-type:").to_owned(),
                     bytes: rest[..end].to_vec(),
                 });
@@ -359,10 +369,13 @@ mod tests {
         request.headers.insert("content-type".into(), kind);
         let file = request.file("file").unwrap();
         assert_eq!(
-            (file.name.as_str(), file.kind.as_str()),
-            ("a.png", "image/png")
+            (file.name.as_deref(), file.kind.as_str()),
+            (Some("a.png"), "image/png")
         );
         assert_eq!(file.bytes, b"\x89P\r\nNG");
         assert!(request.file("note").is_err() && request.file("other").is_err());
+        let note: Option<String> = request.form("note").unwrap();
+        assert_eq!(note.as_deref(), Some("hi"));
+        assert!(request.form::<f64>("note").is_err());
     }
 }

@@ -120,7 +120,7 @@ pub fn routes() -> Vec<Route> {
         put("/library/titles/{slug}/image", |store, ask| {
             let file = ask.file("file")?;
             let mut title = title(store, ask.slug())?;
-            let kind = picture_type(&file.kind, &file.name)?;
+            let kind = picture_type(&file.kind, file.name.as_deref().unwrap_or_default())?;
             if file.bytes.is_empty() {
                 return Err(Error::invalid("image must not be empty"));
             }
