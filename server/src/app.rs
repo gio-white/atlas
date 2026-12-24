@@ -1,0 +1,90 @@
+//! The running app: the database behind a lock, the settings, and the clock.
+
+use std::sync::{Mutex, PoisonError};
+
+use rusqlite::Connection;
+
+use crate::base::{Clock, Error, Reply, Request, Result, Store};
+use crate::settings::Settings;
+
+pub struct App {
+    db: Mutex<Connection>,
+    pub settings: Settings,
+}
+
+impl App {
+    pub fn new(db: Connection, settings: Settings) -> Self {
+        Self {
+            db: Mutex::new(db),
+            settings,
+        }
+    }
+
+    /// Runs `work` in one transaction: all of its writes are kept, or, when it fails, none.
+    /// Answers take milliseconds, so they take turns. Never call another service from inside.
+    pub fn store<T>(&self, clock: Clock, work: impl FnOnce(&Store<'_>) -> Result<T>) -> Result<T> {
+        // A panic mid-answer rolled its transaction back, so the connection is still good.
+        let mut db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let transaction = db.transaction().map_err(Error::from)?;
+        let done = work(&Store {
+            db: &transaction,
+            zone: &self.settings.zone,
+            clock,
+        })?;
+        transaction.commit()?;
+        Ok(done)
+    }
+}
+
+/// One request being answered: what a handler needs that talks to other services too.
+pub struct Call<'a> {
+    pub app: &'a App,
+    pub request: &'a Request,
+    pub clock: Clock,
+}
+
+impl Call<'_> {
+    pub fn store<T>(&self, work: impl FnOnce(&Store<'_>) -> Result<T>) -> Result<T> {
+        self.app.store(self.clock, work)
+    }
+}
+
+type Answer = Box<dyn Fn(&Call<'_>) -> Result<Reply> + Send + Sync>;
+
+pub struct Route {
+    pub method: &'static str,
+    pub path: String,
+    pub answer: Answer,
+}
+
+macro_rules! methods {
+    ($($name:ident = $method:literal),+) => {$(
+        /// A route answered from the database alone, in one transaction.
+        pub fn $name(
+            path: &str,
+            answer: impl Fn(&Store<'_>, &Request) -> Result<Reply> + Send + Sync + 'static,
+        ) -> Route {
+            outside($method, path, move |call| call.store(|store| answer(store, call.request)))
+        }
+    )+};
+}
+methods!(
+    get = "GET",
+    post = "POST",
+    put = "PUT",
+    patch = "PATCH",
+    delete = "DELETE"
+);
+
+/// A route that also talks to something outside the database, and opens it only around that.
+pub fn outside(
+    method: &'static str,
+    path: &str,
+    answer: impl Fn(&Call<'_>) -> Result<Reply> + Send + Sync + 'static,
+) -> Route {
+    Route {
+        method,
+        path: path.to_owned(),
+        answer: Box::new(answer),
+    }
+}

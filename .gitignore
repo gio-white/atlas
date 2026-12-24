@@ -10,5 +10,6 @@ web/dist/
 web/package-lock.json
 web/yarn.lock
 native/target/
+server/target/
 src/atlas/native/*.so
 src/atlas/native/*.new
