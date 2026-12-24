@@ -52,10 +52,17 @@ impl Error {
             Self::Invalid(_) => 400,
             Self::Upstream(_) => 502,
             Self::Request(_) => 422,
+            Self::Database(error) if changed_meanwhile(error) => 409,
             Self::Database(_) => 500,
             Self::Status(status, _) => *status,
         }
     }
+}
+
+/// The rules checked first and the database still refused: something it needs is gone, or what
+/// it adds is there already.
+fn changed_meanwhile(error: &rusqlite::Error) -> bool {
+    error.sqlite_error_code() == Some(rusqlite::ErrorCode::ConstraintViolation)
 }
 
 impl Display for Error {
@@ -67,6 +74,9 @@ impl Display for Error {
             | Self::Upstream(words)
             | Self::Status(_, words) => out.write_str(words),
             Self::Request(issue) => write!(out, "{}: {}", issue.at.join("."), issue.words),
+            Self::Database(error) if changed_meanwhile(error) => {
+                out.write_str("this changed somewhere else in the meantime; reload and try again")
+            }
             Self::Database(error) => write!(out, "database: {error}"),
         }
     }

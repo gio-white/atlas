@@ -1,5 +1,6 @@
 //! HTTP: from a request to the route that answers it, and the web app's files for the rest.
 
+mod guard;
 mod spa;
 
 use std::collections::HashMap;
@@ -12,6 +13,7 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::extract::{RawPathParams, Request as HttpRequest};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::middleware::{Next, from_fn};
 use axum::response::Response;
 use axum::routing::{MethodFilter, MethodRouter, on};
 use serde_json::json as value;
@@ -26,6 +28,7 @@ pub use spa::{Spa, find_built_app};
 const MOST_BYTES: usize = 64 * 1024 * 1024;
 
 pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Router {
+    let allowed = app.settings.allowed_hosts.clone();
     let spa = files.map(|folder| Arc::new(Spa::new(folder)));
     let mut router = Router::new();
     for route in routes {
@@ -53,6 +56,18 @@ pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Rout
                     .and(NotForContentType::const_new("font/")),
             ),
         )
+        // Added last, so it runs first: a refused request reaches nothing else.
+        .layer(from_fn(move |request: HttpRequest, next: Next| {
+            let refused = guard::refusal(request.method(), request.headers(), &allowed);
+            async move {
+                let mut response = match refused {
+                    Some(why) => failure(403, why),
+                    None => next.run(request).await,
+                };
+                guard::protect(response.headers_mut());
+                response
+            }
+        }))
 }
 
 fn answer_with(app: Arc<App>, route: Arc<Route>, spa: Option<Arc<Spa>>) -> MethodRouter {
@@ -198,8 +213,8 @@ fn refusal(error: &Error) -> Response {
             "loc": issue.at,
             "msg": issue.words,
         }]),
-        Error::Database(error) => {
-            eprintln!("database error: {error}");
+        Error::Database(problem) if error.status() == 500 => {
+            eprintln!("database error: {problem}");
             value!("Internal Server Error")
         }
         other => value!(other.to_string()),

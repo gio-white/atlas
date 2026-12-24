@@ -41,7 +41,9 @@ pub fn routes() -> Vec<Route> {
 /// Pins these goals to Home, first one first, and unpins every other.
 fn pin(store: &Store<'_>, goals: &[i64]) -> Result<()> {
     if goals.len() > PINNED {
-        return Err(Error::Invalid(format!("at most {PINNED} goals can be pinned")));
+        return Err(Error::Invalid(format!(
+            "at most {PINNED} goals can be pinned"
+        )));
     }
     if (1..goals.len()).any(|at| goals[..at].contains(&goals[at])) {
         return Err(Error::invalid("a goal can only be pinned once"));
@@ -151,7 +153,10 @@ impl Quests<'_> {
             chosen: !ranked.is_empty(),
             pinned: shown.iter().map(|goal| self.pinned(goal, day)).collect(),
             others: others.map(|goal| self.item(goal)).collect(),
-            ambitions: above.iter().map(|key| self.item(&self.items[key])).collect(),
+            ambitions: above
+                .iter()
+                .map(|key| self.item(&self.items[key]))
+                .collect(),
         }
     }
 

@@ -5,6 +5,7 @@ mod migrations;
 pub mod names;
 mod tables;
 
+use std::fs::{self, DirBuilder, OpenOptions};
 use std::path::Path;
 use std::time::Duration;
 
@@ -23,11 +24,27 @@ const BUSY: Duration = Duration::from_secs(5);
 
 /// Opens the file, creating it with its folder or upgrading it as needed.
 pub fn open(path: &Path, zone: &TimeZone, clock: Clock) -> Result<Connection> {
-    if let Some(folder) = path.parent() {
-        // A folder that cannot be made shows as SQLite's own error just below.
-        let _ = std::fs::create_dir_all(folder);
-    }
+    keep_private(path);
     prepare(Connection::open(path)?, zone, clock)
+}
+
+/// Only your own user may open the file: it holds your days and the Google sign-in. SQLite gives
+/// its journal the same permissions. What fails here shows as SQLite's own error when it opens.
+fn keep_private(path: &Path) {
+    let folder = path.parent().unwrap_or(Path::new("."));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+        let _ = DirBuilder::new().recursive(true).mode(0o700).create(folder);
+        let _ = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .mode(0o600)
+            .open(path);
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    let _ = DirBuilder::new().recursive(true).create(folder);
 }
 
 /// An empty database that lives as long as the connection, for tests.

@@ -8,6 +8,9 @@ use axum::body::Body;
 use axum::extract::Request;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
+use sha2::{Digest, Sha256};
 
 use super::failure;
 
@@ -68,7 +71,7 @@ impl Spa {
     }
 
     pub fn shared_page(&self) -> Response {
-        let mut response = send(&self.folder.join("index.html"), "no-cache", None);
+        let mut response = self.page(None);
         mark_shared(response.headers_mut());
         response
     }
@@ -85,7 +88,7 @@ impl Spa {
             .components()
             .all(|part| matches!(part, Component::Normal(_)));
         let file = self.folder.join(relative);
-        if inside && file.is_file() {
+        if inside && !relative.ends_with("index.html") && file.is_file() {
             let keep = if relative.starts_with("assets") {
                 "public, max-age=31536000, immutable"
             } else {
@@ -93,8 +96,49 @@ impl Spa {
             };
             return send(&file, keep, known);
         }
-        send(&self.folder.join("index.html"), "no-cache", known)
+        self.page(known)
     }
+
+    /// The web app's page, with a policy that lets it run only the scripts it was built with.
+    /// Text from outside (a title found at a link, a calendar event) that ever got into the page
+    /// as code would not run, nor could it send anything to another site.
+    fn page(&self, known: Option<&HeaderValue>) -> Response {
+        let index = self.folder.join("index.html");
+        let mut response = send(&index, "no-cache", known);
+        let html = fs::read_to_string(index).unwrap_or_default();
+        if let Ok(policy) = HeaderValue::from_str(&policy(&html)) {
+            let name = header::CONTENT_SECURITY_POLICY;
+            response.headers_mut().insert(name, policy);
+        }
+        response
+    }
+}
+
+fn policy(html: &str) -> String {
+    let inline = html.split("<script>").skip(1);
+    let inline = inline.filter_map(|rest| Some(rest.split_once("</script>")?.0));
+    let hashes: String = inline
+        .map(|script| {
+            let hash = BASE64_STANDARD.encode(Sha256::digest(script));
+            format!(" 'sha256-{hash}'")
+        })
+        .collect();
+    [
+        "default-src 'self'",
+        &format!("script-src 'self'{hashes}"),
+        // React and the animations set styles on elements.
+        "style-src 'self' 'unsafe-inline'",
+        // Library posters come from the sites they were found on; blob: is a chosen picture.
+        "img-src 'self' data: blob: https: http:",
+        "media-src 'self' blob:",
+        "font-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+    .join("; ")
 }
 
 fn send(file: &Path, keep: &'static str, known: Option<&HeaderValue>) -> Response {

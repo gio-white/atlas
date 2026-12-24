@@ -12,6 +12,8 @@ pub struct Settings {
     /// Where Atlas listens, on this machine only.
     pub port: u16,
     pub zone: TimeZone,
+    /// Names besides localhost and Tailscale's that Atlas answers to (`web/guard.rs`).
+    pub allowed_hosts: Vec<String>,
     pub google: Option<GoogleClient>,
     /// The language model server on this machine that splits what you said into items:
     /// llama.cpp's `llama-server` or Ollama, through their OpenAI-style chat endpoint.
@@ -94,10 +96,30 @@ impl Settings {
                 .parse()
                 .map_err(|_| format!("ATLAS_PORT={} is not a port number", quoted(&port)))?,
         };
+        let hosts = get("ATLAS_ALLOWED_HOSTS")
+            .unwrap_or_default()
+            .to_lowercase();
+        let hosts = hosts
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty());
+        let allowed_hosts: Vec<String> = hosts.map(str::to_owned).collect();
+        // A whole address or a wildcard would look allowed and never match.
+        if let Some(name) = allowed_hosts
+            .iter()
+            .find(|name| name.contains(['/', ':', '*', ' ']))
+        {
+            return Err(format!(
+                "ATLAS_ALLOWED_HOSTS takes names such as atlas.home, without http://, a port, or \
+                 *; got {}",
+                quoted(name)
+            ));
+        }
         Ok(Self {
             db_path,
             port,
             zone,
+            allowed_hosts,
             google,
             model: server("ATLAS_MODEL_URL", "ATLAS_MODEL_NAME", "local")?,
             speech: server("ATLAS_SPEECH_URL", "ATLAS_SPEECH_MODEL", "parakeet")?,
@@ -147,5 +169,9 @@ mod tests {
         );
         assert!(with(&[("ATLAS_GOOGLE_CLIENT_ID", "x")]).is_err());
         assert!(with(&[("ATLAS_SPEECH_URL", "localhost")]).is_err());
+        let hosts = |text| with(&[("ATLAS_ALLOWED_HOSTS", text)]).map(|set| set.allowed_hosts);
+        assert_eq!(hosts(" Atlas.home, b ,").unwrap(), ["atlas.home", "b"]);
+        assert!(hosts("http://atlas.home").is_err());
+        assert!(hosts("*.home").unwrap_err().ends_with("got '*.home'"));
     }
 }

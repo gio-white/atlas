@@ -293,7 +293,13 @@ pub fn import(store: &Store<'_>, file: Fields, replace: bool) -> Result<Imported
             "import is missing required field {}",
             quoted(issue.at.last().map_or("", String::as_str))
         )),
-        Error::Request(_) | Error::Database(_) => {
+        Error::Request(_) => {
+            Error::Invalid(format!("this file is not a complete Atlas export: {error}"))
+        }
+        Error::Database(why) => {
+            Error::Invalid(format!("this file is not a complete Atlas export: {why}"))
+        }
+        Error::Database(_) => {
             Error::Invalid(format!("this file is not a complete Atlas export: {error}"))
         }
         error => error,
