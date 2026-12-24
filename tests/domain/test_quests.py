@@ -5,6 +5,7 @@ import pytest
 from atlas.domain import ChapterState, ParentKind, TaskPriority, TaskStatus, TimeBlockStatus
 from atlas.domain.quests import (
     BlockView,
+    Forecast,
     PaceState,
     ParentRef,
     QuestKind,
@@ -25,6 +26,7 @@ from atlas.domain.quests import (
     completed_with_open_items,
     completion_check,
     finishing_adds,
+    forecast,
     is_unconfirmed,
     next_action,
     node_chapter_state,
@@ -32,6 +34,7 @@ from atlas.domain.quests import (
     pace,
     planned_minutes,
     progress,
+    progress_before,
     sessions_kept,
     task_counts,
     task_shares,
@@ -574,3 +577,32 @@ def test_sessions_kept_counts_done_out_of_sessions_due_an_answer():
     result = sessions_kept(blocks, week_start, week_end, NOW)
     assert (result.kept, result.total) == (3, 5)
     assert sessions_kept([], week_start, week_end, NOW).total == 0
+
+
+def test_progress_before_counts_later_finishes_as_open():
+    early, late = task(TaskStatus.COMPLETED), task(TaskStatus.COMPLETED)
+    goal = node(QuestKind.GOAL, node(QuestKind.MILESTONE, early, late, task(), task()))
+    finished = {early.id: date(2026, 11, 2), late.id: date(2026, 11, 9)}
+    assert progress(goal) == 0.5
+    assert progress_before(goal, finished, date(2026, 11, 10)) == 0.5
+    assert progress_before(goal, finished, date(2026, 11, 9)) == 0.25
+    assert progress_before(goal, finished, date(2026, 11, 1)) == 0
+
+
+def test_forecast_keeps_the_pace_of_the_days_behind():
+    today = date(2026, 11, 12)
+
+    def at(now, then, days=30, due=None, *, completed=False):
+        return forecast(now, then, days, today, due, completed=completed)
+
+    due = today + timedelta(days=20)
+    assert at(0.5, 0.0, due=due) == Forecast(on=today + timedelta(days=30), days_late=10)
+    assert at(0.5, 0.25).on == today + timedelta(days=60)
+    assert at(0.5, 0.0).days_late is None
+    # One day old and a tenth done is not nine days from the end.
+    assert at(0.1, 0.0, days=1).on == today + timedelta(days=63)
+    assert at(0.5, 0.5) is None
+    assert at(None, None) is None
+    assert at(1.0, 0.5) is None
+    assert at(0.5, 0.0, completed=True) is None
+    assert at(0.01, 0.0, days=42) is None

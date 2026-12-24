@@ -212,6 +212,42 @@ class QuestMapOut(_Read):
     items: dict[str, MapItemOut]
 
 
+class ScheduledBlockOut(_Read):
+    block: TimeBlockOut
+    task: TaskOut
+
+
+class WeekMinutesOut(_Read):
+    start: date
+    minutes: float
+
+
+class ForecastOut(_Read):
+    on: date
+    days_late: int | None
+
+
+class PinnedGoalOut(_Read):
+    goal: GoalOut
+    milestones: list[MilestoneOut]
+    activity: ActivityOut
+    next_adds: float | None
+    sessions: list[ScheduledBlockOut]
+    weeks: list[WeekMinutesOut]
+    planned_minutes: float
+    done_minutes: float
+    gained: float | None
+    started_on: date
+    forecast: ForecastOut | None
+
+
+class PinnedGoalsOut(_Read):
+    chosen: bool
+    pinned: list[PinnedGoalOut]
+    others: list[GoalOut]
+    ambitions: list[AmbitionOut]
+
+
 class SideQuestTreeOut(_Read):
     side_quest: SideQuestOut
     chapters: list[ChapterTreeOut]
@@ -226,11 +262,6 @@ class SideQuestsOut(_Read):
 class InboxOut(_Read):
     count: int
     tasks: list[TaskOut]
-
-
-class ScheduledBlockOut(_Read):
-    block: TimeBlockOut
-    task: TaskOut
 
 
 class TodayOut(_Read):
@@ -270,6 +301,10 @@ class PlanOut(_Read):
 
 class _Write(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class GoalPins(_Write):
+    goal_ids: list[int]
 
 
 Weight = Field(default=None, gt=0)

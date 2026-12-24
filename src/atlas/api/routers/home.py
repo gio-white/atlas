@@ -4,7 +4,7 @@ from atlas.api.challenge_schemas import ChallengesOut
 from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.home_schemas import HomeOut
-from atlas.api.quest_schemas import MainQuestsOut, TodayOut
+from atlas.api.quest_schemas import PinnedGoalsOut, TodayOut
 from atlas.api.schemas import ScreenDashboardOut, ScreenDayBarOut, SleepViewOut, WeekSoFarOut
 from atlas.api.serialize import habit_freeze_out, habits_day_out, habits_out, habits_span_out
 from atlas.services.home import home_view
@@ -26,5 +26,5 @@ def get_home(session: SessionDep, as_of: Day | None = None) -> HomeOut:
         habits=habits_out(session, home.habits),
         week=WeekSoFarOut.model_validate(home.week),
         challenges=ChallengesOut.model_validate(home.challenges),
-        quests=MainQuestsOut.model_validate(home.quests),
+        quests=PinnedGoalsOut.model_validate(home.quests),
     )

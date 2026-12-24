@@ -32,5 +32,5 @@ glance.
 - Sunrise and sunset are computed in the browser for the time zone's city, so no location is
   needed; they can be some minutes off.
 - Which habits show and whether the tools show are kept per device, like the rest of Appearance.
-- The orb's arc of tools and a Quests card with pinned quests are still being chosen; until then the
-  orb keeps its menu and the Quests card stays as it was.
+- The orb's tools and the Quests card were chosen later:
+  [0034](0034-curved-rail-and-pinned-goals.md).

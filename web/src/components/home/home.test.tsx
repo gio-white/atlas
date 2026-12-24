@@ -1,33 +1,18 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type {
-  MainQuests,
-  QuestGoal,
-  ScreenBudgetStatus,
-  ScreenDashboard,
-  SleepNight,
-  SleepView,
-} from '@/lib/api'
-
-const api = vi.hoisted(() => ({ updateQuestTask: vi.fn() }))
-vi.mock('@/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api')>()),
-  ...api,
-}))
+import type { ScreenBudgetStatus, ScreenDashboard, SleepNight, SleepView } from '@/lib/api'
 
 import type { HabitsToday } from './HabitsTodayBlock'
 import {
-  activeGoals,
   DEFAULT_SLEEP_GOAL,
   dailyTotalCap,
   deltaLabel,
-  QuestsCard,
   ScreenCard,
   SleepCard,
   screenLimit,
@@ -264,72 +249,6 @@ describe('Screen time', () => {
   })
 })
 
-function goal(id: number, extra: Partial<QuestGoal> = {}): QuestGoal {
-  return {
-    id,
-    title: `Goal ${id}`,
-    status: 'active',
-    archived_at: null,
-    progress: 0.4,
-    next_action: null,
-    milestone_count: 3,
-    ...extra,
-  } as QuestGoal
-}
-
-describe('Quests', () => {
-  it('lists active goals in Main quests order, at most four, and counts them all', () => {
-    const quests: MainQuests = {
-      ambitions: [
-        {
-          ambition: {} as MainQuests['ambitions'][number]['ambition'],
-          goals: [goal(1), goal(2, { status: 'completed' }), goal(3)],
-          tasks: [],
-        },
-      ],
-      independent_goals: [goal(4), goal(5), goal(6), goal(7)],
-    }
-    expect(activeGoals(quests).map((item) => item.id)).toEqual([1, 3, 4, 5])
-    renderBlock(<QuestsCard quests={quests} search="" />)
-    expect(screen.getByText('6 active')).toBeInTheDocument()
-    expect(screen.getAllByRole('progressbar')).toHaveLength(4)
-  })
-
-  it('shows each goal’s progress and next action, and links to its quest map', () => {
-    const quests: MainQuests = {
-      ambitions: [],
-      independent_goals: [
-        goal(4, {
-          title: 'Move to Copenhagen',
-          progress: 0.65,
-          next_action: { title: 'Book a viewing trip' } as QuestGoal['next_action'],
-        }),
-        goal(5, { title: 'Learn Danish', progress: null }),
-      ],
-    }
-    renderBlock(<QuestsCard quests={quests} search="on=2026-11-12" />)
-
-    expect(screen.getByRole('link', { name: /Move to Copenhagen/ })).toHaveAttribute(
-      'href',
-      '/quests?on=2026-11-12#goal-4',
-    )
-    expect(screen.getByText('Book a viewing trip')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Done: Book a viewing trip' })).toBeInTheDocument()
-    expect(screen.getByText('65%')).toBeInTheDocument()
-    expect(screen.getByText('3 milestones')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Quests' })).toHaveAttribute(
-      'href',
-      '/quests?on=2026-11-12',
-    )
-  })
-
-  it('offers to add a goal when there are none', () => {
-    renderBlock(<QuestsCard quests={{ ambitions: [], independent_goals: [] }} search="" />)
-    expect(screen.getByText('No goals yet.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add a goal' })).toHaveAttribute('href', '/quests')
-  })
-})
-
 describe('Goal and limit lines', () => {
   const habitsWith = (rules: object[]): HabitsToday =>
     ({
@@ -377,26 +296,5 @@ describe('Goal and limit lines', () => {
     renderBlock(<SleepCard sleep={sleep} goal={420} asOf={AS_OF} search="" />)
     expect(screen.getByText('Last night · goal 7h')).toBeInTheDocument()
     expect(screen.getByText('Sun: no data')).toBeInTheDocument()
-  })
-})
-
-describe('Quests next step', () => {
-  it('ticks the next step off from Home and reloads', async () => {
-    api.updateQuestTask.mockResolvedValue({})
-    const onChanged = vi.fn(async () => {})
-    const quests: MainQuests = {
-      ambitions: [],
-      independent_goals: [
-        goal(4, {
-          next_action: { id: 9, title: 'Book a viewing trip' } as QuestGoal['next_action'],
-        }),
-      ],
-    }
-    renderBlock(<QuestsCard quests={quests} search="" onChanged={onChanged} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Done: Book a viewing trip' }))
-    await waitFor(() =>
-      expect(api.updateQuestTask).toHaveBeenCalledWith(9, { status: 'completed' }),
-    )
-    expect(onChanged).toHaveBeenCalled()
   })
 })

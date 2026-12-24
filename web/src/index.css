@@ -631,6 +631,453 @@ main[data-calm] .glass-panel {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
+/* The orb's curved rail (`components/orb/OrbRail.tsx`). The page steps back from where it opens;
+   the rail is glass without a rim: its tint has a soft edge and both ends fade into the page. */
+.orb-shade {
+  background: radial-gradient(
+    34rem circle at var(--at-x) var(--at-y),
+    var(--orb-shade),
+    color-mix(in srgb, var(--orb-shade) 45%, transparent) 62%,
+    color-mix(in srgb, var(--orb-shade) 26%, transparent)
+  );
+}
+
+:root {
+  --orb-shade: rgb(236 233 240 / 0.86);
+  --orb-band: rgb(255 255 255 / 0.72);
+}
+
+.dark {
+  --orb-shade: rgb(10 11 18 / 0.86);
+  --orb-band: rgb(120 128 168 / 0.2);
+}
+
+.orb-rail {
+  -webkit-mask-composite: source-in, source-over, source-over;
+  mask-composite: intersect, add, add;
+  -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturate));
+  backdrop-filter: blur(24px) saturate(var(--glass-saturate));
+}
+
+.orb-rail-tint {
+  fill: var(--orb-band);
+  filter: blur(5px);
+}
+
+.orb-tile {
+  color: var(--glass-ink-dim);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 200ms var(--ease-soft);
+}
+
+.orb-tile:is([data-picked], :focus-visible) {
+  z-index: 1;
+  color: var(--ink);
+}
+
+.orb-tile[data-lit] {
+  color: var(--pill-ink);
+}
+
+.orb-light {
+  background: radial-gradient(closest-side, var(--glass-fill-active), transparent);
+}
+
+.orb-name {
+  color: var(--ink);
+  background: var(--glass-solid);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim-top),
+    var(--glass-shadow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .orb-rail {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Home's Quests (`components/home/PinnedQuests.tsx`): days run into goals and goals into their
+   ambition, then the road of the goal you chose. */
+.quest-streams {
+  --row: 5.25rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.quest-stream,
+.quest-joins path {
+  --stream: var(--brand-soft);
+}
+
+.quest-stream[data-cold],
+.quest-joins path[data-cold] {
+  --stream: #7f9be0;
+}
+
+.quest-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.quest-week {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding-left: 0.25rem;
+}
+
+.quest-day {
+  flex: none;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 999px;
+  background: var(--quiet-fill);
+  color: var(--ink);
+  font-size: var(--text-xs);
+}
+
+.quest-day[data-state="done"] {
+  background: color-mix(in srgb, var(--brand-soft) 82%, transparent);
+  color: var(--brand-ink);
+}
+
+.quest-day[data-state="ask"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--warn) 34%, transparent) 0 3px,
+    color-mix(in srgb, var(--warn) 14%, transparent) 3px 7px
+  );
+}
+
+.quest-day[data-state="missed"] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.quest-line {
+  display: none;
+}
+
+.quest-pin {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.625rem 1rem 0.625rem 0.75rem;
+  border-radius: 1.25rem;
+  background: var(--quiet-fill);
+  text-align: left;
+  transition: background-color 200ms var(--ease-soft);
+}
+
+.quest-pin:hover {
+  background: var(--quiet-fill-hover);
+}
+
+.quest-pin[aria-pressed="true"] {
+  background: var(--quiet-fill-hover);
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+}
+
+.quest-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.5rem;
+  background: var(--quiet-fill);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.quest-pin[aria-pressed="true"] .quest-rank {
+  background: color-mix(in srgb, var(--brand-soft) 82%, transparent);
+  color: var(--brand-ink);
+}
+
+.quest-joins,
+.quest-ambitions {
+  display: none;
+}
+
+@container (min-width: 46rem) {
+  .quest-streams {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.75fr) minmax(0, 1.5fr);
+    grid-auto-rows: var(--row);
+    gap: 0;
+  }
+
+  .quest-streams[data-ambitions] {
+    grid-template-columns: minmax(8rem, 0.75fr) minmax(0, 1.5fr) minmax(3rem, 0.32fr) minmax(
+        8rem,
+        0.75fr
+      );
+  }
+
+  .quest-stream {
+    display: contents;
+  }
+
+  .quest-week {
+    grid-column: 1;
+    padding-left: 0;
+  }
+
+  .quest-line {
+    display: block;
+    flex: 1;
+    min-width: 0.75rem;
+    border-radius: 999px 0 0 999px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--stream) 25%, transparent),
+      color-mix(in srgb, var(--stream) 75%, transparent)
+    );
+  }
+
+  .quest-stream[data-cold] .quest-line {
+    background: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--stream) 70%, transparent) 0 4px,
+      transparent 4px 11px
+    );
+    border-radius: 0;
+  }
+
+  .quest-pin {
+    grid-column: 2;
+    align-self: center;
+  }
+
+  .quest-joins {
+    display: block;
+    grid-column: 3 / 4;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .quest-joins,
+  .quest-ambitions {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .quest-ambitions {
+    display: block;
+    grid-column: 4 / 5;
+    width: 100%;
+    height: 100%;
+  }
+
+  .quest-ambitions li {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    transform: translateY(-50%);
+  }
+}
+
+.quest-joins path {
+  stroke: color-mix(in srgb, var(--stream) 55%, transparent);
+  transition: stroke 240ms var(--ease-soft);
+}
+
+.quest-joins path[data-open] {
+  stroke: color-mix(in srgb, var(--stream) 90%, transparent);
+}
+
+.quest-joins path[data-cold] {
+  stroke-dasharray: 4 7;
+}
+
+.quest-ambition {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 35%,
+    color-mix(in srgb, var(--level-ambition) 34%, var(--surface)),
+    color-mix(in srgb, var(--level-ambition) 14%, var(--surface))
+  );
+  box-shadow: 0 0 28px -8px var(--level-ambition);
+  color: var(--ink);
+  font: 600 var(--text-sm) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.quest-road {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding: 1.125rem;
+  border-radius: 1.25rem;
+  background: var(--quiet-fill);
+}
+
+.road-line {
+  position: relative;
+  height: 6.75rem;
+  margin-inline: 1.25rem;
+}
+
+.road-way {
+  position: absolute;
+  top: 3.5rem;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--quiet-fill-hover);
+}
+
+.road-way[data-gone] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--brand-soft) 30%, transparent),
+    var(--brand-soft)
+  );
+}
+
+.road-line li {
+  position: absolute;
+  top: calc(3.5rem + 2px);
+  width: 0;
+}
+
+.road-line li > i {
+  position: absolute;
+  top: -0.5rem;
+  left: -0.5rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+.road-line li[data-done] > i {
+  background: var(--brand-soft);
+  box-shadow: none;
+}
+
+.road-line li[data-kind="milestone"] > i {
+  rotate: 45deg;
+  scale: 0.8;
+  border-radius: 4px;
+}
+
+.road-line li[data-kind="today"] {
+  z-index: 1;
+}
+
+.road-line li[data-kind="today"] > i {
+  background: radial-gradient(circle, var(--brand-soft) 4px, var(--surface) 4.5px);
+  box-shadow:
+    inset 0 0 0 2px var(--brand-soft),
+    0 0 16px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+
+.road-line li[data-kind="pace"] > i {
+  box-shadow: inset 0 0 0 2px var(--brand-soft);
+  scale: 0.75;
+}
+
+.road-line li[data-kind="target"] > i {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent);
+  scale: 0.7;
+}
+
+.road-line li > span {
+  position: absolute;
+  bottom: 0.875rem;
+  left: -2.5rem;
+  width: 5rem;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.road-line li small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+}
+
+.road-line li:is([data-kind="today"], [data-kind="pace"]) > span {
+  top: 0.875rem;
+  bottom: auto;
+  color: var(--muted);
+}
+
+@container (min-width: 34rem) {
+  .road-line {
+    margin-inline: 2.25rem;
+  }
+
+  .road-line li > span {
+    left: -4rem;
+    width: 8rem;
+  }
+}
+
+.road-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+@container (min-width: 46rem) {
+  .quest-road {
+    padding: 1.375rem;
+  }
+
+  .road-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.effort-bar {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--brand-soft);
+}
+
+.effort-bar[data-empty] {
+  background: var(--quiet-fill-hover);
+}
+
+.quest-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--surface) 88%, var(--ink));
+  list-style: none;
+}
+
 /* The sheen: a soft highlight across the upper part, as on a curved surface. */
 .glass::after {
   content: "";

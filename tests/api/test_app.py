@@ -108,6 +108,8 @@ IMPLEMENTED_PATHS = frozenset(
         "/chapters/{item_id}/habits",
         "/tasks/{task_id}/habits",
         "/views/main-quests",
+        "/views/pinned-goals",
+        "/goals/pinned",
         "/views/quest-map",
         "/views/ambitions/{ambition_id}",
         "/views/goals/{goal_id}",
@@ -202,6 +204,7 @@ def test_a_day_far_out_of_range_is_refused(client):
     for day in ("0202-12-24", "9999-12-31"):
         assert client.get(f"/views/habits/week?as_of={day}").status_code == 422
         assert client.get(f"/library/dashboard?as_of={day}").status_code == 422
+        assert client.get(f"/views/pinned-goals?as_of={day}").status_code == 422
 
 
 def test_a_task_keeps_its_priority_when_none_is_sent(client):

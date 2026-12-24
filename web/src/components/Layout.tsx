@@ -237,7 +237,7 @@ export function Layout() {
         </HeaderAddContext.Provider>
       </main>
       <Dock {...nav} />
-      <FloatingOrb />
+      <FloatingOrb search={search} onTask={() => setTaskOpen(true)} />
       <CalendarDialog
         {...calendar}
         place={destinationLabel(active)}
