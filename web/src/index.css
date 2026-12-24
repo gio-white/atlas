@@ -632,7 +632,7 @@ main[data-calm] .glass-panel {
 }
 
 /* The orb's curved rail (`components/orb/OrbRail.tsx`). The page steps back from where it opens;
-   the rail is the dock's glass, cut to a bend, with one rim of light. */
+   the rail is glass without a rim: its tint has a soft edge and both ends fade into the page. */
 .orb-shade {
   background: radial-gradient(
     34rem circle at var(--at-x) var(--at-y),
@@ -644,21 +644,24 @@ main[data-calm] .glass-panel {
 
 :root {
   --orb-shade: rgb(236 233 240 / 0.86);
+  --orb-band: rgb(255 255 255 / 0.72);
 }
 
 .dark {
   --orb-shade: rgb(10 11 18 / 0.86);
+  --orb-band: rgb(120 128 168 / 0.2);
 }
 
 .orb-rail {
-  background: linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
+  -webkit-mask-composite: source-in, source-over, source-over;
+  mask-composite: intersect, add, add;
   -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturate));
   backdrop-filter: blur(24px) saturate(var(--glass-saturate));
 }
 
-.orb-rail-rim path {
-  stroke: var(--glass-rim-top);
-  stroke-width: 1;
+.orb-rail-tint {
+  fill: var(--orb-band);
+  filter: blur(5px);
 }
 
 .orb-tile {
@@ -677,8 +680,7 @@ main[data-calm] .glass-panel {
 }
 
 .orb-light {
-  background: var(--glass-fill-active);
-  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  background: radial-gradient(closest-side, var(--glass-fill-active), transparent);
 }
 
 .orb-name {

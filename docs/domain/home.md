@@ -200,15 +200,22 @@ corner until you move it. Home has no other orb.
 - **Holding it** (280 ms) or pressing the right button opens the pages instead. Still holding, slide to
   one and let go. A press that moves more than 6px before that is a drag. While Atlas listens, a press
   sends what you said.
-- **The rail under your pointer** behaves like the Dock on a Mac: the tile you are on grows to 1.36 and
-  rises off the rail, its neighbours grow less and make room, and the tile stays under the pointer
-  (`swell`). A soft highlight and the tile's name glide along. The pointer needs only be near: from 62px
+- **The rail swells with the tile you are on**: the tile grows to 1.36, its neighbours grow less and make
+  room (`swell`), and the glass itself widens round it, with 7px of glass past a tile at rest and 16px
+  past a grown one, so a tile never leaves the rail. The swell holds to the tile (`swellAt`) and runs
+  along the glass to the next one as you move on. A soft light, and with a mouse the tile's name, glide
+  along. The pointer needs only be near: from 62px
   inside the rail to 76px outside it, the nearest tile answers (`railPlace`, `nearestTile`). Everything
   runs on springs and motion values, so it can be turned around at any moment. On a touch screen the
   tiles are larger (52px, else 46px) with their names under the icons, and a phone that can gives a
   tick from tile to tile.
-- **Where it opens**: toward the inside of the screen from wherever the orb is, turned only as far as it
-  takes for every tile to fit (`railLayout`). Corners are concentric: 16px tiles, 6px of padding, 22px.
+- **Where it opens**: toward the inside of the screen from wherever the orb is, on the widest bend that
+  fits (284px from the orb with a mouse, 236px on touch, never under 184px), turned only as far as it
+  takes for every tile to fit (`railLayout`). From the corner that is a sweep from the bottom left up to
+  the right.
+- **How it meets the page**: no rim. The glass is the page blurred behind a tint, both with soft edges,
+  and the rail runs 104px past its last tiles while it fades away (`railOutline` draws the tint,
+  `railGlass` masks the blur, `railFade` fades both).
 - **With the keyboard**: Enter or Space opens the tools, Arrow up the pages; the arrows, Home and End
   move along the rail, Escape goes one step back, Tab closes it.
 - **Sounds**: the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus →
@@ -409,7 +416,7 @@ Route inventory with status: [navigation](../product/navigation.md).
   the session that is on, holding and sliding to a page, the keyboard, adding to the Inbox, closing,
   sending while Atlas listens, moving it, hiding the focus tools on Home, and its setting.
 - `web/src/lib/orbRail.test.ts` — every tile on the screen from nine places on three screens, the
-  tile nearest the pointer, how tiles grow and make room, the outline.
+  widest bend, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
 - `web/src/components/home/PinnedQuests.test.tsx` — the days, streams, forecasts in words and the road's
   places; opening a goal, ticking its next step, pinning and ordering, a failed save, empty.
 - `tests/services/test_pinned_goals.py` — which goals show, the checks on pins, a goal's figures.
@@ -451,4 +458,4 @@ Implemented (redesign brief phase 3; Cadence layout December 2026; sphere Decemb
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
 To confirm, Quests tones, no note; Home rethink, 22 December 2026: the dial, one orb, the week of
 blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md); the orb's curved rail and pinned quests,
-24 December 2026, [decision 0033](../decisions/0033-curved-rail-and-pinned-goals.md)).
+24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md)).

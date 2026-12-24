@@ -33,4 +33,4 @@ glance.
   needed; they can be some minutes off.
 - Which habits show and whether the tools show are kept per device, like the rest of Appearance.
 - The orb's tools and the Quests card were chosen later:
-  [0033](0033-curved-rail-and-pinned-goals.md).
+  [0034](0034-curved-rail-and-pinned-goals.md).

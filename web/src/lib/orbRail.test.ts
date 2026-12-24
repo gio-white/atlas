@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { ORB_SIZE } from './orbPlace'
-import { nearestTile, railLayout, railOutline, railPlace, railPoint, swell } from './orbRail'
+import {
+  nearestTile,
+  railEdge,
+  railGlass,
+  railLayout,
+  railOutline,
+  railPlace,
+  railPoint,
+  swell,
+  swellAt,
+} from './orbRail'
 
 const VIEW = { width: 1440, height: 900 }
 const corner = { x: 1440 - 20 - ORB_SIZE, y: 900 - 20 - ORB_SIZE }
@@ -29,6 +39,15 @@ describe('railLayout', () => {
             expect(y).toBeLessThan(view.height - 30)
           }
         }
+  })
+
+  it('bends as wide as the screen allows', () => {
+    const phone = { width: 390, height: 844 }
+    const low = { x: 390 - 12 - ORB_SIZE, y: 844 - 96 - ORB_SIZE }
+    expect(railLayout(corner, 7, VIEW, false).radius).toBeGreaterThan(260)
+    expect(railLayout(low, 7, phone, true).radius).toBeGreaterThan(220)
+    // With the orb in the middle of a phone a wide bend would leave the screen.
+    expect(railLayout({ x: 160, y: 400 }, 7, phone, true).radius).toBeLessThan(220)
   })
 
   it('leans in from the corner and opens toward the page', () => {
@@ -62,11 +81,33 @@ describe('the pointer on the rail', () => {
     expect(swell(pitch * 4, pitch).scale).toBe(1)
     expect(swell(pitch, pitch).shift).toBeCloseTo(-swell(-pitch, pitch).shift)
     // No jump where the pointer stops being felt.
-    expect(swell(pitch * 2.2 - 0.01, pitch).shift).toBeCloseTo(swell(pitch * 2.2, pitch).shift, 2)
+    expect(swell(pitch * 1.9 - 0.01, pitch).shift).toBeCloseTo(swell(pitch * 1.9, pitch).shift, 2)
   })
 
-  it('draws a closed outline even when folded to nothing', () => {
-    expect(railOutline(layout, layout.middle, [0, 0], 270)).toMatch(/^M[-\d. ]+A.*Z$/)
-    expect(railOutline(layout, layout.middle, [0, 0], 270)).not.toContain('NaN')
+  it('swells on the tile you are on, and moves on toward the next as the pointer does', () => {
+    const [first, second] = layout.places
+    expect(swellAt(first, first)).toBe(first)
+    expect(swellAt(first + 20, first)).toBeLessThan(first + 20)
+    expect(swellAt(second - 20, second)).toBeGreaterThan(swellAt(first + 20, first))
+  })
+
+  it('holds a grown tile inside its glass, with more room round it than at rest', () => {
+    const { radius, tile } = layout
+    const room = (scale: number) => railEdge(layout, radius, scale) - radius - (tile * scale) / 2
+    expect(room(1)).toBeCloseTo(7)
+    expect(room(1.36)).toBeGreaterThan(room(1))
+  })
+
+  it('draws a closed outline and a mask, even when folded to nothing', () => {
+    const bend = { radius: layout.radius, turn: layout.middle }
+    for (const open of [0, 1]) {
+      const outline = railOutline(layout, { ...bend, reach: 200, at: 270 }, (place) => ({
+        along: place * open,
+        scale: 1,
+      }))
+      expect(outline).toMatch(/^M[-\d. ]+Q.*Z$/)
+      const mask = railGlass(layout, { ...bend, open }, { along: 0, scale: 1.36 })
+      expect(outline + mask).not.toContain('NaN')
+    }
   })
 })

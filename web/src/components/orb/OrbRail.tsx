@@ -21,12 +21,18 @@ import {
 import { FADE } from '@/lib/motion'
 import {
   nearestTile,
+  RAIL_ROOM,
   type RailLayout,
-  railEnd,
+  railEdge,
+  railFade,
+  railGlass,
   railOutline,
   railPlace,
   railPoint,
+  railReach,
+  rise,
   swell,
+  swellAt,
 } from '@/lib/orbRail'
 import { cn } from '@/lib/utils'
 
@@ -53,14 +59,11 @@ const CLOSE: Transition = {
   restDelta: 0.01,
   restSpeed: 0.2,
 }
-/** The growth follows the pointer closely, and swells and settles softly. */
-const FOLLOW = { stiffness: 900, damping: 60, mass: 0.6 }
+/** The swell runs along the glass from tile to tile, and rises and settles softly. */
+const FOLLOW = { stiffness: 420, damping: 36, mass: 0.7 }
 const SWELL = { stiffness: 300, damping: 28, mass: 0.7 }
-const GLIDE = { stiffness: 480, damping: 36, mass: 0.7 }
 /** Released this close to the orb, a press was on the orb itself. */
 const ORB_REACH = 52
-/** Room for the rail, its grown tiles and its rim round the orb's centre. */
-const canvasHalf = (layout: RailLayout) => layout.radius + layout.tile + 24
 
 type Moving = {
   /** 0 folded into the orb … 1 open. */
@@ -70,6 +73,7 @@ type Moving = {
   /** The pointer's place along the rail. */
   at: MotionValue<number>
   middle: MotionValue<number>
+  radius: MotionValue<number>
   /** The rail's length against the one its tiles need: not 1 while one set of tiles gives way to
    * another. */
   stretch: MotionValue<number>
@@ -128,23 +132,26 @@ export function OrbRail({
   const open = useMotionValue(0)
   const fresh = useMotionValue(1)
   const middle = useMotionValue(layout.middle)
+  const radius = useMotionValue(layout.radius)
   const stretch = useMotionValue(1)
   const at = useSpring(0, FOLLOW)
   const near = useSpring(0, SWELL)
-  const lightAt = useSpring(0, GLIDE)
-  const moving: Moving = { open, near, at, middle, stretch, fresh }
+  const lightAt = useSpring(0, FOLLOW)
+  const moving: Moving = { open, near, at, middle, radius, stretch, fresh }
 
   const pick = useCallback(
     (index: number | null, place: number | null) => {
       if (index === null || place === null) near.set(0)
       else {
         // Coming onto the rail it swells where you are, not on its way from where you left.
+        const tile = layout.places[index]
+        const held = swellAt(place, tile)
         if (near.get() < 0.05) {
-          at.jump(place)
-          lightAt.jump(layout.places[index])
+          at.jump(held)
+          lightAt.jump(tile)
         }
-        at.set(place)
-        lightAt.set(layout.places[index])
+        at.set(held)
+        lightAt.set(tile)
         near.set(1)
       }
       if (index === pickedRef.current) return
@@ -173,19 +180,22 @@ export function OrbRail({
     before.current = { name, middle: layout.middle, end }
     if (was.name === name) {
       middle.jump(layout.middle)
+      radius.jump(layout.radius)
       return
     }
     pick(null, null)
     if (reduced) {
       middle.jump(layout.middle)
+      radius.jump(layout.radius)
     } else {
       if (end > 0) stretch.jump((was.end * stretch.get()) / end)
       animate(stretch, 1, OPEN)
       animate(middle, layout.middle, OPEN)
+      animate(radius, layout.radius, OPEN)
     }
     fresh.jump(0)
     animate(fresh, 1, { duration: 0.24, ease: 'easeOut' })
-  }, [name, layout, middle, stretch, fresh, reduced, pick])
+  }, [name, layout, middle, radius, stretch, fresh, reduced, pick])
 
   // The keyboard starts on the first tile, and stays on the rail when its tiles change.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new set of tiles takes the focus
@@ -244,44 +254,54 @@ export function OrbRail({
     event.stopPropagation()
   }
 
-  const half = canvasHalf(layout)
-  const outline = useTransform(() => {
-    const last = layout.places.at(-1) ?? 0
-    const [start, end] = [-last, last].map((place) => drawn(moving, place, layout, grows))
-    const folded = Math.min(1.05, open.get())
-    return railOutline(
+  const outline = useTransform(() =>
+    railOutline(
       layout,
-      middle.get(),
-      [
-        (start.along - railEnd(layout.tile, start.scale)) * folded,
-        (end.along + railEnd(layout.tile, end.scale)) * folded,
-      ],
-      half,
-    )
+      {
+        radius: radius.get(),
+        turn: middle.get(),
+        reach: railReach(layout),
+        at: RAIL_ROOM,
+      },
+      (place) => {
+        const { along, scale } = drawn(moving, place, layout, grows)
+        return { along: along * Math.min(1.05, open.get()), scale }
+      },
+    ),
+  )
+  const bend = () => ({
+    radius: radius.get(),
+    turn: middle.get(),
+    open: Math.max(0.02, Math.min(1.05, open.get()) * Math.min(1.2, stretch.get())),
   })
-  const clipPath = useTransform(() => `path("${outline.get()}")`)
+  const fade = useTransform(() => railFade(layout, bend()))
+  const glass = useTransform(() =>
+    railGlass(layout, bend(), drawn(moving, at.get() / stretch.get(), layout, grows)),
+  )
   const bandScale = useTransform(() => 0.55 + 0.45 * open.get())
   const bandOpacity = useTransform(() => Math.min(1, open.get() * 1.6))
 
   return (
     <div
       className="absolute"
-      style={{ left: -half, top: -half, width: half * 2, height: half * 2 }}
+      style={{ left: -RAIL_ROOM, top: -RAIL_ROOM, width: RAIL_ROOM * 2, height: RAIL_ROOM * 2 }}
     >
-      {/* Each fades by itself: under a fading parent the glass could not blur the page. */}
+      {/* Two layers of one shape: the page blurred behind it, and a tint whose edge is soft. Each
+          fades by itself: under a fading parent the glass could not blur the page. */}
       <motion.div
         aria-hidden
         className="orb-rail absolute inset-0"
-        style={{ clipPath, scale: bandScale, opacity: bandOpacity }}
+        style={{ maskImage: glass, scale: bandScale, opacity: bandOpacity }}
       />
-      <motion.svg
-        className="orb-rail-rim absolute inset-0 size-full"
-        fill="none"
-        aria-hidden="true"
-        style={{ scale: bandScale, opacity: bandOpacity }}
+      <motion.div
+        aria-hidden
+        className="absolute inset-0"
+        style={{ maskImage: fade, scale: bandScale, opacity: bandOpacity }}
       >
-        <motion.path d={outline} />
-      </motion.svg>
+        <svg className="orb-rail-tint size-full overflow-visible" aria-hidden="true">
+          <motion.path d={outline} />
+        </svg>
+      </motion.div>
       <Light place={lightAt} moving={moving} layout={layout} grows={grows} />
       <div
         ref={listRef}
@@ -309,13 +329,16 @@ export function OrbRail({
           />
         ))}
       </div>
-      <Name
-        text={picked === null ? null : (items[picked]?.label ?? null)}
-        place={lightAt}
-        moving={moving}
-        layout={layout}
-        grows={grows}
-      />
+      {/* On a touch screen each tile carries its own name, which grows with it. */}
+      {!touch && (
+        <Name
+          text={picked === null ? null : (items[picked]?.label ?? null)}
+          place={lightAt}
+          moving={moving}
+          layout={layout}
+          grows={grows}
+        />
+      )}
     </div>
   )
 }
@@ -330,9 +353,9 @@ function useOnRail(
   return useTransform(() => {
     const { along, scale } = drawn(moving, place(), layout, grows)
     const open = moving.open.get()
-    // Grown tiles stand on the rail's inner side, so they rise outward.
-    const radius = layout.radius * (0.3 + 0.7 * open) + ((scale - 1) * layout.tile) / 3
-    const { x, y } = railPoint(radius, moving.middle.get() + (along * open) / layout.radius)
+    const bend = moving.radius.get()
+    const out = bend * (0.3 + 0.7 * open) + rise(layout.tile, scale)
+    const { x, y } = railPoint(out, moving.middle.get() + (along * open) / bend)
     const size = scale * (0.4 + 0.6 * open) * (0.86 + 0.14 * moving.fresh.get())
     return `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${size.toFixed(4)})`
   })
@@ -451,9 +474,10 @@ function Name({
   }, [words, size])
   const transform = useTransform(() => {
     const { along, scale } = drawn(moving, place.get(), layout, grows)
-    const angle = moving.middle.get() + along / layout.radius
+    const radius = moving.radius.get()
+    const angle = moving.middle.get() + along / radius
     const { width, height } = size.get()
-    const out = railPoint(layout.radius + layout.tile * (scale - 0.42) + 6, angle)
+    const out = railPoint(railEdge(layout, radius, scale) + 8, angle)
     const { centre } = layout
     const x = out.x + (Math.cos(angle) * width) / 2
     const y = out.y + (Math.sin(angle) * height) / 2
