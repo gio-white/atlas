@@ -341,6 +341,7 @@ CREATE INDEX IF NOT EXISTS ix_sleep_session_stage_session_id ON sleep_session_st
 
 CREATE TABLE IF NOT EXISTS goal (
     id INTEGER NOT NULL,
+    pin_rank INTEGER,
     ambition_id INTEGER,
     title VARCHAR NOT NULL,
     description VARCHAR,

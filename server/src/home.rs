@@ -11,7 +11,7 @@ use crate::habits::{
     Freeze, HabitOut, Habits, HabitsDay, HabitsSpan, Today, freezes, habits, habits_day,
     habits_span,
 };
-use crate::quests::{MainQuests, Quests, Today as QuestsToday};
+use crate::quests::{PinnedGoals, Quests, Today as QuestsToday};
 use crate::screen::{Dashboard, DayBar, daily_bars, dashboard, spells};
 use crate::sleep::{SleepView, sleep_view};
 
@@ -30,7 +30,7 @@ struct Home {
     habits: Vec<HabitOut>,
     week: WeekSoFar,
     challenges: ChallengesView,
-    quests: MainQuests,
+    quests: PinnedGoals,
 }
 
 pub fn routes() -> Vec<Route> {
@@ -53,7 +53,7 @@ pub fn routes() -> Vec<Route> {
             habits: habits(store, true)?,
             week: week_numbers(store, &used, today)?.so_far(),
             challenges: challenges_view(store, today)?,
-            quests: quests.main_quests(false),
+            quests: quests.pinned_goals(day),
         })
     })]
 }

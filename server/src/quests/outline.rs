@@ -348,7 +348,7 @@ pub struct AmbitionSection<G = ItemView> {
 }
 
 #[derive(Serialize)]
-pub struct MainQuests {
+struct MainQuests {
     pub ambitions: Vec<AmbitionSection>,
     pub independent_goals: Vec<ItemView>,
 }
@@ -437,12 +437,12 @@ impl Quests<'_> {
     }
 
     /// The goals under no ambition.
-    fn independent(&self, archived: bool) -> impl Iterator<Item = &Item> {
+    pub fn independent(&self, archived: bool) -> impl Iterator<Item = &Item> {
         let goals = self.in_order(Kind::Goal, archived).into_iter();
         goals.filter(|goal| goal.parent.is_none())
     }
 
-    pub fn main_quests(&self, archived: bool) -> MainQuests {
+    fn main_quests(&self, archived: bool) -> MainQuests {
         let ambitions = self.in_order(Kind::Ambition, archived).into_iter();
         let independent = self.independent(archived);
         MainQuests {
@@ -559,7 +559,7 @@ struct Plan {
 }
 
 impl Quests<'_> {
-    fn scheduled(&self, row: &TimeBlock, overlaps: bool) -> Scheduled {
+    pub fn scheduled(&self, row: &TimeBlock, overlaps: bool) -> Scheduled {
         Scheduled {
             block: Session::new(row.clone(), self.now, overlaps),
             task: self.task(&self.items[&Key(Kind::Task, row.task_id)]),

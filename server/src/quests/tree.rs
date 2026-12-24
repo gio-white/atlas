@@ -66,11 +66,11 @@ pub struct Activity {
 /// How an item counts toward one item above it.
 #[derive(Clone, Debug, Serialize)]
 pub struct Above {
-    item: ItemRef,
+    pub item: ItemRef,
     /// How much of it this item is, 0 to 1.
     share: f64,
     /// What finishing this item adds to its progress, 0 to 1.
-    adds: f64,
+    pub adds: f64,
 }
 
 /// Each task's share (0 to 1) of its milestone or side quest, from percentage weights.
@@ -275,9 +275,22 @@ impl<'a> Quests<'a> {
     /// done. Completing an item by hand does not change its progress, except that a completed
     /// one with nothing under it counts 1.
     pub fn progress(&self, item: &Item) -> Option<f64> {
-        let done = |item: &Item| if item.completed() { 1.0 } else { 0.0 };
+        self.progress_if(item, &|_| true)
+    }
+
+    /// `progress` as it stood when a local day began: tasks finished on it or later count as
+    /// open. The tree is today's, so a task added, moved, or archived since counts as if it had
+    /// always been where it is now.
+    pub fn progress_before(&self, item: &Item, day: Day) -> Option<f64> {
+        let finished = |task: &Item| task.completed_at.map(|at| self.store.day_of(at));
+        self.progress_if(item, &|task| finished(task).is_none_or(|on| on < day))
+    }
+
+    /// `progress` with a completed task counting only when `counts` says so.
+    fn progress_if(&self, item: &Item, counts: &dyn Fn(&Item) -> bool) -> Option<f64> {
         if item.is_task() {
-            return Some(done(item));
+            let done = item.completed() && counts(item);
+            return Some(if done { 1.0 } else { 0.0 });
         }
         let folded = item.key.0.weighs_tasks() || item.key.0 == Kind::Chapter;
         let parts: Vec<&Item> = match folded {
@@ -289,7 +302,7 @@ impl<'a> Quests<'a> {
         }
         let shares = self.shares(item);
         Some(sum(parts.iter().map(|part| {
-            shares[&part.key] * self.progress(part).unwrap_or(0.0)
+            shares[&part.key] * self.progress_if(part, counts).unwrap_or(0.0)
         })))
     }
 

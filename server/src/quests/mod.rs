@@ -3,6 +3,7 @@
 
 mod item;
 mod outline;
+mod pinned;
 mod sessions;
 mod supports;
 mod tree;
@@ -10,7 +11,8 @@ mod tree;
 use std::collections::HashMap;
 
 pub use item::{Item, ItemRef, Key, Kind, Status};
-pub use outline::{ItemView, MainQuests, Scheduled, TaskView, Today};
+pub use outline::{ItemView, Today};
+pub use pinned::PinnedGoals;
 pub use sessions::{Kept, Session, schedule, sessions_on};
 pub use tree::Quests;
 
@@ -25,6 +27,7 @@ pub fn routes() -> Vec<Route> {
     }
     routes.extend(task_routes());
     routes.extend(outline::routes());
+    routes.extend(pinned::routes());
     routes.extend(sessions::routes());
     routes.extend(supports::routes());
     routes

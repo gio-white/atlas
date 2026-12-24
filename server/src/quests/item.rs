@@ -126,6 +126,8 @@ pub struct Item {
     pub archived_at: Option<Instant>,
     pub created_at: Instant,
     pub updated_at: Instant,
+    /// A goal's place among those pinned to Home, 1 first.
+    pub pin_rank: Option<i64>,
 }
 
 /// Every column an item is read from, in the order `Item::read` takes them. A kind without one
@@ -151,6 +153,7 @@ const READ: &[&str] = &[
     "archived_at",
     "created_at",
     "updated_at",
+    "pin_rank",
 ];
 
 impl Item {
@@ -177,6 +180,7 @@ impl Item {
             archived_at: None,
             created_at: now,
             updated_at: now,
+            pin_rank: None,
         }
     }
 
@@ -237,6 +241,7 @@ impl Item {
             archived_at: row.get(18)?,
             created_at: row.get(19)?,
             updated_at: row.get(20)?,
+            pin_rank: row.get(21)?,
         })
     }
 
@@ -289,6 +294,7 @@ impl Item {
             "archived_at" => Box::new(self.archived_at),
             "created_at" => Box::new(self.created_at),
             "updated_at" => Box::new(self.updated_at),
+            "pin_rank" => Box::new(self.pin_rank),
             parent => {
                 let above = self.parent.filter(|above| above.0.column() == parent);
                 Box::new(above.map(|above| above.1))

@@ -189,6 +189,8 @@ table! {
     }
 
     Goal = "goal" {
+        /// Its place among the goals pinned to Home, 1 first; empty when it is not pinned.
+        pin_rank: Option<i64>,
         ambition_id: Option<i64>,
         title: String,
         description: Option<String>,
