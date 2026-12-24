@@ -33,6 +33,18 @@
         document.documentElement.setAttribute('data-cards', cards === 'solid' ? 'solid' : 'frosted')
       })()
     </script>
+    <script>
+      // Home's answer is asked for now, beside the app's code instead of after it (`getHome`).
+      if (location.pathname === '/' && !new URLSearchParams(location.search).has('on')) {
+        const now = new Date()
+        const two = (n) => String(n).padStart(2, '0')
+        const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+        const path = `/views/home?as_of=${day}`
+        const answer = fetch(path)
+        answer.catch(() => {})
+        window.atlasEarlyHome = { path, answer }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

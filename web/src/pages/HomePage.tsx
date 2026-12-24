@@ -4,6 +4,7 @@ import { ChallengeBlock } from '@/components/home/ChallengeBlock'
 import {
   type HabitsToday,
   HabitsTodayBlock,
+  habitsToday,
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
@@ -22,13 +23,16 @@ import { useSessionActions } from '@/components/quests/time/useSessionActions'
 import { StatusToast } from '@/components/ui/status-toast'
 import {
   type ChallengesView,
+  earlyHome,
   getChallenges,
+  getHome,
   getPinnedGoals,
   getScreenDaily,
   getScreenDashboard,
   getSleepView,
   getTodayQuests,
   getWeekSoFar,
+  type HomeAnswer,
   type PinnedGoals,
   type ScreenDashboard,
   type SleepView,
@@ -43,8 +47,8 @@ import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
-import { cn } from '@/lib/utils'
-import { keepOnDevice, peekView, useRememberedView } from '@/lib/viewCache'
+import { cn, todayIso } from '@/lib/utils'
+import { keepOnDevice, keepView, peekView, useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
 export type HomeData = {
@@ -66,7 +70,7 @@ function loadScreenDays(asOf: string): Promise<ScreenDashboard['daily']> {
   return getScreenDaily(recentWeeks(asOf)[0], asOf)
 }
 
-/** How each of Home's sources loads for the As of day, in the order the page shows them. */
+/** How each of Home's sources loads on its own for the As of day. */
 const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullable<HomeData[K]>> } =
   {
     today: getTodayQuests,
@@ -84,39 +88,42 @@ const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
 /** Writing Home down waits for a quiet moment after the last change. */
 const KEEP_AFTER_MS = 500
 
-/** What each row of cards needs before it shows, beyond the rows above. Today comes first: the
- * hero above them lists its sessions, and grows with them on a phone. */
-const ROWS: (keyof HomeData)[][] = [
-  ['today', 'sleep', 'screen', 'screenDays', 'habits'],
-  ['week'],
-  ['challenges'],
-  ['quests'],
-]
-
-/** How many rows can show: a row waits for the ones above it, so a card that arrives never pushes
- * down one you are already reading. */
-export function rowsReady(data: Partial<HomeData> | null): number {
-  const waiting = ROWS.findIndex((keys) => keys.some((key) => data?.[key] === undefined))
-  return waiting === -1 ? ROWS.length : waiting
-}
-
 /** What a habit change can move: the Habits block, Habits kept in This week so far, and the
  * challenges, which are windows over habits. */
 const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
 
-/** Loads `keys`, a source that fails as null, calling `onOne` as each arrives. */
-async function loadHome(
-  asOf: string,
-  keys: (keyof HomeData)[],
-  onOne: (key: keyof HomeData, value: HomeData[keyof HomeData]) => void,
-): Promise<Partial<HomeData>> {
-  const values = await Promise.all(
-    keys.map(async (key) => {
-      const value = await homeSources[key](asOf).catch(() => null)
-      onOne(key, value)
-      return value
-    }),
-  )
+function homeData(asOf: string, home: HomeAnswer): HomeData {
+  return {
+    today: home.today,
+    sleep: home.sleep,
+    screen: home.screen,
+    screenDays: home.screen_days,
+    habits: habitsToday(asOf, home.habits_day, home.habits_week, home.freezes, home.habits),
+    week: home.week,
+    challenges: home.challenges,
+    quests: home.quests,
+  }
+}
+
+/** Remembers the read `index.html` started, so Home's first drawing already has its cards. Drawing
+ * it empty and then again with them takes a phone about twice as long. Nothing to wait for when
+ * the device kept today's Home. */
+export async function rememberEarlyHome(): Promise<void> {
+  const day = todayIso()
+  if (peekView(viewKey.home(day)) !== null) return
+  const home = await earlyHome(day)
+  if (home !== null && peekView(viewKey.home(day)) === null)
+    keepView(viewKey.home(day), homeData(day, home))
+}
+
+/** Loads `keys`, a source that fails as null. The whole of Home is one request; if that fails, each
+ * source is asked for on its own, so one that is broken does not take the others with it. */
+async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial<HomeData>> {
+  if (keys === ALL_SOURCES) {
+    const home = await getHome(asOf).catch(() => null)
+    if (home !== null) return homeData(asOf, home)
+  }
+  const values = await Promise.all(keys.map((key) => homeSources[key](asOf).catch(() => null)))
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
 }
 
@@ -133,10 +140,6 @@ export function HomePage() {
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [data, setData] = useRememberedView<Partial<HomeData>>(viewKey.home(asOf))
-  const ready = rowsReady(data)
-  // On the first load each source shows as it arrives; later reads replace theirs together.
-  const filling = useRef(false)
-  filling.current = ready < ROWS.length
   // The next time the app opens today, it starts from here while it reads again. Kept only once
   // everything loaded, and from the day's own answer: `data` can still be the day you came from.
   useEffect(() => {
@@ -159,14 +162,11 @@ export function HomePage() {
         turns.current[key] = turn
         return turn
       })
-      const all = await loadHome(asOf, keys, (key, value) => {
-        if (filling.current && turns.current[key] === mine[keys.indexOf(key)])
-          setData((current) => ({ ...current, [key]: value }))
-      })
+      const all = await loadHome(asOf, keys)
       const newest = keys.filter((key, index) => turns.current[key] === mine[index])
       return Object.fromEntries(newest.map((key) => [key, all[key]])) as Partial<HomeData>
     },
-    [asOf, setData],
+    [asOf],
   )
 
   // A change reloads only the sources it can move, so the rest of Home neither waits for nor
@@ -211,7 +211,7 @@ export function HomePage() {
 
   // The orb's Sessions to answer comes here from another page: once the week shows, it scrolls to it.
   const { hash } = useLocation()
-  const weekShown = ready > 1
+  const weekShown = data !== null
   useEffect(() => {
     if (!weekShown || hash === '') return
     // After the page's own entrance, which starts at the top.
@@ -245,14 +245,14 @@ export function HomePage() {
           'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
           tools && 'lg:pr-24',
         )}
-        aria-busy={ready < ROWS.length}
+        aria-busy={data === null}
       >
         <StatusToast message={status} />
         {error !== null && <PageError message={error} />}
 
         {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
             as the taller one. One column on a phone. */}
-        {data !== null && ready > 0 && (
+        {data !== null && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             <SleepCard
               sleep={data.sleep ?? null}
@@ -269,7 +269,7 @@ export function HomePage() {
             />
           </div>
         )}
-        {data !== null && ready > 1 && (
+        {data !== null && (
           <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <WeekCard
               today={data.today ?? null}
@@ -286,10 +286,10 @@ export function HomePage() {
             />
           </div>
         )}
-        {ready > 2 && data?.challenges != null && (
+        {data?.challenges != null && (
           <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
         )}
-        {data !== null && ready > 3 && (
+        {data !== null && (
           <PinnedQuests
             quests={data.quests ?? null}
             asOf={asOf}
@@ -297,7 +297,7 @@ export function HomePage() {
             onChanged={refreshQuests}
           />
         )}
-        {ready < ROWS.length && <PageLoading key={ready} />}
+        {data === null && <PageLoading />}
       </div>
 
       {dialogs}

@@ -210,9 +210,13 @@ def this_week(
 
 
 def week_so_far(
-    session: Session, *, as_of: date | None = None, now: datetime | None = None
+    session: Session,
+    *,
+    as_of: date | None = None,
+    now: datetime | None = None,
+    habit_data: AnyData | None = None,
 ) -> WeekSoFar:
-    numbers = week_numbers(session, as_of=resolve_today(as_of), now=now)
+    numbers = week_numbers(session, as_of=resolve_today(as_of), now=now, habit_data=habit_data)
     return WeekSoFar(
         as_of=numbers.as_of,
         week_start=numbers.week_start,

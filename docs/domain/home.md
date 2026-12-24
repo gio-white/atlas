@@ -77,16 +77,20 @@ the first six, Priority first. A chosen habit that is archived is skipped.
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
+| `GET` | `/views/home` | Everything Home shows, in one answer: `today`, `sleep`, `screen`, `screen_days`, `habits_day`, `habits_week`, `freezes`, `habits`, `week`, `challenges`, `quests`, each what its own route gives (`as_of`). `services/home.py` | implemented |
 | `GET` | `/views/week-so-far` | This week so far: `sessions_kept` / `sessions_total`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes` / `sleep_nights`, `screen_score`, and `week_start` (`as_of`) | implemented |
 
-Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /views/habits/day`,
+Home reads everything through `GET /views/home`. When one part changes, or that request fails, it
+calls the parts themselves: `GET /views/today`, `GET /views/habits/day`,
+`GET /views/habits/week`,
 `GET /freezes`, `GET /habits`, `GET /views/pinned-goals`, `GET /sleep/view`
 (`days` from the Monday four weeks before the *As of* week through the *As of* day, 29–35),
 `GET /screen/dashboard?period=day`, and `GET /screen/daily` once (from the Monday four weeks
 before the *As of* week through the *As of* day, for the Screen time bars in both views), and the
 write endpoints of the controls it reuses (session, with `POST /time-blocks/{id}/complete` also from
 the timer a session starts, a habit's day and freezes, and
-`PATCH /tasks/{id}` to tick off a goal's next step, and `PUT /goals/pinned`).
+`PATCH /tasks/{id}` to tick off a goal's next step, and `PUT /goals/pinned`). This week's other days
+come from `GET /views/plan` (the shown week).
 
 ## Screens
 
@@ -369,9 +373,8 @@ Home has no note: the journal stays at `/journal` ([journal](journal.md#screens)
 
 Opened again on the same day, Home starts from what it last showed on this device and reads again
 behind it ([remembered views](../architecture/frontend.md#remembered-views)). Opened for the first time
-that day, each row shows as soon as what it needs has arrived (`rowsReady`): today, Sleep and
-Screen time, and habits; then the week; the challenge; the quests. A row waits for the rows above it, so a
-card never pushes down one you are already reading.
+that day, everything arrives together: `index.html` asks for `GET /views/home` beside the app's code
+(`getHome`), so the answer is often there when the page is ([performance](../architecture/performance.md)).
 
 Home reads again when you come back to its tab, and moves on to the new day at midnight. Every change made from Home reloads what it can move, so the cards follow: a session answered or
 planned reloads every card; a habit ticked, frozen, or made reloads Habits, This week so far
@@ -386,7 +389,8 @@ Route inventory with status: [navigation](../product/navigation.md).
   unconfirmed, cancelled, later today, last week), a past *As of* day, sleep and screen from their own views
 - `tests/domain/test_quests.py` — `sessions_kept`
 - `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Habits page
-- `tests/api/test_views.py` — `GET /views/week-so-far`
+- `web/src/lib/api.home.test.ts` — the early read is used once, for its own day only.
+- `tests/api/test_views.py` — `GET /views/home` gives what each part's route gives; `GET /views/week-so-far`
 - `web/src/components/home/StatusDetails.test.tsx` — the Sleep and Screen time detail windows
   open from the card's expand button: last night in full (in bed, bedtime, stages, goal met
   count, rhythm), today against the limit, top apps by minutes, the tip, and each window's link

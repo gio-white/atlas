@@ -18,6 +18,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>()
   return {
     ...actual,
+    // Home's one request fails, so each source is asked for on its own.
+    getHome: vi.fn(async () => Promise.reject(new Error('not in this test'))),
     getTodayQuests: vi.fn(),
     completeTimeBlock: vi.fn(async () => ({})),
     cancelTimeBlock: vi.fn(async () => ({})),

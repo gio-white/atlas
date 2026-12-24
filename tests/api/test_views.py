@@ -1,3 +1,6 @@
+from datetime import date, timedelta
+
+
 def test_week_so_far_view(client):
     response = client.get("/views/week-so-far", params={"as_of": "2026-08-13"})
 
@@ -53,3 +56,28 @@ def test_day_in_full(client):
     body = response.json()
     assert body["figures"]["day"] == "2026-08-13"
     assert body["sessions"] == body["tasks_completed"] == body["titles_finished"] == []
+
+
+def test_home_gives_what_each_of_its_views_gives(client):
+    client.post("/habits", json={"name": "Read", "rule": {"frequency": "every_day"}})
+    day = date.today().isoformat()
+    monday = date.today() - timedelta(days=date.today().weekday())
+    first = monday - timedelta(weeks=4)
+
+    response = client.get("/views/home", params={"as_of": day})
+
+    assert response.status_code == 200, response.text
+    parts = {
+        "today": f"/views/today?as_of={day}",
+        "sleep": f"/sleep/view?as_of={day}&days={(date.today() - first).days + 1}",
+        "screen": f"/screen/dashboard?period=day&as_of={day}",
+        "screen_days": f"/screen/daily?start={first}&end={day}",
+        "habits_day": f"/views/habits/day?as_of={day}",
+        "habits_week": f"/views/habits/week?as_of={day}",
+        "freezes": "/freezes",
+        "habits": "/habits",
+        "week": f"/views/week-so-far?as_of={day}",
+        "challenges": f"/views/challenges?as_of={day}",
+        "quests": f"/views/pinned-goals?as_of={day}",
+    }
+    assert response.json() == {name: client.get(path).json() for name, path in parts.items()}
