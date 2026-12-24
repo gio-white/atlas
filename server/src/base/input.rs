@@ -284,7 +284,7 @@ impl Request {
         strict: bool,
     ) -> Result<T> {
         let value = self.value()?;
-        let mut parse = || {
+        let parse = || {
             let mut fields = Fields::of(&value)?;
             let found = read(&mut fields)?;
             if strict {

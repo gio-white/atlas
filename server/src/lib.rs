@@ -6,9 +6,12 @@
 
 mod app;
 mod base;
+mod challenges;
 pub mod cli;
+mod days;
 mod db;
 mod habits;
+mod home;
 mod internet;
 mod library;
 mod quests;
@@ -26,6 +29,9 @@ fn routes() -> Vec<app::Route> {
         library::routes(),
         habits::routes(),
         quests::routes(),
+        challenges::routes(),
+        days::routes(),
+        home::routes(),
     ]
     .into_iter()
     .flatten()

@@ -17,6 +17,7 @@ pub use views::{DayCount, Habits, HabitsDay, HabitsSpan, Kept, habits_day, habit
 
 use crate::app::{Route, delete, get, patch, post, put};
 use crate::base::*;
+use crate::challenges::settle;
 use crate::db::*;
 
 const NOTE_MAX_LENGTH: usize = 500;
@@ -25,12 +26,7 @@ pub fn routes() -> Vec<Route> {
     vec![
         get("/habits", |store, ask| {
             let archived = ask.query("include_archived")?.unwrap_or(true);
-            let habits: Vec<Habit> = store.rows(
-                "WHERE ? OR archived_at IS NULL ORDER BY name, slug",
-                [archived],
-            )?;
-            let shown: Result<Vec<_>> = habits.iter().map(|habit| shown(store, habit)).collect();
-            json(shown?)
+            json(habits(store, archived)?)
         }),
         post("/habits", |store, ask| {
             let new = ask.body(|body| {
@@ -158,14 +154,24 @@ pub fn routes() -> Vec<Route> {
             store.delete::<HabitFreeze>(row.id)?;
             empty()
         }),
+        // A challenge that ended archives the habits made for it before they are shown.
         get("/views/habits/day", |store, ask| {
-            json(habits_day(store, ask.query("as_of")?)?)
+            settle(store)?;
+            let today = Today::on(store, ask.query("as_of")?);
+            let sunday = Period::Week.around(today.day).1;
+            json(habits_day(
+                store,
+                &Habits::active(store, sunday, None)?,
+                today,
+            )?)
         }),
         get("/views/habits/week", |store, ask| {
-            json(habits_span(store, Period::Week, ask.query("as_of")?)?)
+            settle(store)?;
+            json(span_view(store, Period::Week, ask.query("as_of")?)?)
         }),
         get("/views/habits/month", |store, ask| {
-            json(habits_span(store, Period::Month, ask.query("as_of")?)?)
+            settle(store)?;
+            json(span_view(store, Period::Month, ask.query("as_of")?)?)
         }),
         // Singular, like the app's /habit/:slug: a habit called "day" stays reachable.
         get("/views/habit/{slug}", |store, ask| {
@@ -188,13 +194,14 @@ names! {
 }
 
 /// A rule as asked for: how often, and how it is checked.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RuleSpec {
     pub frequency: Frequency,
     pub weekdays: Option<Vec<i64>>,
     pub times: Option<i64>,
     pub check: HabitCheck,
     pub source: Option<HabitSource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     /// The category or app a screen source reads.
     pub source_ref: Option<String>,
     pub threshold: Option<Threshold>,
@@ -552,6 +559,21 @@ impl HabitOut {
     }
 }
 
+/// Every habit by name, with or without the archived ones.
+pub fn habits(store: &Store<'_>, archived: bool) -> Result<Vec<HabitOut>> {
+    let habits: Vec<Habit> = store.rows(
+        "WHERE ? OR archived_at IS NULL ORDER BY name, slug",
+        [archived],
+    )?;
+    habits.iter().map(|habit| shown(store, habit)).collect()
+}
+
+fn span_view(store: &Store<'_>, span: Period, as_of: Option<Day>) -> Result<HabitsSpan> {
+    let today = Today::on(store, as_of);
+    let last = span.around(today.day).1;
+    habits_span(store, &Habits::active(store, last, None)?, span, today)
+}
+
 fn shown(store: &Store<'_>, habit: &Habit) -> Result<HabitOut> {
     HabitOut::on(store, habit, &rules(store, habit.id)?, store.today())
 }
@@ -763,7 +785,7 @@ fn set_note(store: &Store<'_>, habit: &Habit, day: Day, text: &str) -> Result<Op
 // --- Freezes ---------------------------------------------------------------------------------
 
 #[derive(Serialize)]
-struct Freeze {
+pub struct Freeze {
     id: i64,
     /// Empty when it freezes every habit.
     habit: Option<String>,
@@ -787,7 +809,7 @@ impl Freeze {
 }
 
 /// Every freeze, newest first; with a habit, its own and those for every habit.
-fn freezes(store: &Store<'_>, slug: Option<&str>) -> Result<Vec<Freeze>> {
+pub fn freezes(store: &Store<'_>, slug: Option<&str>) -> Result<Vec<Freeze>> {
     let wanted = slug
         .filter(|slug| !slug.is_empty())
         .map(|slug| habit(store, slug))

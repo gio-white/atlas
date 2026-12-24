@@ -265,11 +265,10 @@ pub struct HabitsDay {
     rows: Vec<DayRow>,
 }
 
-pub fn habits_day(store: &Store<'_>, as_of: Option<Day>) -> Result<HabitsDay> {
-    let today = Today::on(store, as_of);
+/// `habits` are the ones in use, read up to the end of the week.
+pub fn habits_day(store: &Store<'_>, habits: &Habits, today: Today) -> Result<HabitsDay> {
     let day = today.day;
     let (monday, sunday) = Period::Week.around(day);
-    let habits = Habits::active(store, sunday, None)?;
     let mut rows = Vec::new();
     let mut runs = Vec::new();
     for (tracked, run) in habits.runs(today, sunday, None) {
@@ -329,8 +328,13 @@ pub struct HabitsSpan {
     trend: Vec<SpanKept>,
 }
 
-pub fn habits_span(store: &Store<'_>, span: Period, as_of: Option<Day>) -> Result<HabitsSpan> {
-    let today = Today::on(store, as_of);
+/// `habits` are the ones in use, read up to the end of the week or month.
+pub fn habits_span(
+    store: &Store<'_>,
+    habits: &Habits,
+    span: Period,
+    today: Today,
+) -> Result<HabitsSpan> {
     let (first, last) = span.around(today.day);
     let (before_first, before_last) = span.around(first - 1);
     let same_day = (before_first + (today.day - first)).min(before_last);
@@ -344,7 +348,6 @@ pub fn habits_span(store: &Store<'_>, span: Period, as_of: Option<Day>) -> Resul
     }
     spans.reverse();
 
-    let habits = Habits::active(store, last, None)?;
     let before = habits.kept_by_habit(before_first, Today::on(store, Some(same_day)));
     let mut rows = Vec::new();
     let mut runs = Vec::new();

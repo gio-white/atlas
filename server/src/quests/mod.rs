@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 pub use item::{Item, ItemRef, Key, Kind, Status};
 pub use outline::{ItemView, MainQuests, Scheduled, TaskView, Today};
-pub use sessions::{Kept, schedule, sessions_kept};
+pub use sessions::{Kept, Session, schedule, sessions_on};
 pub use tree::Quests;
 
 use crate::app::{Route, delete, get, patch, post, put};

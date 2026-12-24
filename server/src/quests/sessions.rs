@@ -177,20 +177,28 @@ pub struct Kept {
     pub total: usize,
 }
 
-/// Of the sessions starting from `start` up to `end`: done ones are kept; missed ones and those
-/// still planned after their end only count in the total. Cancelled ones, and planned ones that
-/// are not over, are left out.
-pub fn sessions_kept(store: &Store<'_>, start: Instant, end: Instant) -> Result<Kept> {
-    let rows: Vec<TimeBlock> =
-        store.rows("WHERE start_at >= ? AND start_at < ?", params![start, end])?;
-    let mut found = Kept::default();
-    for row in rows {
-        let kept = row.status == BlockStatus::Completed;
-        found.kept += usize::from(kept);
-        let due = row.status == BlockStatus::Missed || row.is_unconfirmed(store.now());
-        found.total += usize::from(kept || due);
+impl Kept {
+    /// Done sessions are kept; missed ones, and those still planned after their end, only count
+    /// in the total. Cancelled ones, and planned ones that are not over, are left out.
+    pub fn of<'s>(sessions: impl IntoIterator<Item = &'s TimeBlock>, now: Instant) -> Self {
+        let mut found = Self::default();
+        for session in sessions {
+            let kept = session.status == BlockStatus::Completed;
+            let due = session.status == BlockStatus::Missed || session.is_unconfirmed(now);
+            found.kept += usize::from(kept);
+            found.total += usize::from(kept || due);
+        }
+        found
     }
-    Ok(found)
+}
+
+/// The sessions that start on one of these days, oldest first.
+pub fn sessions_on(store: &Store<'_>, first: Day, last: Day) -> Result<Vec<TimeBlock>> {
+    let (start, end) = store.span(first, last);
+    store.rows(
+        "WHERE start_at >= ? AND start_at < ? ORDER BY start_at, id",
+        [start, end],
+    )
 }
 
 fn find(store: &Store<'_>, id: i64) -> Result<TimeBlock> {

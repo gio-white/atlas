@@ -10,7 +10,7 @@ use std::rc::Rc;
 use rusqlite::params;
 use serde::Serialize;
 
-pub use report::{Dashboard, period_figures};
+pub use report::{Dashboard, DayBar, daily_bars, dashboard, period_figures};
 
 use crate::app::{Route, delete, get, patch, post};
 use crate::base::*;
