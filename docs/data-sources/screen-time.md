@@ -24,9 +24,11 @@ Send UTC.
 
 ## De-duplication
 
-Not handled yet (see [overview](overview.md#ingestion-contract)).
+Handled for the phone's deliveries ([phone](../domain/phone.md#rules-and-calculations)), not for
+`POST /screen/sessions`.
 
 ## Sources
 
-To be decided (phone and computer usage exports). Until then the demo seed provides synthetic
-sessions.
+Your iPhone, through `POST /phone/deliveries`: [format](phone-format.md),
+[Shortcut guide](iphone-shortcut.md). Phone sessions are daily totals per app, so they have
+no hours. Until it is set up, the demo seed provides synthetic sessions.

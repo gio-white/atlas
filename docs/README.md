@@ -47,6 +47,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/domain/challenge*.py` | `docs/domain/challenges.md` |
 | `src/atlas/domain/capture.py` | `docs/domain/capture.md` |
 | `src/atlas/domain/when.py` | `docs/domain/capture.md` |
+| `src/atlas/domain/phone.py` | `docs/domain/phone.md`, `docs/data-sources/phone-format.md` |
 | `src/atlas/domain/instants.py` | `docs/architecture/data-model.md` |
 | `src/atlas/domain/*` | `docs/architecture/overview.md` |
 | `src/atlas/db/models.py` | `docs/architecture/data-model.md`, the feature's `docs/domain/*.md` (Data model) |
@@ -65,6 +66,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/life.py` | `docs/domain/journal.md` |
 | `src/atlas/services/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
 | `src/atlas/services/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
+| `src/atlas/services/phone.py` | `docs/domain/phone.md`, `docs/data-sources/phone-format.md`, `docs/data-sources/iphone-shortcut.md` |
+| `src/atlas/services/phone_history.py` | `docs/domain/phone.md` |
+| `src/atlas/services/health.py` | `docs/domain/phone.md` |
 | `src/atlas/services/public_web.py` | `docs/domain/library.md` |
 | `src/atlas/services/library*.py` | `docs/domain/library.md` |
 | `src/atlas/services/habit_data.py` | `docs/domain/habits.md` |
@@ -100,6 +104,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/api/routers/views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md`, `docs/domain/calendar-view.md` |
 | `src/atlas/api/routers/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
 | `src/atlas/api/routers/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
+| `src/atlas/api/routers/phone.py`, `src/atlas/api/phone_schemas.py` | `docs/domain/phone.md`, `docs/data-sources/phone-format.md` |
 | `src/atlas/api/routers/journal.py` | `docs/domain/journal.md` |
 | `src/atlas/api/routers/library.py` | `docs/domain/library.md` |
 | `src/atlas/api/routers/port.py` | `docs/architecture/cli.md`, `docs/architecture/migrations.md` |
@@ -193,7 +198,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/thisWeek.ts` | `docs/domain/this-week.md` |
 | `web/src/pages/settings/MetricsPage.tsx` | `docs/domain/trackers-and-entries.md` |
 | `web/src/pages/settings/ScreenTimeSetupPage.tsx` | `docs/domain/screen-time.md` |
-| `web/src/pages/settings/DevicesPage.tsx` | `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
+| `web/src/pages/settings/DevicesPage.tsx` | `docs/domain/phone.md`, `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
+| `web/src/components/settings/PhoneSettings.tsx`, `web/src/lib/phone.ts` | `docs/domain/phone.md` |
 | `web/src/pages/settings/*` | `docs/product/navigation.md` |
 | `web/src/lib/labels.ts` | `docs/product/ux-writing.md`, `docs/domain/trackers-and-entries.md` |
 | `web/src/components/LogDialog.tsx` | `docs/domain/trackers-and-entries.md` |

@@ -20,6 +20,8 @@ from atlas.db.models import (
     HabitNote,
     HabitRule,
     HabitSupport,
+    HealthDay,
+    HealthWorkout,
     LibraryTitle,
     LibraryTitleTopic,
     LibraryTopic,
@@ -61,6 +63,7 @@ from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
 from atlas.domain.quests import QuestKind
 from atlas.services.clock import resolve_today
 from atlas.services.errors import ServiceError, ValidationError
+from atlas.services.health import export_health, import_health
 from atlas.services.library import image_media_type, validate_image_url, validate_link
 from atlas.services.lookups import (
     require_habit,
@@ -199,6 +202,7 @@ def export_all(session: Session) -> dict[str, Any]:
         "sleep_sessions": [
             _export_sleep_session(row, stages_by_sleep.get(row.id, [])) for row in sleep_sessions
         ],
+        **export_health(session),
         **export_quests(session),
         "habit_supports": _export_habit_supports(session),
         "challenges": _export_challenges(session),
@@ -292,6 +296,7 @@ def _import_all(session: Session, payload: dict[str, Any], *, replace: bool) -> 
         _import_library_title(session, raw)
     for raw in payload.get("sleep_sessions", []):
         _import_sleep_session(session, raw)
+    import_health(session, payload)
     if has_quests:
         quest_ids = import_quests(session, {key: payload.get(key, []) for key in QUEST_SECTIONS})
         if version < PERCENT_WEIGHTS_SCHEMA_VERSION:
@@ -339,6 +344,8 @@ def _clear_user_data(session: Session) -> None:
         HabitFreeze,
         SleepSessionStage,
         SleepSession,
+        HealthDay,
+        HealthWorkout,
         LibraryTitleTopic,
         LibraryTitle,
         LibraryTopic,
@@ -727,6 +734,7 @@ def _export_sleep_session(row: SleepSession, stages: list[SleepSessionStage]) ->
         "note": row.note,
         "source": str(row.source),
         "created_at": iso_dt(row.created_at),
+        "device": row.device,
         "stages": [
             {
                 "stage": str(stage.stage),
@@ -746,6 +754,7 @@ def _import_sleep_session(session: Session, raw: dict[str, Any]) -> None:
         note=raw.get("note"),
         source=Source(raw.get("source", Source.IMPORT)),
         created_at=parse_datetime(raw.get("created_at")) or datetime.now(UTC),
+        device=raw.get("device"),
     )
     session.add(row)
     session.flush()

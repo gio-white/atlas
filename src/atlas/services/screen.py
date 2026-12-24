@@ -249,10 +249,17 @@ def create_screen_app(
     category = require_screen_category(session, normalize_slug(category_slug))
     if category.archived_at is not None:
         raise ValidationError(f"screen_category {category.slug!r} is archived")
-    display = name if name is not None else display_name(slug)
+    app = add_screen_app(session, slug, name or display_name(slug), category)
+    session.commit()
+    session.refresh(app)
+    return app
+
+
+def add_screen_app(session: Session, slug: str, name: str, category: ScreenCategory) -> ScreenApp:
+    """Add an app with its backing metric. The slug must be free; does not commit."""
     metric = Metric(
         slug=slug,
-        name=display,
+        name=name,
         value_type=ValueType.DURATION,
         unit="min",
         aggregation=Aggregation.SUM,
@@ -263,13 +270,12 @@ def create_screen_app(
     session.flush()
     app = ScreenApp(
         slug=slug,
-        name=display,
+        name=name,
         category_id=category.id,
         metric_id=metric.id,
     )
     session.add(app)
-    session.commit()
-    session.refresh(app)
+    session.flush()
     return app
 
 

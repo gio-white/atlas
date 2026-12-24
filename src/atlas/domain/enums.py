@@ -53,6 +53,8 @@ class Source(StrEnum):
     CLI = "cli"
     API = "api"
     IMPORT = "import"
+    PHONE = "phone"
+    """Sent by your iPhone (docs/domain/phone.md)."""
 
 
 class ScreenJudgment(StrEnum):

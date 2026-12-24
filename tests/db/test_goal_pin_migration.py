@@ -27,4 +27,4 @@ def test_pin_rank_is_added_and_goals_kept(tmp_path):
     with Session(engine) as session:
         goal = session.exec(select(Goal)).one()
         assert (goal.title, goal.pin_rank) == ("Ship", None)
-        assert session.get(SchemaVersion, 1).version == CURRENT_SCHEMA_VERSION == 23
+        assert session.get(SchemaVersion, 1).version == CURRENT_SCHEMA_VERSION == 24

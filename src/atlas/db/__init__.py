@@ -23,12 +23,16 @@ from atlas.db.models import (
     HabitMark,
     HabitRule,
     HabitSupport,
+    HealthDay,
+    HealthWorkout,
     LibraryTitle,
     LibraryTitleTopic,
     LibraryTopic,
     Metric,
     Milestone,
     Note,
+    PhoneDelivery,
+    PhoneKey,
     SchemaVersion,
     ScreenApp,
     ScreenBudget,
@@ -43,6 +47,10 @@ from atlas.db.models import (
 )
 
 __all__ = [
+    "HealthDay",
+    "HealthWorkout",
+    "PhoneDelivery",
+    "PhoneKey",
     "Ambition",
     "CalendarPush",
     "CalendarPushEvent",

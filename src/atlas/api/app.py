@@ -23,6 +23,7 @@ from atlas.api.routers import (
     library_router,
     metrics_router,
     notes_router,
+    phone_router,
     port_router,
     quest_views_router,
     quests_router,
@@ -100,6 +101,7 @@ def create_app(
     app.include_router(time_blocks_router)
     app.include_router(quest_views_router)
     app.include_router(journal_router)
+    app.include_router(phone_router)
     app.include_router(port_router)
     app.include_router(calendars_router)
     app.include_router(challenges_router)
