@@ -286,7 +286,7 @@ The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal
 `listening` (starting or recording), `thinking` (sending or working), then the result's tone
 `good` / `warn` / `bad` while it shows, else `idle` (`signalFor`), and the live input level and spectrum
 (`voiceSpectrum`, from `VoiceRecording.spectrum`) while it listens. Anything may start or send a recording by dispatching `atlas:voice-toggle`
-(`toggleVoice`); Home's orb does this when pressed, and the floating orb from its menu ([home](home.md)).
+(`toggleVoice`); Home's orb does this when pressed, and the floating orb from its tools ([home](home.md)).
 
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`; [quests](quests.md#screens)) is the capture
 point, one column of sections:

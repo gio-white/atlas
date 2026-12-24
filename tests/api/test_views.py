@@ -78,6 +78,6 @@ def test_home_gives_what_each_of_its_views_gives(client):
         "habits": "/habits",
         "week": f"/views/week-so-far?as_of={day}",
         "challenges": f"/views/challenges?as_of={day}",
-        "quests": "/views/main-quests",
+        "quests": f"/views/pinned-goals?as_of={day}",
     }
     assert response.json() == {name: client.get(path).json() for name, path in parts.items()}

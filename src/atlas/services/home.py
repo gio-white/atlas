@@ -21,7 +21,7 @@ from atlas.services.habit_views import (
     load_habit_data,
 )
 from atlas.services.habits import list_freezes, list_habits
-from atlas.services.quest_views import MainQuestsView, TodayView, main_quests_view, today_view
+from atlas.services.quest_views import PinnedGoalsView, TodayView, pinned_goals_view, today_view
 from atlas.services.quests import QuestIndex
 from atlas.services.screen import ScreenDashboard, ScreenDayBar, screen_daily, screen_dashboard
 from atlas.services.sleep import sleep_view
@@ -43,7 +43,7 @@ class HomeView:
     habits: list[Habit]
     week: WeekSoFar
     challenges: ChallengesView
-    quests: MainQuestsView
+    quests: PinnedGoalsView
 
 
 def home_view(
@@ -67,5 +67,5 @@ def home_view(
         habits=list_habits(session),
         week=week_so_far(session, as_of=day, now=now, habit_data=data),
         challenges=challenges_view(session, as_of=day),
-        quests=main_quests_view(session, now=now, index=index),
+        quests=pinned_goals_view(session, as_of=day, now=now, index=index),
     )

@@ -13,6 +13,7 @@ from atlas.api.quest_schemas import (
     CompleteRequest,
     GoalCreate,
     GoalOut,
+    GoalPins,
     GoalUpdate,
     MilestoneCreate,
     MilestoneOut,
@@ -45,6 +46,7 @@ from atlas.services.quests import (
     list_containers,
     list_tasks,
     organize_task,
+    pin_goals,
     promote_task,
     reopen_container,
     set_task_weights,
@@ -197,6 +199,12 @@ def _weights_route(kind: QuestKind, prefix: str) -> None:
 
 _weights_route(QuestKind.MILESTONE, "/milestones")
 _weights_route(QuestKind.SIDE_QUEST, "/side-quests")
+
+
+@router.put("/goals/pinned", status_code=204, summary="Pin goals to Home, in order")
+def put_pinned_goals(session: SessionDep, body: GoalPins) -> Response:
+    pin_goals(session, body.goal_ids)
+    return Response(status_code=204)
 
 
 @router.get("/tasks", response_model=list[TaskOut], summary="List tasks")

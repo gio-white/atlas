@@ -1145,6 +1145,33 @@ export type SideQuestTree = { side_quest: SideQuest; chapters: ChapterTree[]; ta
 export type SideQuests = { side_quests: SideQuest[]; standalone_tasks: QuestTask[] }
 export type Inbox = { count: number; tasks: QuestTask[] }
 export type ScheduledBlock = { block: TimeBlock; task: QuestTask }
+/** A goal pinned to Home: its road, how it moves, and what this week holds for it. */
+export type PinnedGoal = {
+  goal: QuestGoal
+  milestones: QuestMilestone[]
+  activity: GoalActivity
+  /** What finishing its next task adds to its progress, 0…1. */
+  next_adds: number | null
+  /** This week's sessions, cancelled ones left out. */
+  sessions: ScheduledBlock[]
+  /** Minutes of finished sessions in each of the last six weeks, this week last. */
+  weeks: { start: string; minutes: number }[]
+  planned_minutes: number
+  done_minutes: number
+  /** Progress gained since Monday, 0…1. */
+  gained: number | null
+  started_on: string
+  /** When it is done at the pace of the last six weeks; null when nothing moved. */
+  forecast: { on: string; days_late: number | null } | null
+}
+/** The goals on Home (`chosen` is false while you pinned none and the first ones show), the other
+ * active goals, and the ambitions the shown ones feed. */
+export type PinnedGoals = {
+  chosen: boolean
+  pinned: PinnedGoal[]
+  others: QuestGoal[]
+  ambitions: Ambition[]
+}
 export type TodayQuests = {
   date: string
   blocks: ScheduledBlock[]
@@ -1407,6 +1434,13 @@ export function listTimeBlocks(start: string, end: string): Promise<TimeBlock[]>
 
 export function getMainQuests(includeArchived?: boolean): Promise<MainQuests> {
   return request(`/views/main-quests${archivedQuery(includeArchived)}`)
+}
+export function getPinnedGoals(asOf: string): Promise<PinnedGoals> {
+  return request(`/views/pinned-goals?as_of=${asOf}`)
+}
+/** Pin these goals to Home, first one on top; every other is unpinned. */
+export function pinGoals(goalIds: number[]): Promise<void> {
+  return request('/goals/pinned', { method: 'PUT', body: JSON.stringify({ goal_ids: goalIds }) })
 }
 export function getQuestMap(): Promise<QuestMap> {
   return request('/views/quest-map')
@@ -1746,7 +1780,7 @@ export type HomeAnswer = {
   habits: Habit[]
   week: WeekSoFar
   challenges: ChallengesView
-  quests: MainQuests
+  quests: PinnedGoals
 }
 
 /** The read `index.html` starts for Home before the app's code has arrived. */

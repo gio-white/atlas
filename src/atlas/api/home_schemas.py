@@ -3,7 +3,7 @@
 from pydantic import BaseModel
 
 from atlas.api.challenge_schemas import ChallengesOut
-from atlas.api.quest_schemas import MainQuestsOut, TodayOut
+from atlas.api.quest_schemas import PinnedGoalsOut, TodayOut
 from atlas.api.schemas import (
     HabitFreezeOut,
     HabitOut,
@@ -27,4 +27,4 @@ class HomeOut(BaseModel):
     habits: list[HabitOut]
     week: WeekSoFarOut
     challenges: ChallengesOut
-    quests: MainQuestsOut
+    quests: PinnedGoalsOut
