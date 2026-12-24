@@ -22,12 +22,12 @@ spec.loader.exec_module(docs_gate)
 @pytest.mark.parametrize(
     ("staged", "message", "blocked"),
     [
-        (["src/atlas/services/habits.py"], "Fix streaks", True),
+        (["server/src/habits/mod.rs"], "Fix streaks", True),
         (["web/src/pages/HabitsPage.tsx"], "Tweak copy", True),
-        (["src/atlas/services/habits.py", "docs/domain/habits.md"], "Fix streaks", False),
-        (["src/atlas/services/habits.py"], f"Refactor\n\n{TRAILER}\n", False),
-        (["src/atlas/services/habits.py"], f"Refactor {TRAILER} inline", True),
-        (["tests/services/test_habits.py"], "Add a test", False),
+        (["server/src/habits/mod.rs", "docs/domain/habits.md"], "Fix streaks", False),
+        (["server/src/habits/mod.rs"], f"Refactor\n\n{TRAILER}\n", False),
+        (["server/src/habits/mod.rs"], f"Refactor {TRAILER} inline", True),
+        (["server/tests/scenarios/habits.jsonl"], "Add a test", False),
         (["web/package.json", "README.md"], "Bump", False),
         ([], "Empty", False),
     ],
@@ -39,7 +39,7 @@ def test_decide(staged, message, blocked):
 def test_doc_map_names_docs_for_blocked_code():
     doc_map = docs_gate.load_doc_map(ROOT)
     assert doc_map, "docs/README.md must keep the code → doc map table"
-    docs = docs_gate.docs_for(["src/atlas/services/habits.py"], doc_map)
+    docs = docs_gate.docs_for(["server/src/habits/mod.rs"], doc_map)
     assert docs == ["`docs/domain/habits.md`"]
 
 
@@ -47,9 +47,9 @@ def test_every_code_file_maps_to_a_doc():
     doc_map = docs_gate.load_doc_map(ROOT)
     files = [
         str(path.relative_to(ROOT))
-        for base in ("src", "web/src")
+        for base in ("server/src", "web/src")
         for path in (ROOT / base).rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
+        if path.is_file()
     ]
     unmapped = [path for path in files if not docs_gate.docs_for([path], doc_map)]
     assert not unmapped, f"add rows to the code → doc map in docs/README.md: {unmapped}"
@@ -76,8 +76,8 @@ def repo(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / ".githooks", tmp_path / ".githooks")
     (tmp_path / "docs").mkdir()
     shutil.copy(ROOT / "docs" / "README.md", tmp_path / "docs" / "README.md")
-    (tmp_path / "src" / "atlas" / "services").mkdir(parents=True)
-    (tmp_path / "src" / "atlas" / "services" / "habits.py").write_text("x = 1\n")
+    (tmp_path / "server" / "src" / "habits").mkdir(parents=True)
+    (tmp_path / "server" / "src" / "habits" / "mod.rs").write_text("// 1\n")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-q", "-m", "init")
     git(tmp_path, "config", "core.hooksPath", ".githooks")
@@ -85,7 +85,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def change_code(repo: Path) -> None:
-    (repo / "src" / "atlas" / "services" / "habits.py").write_text("x = 2\n")
+    (repo / "server" / "src" / "habits" / "mod.rs").write_text("// 2\n")
 
 
 def change_docs(repo: Path) -> None:
@@ -136,7 +136,7 @@ def test_claude_hook_blocks_code_only_commit(repo):
 def test_claude_hook_sees_files_added_in_the_same_command(repo):
     change_code(repo)
     assert claude_decision(repo, "git add -A && git commit -m 'Change code'") == "deny"
-    assert claude_decision(repo, "git add src && git commit -m 'Change code'") == "deny"
+    assert claude_decision(repo, "git add server && git commit -m 'Change code'") == "deny"
     assert claude_decision(repo, "git commit -am 'Change code'") == "deny"
 
 

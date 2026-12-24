@@ -13,9 +13,6 @@ from pathlib import Path
 
 import pytest
 
-from atlas.services.capture_speech import transcribe, warm_speech
-from atlas.settings import SpeechServer
-
 SOURCE = Path(__file__).resolve().parents[1] / "tools" / "speech_server.py"
 spec = importlib.util.spec_from_file_location("speech_server", SOURCE)
 assert spec is not None and spec.loader is not None
@@ -88,30 +85,47 @@ def server():
     running = speech_server.make_server("127.0.0.1", 0, fake(loads))
     thread = threading.Thread(target=running.serve_forever, daemon=True)
     thread.start()
-    yield SpeechServer(url=f"http://127.0.0.1:{running.server_port}", name="parakeet"), loads
+    yield f"http://127.0.0.1:{running.server_port}", loads
     running.shutdown()
     running.server_close()
 
 
-def test_atlas_wakes_it_and_gets_text(server):
-    address, loads = server
-    with urllib.request.urlopen(f"{address.url}/health") as answer:
+def send(url, recording):
+    """A recording in the form Atlas sends (server/src/captures/speech.rs)."""
+    line = "atlas-recording-0"
+    head = f'--{line}\r\nContent-Disposition: form-data; name="model"\r\n\r\nparakeet\r\n'
+    head += (
+        f'--{line}\r\nContent-Disposition: form-data; name="file"; filename="capture.wav"\r\n'
+        "Content-Type: audio/wav\r\n\r\n"
+    )
+    asked = urllib.request.Request(
+        f"{url}/v1/audio/transcriptions",
+        data=head.encode() + recording + f"\r\n--{line}--\r\n".encode(),
+        headers={"Content-Type": f"multipart/form-data; boundary={line}"},
+    )
+    with urllib.request.urlopen(asked) as answer:
+        return json.load(answer)
+
+
+def test_it_is_woken_and_turns_a_recording_into_text(server):
+    url, loads = server
+    with urllib.request.urlopen(f"{url}/health") as answer:
         assert json.load(answer)["loaded"] is False
-    warm_speech(address)
+    urllib.request.urlopen(f"{url}/warm", data=b"").close()
     assert loads == [1]
-    assert transcribe(address, wav(loud(3)), "audio/wav").text == "3s"
+    assert send(url, wav(loud(3)))["text"] == "3s"
 
 
 def test_another_format_is_refused(server):
-    address, _ = server
-    with pytest.raises(Exception, match="answered 400"):
-        transcribe(address, wav(loud(1), rate=8000), "audio/wav")
+    url, _ = server
+    with pytest.raises(urllib.error.HTTPError, match="400"):
+        send(url, wav(loud(1), rate=8000))
 
 
 def test_a_web_page_is_refused(server):
-    address, loads = server
+    url, loads = server
     asked = urllib.request.Request(
-        f"{address.url}/warm", data=b"", headers={"Origin": "https://evil.example"}
+        f"{url}/warm", data=b"", headers={"Origin": "https://evil.example"}
     )
     with pytest.raises(urllib.error.HTTPError, match="403"):
         urllib.request.urlopen(asked)

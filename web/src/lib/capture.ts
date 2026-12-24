@@ -42,7 +42,7 @@ export const PLACE_KIND_LABELS: Record<PlaceKind, string> = {
   habit: 'Habit',
 }
 
-/** What each kind can go under; mirrors PLACE_KINDS in src/atlas/domain/capture.py. */
+/** What each kind can go under; mirrors `check_place` in server/src/captures/filing.rs. */
 const PLACES: Partial<Record<CaptureItemKind, readonly PlaceKind[]>> = {
   task: ['ambition', 'goal', 'milestone', 'chapter', 'side_quest'],
   note: ['ambition', 'goal', 'milestone', 'chapter', 'side_quest', 'task', 'habit'],

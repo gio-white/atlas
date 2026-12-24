@@ -5,7 +5,7 @@ the gate that enforces it. The reasoning is [decision 0005](../decisions/0005-do
 
 ## The rule
 
-A commit that stages files under `src/` or `web/src/` must also stage at least one file under
+A commit that stages files under `server/src/` or `web/src/` must also stage at least one file under
 `docs/`. When you reviewed the docs and they genuinely need no change (a refactor, a test-only
 helper, a typo in code), add this line to the commit message on its own line:
 
@@ -60,5 +60,5 @@ Claude hook payload, and the real git hooks in a temporary repository.
 Besides the gate, two tests catch docs that drifted from code (they run with the normal test
 suites; see [testing](testing.md#drift-checks)):
 
-- every FastAPI route is in an API table, and every documented route exists;
+- every route of the server is in an API table, and every documented route exists;
 - every route in `web/src/App.tsx` is in [navigation](../product/navigation.md).

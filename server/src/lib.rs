@@ -13,6 +13,8 @@ pub mod cli;
 mod days;
 mod db;
 mod demo;
+#[cfg(test)]
+mod drift;
 mod habits;
 mod home;
 mod internet;

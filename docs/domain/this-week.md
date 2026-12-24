@@ -25,18 +25,18 @@ sleep sessions, screen sessions, and library titles.
 
 ## Rules and calculations
 
-`src/atlas/services/week.py`:
+`server/src/days.rs`:
 
 - `week_numbers(session, as_of, now)` computes one window, Monday of `as_of`'s week to `as_of`
-  (local dates; UTC bounds from `local_day_bounds`). Looking back at a past day, "now" is the
+  (local dates). Looking back at a past day, "now" is the
   end of that day, so a session answered later still counts by what it is now, but a session
   that had not ended by then is not yet due an answer.
 - `this_week(session, as_of, now)` returns the window for `as_of` (`current`), the window for
   `as_of − 7 days` (`previous`), `week_start` / `week_end` (Monday and Sunday), `complete`
   (`as_of` is the Sunday), and each active habit's part of Habits kept (`habits`).
-- `week_so_far` is Home's subset of `week_numbers`.
-- `week_days(session, as_of, now)` gives one row per day from Monday to `as_of`, for the bars: the
-  calendar's `day_figures` ([calendar](calendar-view.md#rules-and-calculations)) with `as_of` as the
+- `so_far` is Home's subset of `week_numbers`.
+- The week also gives one row per day from Monday to `as_of`, for the bars: the
+  calendar's `calendar_days` ([calendar](calendar-view.md#rules-and-calculations)) with `as_of` as the
   last day judged. Days still to come are not listed.
 
 Each number, per window:
@@ -47,10 +47,10 @@ Each number, per window:
 | Quests | Tasks completed | tasks whose status is completed and whose `completed_at` falls in the window; a task reopened since does not count |
 | Quests | Milestones completed | milestones whose status is completed and whose `completed_at` falls in the window |
 | Habits | Habits kept | `habits_kept`: min(Done, target) over the target across active habits; finished days count, and today once Done; a weekly or monthly habit's whole target. The previous window's last day is judged as its "today", like for like ([habits](habits.md#day-results-streaks-and-habits-kept)) |
-| Habits | One row per habit | `habits_kept_by_habit`: each active habit's `done` and `target` for the window; the rows add up to Habits kept |
+| Habits | One row per habit | `kept_by_habit`: each active habit's `done` and `target` for the window; the rows add up to Habits kept |
 | Sleep | Time asleep, average; bedtime, average; wake time, average | `average_asleep`, `average_bed_offset`, `average_wake_offset` of the sleep view over the window's days ([sleep](sleep.md)); bedtime and wake time are minutes from local midnight, negative before midnight |
 | Sleep | Missing nights | days in the window without a night |
-| Screen time | Total, daily average, score, and the Good / Neutral / Bad split | the week dashboard's figures for `as_of` (`screen_period_math`, period week, which is clipped to Monday–`as_of`; budgets are not read) ([screen time](screen-time.md)); the split is the `useful` / `neutral` / `waste` minutes |
+| Screen time | Total, daily average, score, and the Good / Neutral / Bad split | the week dashboard's figures for `as_of` (`period_figures`, period week, which is clipped to Monday–`as_of`; budgets are not read) ([screen time](screen-time.md)); the split is the `useful` / `neutral` / `waste` minutes |
 | Library | Titles finished | `finished_in_range` of the library dashboard, period week ([library](library.md)) |
 
 ## API
@@ -95,11 +95,9 @@ tab; `/stats` opens it.
 
 ## Tests
 
-- `tests/services/test_week.py` — the same weekdays a week earlier, a past Sunday as a complete
-  week, tasks / milestones / titles finished in the window (a reopened task left out), the
-  each habit's part adding up to Habits kept (today counted once Done), the screen split and sleep times; and Home's week so
-  far
-- `tests/api/test_views.py` — `GET /views/this-week`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `demo` scenario — several weeks of `GET /views/this-week`
 - `web/src/lib/thisWeek.test.ts` — titles, range line, week steps, the wording of changes
 - `web/src/pages/ThisWeekPage.test.tsx` — the five blocks with their changes and links (each habit's "4 of 5" and its page), empty
   states

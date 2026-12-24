@@ -1,6 +1,6 @@
 # 0032 — Rust for hot calculations, and no server cache
 
-Status: accepted (2026-12-23; Giorgio asked for Rust "where it can be really good", moved
+Status: accepted; the Rust module is replaced by [0036](0036-the-server-in-rust.md) (2026-12-23; Giorgio asked for Rust "where it can be really good", moved
 progressively, with a guideline, and whether a caching layer makes sense).
 
 ## Context
@@ -12,8 +12,8 @@ ideas were on the table: Rust, and a cache.
 ## Decision
 
 - **Rust for calculations that are measured to be slow**, as an optional module called from
-  services. Python stays the reference, and tests hold the two together. How, and what comes next:
-  [Rust engine](../architecture/native.md).
+  services. Python stays the reference, and tests hold the two together. (Until 0036
+  made the whole server Rust.)
 - **No cache on the server.** A trial kept whole answers until the database changed or the minute
   turned (many answers depend on the time). Reloading Home at three years went from 288 to 165 ms,
   but only when reopened within the same minute; after a tick or a few minutes away, when speed is

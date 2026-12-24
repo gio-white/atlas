@@ -12,7 +12,7 @@ Run it next to Atlas, from the repository root (the first run downloads the mode
 
     uv run --with "onnx-asr[cpu,hub]" python tools/speech_server.py
     # then start Atlas with
-    ATLAS_SPEECH_URL=http://127.0.0.1:8090 uv run atlas serve
+    ATLAS_SPEECH_URL=http://127.0.0.1:8090 cargo atlas serve
 
 It listens on 127.0.0.1 only. --full loads the unquantized model (slower, a little better).
 A long recording is read in pieces of about 20 seconds, cut where you pause: in one piece, five

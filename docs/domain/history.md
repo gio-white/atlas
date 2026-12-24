@@ -31,7 +31,9 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/services/test_entries.py`, `tests/api/test_entries.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `trackers` scenario
 - `web/src/lib/entries.test.ts`
 - `web/src/pages/displayOnly.test.tsx` (All entries sends `include_automatic: false` by default and drops it when the switch is off)
 

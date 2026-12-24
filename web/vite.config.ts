@@ -7,9 +7,8 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const API = 'http://127.0.0.1:8000'
-const API_UNREACHABLE = 'API is not reachable. Start it with atlas serve.'
+const API_UNREACHABLE = 'API is not reachable. Start it with cargo atlas serve.'
 const apiPrefixes = [
-  '/areas',
   '/ambitions',
   '/chapters',
   '/metrics',
@@ -21,8 +20,6 @@ const apiPrefixes = [
   '/entries',
   '/views',
   '/screen',
-  '/updates',
-  '/slips',
   '/sleep',
   '/tasks',
   '/time-blocks',

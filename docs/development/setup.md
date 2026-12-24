@@ -5,7 +5,11 @@ project configuration behind it.
 
 ## Dependencies and tool configuration
 
-Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`; `uv_build` is the build backend. Ruff and pytest are configured in the same `pyproject.toml`: ruff at line length 100 targeting `py312` with `E`, `F`, `I`, `UP`, `B`, `SIM`, and `TID` selected (and `ruff format` at the same width), pytest with `testpaths = ["tests"]` and `--strict-markers --strict-config`. Ruff skips `.claude/skills/` (vendored skill helper scripts) and `.claude/rules/` (illustrative examples) but lints `.claude/hooks/`. Frontend dependencies are declared in `web/package.json` and pinned in `web/pnpm-lock.yaml`; Biome is configured in `web/biome.json` (2-space indent, line width 100, single quotes).
+The server's dependencies are declared in `server/Cargo.toml` and pinned in `Cargo.lock`; the `Cargo.toml` at the top makes `cargo` work from anywhere in the repository and sets how it builds, and `.cargo/config.toml` adds `cargo atlas`. It needs Rust 1.88 or later and a C compiler, for the SQLite that is built in.
+
+Frontend dependencies are declared in `web/package.json` and pinned in `web/pnpm-lock.yaml`; Biome is configured in `web/biome.json` (2-space indent, line width 100, single quotes).
+
+Python is only for `tools/`, `tests/`, and `.claude/hooks/`: `pyproject.toml` holds ruff (line length 100, `py312`) and pytest, with no packages to run Atlas.
 
 ## Enable the docs gate (once per clone)
 

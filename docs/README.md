@@ -2,7 +2,7 @@
 
 The knowledge base for Atlas, maintained alongside the code. A change in behavior and the
 matching doc edit belong to the same commit: code and docs disagreeing is a bug, not a stale
-doc. Commits that touch `src/` or `web/src/` without touching `docs/` are blocked
+doc. Commits that touch `server/src/` or `web/src/` without touching `docs/` are blocked
 ([docs-sync](development/docs-sync.md)).
 
 How to install and run Atlas is in the root [README](../README.md).
@@ -33,87 +33,40 @@ blocked commit should review, so keep it a plain two-column table.
 
 | Code | Docs |
 | ---- | ---- |
-| `src/atlas/domain/buckets.py` | `docs/domain/trackers-and-entries.md` |
-| `src/atlas/domain/rollup.py` | `docs/domain/trackers-and-entries.md` |
-| `src/atlas/domain/habits.py` | `docs/domain/habits.md` |
-| `src/atlas/domain/caps.py` | `docs/domain/screen-time.md` |
-| `src/atlas/domain/habit_sources.py` | `docs/domain/habits.md` |
-| `src/atlas/domain/habit_migration.py` | `docs/domain/habits.md`, `docs/architecture/migrations.md` |
-| `src/atlas/domain/quests.py` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
-| `src/atlas/domain/screen.py` | `docs/domain/screen-time.md` |
-| `src/atlas/domain/sleep.py` | `docs/domain/sleep.md` |
-| `src/atlas/domain/library*.py` | `docs/domain/library.md` |
-| `src/atlas/domain/calendars.py` | `docs/domain/calendars.md` |
-| `src/atlas/domain/challenge*.py` | `docs/domain/challenges.md` |
-| `src/atlas/domain/capture.py` | `docs/domain/capture.md` |
-| `src/atlas/domain/when.py` | `docs/domain/capture.md` |
-| `src/atlas/domain/instants.py` | `docs/architecture/data-model.md` |
-| `src/atlas/domain/*` | `docs/architecture/overview.md` |
-| `src/atlas/db/models.py` | `docs/architecture/data-model.md`, the feature's `docs/domain/*.md` (Data model) |
-| `src/atlas/db/engine.py` | `docs/architecture/migrations.md` |
-| `src/atlas/db/*` | `docs/architecture/overview.md` |
-| `src/atlas/services/metrics.py` | `docs/domain/trackers-and-entries.md` |
-| `src/atlas/services/entries.py` | `docs/domain/trackers-and-entries.md`, `docs/domain/history.md` |
-| `src/atlas/services/habits.py` | `docs/domain/habits.md` |
-| `src/atlas/services/habit_supports.py` | `docs/domain/habits.md`, `docs/domain/quests.md` |
-| `src/atlas/services/quests.py` | `docs/domain/quests.md` |
-| `src/atlas/services/time_blocks.py` | `docs/domain/time-blocks.md` |
-| `src/atlas/services/day_figures.py` | `docs/domain/calendar-view.md`, `docs/domain/this-week.md` |
-| `src/atlas/services/week.py` | `docs/domain/this-week.md`, `docs/domain/home.md` |
-| `src/atlas/services/quest_views.py` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
-| `src/atlas/services/journal.py` | `docs/domain/journal.md` |
-| `src/atlas/services/life.py` | `docs/domain/journal.md` |
-| `src/atlas/services/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
-| `src/atlas/services/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
-| `src/atlas/services/public_web.py` | `docs/domain/library.md` |
-| `src/atlas/services/library*.py` | `docs/domain/library.md` |
-| `src/atlas/services/habit_data.py` | `docs/domain/habits.md` |
-| `src/atlas/services/habit_views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
-| `src/atlas/services/home.py`, `src/atlas/api/routers/home.py`, `src/atlas/api/home_schemas.py` | `docs/domain/home.md`, `docs/architecture/performance.md` |
-| `web/index.html` | `docs/architecture/performance.md` |
-| `src/atlas/services/habit_results.py` | `docs/domain/habits.md`, `docs/architecture/native.md` |
-| `src/atlas/services/native_rows.py` | `docs/architecture/native.md` |
-| `src/atlas/native/*`, `native/*` | `docs/architecture/native.md` |
-| `src/atlas/services/port.py` | `docs/architecture/migrations.md` |
-| `src/atlas/services/quest_port.py` | `docs/architecture/migrations.md` |
-| `src/atlas/services/port_fields.py` | `docs/architecture/migrations.md` |
-| `src/atlas/services/seed.py` | `docs/architecture/cli.md` |
-| `src/atlas/services/seed_quests.py` | `docs/architecture/cli.md`, `docs/domain/quests.md` |
-| `src/atlas/services/calendars.py` | `docs/domain/calendars.md` |
-| `src/atlas/services/calendar_push.py` | `docs/domain/calendars.md` |
-| `src/atlas/services/google_api.py` | `docs/domain/calendars.md` |
-| `src/atlas/services/challenges.py` | `docs/domain/challenges.md` |
-| `src/atlas/services/capture*.py` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
+| `server/src/trackers.rs` | `docs/domain/trackers-and-entries.md`, `docs/domain/history.md`, `docs/domain/journal.md` |
+| `server/src/habits/*` | `docs/domain/habits.md` |
+| `server/src/quests/sessions.rs` | `docs/domain/time-blocks.md` |
+| `server/src/quests/outline.rs` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
+| `server/src/quests/pinned.rs` | `docs/domain/quests.md`, `docs/domain/home.md` |
+| `server/src/quests/supports.rs` | `docs/domain/habits.md`, `docs/domain/quests.md` |
+| `server/src/quests/*` | `docs/domain/quests.md` |
+| `server/src/challenges/*` | `docs/domain/challenges.md` |
+| `server/src/sleep.rs` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
+| `server/src/screen/*` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
+| `server/src/library/*` | `docs/domain/library.md` |
+| `server/src/internet.rs` | `docs/domain/library.md` |
+| `server/src/captures/*` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
+| `server/src/notes.rs` | `docs/domain/capture.md` |
+| `server/src/calendars/*` | `docs/domain/calendars.md` |
+| `server/src/days.rs` | `docs/domain/this-week.md`, `docs/domain/calendar-view.md`, `docs/domain/home.md` |
+| `server/src/home.rs` | `docs/domain/home.md`, `docs/architecture/performance.md` |
+| `server/src/port.rs` | `docs/architecture/migrations.md` |
+| `server/src/demo.rs` | `docs/architecture/cli.md` |
+| `server/src/cli.rs` | `docs/architecture/cli.md` |
+| `server/src/settings.rs` | `docs/architecture/configuration.md` |
+| `server/src/db/migrations*` | `docs/architecture/migrations.md` |
+| `server/src/db/legacy_habits.rs` | `docs/domain/habits.md`, `docs/architecture/migrations.md` |
+| `server/src/db/*` | `docs/architecture/data-model.md`, `docs/architecture/migrations.md`, the feature's `docs/domain/*.md` (Data model) |
+| `server/src/web/guard.rs` | `docs/architecture/api-conventions.md`, `docs/decisions/0033-who-may-talk-to-atlas.md` |
+| `server/src/web/spa.rs` | `docs/architecture/frontend.md` |
+| `server/src/web/*` | `docs/architecture/api-conventions.md` |
+| `server/src/base/error.rs` | `docs/architecture/api-conventions.md` |
+| `server/src/base/input.rs` | `docs/architecture/api-conventions.md` |
+| `server/src/scenarios.rs` | `docs/development/testing.md` |
+| `server/src/drift.rs` | `docs/development/testing.md` |
+| `server/src/*` | `docs/architecture/overview.md` |
 | `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |
-| `src/atlas/services/notes.py` | `docs/domain/capture.md` |
-| `src/atlas/services/*` | `docs/architecture/overview.md` |
-| `src/atlas/api/guard.py` | `docs/architecture/api-conventions.md`, `docs/decisions/0033-who-may-talk-to-atlas.md` |
-| `src/atlas/api/days.py` | `docs/architecture/api-conventions.md` |
-| `src/atlas/api/deps.py` | `docs/architecture/api-conventions.md` |
-| `src/atlas/api/routers/entries.py` | `docs/domain/trackers-and-entries.md` |
-| `src/atlas/api/routers/metrics.py` | `docs/domain/trackers-and-entries.md` |
-| `src/atlas/api/routers/habits.py` | `docs/domain/habits.md` |
-| `src/atlas/api/routers/freezes.py` | `docs/domain/habits.md` |
-| `src/atlas/api/routers/quests.py` | `docs/domain/quests.md` |
-| `src/atlas/api/routers/time_blocks.py` | `docs/domain/time-blocks.md` |
-| `src/atlas/api/routers/quest_views.py` | `docs/domain/quests.md`, `docs/domain/time-blocks.md` |
-| `src/atlas/api/routers/views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md`, `docs/domain/calendar-view.md` |
-| `src/atlas/api/routers/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
-| `src/atlas/api/routers/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
-| `src/atlas/api/routers/journal.py` | `docs/domain/journal.md` |
-| `src/atlas/api/routers/library.py` | `docs/domain/library.md` |
-| `src/atlas/api/routers/port.py` | `docs/architecture/cli.md`, `docs/architecture/migrations.md` |
-| `src/atlas/api/routers/calendars.py` | `docs/domain/calendars.md` |
-| `src/atlas/api/calendar_schemas.py` | `docs/domain/calendars.md` |
-| `src/atlas/api/routers/challenges.py` | `docs/domain/challenges.md` |
-| `src/atlas/api/challenge_schemas.py` | `docs/domain/challenges.md` |
-| `src/atlas/api/routers/captures.py` | `docs/domain/capture.md` |
-| `src/atlas/api/routers/notes.py` | `docs/domain/capture.md` |
-| `src/atlas/api/capture_schemas.py` | `docs/domain/capture.md` |
-| `src/atlas/api/spa.py` | `docs/architecture/frontend.md` |
-| `src/atlas/api/*` | `docs/architecture/api-conventions.md` |
-| `src/atlas/cli/*` | `docs/architecture/cli.md` |
-| `src/atlas/settings.py` | `docs/architecture/configuration.md` |
+| `web/index.html` | `docs/architecture/performance.md` |
 | `web/src/App.tsx` | `docs/product/navigation.md` |
 | `web/src/components/Layout.tsx` | `docs/product/navigation.md` |
 | `web/src/lib/nav.ts` | `docs/product/navigation.md` |
@@ -220,7 +173,6 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/pageViews.ts` | `docs/architecture/frontend.md` |
 | `web/src/test/*` | `docs/architecture/frontend.md` |
 | `web/src/*` | `docs/architecture/frontend.md`, `docs/product/ux-writing.md` (any user-facing text) |
-| `src/*` | `docs/architecture/overview.md` |
 
 Every commit that changes behaviour also adds or edits its branch's changelog fragment in
 [changelog/unreleased/](changelog/unreleased/).

@@ -28,11 +28,11 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 | `GET`    | `/journal`               | Today's journal text (creates the journal metric if missing)  | implemented |
 | `POST`   | `/journal`               | Log a text entry on the `journal` metric                | implemented |
 
-Service functions (in `src/atlas/services/`, each taking an explicit `Session` first; see [overview](../architecture/overview.md#services)):
+In `server/src/trackers.rs`:
 
-| Function | Role |
-| -------- | ---- |
-| `log_journal` / `journal_day` | Journal text. Ensures metric `journal`, logs a non-empty string, and returns the latest text for `as_of`. |
+| Part | What to know |
+| ---- | ------------ |
+| Journal text | Writing ensures metric `journal`, logs a non-empty string, and returns the latest text for `as_of`. |
 
 ## Screens
 
@@ -44,8 +44,9 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/services/test_journal.py`
-- `tests/api/test_journal.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `trackers` scenario
 
 ## Status
 

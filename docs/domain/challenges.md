@@ -13,7 +13,7 @@ owner's answers (2026-12-15) are in the
 
 ## Concepts
 
-- **Catalog** — the challenges Atlas offers to join (`src/atlas/domain/challenge_catalog.py`).
+- **Catalog** — the challenges Atlas offers to join (`server/src/challenges/catalog.rs`).
   Each entry is a template whose **author** sets its habits, running totals, length, difficulty,
   badge, and tiers. A shared or community catalog would add entries with another author; nothing
   multi-user is built.
@@ -77,13 +77,13 @@ Schema 19 ([migrations](../architecture/migrations.md)). Enum columns store memb
 
 ## Rules and calculations
 
-Pure functions in `src/atlas/domain/challenges.py`; the service
-(`src/atlas/services/challenges.py`) reads the facts and asks the domain.
+In `server/src/challenges/mod.rs`; a habit's days are judged by Habits' own rules
+(`server/src/habits/judge.rs`).
 
 - **No freezes.** A challenge is due every day of its window: the habits' freezes (their own and
   those for every habit) do not apply to it (owner, 2026-12-15). A freeze-aware option may come
   later.
-- **A habit's part** (`habit_part`): the habit is judged by its own rules, marks, and data from the
+- **A habit's part** (`challenge_part`): the habit is judged by its own rules, marks, and data from the
   later of its first day and `starts_on`, with no freezes. Its periods are those of the Habits page
   ([habits](habits.md#target-and-pace)), cut to the window: a weekly or monthly period that the
   window cuts asks for `ceil(N × days inside ÷ days in the period)`, at its start and at its end.
@@ -103,24 +103,24 @@ Pure functions in `src/atlas/domain/challenges.py`; the service
 - **Pace** (running only): Kept once completion is 100 %, On track when completion ≥ the average
   of the parts' expected completions, else Behind. A challenge never reads Missed or "Out of
   reach": no state says it can no longer be won (owner, 2026-12-15).
-- **State** (`challenge_state`), for the As of day: Abandoned when `abandoned_at` is set; Upcoming
+- **State** (`ChallengeState`), for the As of day: Abandoned when `abandoned_at` is set; Upcoming
   before `starts_on`; Running through `ends_on`; then Waiting while a data habit's day in the
   window still waits for data; then Finished. The **tier earned** shows only once Finished;
   while Running the tier is the one reached so far.
-- **Joining** (`join_challenge`): the window is `starts_on` (today by default) plus the entry's
+- **Joining** (`start`): the window is `starts_on` (today by default) plus the entry's
   days. Each catalog habit is created with first day `starts_on` and a free slug (`workout-2`
   when `workout` is taken), unless `use_habits` names an active habit of yours to count instead.
   A metric total uses your metric with the entry's slug, or creates it (a sum, higher is better).
   `session_items` narrows a session total to one quest item.
-- **Your own** (`create_challenge`): a title, a window, 1–5 tiers you set, a badge, and at least
+- **Your own**: a title, a window, 1–5 tiers you set, a badge, and at least
   one habit (yours, or new ones made for it) or total.
-- **Changing** (`update_challenge`): once it has started (today ≥ `starts_on`) or was abandoned,
+- **Changing** (`apply`): once it has started (today ≥ `starts_on`) or was abandoned,
   only `title`, `description`, and `reward` change (409 otherwise). A joined challenge keeps its
   author's tiers, badge, difficulty, and length; before it starts its start can move, and its end
   and the first day of its made habits move with it.
 - **Abandoning**: only a running challenge (409 before its start, after its end, or twice). It
   reads Abandoned, earns no tier, and its made habits are archived.
-- **Settling** (`settle_challenges`): once a challenge has ended (today > `ends_on`) or was
+- **Settling** (`settle`): once a challenge has ended (today > `ends_on`) or was
   abandoned, the habits made for it are archived, once (`settled_at`), so a habit you restore
   stays; a habit another open challenge counts is left. It runs when Habits or Challenges views
   load (`GET /views/challenges`, `/views/habits/day|week|month`), with the real today.
@@ -169,15 +169,9 @@ Pure functions in `src/atlas/domain/challenges.py`; the service
 
 ## Tests
 
-- `tests/domain/test_challenges.py` — parts (daily, weekly cut by the window, before the window,
-  no freezes), expected pace, totals, completion, tiers and rounding, bad tiers, pace never
-  Missed, states, days, and the catalog's entries.
-- `tests/services/test_challenges.py` — joining (made habits, counting yours, free slugs, unknown
-  keys), progress and the tier after the last day, metric and session totals, your own (needs a
-  part, tiers, badge, new habits), locking, a joined challenge's start moving, settling once,
-  abandoning, deleting, order, and export / import.
-- `tests/api/test_challenges.py` — catalog, join, view, abandon refused once it is over, your
-  own, PATCH, DELETE, bad tiers.
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `challenges` scenario — joining, your own, progress and tiers, locking, settling, abandoning, deleting
 - `web/src/lib/challenges.test.ts` — the words and figures, Home's choice, typed tiers.
 
 ## Status

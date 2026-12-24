@@ -37,17 +37,17 @@ library and challenges through their own endpoints (`GET /views/challenges`), pl
 
 ## Rules and calculations
 
-`week_so_far` (`src/atlas/services/week.py`) returns, for the week from the local Monday to the
+`so_far` (`server/src/days.rs`) returns, for the week from the local Monday to the
 end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
 [this week](this-week.md)), each by reusing its section's own calculation:
 
-- **Sessions kept** — `sessions_kept` in `src/atlas/domain/quests.py`. Of the sessions starting
+- **Sessions kept** — `Kept` in `server/src/quests/sessions.rs`. Of the sessions starting
   in the week that are due an answer, how many were done. Due an answer: done, didn't happen
   (`missed`), or still planned after its end (unconfirmed). Cancelled sessions are left out, and
   so is a planned session that has not ended yet; a session marked done before its end counts as
   kept at once. With nothing due the number reads "—". Looking at a past *As of* day, "now" is
   the end of that day, so later answers do not count.
-- **Habits kept** — `habits_kept` in `src/atlas/services/habit_views.py`: across active habits,
+- **Habits kept** — `Kept` in `server/src/habits/views.rs`: across active habits,
   min(Done, target) over the target from Monday to `as_of` (`habits_kept` / `habits_judged`). A
   daily habit counts finished days, and today once it is Done; a weekly or monthly habit counts the
   whole target of its period. With no target the number reads "—"
@@ -77,7 +77,7 @@ the first six, Priority first. A chosen habit that is archived is skipped.
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
-| `GET` | `/views/home` | Everything Home shows, in one answer: `today`, `sleep`, `screen`, `screen_days`, `habits_day`, `habits_week`, `freezes`, `habits`, `week`, `challenges`, `quests`, each what its own route gives (`as_of`). `services/home.py` | implemented |
+| `GET` | `/views/home` | Everything Home shows, in one answer: `today`, `sleep`, `screen`, `screen_days`, `habits_day`, `habits_week`, `freezes`, `habits`, `week`, `challenges`, `quests`, each what its own route gives (`as_of`). `server/src/home.rs` | implemented |
 | `GET` | `/views/week-so-far` | This week so far: `sessions_kept` / `sessions_total`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes` / `sleep_nights`, `screen_score`, and `week_start` (`as_of`) | implemented |
 
 Home reads everything through `GET /views/home`. When one part changes, or that request fails, it
@@ -356,7 +356,7 @@ fill the rest beside it. In reading order:
    Silver at 90%", and the reward ("You earned it: …" once earned). The heading ("Challenge" or
    "Challenges") links to `/habits/challenges` ([challenges](challenges.md#screens)).
 6. **Quests** (`PinnedQuests.tsx`, words and places in `lib/pinnedQuests.ts`) — the goals you pinned,
-   up to three, from `GET /views/pinned-goals` ([pinned goals](quests.md#pinned-goals-pinned_goals_view)).
+   up to three, from `GET /views/pinned-goals` ([pinned goals](quests.md#pinned-goals)).
    With none pinned, the first three active goals show.
    - *Streams*: this week's days with a session (done, planned, striped when they wait for an answer)
      run into each goal, and the goals into their ambition. A stream is as thick as the hours of the
@@ -392,12 +392,11 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/services/test_week.py` — week so far: empty, sessions kept (done, didn't happen,
-  unconfirmed, cancelled, later today, last week), a past *As of* day, sleep and screen from their own views
-- `tests/domain/test_quests.py` — `sessions_kept`
-- `tests/services/test_habit_views.py` — Habits kept the same on Home, This week, and the Habits page
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `demo` scenario — `GET /views/home` and its parts on several days; `quests` for pins
+- `server/src/quests/pinned.rs` — forecasts
 - `web/src/lib/api.home.test.ts` — the early read is used once, for its own day only.
-- `tests/api/test_views.py` — `GET /views/home` gives what each part's route gives; `GET /views/week-so-far`
 - `web/src/components/home/StatusDetails.test.tsx` — the Sleep and Screen time detail windows
   open from the card's expand button: last night in full (in bed, bedtime, stages, goal met
   count, rhythm), today against the limit, top apps by minutes, the tip, and each window's link
@@ -419,7 +418,6 @@ Route inventory with status: [navigation](../product/navigation.md).
   widest bend, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
 - `web/src/components/home/PinnedQuests.test.tsx` — the days, streams, forecasts in words and the road's
   places; opening a goal, ticking its next step, pinning and ordering, a failed save, empty.
-- `tests/services/test_pinned_goals.py` — which goals show, the checks on pins, a goal's figures.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),

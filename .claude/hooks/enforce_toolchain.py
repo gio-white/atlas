@@ -18,8 +18,6 @@ PYTHON_TOOLS = {
     "pipx": "uv tool run <tool> / uvx <tool>",
     "pytest": "uv run pytest",
     "ruff": "uv run ruff check / uv run ruff format",
-    "uvicorn": "uv run uvicorn atlas.api.app:app --reload (or uv run atlas serve)",
-    "atlas": "uv run atlas ...",
     "poetry": "uv (uv add / uv sync / uv run)",
     "pipenv": "uv (uv add / uv sync / uv run)",
     "conda": "uv (uv add / uv sync / uv run)",

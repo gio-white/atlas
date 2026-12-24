@@ -1,17 +1,23 @@
 ---
 paths:
-  - "native/**"
-  - "src/atlas/native/**"
-  - "src/atlas/domain/habits.py"
-  - "src/atlas/services/habit_*.py"
-  - "tests/native/**"
+  - "server/**"
 ---
 
-# Rust engine
+# Rust conventions
 
-`native/` holds the hot calculations in Rust; the guideline is `docs/architecture/native.md`.
+- Write it with the tools in `server/src/base/` and look at a neighbouring feature first: `table!` for a table, `names!` for words that are stored and sent, `Store` for reading and writing, `Error::invalid` and its siblings for refusals, `json` / `created` / `empty` for answers. Sum floats with `sum` and round with `rounded`, so figures do not drift.
+- No `unwrap`, `expect`, or indexing that can fail outside tests: a wrong value from a request or the database is an `Error`. `unsafe` is forbidden.
+- Time comes from the `Store` or the `Clock` handed in, never from the system clock, so tests can choose the day.
+- A new column or table: `db/schema.sql`, `db/tables.rs`, a step in `db/migrations.rs` with a higher `SCHEMA_VERSION`, export and import in `port.rs`, and `docs/architecture/migrations.md`.
+- A new dependency needs a reason: say it in the commit.
+- Comments say why, or what is not obvious. No comment that repeats the next line.
 
-- Python is the reference. Change a habit rule in `src/atlas/domain/` first, then in `native/src/`, in the same commit. `tests/native/` must pass with the engine built, not skipped.
-- Measure before moving anything to Rust, and try the simple fix first.
-- Rust never opens the database, reads the clock, files, or the environment. Plain values in and out.
-- After changing `native/`: `cargo fmt --check` and `cargo clippy` in `native/`, then `uv run atlas build-native`, then the Python gates.
+## Tests
+
+| What | How |
+| ---- | --- |
+| A rule | Plain values, in the file's `mod tests` or a file beside it (`habits/judged.rs`) |
+| A route | A scenario in `server/tests/scenarios/` (`docs/development/testing.md`) |
+| An upgrade | A database in `server/tests/upgrades/` |
+
+An answer that changes on purpose changes a scenario: `UPDATE_SCENARIOS=1 cargo test scenarios`, then read the diff. Never update them to make a surprise go away.

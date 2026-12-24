@@ -1,4 +1,4 @@
-//! Export and import: everything you recorded, in one JSON file. docs/domain/export.md
+//! Export and import: everything you recorded, in one JSON file. docs/architecture/migrations.md
 //!
 //! A row is written with its columns by name, so a new column needs nothing here. What makes the
 //! file stand on its own is the links between rows: one to something with a slug is written as

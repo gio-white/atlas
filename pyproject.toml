@@ -1,31 +1,15 @@
+# Atlas itself is the Rust program in server/. Python is only for tools/ and .claude/hooks/.
 [project]
-name = "atlas"
+name = "atlas-tools"
 version = "0.1.0"
-description = "Personal life-tracking backend: entries are the only facts, progress is computed on read"
-readme = "README.md"
-authors = [
-    { name = "slyh", email = "gio.whiteh@gmail.com" }
-]
 requires-python = ">=3.12"
-dependencies = [
-    "fastapi>=0.141.1",
-    "python-multipart>=0.0.32",
-    "rich>=15.0.0",
-    "sqlmodel>=0.0.39",
-    "typer>=0.27.1",
-    "uvicorn>=0.52.1",
-]
+dependencies = []
 
-[project.scripts]
-atlas = "atlas.cli.app:app"
-
-[build-system]
-requires = ["uv_build>=0.8.4,<0.9.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "ruff>=0.16.2",
 ]
@@ -33,26 +17,12 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
-# Skill scripts are vendored and rule examples are illustrative; .claude/hooks stays linted.
-extend-exclude = [".claude/skills", ".claude/rules"]
+src = ["tests", "tools"]
+# Skill scripts are vendored; .claude/hooks stays linted.
+extend-exclude = [".claude/skills"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "TID"]
-
-[tool.ruff.lint.flake8-tidy-imports.banned-api]
-"atlas.db".msg = "domain must not import db; see .claude/rules/architecture.md"
-"atlas.services".msg = "domain must not import services; see .claude/rules/architecture.md"
-"atlas.api".msg = "domain must not import api; see .claude/rules/architecture.md"
-"atlas.cli".msg = "domain must not import cli; see .claude/rules/architecture.md"
-
-[tool.ruff.lint.per-file-ignores]
-"src/atlas/db/**" = ["TID251"]
-"src/atlas/services/**" = ["TID251"]
-"src/atlas/api/**" = ["TID251"]
-"src/atlas/cli/**" = ["TID251"]
-"tests/**" = ["TID251"]
-"tools/**" = ["TID251"]
+select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

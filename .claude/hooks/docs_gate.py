@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Docs gate: a commit that changes code must change docs too.
 
-Blocks a commit that stages files under `src/` or `web/src/` but nothing under `docs/`,
+Blocks a commit that stages files under `server/src/` or `web/src/` but nothing under `docs/`,
 unless the commit message has the line `Docs-Reviewed: no change needed`.
 See docs/development/docs-sync.md.
 
@@ -25,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-CODE_PREFIXES = ("src/", "web/src/")
+CODE_PREFIXES = ("server/src/", "web/src/")
 DOCS_PREFIX = "docs/"
 TRAILER = "Docs-Reviewed: no change needed"
 TRAILER_LINE = re.compile(r"^\s*" + re.escape(TRAILER) + r"\s*$", re.MULTILINE)

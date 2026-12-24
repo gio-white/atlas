@@ -10,7 +10,7 @@ import type {
 /**
  * The New habit and Edit sheets (habits brief §9): the form's fields, the data sources it offers,
  * and turning the fields into a rule. The sources mirror the API's registry
- * (`src/atlas/domain/habit_sources.py`): its picker labels, thresholds, and defaults.
+ * (`server/src/habits/mod.rs`): its picker labels, thresholds, and defaults.
  */
 
 export type SourceOption = {

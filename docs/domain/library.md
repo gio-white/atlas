@@ -67,7 +67,7 @@ Many-to-many link. Unique `(title_id, topic_id)`.
 
 ### Library dashboard
 
-`library_dashboard_math` is a pure function of `LibraryTitleView` rows, `as_of`, and `period` (no wall clock, no image bytes). The current range is `bucket_for(as_of, period)` clipped so an in-progress week or month ends at `as_of`. Period mix uses `finished_on`. Library columns are the current catalog.
+`dashboard` (`server/src/library/mod.rs`) works out the figures from the titles, `as_of`, and `period`. The current range is the week or month that holds `as_of`, clipped so an in-progress week or month ends at `as_of`. Period mix uses `finished_on`. Library columns are the current catalog.
 
 - **Finished in range** — titles that are `done` with `finished_on` in the clipped period. A title moved
   back from done keeps its `finished_on` but no longer counts.
@@ -99,15 +99,15 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 | `DELETE` | `/library/titles/{slug}/image` | Clear URL and blob                      | implemented |
 | `GET`    | `/library/titles/{slug}/image` | Serve the uploaded poster               | implemented |
 
-Service functions (in `src/atlas/services/`, each taking an explicit `Session` first; see [overview](../architecture/overview.md#services)):
+In `server/src/library/`:
 
-| Function | Role |
-| -------- | ---- |
-| `create_library_topic` / `list_library_topics` / `get_library_topic` / `update_library_topic` | Subject tags. `archived_at` is honored on list (`include_archived`) and import; there is no archive endpoint. |
-| `create_library_title` / `list_library_titles` / `get_library_title` / `update_library_title` / `delete_library_title` | Library titles. `list` can filter by `kind`, `status`, and `topic`. Marking `in_progress` stamps `started_on`; marking `done` stamps `finished_on`. `rating` is 1–5 or `None`; `link` must be http(s). Unknown tag slugs are created. Image URL and upload are mutually exclusive. Delete is hard and drops tag links. |
-| `set_title_image` / `clear_title_image` / `get_title_image` | Upload (jpeg/png/webp/gif, ≤2 MiB), clear, or read the blob. |
-| `lookup_link` / `create_title_from_link` | Link preview. Fetches the provider oEmbed JSON (YouTube, Vimeo, Spotify, SoundCloud) and, when title, author, or thumbnail is still missing, the page itself; `parse_page_meta` / `suggest_from_sources` (domain, pure) read Open Graph, Twitter card, `author`, and `<title>`. Kind comes from the host and path (Spotify episode/show → podcast, other Spotify → music, TMDB `/tv` → series, IMDb title → film, Goodreads → book…) and then `og:type`. Fetching is stdlib `urllib` through `public_web.open_public` (8 s timeout, 2 MiB cap), which reads http and https on public addresses only: a link or a redirect into your own network or this computer is refused before anything is asked (400), checked on the open connection. It goes straight to the site, not through a proxy. It sits behind an injectable `Fetch`; the API takes it from `get_link_fetch` so tests override it. An unreachable page raises `UpstreamError` (HTTP 502). `create_title_from_link` refuses a link already saved (`AlreadyExistsError`) and derives a non-colliding slug (`-{kind}`, then `-{kind}-2`…). |
-| `library_dashboard` | Period dashboard from titles: finished/started in range, library columns, kind/topic mix, recently finished. |
+| Part | What to know |
+| ---- | ------------ |
+| Topics | Subject tags. `archived_at` is honored on list (`include_archived`) and import; there is no archive endpoint. |
+| Titles | The list can be filtered by `kind`, `status`, and `topic`. Marking `in_progress` stamps `started_on`; marking `done` stamps `finished_on`. `rating` is 1–5 or `None`; `link` must be http(s). Unknown tag slugs are created. Image URL and upload are mutually exclusive. Delete is hard and drops tag links. |
+| Images | Upload (jpeg/png/webp/gif, ≤2 MiB), clear, or read the blob. |
+| Links (`link.rs`) | Link preview. Fetches the provider oEmbed JSON (YouTube, Vimeo, Spotify, SoundCloud) and, when title, author, or thumbnail is still missing, the page itself; from Open Graph, Twitter card, `author`, and `<title>`. Kind comes from the host and path (Spotify episode/show → podcast, other Spotify → music, TMDB `/tv` → series, IMDb title → film, Goodreads → book…) and then `og:type`. Fetching goes through `server/src/internet.rs` (8 s timeout, 2 MiB cap), which reads http and https on public addresses only: a link or a redirect into your own network or this computer is refused before anything is asked (400), checked on the open connection. It goes straight to the site, not through a proxy. An unreachable page is a 502. Creating from a link refuses one already saved (409) and derives a non-colliding slug (`-{kind}`, then `-{kind}-2`…). |
+| The dashboard | Period dashboard from titles: finished/started in range, library columns, kind/topic mix, recently finished. |
 
 ## Screens
 
@@ -153,9 +153,10 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/domain/test_library.py`, `tests/domain/test_library_link.py`
-- `tests/services/test_library.py`, `tests/services/test_library_lookup.py`
-- `tests/api/test_library.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `library` scenario — titles, topics, images, the dashboard
+- `server/src/library/link.rs`, `server/src/internet.rs` — what a page says about itself, and which addresses may be read
 - `web/src/lib/library.test.ts`, `web/src/pages/Library.test.tsx`
 
 ## Status

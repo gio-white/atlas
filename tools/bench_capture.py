@@ -14,7 +14,8 @@ Run it on the laptop that will host Atlas, from the repository root:
     uv run --with "onnx-asr[cpu,hub]" python tools/bench_capture.py --audio ~/atlas-bench
 
 Prints one row per sample and a summary, and writes the rows as JSON with --json.
-Nothing is stored in Atlas: the parser runs against an empty catalog.
+The splitting is done by Atlas itself, started for this on an empty database that is thrown
+away after: your own is not touched.
 """
 
 import argparse
@@ -23,16 +24,20 @@ import os
 import platform
 import re
 import statistics
+import subprocess
+import tempfile
 import time
+import urllib.error
+import urllib.request
 import wave
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from datetime import date
 from pathlib import Path
+from typing import Any
 
-from atlas.domain.capture import Catalog, clean_transcript, rule_proposals
-from atlas.services.capture_model import CaptureModelError, ask_model
-from atlas.settings import LocalModel
-
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 8199
 STT_MODEL = "nemo-parakeet-tdt-0.6b-v3"
 
 
@@ -55,9 +60,6 @@ def main() -> None:
     args = _arguments()
     print(_machine())
     rows: list[Row] = []
-    model = (
-        LocalModel(url=args.model_url.rstrip("/"), name=args.model_name) if args.model_url else None
-    )
     if args.audio:
         rows += _audio_rows(Path(args.audio).expanduser(), args.int8)
     if args.texts:
@@ -66,10 +68,11 @@ def main() -> None:
         rows += [Row(sample=f"text {i + 1}", transcript=line) for i, line in enumerate(kept)]
     if not rows:
         raise SystemExit("give --audio and/or --texts")
-    for row in rows:
-        if row.transcript:
-            _parse(row, model)
-        _print(row)
+    with _atlas(args.model_url, args.model_name):
+        for row in rows:
+            if row.transcript:
+                _split(row, args.model_name)
+            _print(row)
     _summary(rows)
     if args.json:
         Path(args.json).write_text(json.dumps([asdict(row) for row in rows], indent=2))
@@ -147,23 +150,51 @@ def _duration(path: Path) -> float | None:
         return None
 
 
-def _parse(row: Row, model: LocalModel | None) -> None:
-    text = clean_transcript(row.transcript) or row.transcript
-    today = date.today()
-    started = time.monotonic()
-    proposals = []
-    row.parser = "rules"
-    if model is not None:
+@contextmanager
+def _atlas(model_url: str | None, model_name: str) -> Iterator[None]:
+    """Atlas, built from this checkout, on an empty database."""
+    subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=ROOT, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        env = {name: value for name, value in os.environ.items() if not name.startswith("ATLAS_")}
+        env |= {"ATLAS_DB": f"{folder}/atlas.db", "ATLAS_PORT": str(PORT)}
+        if model_url:
+            env |= {"ATLAS_MODEL_URL": model_url, "ATLAS_MODEL_NAME": model_name}
+        running = subprocess.Popen([ROOT / "target/release/atlas", "serve"], env=env)
         try:
-            proposals = ask_model(model, text, Catalog(), today).proposals
-            row.parser = model.name
-        except CaptureModelError as exc:
-            row.error = f"model: {exc}"
-    if not proposals:
-        proposals = rule_proposals(text, Catalog(), today)
+            for _ in range(100):
+                try:
+                    _ask("GET", "/captures")
+                    break
+                except urllib.error.URLError:
+                    time.sleep(0.05)
+            yield
+        finally:
+            running.terminate()
+            running.wait()
+
+
+def _ask(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    asked = urllib.request.Request(
+        f"http://127.0.0.1:{PORT}{path}",
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(asked) as answer:
+        return json.load(answer)
+
+
+def _split(row: Row, model_name: str) -> None:
+    started = time.monotonic()
+    capture = _ask("POST", "/captures", {"text": row.transcript})
+    while capture["status"] in ("transcribing", "parsing"):
+        time.sleep(0.01)
+        capture = _ask("GET", f"/captures/{capture['id']}")
     row.parse_s = time.monotonic() - started
-    row.items = len(proposals)
-    row.kinds = ", ".join(f"{p.kind.value}:{p.title}" for p in proposals)
+    row.parser = "rules" if capture["parser"] == "rules" else model_name
+    row.error = capture["error"] or ""
+    row.items = len(capture["items"])
+    row.kinds = ", ".join(f"{item['kind']}:{item['title']}" for item in capture["items"])
 
 
 def word_error_rate(reference: str, hypothesis: str) -> float:

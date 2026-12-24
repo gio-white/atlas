@@ -7,7 +7,7 @@ Some data in Atlas is not typed in by you; it comes from devices. Today that is 
 
 Sleep and Screen Time are **display-only** in the web app. Their pages show data; they do not
 offer a way to type, edit, or delete nights or app sessions. The data will arrive through a
-pipeline built later. Until then the demo seed (`uv run atlas seed`) fills both with synthetic
+pipeline built later. Until then the demo seed (`cargo atlas seed`) fills both with synthetic
 data. The reasoning is recorded in [decision 0004](../decisions/0004-device-data-is-display-only.md).
 
 What is *configuration* rather than data — which category an app belongs to, whether a
