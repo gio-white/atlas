@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.api.days import Day, Moment
 from atlas.api.quest_schemas import TimeBlockOut
 from atlas.domain import (
     Aggregation,
@@ -66,8 +67,8 @@ class EntryCreate(BaseModel):
 
     metric: str
     value: bool | float | str | None = None
-    occurred_on: date | None = None
-    occurred_at: datetime | None = None
+    occurred_on: Day | None = None
+    occurred_at: Moment | None = None
     note: str | None = None
 
 
@@ -75,8 +76,8 @@ class EntryAmend(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     value: bool | float | str | None = None
-    occurred_on: date | None = None
-    occurred_at: datetime | None = None
+    occurred_on: Day | None = None
+    occurred_at: Moment | None = None
     note: str | None = None
 
 
@@ -128,7 +129,7 @@ class HabitCreate(BaseModel):
     name: str
     slug: str | None = None
     time_of_day: TimeOfDay = TimeOfDay.ANYTIME
-    first_day: date | None = None
+    first_day: Day | None = None
     rule: HabitRuleIn
 
 
@@ -177,8 +178,8 @@ class HabitFreezeCreate(BaseModel):
 
     habit: str | None = None
     """The habit's slug; empty freezes every habit."""
-    start_on: date | None = None
-    end_on: date | None = None
+    start_on: Day | None = None
+    end_on: Day | None = None
     reason: str | None = None
 
 
@@ -511,8 +512,8 @@ class ScreenBudgetCreate(BaseModel):
     target_value: float
     comparator: Comparator
     name: str | None = None
-    active_from: date | None = None
-    active_to: date | None = None
+    active_from: Day | None = None
+    active_to: Day | None = None
 
 
 class ScreenBudgetUpdate(BaseModel):
@@ -523,7 +524,7 @@ class ScreenBudgetUpdate(BaseModel):
     target_slug: str | None = None
     target_value: float | None = None
     comparator: Comparator | None = None
-    active_to: date | None = None
+    active_to: Day | None = None
 
 
 class ScreenBudgetOut(BaseModel):
@@ -587,14 +588,14 @@ class ScreenDeviceCreate(BaseModel):
 
     slug: str
     name: str | None = None
-    complete_through: datetime | None = None
+    complete_through: Moment | None = None
 
 
 class ScreenDeviceUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = None
-    complete_through: datetime | None = None
+    complete_through: Moment | None = None
 
 
 class ScreenDeviceOut(BaseModel):
@@ -610,9 +611,9 @@ class ScreenSessionCreate(BaseModel):
 
     app: str
     minutes: float | None = None
-    started_at: datetime | None = None
-    ended_at: datetime | None = None
-    occurred_on: date | None = None
+    started_at: Moment | None = None
+    ended_at: Moment | None = None
+    occurred_on: Day | None = None
     device: str | None = None
     note: str | None = None
 
@@ -621,9 +622,9 @@ class ScreenSessionUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     minutes: float | None = None
-    started_at: datetime | None = None
-    ended_at: datetime | None = None
-    occurred_on: date | None = None
+    started_at: Moment | None = None
+    ended_at: Moment | None = None
+    occurred_on: Day | None = None
     device: str | None = None
     note: str | None = None
 
@@ -775,7 +776,7 @@ class JournalCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str
-    occurred_on: date | None = None
+    occurred_on: Day | None = None
 
 
 class JournalDayOut(BaseModel):
@@ -824,8 +825,8 @@ class LibraryTitleCreate(BaseModel):
     creator: str | None = None
     recommended_by: str | None = None
     status: LibraryStatus = LibraryStatus.QUEUED
-    started_on: date | None = None
-    finished_on: date | None = None
+    started_on: Day | None = None
+    finished_on: Day | None = None
     progress: str | None = None
     note: str | None = None
     rating: int | None = None
@@ -842,8 +843,8 @@ class LibraryTitleUpdate(BaseModel):
     creator: str | None = None
     recommended_by: str | None = None
     status: LibraryStatus | None = None
-    started_on: date | None = None
-    finished_on: date | None = None
+    started_on: Day | None = None
+    finished_on: Day | None = None
     progress: str | None = None
     note: str | None = None
     rating: int | None = None
@@ -946,15 +947,15 @@ class SleepStageIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stage: SleepStage
-    started_at: datetime
-    ended_at: datetime
+    started_at: Moment
+    ended_at: Moment
 
 
 class SleepSessionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    started_at: datetime
-    ended_at: datetime
+    started_at: Moment
+    ended_at: Moment
     stages: list[SleepStageIn] = Field(default_factory=list)
     note: str | None = None
 

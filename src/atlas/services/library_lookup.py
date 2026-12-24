@@ -1,3 +1,4 @@
+import http.client
 import json
 import re
 import urllib.error
@@ -19,6 +20,7 @@ from atlas.domain import (
 from atlas.domain.library_link import host_of
 from atlas.services.errors import AlreadyExistsError, UpstreamError, ValidationError
 from atlas.services.library import create_library_title
+from atlas.services.public_web import PrivateAddressError, open_public
 
 FETCH_TIMEOUT_SECONDS = 8
 FETCH_MAX_BYTES = 2 * 1024 * 1024
@@ -46,15 +48,23 @@ def http_get_text(url: str) -> str:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+        with open_public(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
             body = response.read(FETCH_MAX_BYTES)
             charset = response.headers.get_content_charset() or "utf-8"
     except urllib.error.HTTPError as exc:
         raise UpstreamError(f"{host_of(url)} answered {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
+        if isinstance(reason, PrivateAddressError):
+            raise ValidationError(
+                f"{host_of(url)} is on your own network, so Atlas does not read it; "
+                "add the title by hand"
+            ) from exc
         raise UpstreamError(f"could not reach {host_of(url)}: {reason}") from exc
-    return body.decode(charset, errors="replace")
+    try:
+        return body.decode(charset, errors="replace")
+    except LookupError:  # the page names an encoding that does not exist
+        return body.decode("utf-8", errors="replace")
 
 
 def lookup_link(session: Session, url: str, *, fetch: Fetch | None = None) -> LinkLookup:

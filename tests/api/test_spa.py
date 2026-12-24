@@ -1,3 +1,5 @@
+import base64
+import hashlib
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -84,9 +86,8 @@ def test_spa_does_not_shadow_api_routes(tmp_path):
     assert listed.json()[0]["slug"] == "pushups"
     assert listed.headers["content-type"].startswith("application/json")
 
-    docs = client.get("/docs")
-    assert docs.status_code == 200
-    assert "swagger" in docs.text.lower() or "openapi" in docs.text.lower()
+    schema = client.get("/openapi.json")
+    assert schema.json()["info"]["title"] == "Atlas"
 
 
 def test_unknown_path_is_404_when_spa_is_absent(client):
@@ -169,3 +170,23 @@ def test_built_files_are_kept_and_text_is_compressed(tmp_path):
     assert script.headers["content-encoding"] == "gzip"
     assert script.text.startswith("console.log")
     assert page.headers["cache-control"] == "no-cache"
+
+
+def test_page_runs_only_the_scripts_it_was_built_with(tmp_path):
+    script = "document.title = 'Atlas'"
+    (tmp_path / "index.html").write_text(f"<script>{script}</script>", encoding="utf-8")
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+
+    for path in ("/", "/quests/plan", "/index.html"):
+        policy = _client(spa_dir=tmp_path).get(path).headers["content-security-policy"]
+        assert f"script-src 'self' 'sha256-{digest}';" in policy
+        assert "connect-src 'self'" in policy
+
+
+def test_paths_no_file_can_have_are_not_an_error(tmp_path):
+    (tmp_path / "index.html").write_text("<title>Atlas</title>", encoding="utf-8")
+    client = _client(spa_dir=tmp_path)
+
+    assert client.get("/%00").status_code == 404
+    assert client.get("/" + "a" * 5000).status_code == 404
+    assert "root:" not in client.get("/..%2f..%2f..%2fetc%2fpasswd").text

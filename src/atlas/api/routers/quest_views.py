@@ -1,7 +1,6 @@
-from datetime import date, datetime
-
 from fastapi import APIRouter
 
+from atlas.api.days import Day, Moment
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.quest_schemas import (
     AmbitionSectionOut,
@@ -44,7 +43,7 @@ def get_quest_map(session: SessionDep) -> QuestMapOut:
 
 
 @router.get("/pinned-goals", response_model=PinnedGoalsOut)
-def get_pinned_goals(session: SessionDep, as_of: date | None = None) -> PinnedGoalsOut:
+def get_pinned_goals(session: SessionDep, as_of: Day | None = None) -> PinnedGoalsOut:
     return PinnedGoalsOut.model_validate(pinned_goals_view(session, as_of=as_of))
 
 
@@ -86,10 +85,10 @@ def get_inbox(session: SessionDep) -> InboxOut:
 
 
 @router.get("/today", response_model=TodayOut)
-def get_today(session: SessionDep, as_of: date | None = None) -> TodayOut:
+def get_today(session: SessionDep, as_of: Day | None = None) -> TodayOut:
     return TodayOut.model_validate(today_view(session, as_of=as_of))
 
 
 @router.get("/plan", response_model=PlanOut)
-def get_plan(session: SessionDep, start: datetime, end: datetime) -> PlanOut:
+def get_plan(session: SessionDep, start: Moment, end: Moment) -> PlanOut:
     return PlanOut.model_validate(plan_view(session, start=start, end=end))

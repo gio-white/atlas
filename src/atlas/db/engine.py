@@ -1,3 +1,4 @@
+import contextlib
 import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime, time
@@ -71,13 +72,22 @@ _ENTERTAINMENT_TABLES = ("entertainment_topic", "entertainment_title", "entertai
 
 def create_engine_for(db_path: Path) -> Engine:
     path = db_path.expanduser()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _keep_private(path)
     engine = create_engine(
         f"sqlite:///{path}",
         connect_args={"check_same_thread": False},
     )
     _enable_sqlite_foreign_keys(engine)
     return engine
+
+
+def _keep_private(path: Path) -> None:
+    """Only your own user may open the database: it holds your days and the Google sign-in.
+    SQLite gives its journal the same permissions."""
+    with contextlib.suppress(OSError):  # a disk without permissions, or a file you do not own
+        path.touch(mode=0o600)
+        path.chmod(0o600)
 
 
 def create_memory_engine() -> Engine:

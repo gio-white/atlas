@@ -1,8 +1,7 @@
-from datetime import date
-
 from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
+from atlas.api.days import Day
 from atlas.api.deps import SessionDep
 from atlas.api.quest_schemas import (
     AmbitionCreate,
@@ -216,7 +215,7 @@ def get_tasks(
     status: TaskStatus | None = None,
     inbox: bool | None = None,
     standalone: bool | None = None,
-    due_on: date | None = None,
+    due_on: Day | None = None,
     include_archived: bool = False,
 ) -> list[TaskOut]:
     rows = list_tasks(

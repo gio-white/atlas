@@ -1,6 +1,11 @@
 import uvicorn
+from fastapi import BackgroundTasks
+from fastapi.testclient import TestClient
+from sqlmodel import select
 
-from atlas.api.app import UVICORN_HOST, main
+from atlas.api.app import UVICORN_HOST, create_app, main
+from atlas.api.deps import SessionDep
+from atlas.db import init_db, make_session_factory
 
 IMPLEMENTED_PATHS = frozenset(
     {
@@ -188,3 +193,40 @@ def test_computed_views_take_turns_and_writes_never_wait():
         waits = any(dep.call is compute_turn for dep in route.dependant.dependencies)
         computed = route.methods == {"GET"} and route.path.startswith(TAKES_TURNS)
         assert waits == computed, route.path
+
+
+def test_a_number_the_database_cannot_hold_is_refused(client):
+    assert client.get(f"/captures/{10**30}").status_code == 400
+    assert client.delete(f"/entries/{10**30}").status_code == 400
+
+
+def test_a_day_far_out_of_range_is_refused(client):
+    for day in ("0202-12-24", "9999-12-31"):
+        assert client.get(f"/views/habits/week?as_of={day}").status_code == 422
+        assert client.get(f"/library/dashboard?as_of={day}").status_code == 422
+        assert client.get(f"/views/pinned-goals?as_of={day}").status_code == 422
+
+
+def test_a_task_keeps_its_priority_when_none_is_sent(client):
+    task = client.post("/tasks", json={"title": "Water the plants", "priority": "high"}).json()
+
+    changed = client.patch(f"/tasks/{task['id']}", json={"priority": None, "position": None})
+
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["priority"] == "high"
+
+
+def test_a_request_gives_its_session_back_before_its_background_work(tmp_path):
+    """A capture waiting its turn once kept its request's database connection; enough of them
+    left none, and Atlas stopped answering."""
+    engine = init_db(tmp_path / "atlas.db")
+    open_now = []
+    app = create_app(session_factory=make_session_factory(engine))
+
+    @app.post("/probe")
+    def probe(session: SessionDep, tasks: BackgroundTasks) -> int:
+        tasks.add_task(lambda: open_now.append(engine.pool.checkedout()))
+        return session.exec(select(1)).one()
+
+    assert TestClient(app).post("/probe").json() == 1
+    assert open_now == [0]

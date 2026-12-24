@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.api.days import Day
 from atlas.domain import TaskPriority
 from atlas.domain.capture import CaptureSource, CaptureStatus, ItemKind, ItemState, PlaceKind
 
@@ -67,7 +68,7 @@ class WaitingOut(BaseModel):
 
 class CaptureCreate(BaseModel):
     text: str = Field(min_length=1)
-    occurred_on: date | None = None
+    occurred_on: Day | None = None
 
 
 class CaptureRetry(BaseModel):
@@ -78,7 +79,7 @@ class CaptureItemUpdate(BaseModel):
     kind: ItemKind | None = None
     title: str | None = None
     body: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     start_time: time | None = None
     end_time: time | None = None
     priority: TaskPriority | None = None
@@ -107,13 +108,13 @@ class NoteOut(_Read):
 
 class NoteCreate(BaseModel):
     text: str = Field(min_length=1)
-    occurred_on: date | None = None
+    occurred_on: Day | None = None
     link_kind: PlaceKind | None = None
     link_id: int | None = None
 
 
 class NoteUpdate(BaseModel):
     text: str | None = None
-    occurred_on: date | None = None
+    occurred_on: Day | None = None
     link_kind: PlaceKind | None = None
     link_id: int | None = None

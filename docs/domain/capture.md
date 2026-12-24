@@ -201,7 +201,7 @@ the model picked comes first.
 ### States (`check_transition`)
 
 `proposed` → `approved`, `discarded`, or `auto_filed`; `auto_filed` → `proposed` (undo, which
-removes the note or the tick); `discarded` → `proposed` (undo). `approved` is final: change the
+removes the note or the tick; a tick you had made yourself before the capture stays); `discarded` → `proposed` (undo). `approved` is final: change the
 filed item itself. Editing is allowed only while `proposed`; a place must be one the kind can
 take (`check_place`), and changing the kind drops a place the new kind cannot take.
 
@@ -223,6 +223,9 @@ has a `proposed` item (`needs_review`). In the SPA a capture is **running** whil
 
 Notes and habit ticks are filed right after splitting (`auto_filed`), except unsure ones; if filing fails they stay
 `proposed`. **Approve all** files each waiting item it can and leaves the others waiting.
+Decisions are taken one at a time, so pressing Approve twice files an item once. A task's session
+times are worked out before the task is made; when the clocks skip the hour you said, the session
+lasts one hour.
 
 ## API
 

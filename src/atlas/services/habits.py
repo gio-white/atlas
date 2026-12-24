@@ -278,6 +278,12 @@ def set_habit_day(
     return mark
 
 
+def is_habit_day_done(session: Session, slug: str, day: date) -> bool:
+    """Whether you already marked the day done."""
+    mark = _mark_on(session, require_habit(session, normalize_slug(slug)), day)
+    return mark is not None and HabitMarkResult(mark.result) is HabitMarkResult.DONE
+
+
 def clear_habit_day(session: Session, slug: str, day: date) -> None:
     """Remove your answer for a day: untick, or "Use data again". Nothing to remove is fine."""
     habit = require_habit(session, normalize_slug(slug))

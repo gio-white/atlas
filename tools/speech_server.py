@@ -190,6 +190,10 @@ def make_server(host: str, port: int, recognizer: Recognizer) -> ThreadingHTTPSe
                 self._json(404, {"error": "not found"})
 
         def do_POST(self) -> None:
+            # Atlas sends no Origin; a web page always does, and has no business here.
+            if self.headers.get("Origin") is not None:
+                self._json(403, {"error": "only Atlas may use this server"})
+                return
             if self.path.rstrip("/") == "/warm":
                 recognizer.warm()
                 self._json(200, {"ok": True})

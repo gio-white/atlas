@@ -7,6 +7,7 @@ model time, so titles, dates, priorities, values, and place ranking are read fro
 Atlas code (`domain/capture.py`, `domain/when.py`).
 """
 
+import http.client
 import json
 import re
 import time as clock
@@ -146,7 +147,7 @@ def http_post_json(url: str, payload: dict[str, Any], timeout: float) -> dict[st
             clock.sleep(0.5)
     except urllib.error.HTTPError as exc:
         raise CaptureModelError(f"the model server answered {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         raise CaptureModelError(f"could not reach the model server: {reason}") from exc
 

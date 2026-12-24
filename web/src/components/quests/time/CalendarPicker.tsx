@@ -303,7 +303,12 @@ function SetupSteps({ redirectUri }: { redirectUri: string }) {
         <button
           type="button"
           onClick={() => {
-            void navigator.clipboard?.writeText(redirectUri).then(() => setCopied(true))
+            // The browser may refuse, or have no clipboard on a plain http address. The address
+            // stays on screen to select by hand.
+            void navigator.clipboard?.writeText(redirectUri).then(
+              () => setCopied(true),
+              () => undefined,
+            )
           }}
           className="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:text-ink"
           aria-label="Copy redirect URI"
