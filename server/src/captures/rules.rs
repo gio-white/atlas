@@ -131,9 +131,7 @@ patterns! {
         r"(?i)^(?:new side quest|side quest|new project|project|progetto|nuovo progetto)\b",
         r"[:,.]?\s*",
     );
-    AMBITION_LEAD = concat!(
-        r"(?i)^(?:new ambition|ambition|ambizione|i want to become|voglio diventare)\b[:,.]?\s*",
-    );
+    AMBITION_LEAD = "(?i)^(?:new ambition|ambition|ambizione|i want to become|voglio diventare)\\b[:,.]?\\s*";
     DONE_LEAD = concat!(
         r"(?i)^(?:i\s+)?(?:did|done|finished|completed|just did|i've done|ho fatto|fatto|",
         r"ho finito|finito|completato|ho completato)\b[:,.]?\s*",

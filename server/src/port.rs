@@ -881,3 +881,36 @@ fn rows_in(raw: &mut Fields, name: &str) -> Result<Vec<Fields>> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::base::{Clock, Instant};
+
+    /// Compared part by part: a whole file is too long to read when it fails.
+    fn same(is: &Value, was: &Value) {
+        for (name, was) in was.as_object().unwrap() {
+            assert_eq!(&is[name], was, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_file_brings_everything_back() {
+        let zone = jiff::tz::TimeZone::get("Europe/Rome").unwrap();
+        let clock = Clock(Instant::parse("2026-12-24T10:00:00Z"));
+        let database = || crate::db::open_in_memory(&zone, clock).unwrap();
+        let (here, there) = (database(), database());
+        let [here, there] = [&here, &there].map(|db| Store {
+            db,
+            zone: &zone,
+            clock,
+        });
+        crate::demo::load(&here, here.today(), false).unwrap();
+        let file = export(&here).unwrap();
+        let fields = || serde_json::from_value::<Fields>(file.clone()).unwrap();
+        import(&there, fields(), false).unwrap();
+        same(&export(&there).unwrap(), &file);
+        import(&there, fields(), true).unwrap();
+        same(&export(&there).unwrap(), &file);
+    }
+}

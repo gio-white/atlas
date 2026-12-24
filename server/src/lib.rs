@@ -20,6 +20,8 @@ mod library;
 mod notes;
 mod port;
 mod quests;
+#[cfg(test)]
+mod scenarios;
 mod screen;
 pub mod settings;
 mod sleep;

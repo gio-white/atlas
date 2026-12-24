@@ -14,7 +14,7 @@ use rusqlite::Connection;
 use crate::base::{Clock, Result, Store};
 use jiff::tz::TimeZone;
 
-pub use legacy_habits::{LegacyEntry, LegacyHabit, LegacyRule, convert_legacy_habit};
+pub use legacy_habits::{LegacyEntry, LegacyHabit, convert_legacy_habit};
 pub use migrations::{SCHEMA_VERSION, numeric, weights_to_percentages};
 pub use names::*;
 pub use tables::*;
@@ -48,6 +48,7 @@ fn keep_private(path: &Path) {
 }
 
 /// An empty database that lives as long as the connection, for tests.
+#[cfg(test)]
 pub fn open_in_memory(zone: &TimeZone, clock: Clock) -> Result<Connection> {
     prepare(Connection::open_in_memory()?, zone, clock)
 }

@@ -74,7 +74,7 @@ fn run(app: &Arc<App>, name: &str, job: fn(&App, Clock)) -> Sender<Clock> {
 
 /// Works on every capture that waits, oldest first. A recording kept because it could not be
 /// converted says why in `error`, and waits for you to ask again.
-fn work(app: &App, clock: Clock) {
+pub fn work(app: &App, clock: Clock) {
     let next = || {
         app.store(clock, |store| {
             store.first::<Capture>(

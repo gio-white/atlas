@@ -3,6 +3,8 @@
 //! the rest of Atlas. docs/domain/habits.md
 
 mod judge;
+#[cfg(test)]
+mod judged;
 mod readings;
 mod views;
 
@@ -12,8 +14,8 @@ use std::rc::Rc;
 use rusqlite::params;
 use serde::Serialize;
 
-pub use judge::{ChallengePart, DayResult, DayStatus, Pace, Today};
-pub use views::{DayCount, Habits, HabitsDay, HabitsSpan, Kept, habits_day, habits_span};
+pub use judge::{DayStatus, Pace, Today};
+pub use views::{Habits, HabitsDay, HabitsSpan, Kept, habits_day, habits_span};
 
 use crate::app::{Route, delete, get, patch, post, put};
 use crate::base::*;

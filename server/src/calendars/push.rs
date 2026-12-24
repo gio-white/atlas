@@ -158,7 +158,7 @@ fn mark_of(event: &Value) -> String {
 
 /// When a sent event ends; far ahead when it was never confirmed as sent.
 fn end_of(mark: &str) -> Instant {
-    let end = mark.splitn(3, '|').nth(1).and_then(Instant::parse);
+    let end = mark.split('|').nth(1).and_then(Instant::parse);
     end.unwrap_or(Instant(i64::MAX))
 }
 
@@ -537,3 +537,6 @@ pub fn start(app: &Arc<App>) -> Sender<Clock> {
     }
     wake
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,30 @@
+entry: id=1, metric_id=1, occurred_on=2026-08-10, value_bool=1, source=MANUAL, created_at=2026-08-12 10:00:00
+entry: id=2, metric_id=1, occurred_on=2026-08-12, value_bool=1, source=MANUAL, created_at=2026-08-12 10:00:00
+entry: id=3, metric_id=2, occurred_on=2026-08-10, value_num=25, source=MANUAL, created_at=2026-08-12 10:00:00
+entry: id=4, metric_id=2, occurred_on=2026-08-11, value_num=10, source=MANUAL, created_at=2026-08-12 10:00:00
+entry: id=5, metric_id=3, occurred_on=2026-08-11, value_num=1, source=MANUAL, created_at=2026-08-12 10:00:00
+entry: id=6, metric_id=4, occurred_on=2026-08-11, value_num=1, source=MANUAL, created_at=2026-08-12 10:00:00
+habit: id=1, slug=meditate, name=Meditate, time_of_day=MORNING, first_day=2026-08-10, created_at=2026-12-24 12:00:00.000000
+habit: id=2, slug=pushups, name=Pushups, time_of_day=ANYTIME, first_day=2026-08-10, created_at=2026-12-24 12:00:00.000000
+habit: id=3, slug=runs, name=Run, time_of_day=ANYTIME, first_day=2026-08-10, created_at=2026-12-24 12:00:00.000000
+habit: id=4, slug=no-slips, name=No slips, time_of_day=EVENING, first_day=2026-08-10, archived_at=2026-08-12 23:59:00.000000, created_at=2026-12-24 12:00:00.000000
+habit: id=5, slug=insta, name=Instagram short, time_of_day=EVENING, first_day=2026-08-10, created_at=2026-12-24 12:00:00.000000
+habit_freeze: id=1, habit_id=1, start_on=2026-08-11, end_on=2026-08-11, reason=Travel, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=1, habit_id=1, day=2026-08-10, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=2, habit_id=1, day=2026-08-12, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=3, habit_id=2, day=2026-08-10, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=4, habit_id=3, day=2026-08-11, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=5, habit_id=4, day=2026-08-10, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_mark: id=6, habit_id=4, day=2026-08-12, result=DONE, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=1, habit_id=1, starts_on=2026-08-10, frequency=EVERY_DAY, check=MANUAL, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=2, habit_id=2, starts_on=2026-08-10, frequency=SPECIFIC_DAYS, weekdays=[1, 2, 3, 4, 5], check=MANUAL, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=3, habit_id=3, starts_on=2026-08-10, frequency=TIMES_A_WEEK, times=3, check=MANUAL, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=4, habit_id=4, starts_on=2026-08-10, frequency=EVERY_DAY, check=MANUAL, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=5, habit_id=5, starts_on=2026-08-10, frequency=EVERY_DAY, check=DATA, source=SCREEN_APP, source_ref=instagram, threshold=AT_MOST, value=30, created_at=2026-12-24 12:00:00.000000
+metric: id=1, slug=meditated, name=meditated, value_type=BOOL, aggregation=SUM, direction=NEUTRAL, origin=MANUAL, archived_at=2026-12-24 12:00:00.000000
+metric: id=2, slug=pushups, name=pushups, value_type=COUNT, aggregation=SUM, direction=NEUTRAL, origin=MANUAL, archived_at=2026-12-24 12:00:00.000000
+metric: id=3, slug=runs, name=runs, value_type=COUNT, aggregation=SUM, direction=NEUTRAL, origin=MANUAL, archived_at=2026-12-24 12:00:00.000000
+metric: id=4, slug=slips, name=slips, value_type=COUNT, aggregation=SUM, direction=NEUTRAL, origin=HABIT, archived_at=2026-12-24 12:00:00.000000
+metric: id=5, slug=instagram, name=instagram, value_type=DURATION, aggregation=SUM, direction=NEUTRAL, origin=SCREEN
+screen_app: id=1, slug=instagram, name=Instagram, category_id=1, metric_id=5
+screen_category: id=1, slug=social, name=Social, judgment=WASTE

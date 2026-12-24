@@ -1,0 +1,5 @@
+entry: id=1, metric_id=1, occurred_on=2026-08-14, value_num=30, source=CLI, created_at=2026-08-14T12:00:00+00:00
+metric: id=1, slug=instagram, name=Instagram, value_type=DURATION, aggregation=SUM, direction=LOWER_IS_BETTER, origin=SCREEN
+screen_app: id=1, slug=instagram, name=Instagram, category_id=1, metric_id=1
+screen_category: id=1, slug=entertainment, name=Entertainment, judgment=WASTE
+screen_session: id=1, app_id=1, minutes=30, occurred_on=2026-08-14, source=CLI, created_at=2026-08-14T12:00:00+00:00, entry_id=1

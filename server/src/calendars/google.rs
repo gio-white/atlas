@@ -67,11 +67,15 @@ pub fn client(app: &App) -> Result<&GoogleClient> {
     client.ok_or_else(|| Error::conflict(NOT_SET_UP))
 }
 
-/// Google's address. A test build can be given a stand-in for it.
-fn address(url: &str) -> String {
-    let stand_in = std::env::var("ATLAS_GOOGLE_STANDIN");
-    match (cfg!(debug_assertions), stand_in, Url::parse(url)) {
-        (true, Ok(place), Ok(url)) => format!("{place}{}", url.path()),
+/// Google's address, or the same path at the stand-in the tests use.
+fn address(app: &App, url: &str) -> String {
+    let stand_in = app
+        .settings
+        .google
+        .as_ref()
+        .and_then(|client| client.stand_in.as_ref());
+    match (stand_in, Url::parse(url)) {
+        (Some(place), Ok(url)) => format!("{place}{}", url.path()),
         _ => url.to_owned(),
     }
 }
@@ -112,9 +116,9 @@ fn send(agent: &Agent, request: Request<String>) -> Result<Value, Refusal> {
     }
 }
 
-fn send_form(url: &str, fields: &[(&str, &str)]) -> Result<Value, Refusal> {
+fn send_form(app: &App, url: &str, fields: &[(&str, &str)]) -> Result<Value, Refusal> {
     let body = Serializer::new(String::new()).extend_pairs(fields).finish();
-    let request = Request::post(address(url))
+    let request = Request::post(address(app, url))
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(body);
     send(&agent(), request.map_err(broken)?)
@@ -132,12 +136,12 @@ pub fn tokens(app: &App, proof: &[(&str, &str)]) -> Result<Value, Refusal> {
         ("client_secret", client.secret.as_str()),
     ];
     fields.extend(proof);
-    send_form(TOKENS, &fields)
+    send_form(app, TOKENS, &fields)
 }
 
 /// Asks Google to forget the permission it gave. Atlas forgets it either way.
-pub fn revoke(refresh_token: &str) {
-    let _ = send_form(REVOKE, &[("token", refresh_token)]);
+pub fn revoke(app: &App, refresh_token: &str) {
+    let _ = send_form(app, REVOKE, &[("token", refresh_token)]);
 }
 
 /// When an access token stops working.
@@ -157,7 +161,7 @@ pub struct Google<'a> {
 impl<'a> Google<'a> {
     /// None when no account is connected.
     pub fn connected(app: &'a App, clock: Clock) -> Result<Option<Self>> {
-        let account = app.store(clock, |store| super::account(store))?;
+        let account = app.store(clock, super::account)?;
         Ok(account.map(|account| Self::with(app, clock, account)))
     }
 
@@ -186,7 +190,7 @@ impl<'a> Google<'a> {
         query: &[(&str, &str)],
         body: Option<&Value>,
     ) -> Result<Value, Refusal> {
-        let mut url = Url::parse(&address(API)).map_err(broken)?;
+        let mut url = Url::parse(&address(self.app, API)).map_err(broken)?;
         if let Ok(mut parts) = url.path_segments_mut() {
             parts.extend(path);
         }

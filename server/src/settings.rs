@@ -29,6 +29,8 @@ pub struct GoogleClient {
     pub secret: String,
     /// None when Atlas works it out from the address the request came to.
     pub redirect_uri: Option<String>,
+    /// Where a test build asks instead of Google.
+    pub stand_in: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -82,6 +84,7 @@ impl Settings {
                 id,
                 secret,
                 redirect_uri: get("ATLAS_GOOGLE_REDIRECT_URI"),
+                stand_in: get("ATLAS_GOOGLE_STANDIN").filter(|_| cfg!(debug_assertions)),
             }),
             _ => {
                 return Err(

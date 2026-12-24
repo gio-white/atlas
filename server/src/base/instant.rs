@@ -287,7 +287,7 @@ impl Display for TimeText {
 
 impl ToSql for TimeText {
     fn to_sql(&self, to: Assign<'_>) -> rusqlite::Result<()> {
-        to.assign_transient_text(Instant(self.0).stored()[11..].to_owned())
+        to.assign_transient_text(&Instant(self.0).stored()[11..])
     }
 }
 

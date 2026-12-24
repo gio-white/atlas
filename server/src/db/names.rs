@@ -63,7 +63,8 @@ names! {
 
     QuestStatus { Active = "active", Completed = "completed", Archived = "archived" }
     TaskStatus { Todo = "todo", InProgress = "in_progress", Completed = "completed" }
-    TaskPriority { Low = "low", Normal = "normal", High = "high" }
+    #[derive(Default)]
+    TaskPriority { Low = "low", #[default] Normal = "normal", High = "high" }
     BlockStatus {
         Scheduled = "scheduled",
         Completed = "completed",
@@ -103,11 +104,5 @@ names! {
     PlaceKind {
         Ambition = "ambition", Goal = "goal", Milestone = "milestone", Chapter = "chapter",
         SideQuest = "side_quest", Task = "task", Habit = "habit",
-    }
-}
-
-impl Default for TaskPriority {
-    fn default() -> Self {
-        Self::Normal
     }
 }

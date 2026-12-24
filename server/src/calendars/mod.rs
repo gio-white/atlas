@@ -30,10 +30,12 @@ const READ: &str = "https://www.googleapis.com/auth/calendar.readonly";
 const SEND: &str = "https://www.googleapis.com/auth/calendar.app.created";
 const PLAN: &str = "/quests/plan";
 
+/// A calendar between two instants.
+type Window = (i64, Instant, Instant);
+
 /// What is kept while the server runs.
 pub struct Calendars {
-    /// The events of a calendar between two instants.
-    events: Remembered<(i64, Instant, Instant), Arc<Vec<Arc<Event>>>>,
+    events: Remembered<Window, Arc<Vec<Arc<Event>>>>,
     /// Sign-ins on their way through Google, by the secret that comes back with them.
     sign_ins: Remembered<String, SignIn>,
     pushing: Mutex<()>,
@@ -144,7 +146,7 @@ pub fn routes() -> Vec<Route> {
                 push::withdraw(&google)?;
                 let forgotten = call.store(forget_accounts)?;
                 for account in forgotten {
-                    google::revoke(&account.refresh_token);
+                    google::revoke(call.app, &account.refresh_token);
                 }
                 call.app.calendars.events.clear();
             }

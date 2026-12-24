@@ -538,3 +538,6 @@ fn as_percentages(weights: &[Option<f64>]) -> Vec<Option<f64>> {
         .map(|weight| Some(crate::base::fixed(weight / total * 100.0, 1)))
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

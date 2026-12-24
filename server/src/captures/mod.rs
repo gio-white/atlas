@@ -19,6 +19,8 @@ use crate::base::*;
 use crate::db::*;
 use crate::notes::named;
 use rules::Thing;
+#[cfg(test)]
+pub use work::work;
 pub use work::{Queue, start};
 
 const TEXT_MOST: usize = 8000;
