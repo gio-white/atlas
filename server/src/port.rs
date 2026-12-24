@@ -299,9 +299,6 @@ pub fn import(store: &Store<'_>, file: Fields, replace: bool) -> Result<Imported
         Error::Database(why) => {
             Error::Invalid(format!("this file is not a complete Atlas export: {why}"))
         }
-        Error::Database(_) => {
-            Error::Invalid(format!("this file is not a complete Atlas export: {error}"))
-        }
         error => error,
     })
 }

@@ -154,16 +154,12 @@ fn add_column(store: &Store<'_>, table: &str, column: &str, kind: &str) -> Resul
 /// copy into, then puts it in the old one's place.
 fn rebuild(store: &Store<'_>, table: &str, fill: impl FnOnce(&str) -> Result<()>) -> Result<()> {
     let start = format!("CREATE TABLE IF NOT EXISTS {table} (");
-    let create = SCHEMA
-        .split(";\n")
-        .map(str::trim)
-        .find(|statement| statement.starts_with(&start))
+    let (_, rest) = SCHEMA
+        .split_once(&start)
         .expect("every table is in schema.sql");
+    let columns = rest.split(";\n").next().unwrap_or(rest);
     let fresh = format!("{table}__new");
-    store.run(
-        &create.replacen(&start, &format!("CREATE TABLE {fresh} ("), 1),
-        [],
-    )?;
+    store.run(&format!("CREATE TABLE {fresh} ({columns}"), [])?;
     fill(&fresh)?;
     swap(store, table)?;
     // The old table's indexes went with it.
