@@ -305,8 +305,8 @@ fn cap_routes() -> Vec<Route> {
             json(store.rows::<ScreenBudget>("ORDER BY slug", [])?)
         }),
         post("/screen/budgets", |store, ask| {
-            let mut cap = ask.body(|body| {
-                Ok(ScreenBudget {
+            let (mut cap, name) = ask.body(|body| {
+                let cap = ScreenBudget {
                     id: 0,
                     slug: body.need("slug")?,
                     target_kind: body.need("target_kind")?,
@@ -314,15 +314,14 @@ fn cap_routes() -> Vec<Route> {
                     period: body.need("period")?,
                     target_value: body.need("target_value")?,
                     comparator: body.need("comparator")?,
-                    name: body.get("name")?.unwrap_or_default(),
+                    name: String::new(),
                     active_from: body.get("active_from")?.unwrap_or_else(|| store.today()),
                     active_to: body.get("active_to")?,
-                })
+                };
+                Ok((cap, body.get::<String>("name")?))
             })?;
             cap.slug = normalize_slug(&cap.slug)?;
-            if cap.name.is_empty() {
-                cap.name = display_name(&cap.slug);
-            }
+            cap.name = name.unwrap_or_else(|| display_name(&cap.slug));
             store.free_slug::<ScreenBudget>(&cap.slug)?;
             created(add_cap(store, cap)?)
         }),
