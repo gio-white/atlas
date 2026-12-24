@@ -421,14 +421,6 @@ fn back(page: &str, about: &[(&str, &str)]) -> Result<Reply> {
         .header("location", format!("{page}?{query}")))
 }
 
-/// Letters and digits nobody can guess, two for each byte.
-fn random(bytes: usize) -> Result<String> {
-    let mut drawn = vec![0; bytes];
-    getrandom::fill(&mut drawn)
-        .map_err(|error| Error::Status(500, format!("no randomness: {error}")))?;
-    Ok(drawn.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
 /// Values that are forgotten after a while.
 struct Remembered<K, V> {
     kept_for: Duration,

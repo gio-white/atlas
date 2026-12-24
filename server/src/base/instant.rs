@@ -138,17 +138,23 @@ impl Instant {
     /// `YYYY-MM-DD[T ]HH:MM[:SS[.ffffff]]` with an optional `Z` or offset; without one it is
     /// UTC. A date alone is its midnight.
     pub fn parse(text: &str) -> Option<Self> {
+        let (wall, offset) = Self::parse_wall(text)?;
+        Some(Self(wall.0 - offset.unwrap_or(0)))
+    }
+
+    /// The time as written, as if it were UTC, and its offset in microseconds if it has one.
+    pub fn parse_wall(text: &str) -> Option<(Self, Option<i64>)> {
         let day = Day::parse(text.get(..10)?)?;
         let start = i64::from(day.0) * DAY_US;
         let rest = &text[10..];
         if rest.is_empty() {
-            return Some(Self(start));
+            return Some((Self(start), None));
         }
         let rest = rest.strip_prefix(['T', 't', ' ', '_'])?;
         let (clock, offset) = match rest.find(['Z', 'z', '+', '-']) {
-            None => (rest, 0),
+            None => (rest, None),
             Some(at) if matches!(rest.as_bytes()[at], b'Z' | b'z') => {
-                (rest[at + 1..].is_empty().then_some(&rest[..at])?, 0)
+                (rest[at + 1..].is_empty().then_some(&rest[..at])?, Some(0))
             }
             Some(at) => {
                 let digits_only = rest[at + 1..].replace(':', "");
@@ -164,17 +170,11 @@ impl Instant {
                     return None;
                 }
                 let size = (hours * 60 + minutes) * 60_000_000;
-                (
-                    &rest[..at],
-                    if rest.as_bytes()[at] == b'-' {
-                        -size
-                    } else {
-                        size
-                    },
-                )
+                let west = rest.as_bytes()[at] == b'-';
+                (&rest[..at], Some(if west { -size } else { size }))
             }
         };
-        Some(Self(start + clock_micros(clock.trim_end())? - offset))
+        Some((Self(start + clock_micros(clock.trim_end())?), offset))
     }
 
     /// The text SQLite holds: UTC without saying so, always with microseconds.

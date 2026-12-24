@@ -33,6 +33,7 @@ const apiPrefixes = [
   '/captures',
   '/capture-items',
   '/notes',
+  '/phone',
 ]
 
 function headerValue(value: string | string[] | undefined): string {

@@ -19,5 +19,5 @@ pub(crate) use names::names;
 pub use numbers::{fixed, mean, rounded, sum};
 pub use reply::{Reply, created, empty, json, raw_json};
 pub(crate) use store::table;
-pub use store::{Clock, Row, Store, Table};
-pub use text::{clean, display_name, normalize_slug, quoted, slug_from_name, spaced};
+pub use store::{Clock, Row, Store, Table, local_day, local_instant};
+pub use text::{clean, display_name, normalize_slug, quoted, random, slug_from_name, spaced};

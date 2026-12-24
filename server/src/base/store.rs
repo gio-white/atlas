@@ -108,9 +108,7 @@ impl Store<'_> {
 
     /// The local day and the microseconds since its midnight, as a clock shows them.
     fn wall(&self, instant: Instant) -> (Day, i64) {
-        let shift = self.zone.to_offset(timestamp(instant)).seconds();
-        let wall = instant.0 + i64::from(shift) * 1_000_000;
-        (Day(wall.div_euclid(DAY_US) as i32), wall.rem_euclid(DAY_US))
+        wall(self.zone, instant)
     }
 
     /// A span cut at each local hour: (day, hour, minutes). It is cut in UTC, so the night the
@@ -141,31 +139,7 @@ impl Store<'_> {
     /// `minute` minutes after midnight on the clock of a local day. A time the clocks skip is
     /// moved on by what they skip; one that comes twice is the first.
     pub fn at(&self, day: Day, minute: i64) -> Instant {
-        let (day, minute) = (
-            day + minute.div_euclid(1440) as i32,
-            minute.rem_euclid(1440),
-        );
-        let (year, month, date) = day.parts();
-        let local = DateTime::new(
-            year as i16,
-            month as i8,
-            date as i8,
-            (minute / 60) as i8,
-            (minute % 60) as i8,
-            0,
-            0,
-        );
-        local
-            .ok()
-            .and_then(|local| {
-                self.zone
-                    .to_ambiguous_timestamp(local)
-                    .compatible()
-                    .ok()
-                    .map(|found| Instant(found.as_microsecond()))
-            })
-            // Only the first and last days of the calendar have no instant in every zone.
-            .unwrap_or(Instant(i64::from(day.0) * 86_400_000_000))
+        from_wall(self.zone, day.utc(minute))
     }
 
     /// The first instant of `start` and the first one after `end`.
@@ -181,6 +155,15 @@ impl Store<'_> {
             self.db.execute_batch("ROLLBACK TO attempt")?;
         }
         self.db.execute_batch("RELEASE attempt")?;
+        done
+    }
+
+    /// What `work` would do: all of its writes are undone.
+    pub fn pretend<T>(&self, work: impl FnOnce() -> Result<T>) -> Result<T> {
+        self.db.execute_batch("SAVEPOINT pretend")?;
+        let done = work();
+        self.db
+            .execute_batch("ROLLBACK TO pretend; RELEASE pretend")?;
         done
     }
 
@@ -302,6 +285,49 @@ fn select<T: Table>(rest: &str) -> String {
     format!("{sql} FROM {} {rest}", T::NAME)
 }
 
+/// The local day an instant falls on.
+pub fn local_day(zone: &TimeZone, instant: Instant) -> Day {
+    wall(zone, instant).0
+}
+
+/// A date and time as text. Without an offset it is the time on the clock in `zone`.
+pub fn local_instant(zone: &TimeZone, text: &str) -> Option<Instant> {
+    match Instant::parse_wall(text)? {
+        (wall, None) => Some(from_wall(zone, wall)),
+        (wall, Some(offset)) => Some(Instant(wall.0 - offset)),
+    }
+}
+
+/// The local day and the microseconds since its midnight, as a clock shows them.
+fn wall(zone: &TimeZone, instant: Instant) -> (Day, i64) {
+    let shift = zone.to_offset(timestamp(instant)).seconds();
+    let wall = instant.0 + i64::from(shift) * 1_000_000;
+    (Day(wall.div_euclid(DAY_US) as i32), wall.rem_euclid(DAY_US))
+}
+
+/// The instant a clock shows `wall`, which is written as if it were UTC.
+fn from_wall(zone: &TimeZone, wall: Instant) -> Instant {
+    let (day, hour, minute, second, micros) = wall.fields();
+    let (year, month, date) = day.parts();
+    let local = DateTime::new(
+        year as i16,
+        month as i8,
+        date as i8,
+        hour as i8,
+        minute as i8,
+        second as i8,
+        micros as i32 * 1000,
+    );
+    local
+        .ok()
+        .and_then(|local| {
+            let found = zone.to_ambiguous_timestamp(local).compatible().ok()?;
+            Some(Instant(found.as_microsecond()))
+        })
+        // Only the first and last days of the calendar have no instant in every zone.
+        .unwrap_or(wall)
+}
+
 fn timestamp(instant: Instant) -> Timestamp {
     Timestamp::from_microsecond(instant.0).unwrap_or(if instant.0 < 0 {
         Timestamp::MIN
@@ -339,6 +365,14 @@ mod tests {
             assert_eq!(super::super::minutes_between(start, end), 23.0 * 60.0);
             let (start, end) = store.span(day("2026-10-25"), day("2026-10-25"));
             assert_eq!(super::super::minutes_between(start, end), 25.0 * 60.0);
+            for (text, instant) in [
+                ("2026-12-23 07:00:05 +0100", "2026-12-23T06:00:05Z"),
+                ("2026-12-23T07:00:05", "2026-12-23T06:00:05Z"),
+                ("2026-12-23", "2026-12-22T23:00:00Z"),
+            ] {
+                let read = local_instant(store.zone, text).unwrap();
+                assert_eq!(read.to_string(), instant);
+            }
             // 02:30 does not exist on the spring day; it comes twice on the autumn one.
             assert_eq!(
                 store.at(day("2026-03-29"), 150).to_string(),

@@ -44,6 +44,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/sleep.rs` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
 | `server/src/screen/*` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
 | `server/src/library/*` | `docs/domain/library.md` |
+| `server/src/phone/read.rs` | `docs/data-sources/phone-format.md`, `docs/domain/phone.md` |
+| `server/src/phone/*` | `docs/domain/phone.md`, `docs/data-sources/iphone-shortcut.md` |
+| `server/src/health.rs` | `docs/domain/phone.md` |
 | `server/src/internet.rs` | `docs/domain/library.md` |
 | `server/src/captures/*` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
 | `server/src/notes.rs` | `docs/domain/capture.md` |
@@ -146,7 +149,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/thisWeek.ts` | `docs/domain/this-week.md` |
 | `web/src/pages/settings/MetricsPage.tsx` | `docs/domain/trackers-and-entries.md` |
 | `web/src/pages/settings/ScreenTimeSetupPage.tsx` | `docs/domain/screen-time.md` |
-| `web/src/pages/settings/DevicesPage.tsx` | `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
+| `web/src/pages/settings/DevicesPage.tsx` | `docs/domain/phone.md`, `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
+| `web/src/components/settings/PhoneSettings.tsx`, `web/src/lib/phone.ts` | `docs/domain/phone.md` |
 | `web/src/pages/settings/*` | `docs/product/navigation.md` |
 | `web/src/lib/labels.ts` | `docs/product/ux-writing.md`, `docs/domain/trackers-and-entries.md` |
 | `web/src/components/LogDialog.tsx` | `docs/domain/trackers-and-entries.md` |

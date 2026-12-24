@@ -18,7 +18,7 @@ export type HabitSource =
   | 'sessions_planned'
 export type HabitThreshold = 'at_least' | 'at_most' | 'before' | 'after'
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime'
-type Source = 'cli' | 'api' | 'import'
+type Source = 'cli' | 'api' | 'import' | 'phone'
 
 /** How a metric came to exist. Only `manual` ones are set up by hand; `screen` ones are written by
  * device data. */
@@ -2042,4 +2042,74 @@ export function updateNote(
 }
 export function deleteNote(id: number): Promise<void> {
   return send(`/notes/${id}`, 'DELETE')
+}
+
+/** A daily figure Atlas keeps from Apple Health (docs/domain/phone.md). */
+export type HealthKind = 'steps' | 'resting_heart_rate' | 'heart_rate_variability' | 'weight'
+
+export type PhoneKey = {
+  id: number
+  name: string
+  created_at: string
+  last_used_at: string | null
+}
+
+/** What a delivery or a Health file brought, counting only what is new or changed. */
+export type PhoneCounts = Partial<Record<'nights' | 'figures' | 'workouts' | 'screen_days', number>>
+
+export type PhoneStatus = {
+  keys: PhoneKey[]
+  last_delivery: {
+    received_at: string
+    sender: string
+    counts: PhoneCounts
+    problems: string[]
+  } | null
+  nights: number
+  screen_days: number
+  workouts: number
+  figures: {
+    kind: HealthKind
+    unit: string
+    days: number
+    latest_day: string
+    latest_value: number
+  }[]
+  /** Nights and app sessions from anywhere else, such as the sample data. */
+  other_nights: number
+  other_screen_sessions: number
+}
+
+export type HealthHistory = {
+  saved: boolean
+  counts: PhoneCounts
+  first_day: string | null
+  last_day: string | null
+  skipped: number
+}
+
+export function getPhone(): Promise<PhoneStatus> {
+  return request('/phone')
+}
+
+/** `key` is the secret itself, given only in this answer. */
+export function createPhoneKey(name: string): Promise<{ id: number; name: string; key: string }> {
+  return request('/phone/keys', { method: 'POST', body: JSON.stringify({ name }) })
+}
+
+export function deletePhoneKey(id: number): Promise<void> {
+  return request(`/phone/keys/${id}`, { method: 'DELETE' })
+}
+
+/** Reads the Health app's export file. Without `save` it only says what would be added. */
+export function sendHealthHistory(file: File, save: boolean): Promise<HealthHistory> {
+  return request(`/phone/history${queryString({ save })}`, {
+    method: 'POST',
+    body: file,
+    headers: { 'content-type': 'application/zip' },
+  })
+}
+
+export function deleteOtherData(): Promise<void> {
+  return request('/phone/other-data', { method: 'DELETE' })
 }

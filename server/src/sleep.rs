@@ -41,11 +41,7 @@ pub fn routes() -> Vec<Route> {
         }),
         delete("/sleep/sessions/{id}", |store, ask| {
             let row: SleepSession = store.need(ask.id()?)?;
-            store.run(
-                "DELETE FROM sleep_session_stage WHERE session_id = ?",
-                [row.id],
-            )?;
-            store.delete::<SleepSession>(row.id)?;
+            delete_night(store, row.id)?;
             empty()
         }),
     ]
@@ -54,7 +50,7 @@ pub fn routes() -> Vec<Route> {
 // --- Nights as they are stored ---------------------------------------------------------------
 
 /// A stretch of one stage.
-#[derive(Clone, Copy, Debug, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Stage {
     pub stage: SleepStage,
     pub started_at: Instant,
@@ -113,7 +109,20 @@ fn shown(store: &Store<'_>, row: SleepSession) -> Result<NightOut> {
     })
 }
 
-fn read_stage(row: &Row<'_>) -> rusqlite::Result<Stage> {
+pub fn delete_night(store: &Store<'_>, id: i64) -> Result<()> {
+    delete_stages(store, id)?;
+    store.delete::<SleepSession>(id)
+}
+
+pub fn delete_stages(store: &Store<'_>, night: i64) -> Result<()> {
+    store.run(
+        "DELETE FROM sleep_session_stage WHERE session_id = ?",
+        [night],
+    )?;
+    Ok(())
+}
+
+pub fn read_stage(row: &Row<'_>) -> rusqlite::Result<Stage> {
     Ok(Stage {
         stage: row.get(0)?,
         started_at: row.get(1)?,
@@ -149,6 +158,7 @@ pub fn log_night(store: &Store<'_>, new: NewNight) -> Result<SleepSession> {
         note: new.note,
         source: new.source,
         created_at: store.now(),
+        device: None,
     })?;
     for stage in stages {
         store.add(SleepSessionStage {

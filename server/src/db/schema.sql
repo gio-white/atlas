@@ -109,10 +109,55 @@ CREATE TABLE IF NOT EXISTS sleep_session (
     note VARCHAR,
     source VARCHAR(6) NOT NULL,
     created_at DATETIME NOT NULL,
+    device VARCHAR,
     PRIMARY KEY (id)
 );
 
 CREATE INDEX IF NOT EXISTS ix_sleep_session_occurred_on ON sleep_session (occurred_on);
+
+CREATE TABLE IF NOT EXISTS health_day (
+    id INTEGER NOT NULL,
+    kind VARCHAR(22) NOT NULL,
+    day DATE NOT NULL,
+    value FLOAT NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ux_health_day_kind_day UNIQUE (kind, day)
+);
+
+CREATE TABLE IF NOT EXISTS health_workout (
+    id INTEGER NOT NULL,
+    activity VARCHAR NOT NULL,
+    started_at DATETIME NOT NULL,
+    ended_at DATETIME NOT NULL,
+    occurred_on DATE NOT NULL,
+    energy_kcal FLOAT,
+    distance_km FLOAT,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ux_health_workout_start_activity UNIQUE (started_at, activity)
+);
+
+CREATE INDEX IF NOT EXISTS ix_health_workout_occurred_on ON health_workout (occurred_on);
+
+CREATE TABLE IF NOT EXISTS phone_key (
+    id INTEGER NOT NULL,
+    name VARCHAR NOT NULL,
+    key_hash VARCHAR NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_used_at DATETIME,
+    PRIMARY KEY (id),
+    UNIQUE (key_hash)
+);
+
+CREATE TABLE IF NOT EXISTS phone_delivery (
+    id INTEGER NOT NULL,
+    received_at DATETIME NOT NULL,
+    sender VARCHAR NOT NULL,
+    counts JSON NOT NULL,
+    problems JSON NOT NULL,
+    PRIMARY KEY (id)
+);
 
 CREATE TABLE IF NOT EXISTS ambition (
     id INTEGER NOT NULL,

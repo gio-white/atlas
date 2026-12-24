@@ -36,6 +36,7 @@ something works, open the file with its name.
 | `quests/` | `tree.rs` progress and shares; `item.rs` one item of any kind; `outline.rs` the screens; `sessions.rs` planned time; `pinned.rs` goals on Home; `supports.rs` habits linked to items; `mod.rs` the routes |
 | `challenges/` | Challenges, and the catalog they are joined from |
 | `sleep.rs`, `screen/` | Nights; apps, sessions, caps, and the dashboard |
+| `phone/`, `health.rs` | What your iPhone sends, and your past from a Health file; daily figures and workouts |
 | `library/` | Titles and topics, and reading a pasted link |
 | `captures/`, `notes.rs` | From speech or text to items: rules, the local models, the Inbox; notes |
 | `calendars/` | Google Calendar: signing in, reading events, sending sessions |

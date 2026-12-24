@@ -13,6 +13,7 @@ use serde_json::{Map, json as object};
 use crate::app::{Route, get, post};
 use crate::base::*;
 use crate::db::*;
+use crate::health::{self, Figure, Workout};
 use crate::library;
 
 type Fields = Map<String, Value>;
@@ -38,7 +39,7 @@ const QUESTS: [(&str, &str); 6] = [
 
 /// Your data, each table after the ones that point at it. Captures are the Inbox at work and are
 /// not exported, so a replace starts the Inbox afresh.
-const CLEARED: [&str; 31] = [
+const CLEARED: [&str; 33] = [
     "challenge_habit",
     "challenge_total",
     "challenge",
@@ -59,6 +60,8 @@ const CLEARED: [&str; 31] = [
     "habit_freeze",
     "sleep_session_stage",
     "sleep_session",
+    "health_day",
+    "health_workout",
     "library_title_topic",
     "library_title",
     "library_topic",
@@ -133,6 +136,13 @@ pub fn export(store: &Store<'_>) -> Result<Value> {
         })?,
         "sleep_sessions": out.rows::<SleepSession>("id", |night, row| {
             row.insert("stages".into(), stages.remove(&night.id).into());
+        })?,
+        "health_days": out.rows::<HealthDay>("day, kind", |_, row| {
+            row.shift_remove("updated_at");
+        })?,
+        "health_workouts": out.rows::<HealthWorkout>("started_at", |_, row| {
+            row.shift_remove("occurred_on");
+            row.shift_remove("updated_at");
         })?,
         "ambitions": out.quests::<Ambition>()?,
         "goals": out.quests::<Goal>()?,
@@ -324,6 +334,7 @@ impl Import<'_> {
         self.habits()?;
         self.library()?;
         self.sleep()?;
+        self.health()?;
         self.quests()?;
         self.challenges()?;
         self.notes()?;
@@ -376,6 +387,10 @@ impl Import<'_> {
     /// what it leaves empty. A row that is new says when it was made: now, unless told.
     fn read<T: Table>(&self, mut raw: Fields, defaults: Value) -> Result<T> {
         for (column, short, table) in BY_SLUG {
+            // A night's `device` is a name, not a link.
+            if !T::COLUMNS.contains(&column) {
+                continue;
+            }
             let Some(slug) = raw.shift_remove(short).filter(|slug| !slug.is_null()) else {
                 continue;
             };
@@ -730,6 +745,28 @@ impl Import<'_> {
                 self.add::<SleepSessionStage>(stage, object!({"session_id": night.id}))?;
             }
         }
+        Ok(())
+    }
+
+    fn health(&mut self) -> Result<()> {
+        let figures = self.section("health_days")?.into_iter().map(|raw| {
+            Ok(Figure {
+                kind: column_of(&raw, "kind")?,
+                day: column_of(&raw, "day")?,
+                value: column_of(&raw, "value")?,
+            })
+        });
+        health::keep_figures(self.store, figures.collect::<Result<_>>()?, true)?;
+        let workouts = self.section("health_workouts")?.into_iter().map(|raw| {
+            Ok(Workout {
+                activity: column_of(&raw, "activity")?,
+                started_at: column_of(&raw, "started_at")?,
+                ended_at: column_of(&raw, "ended_at")?,
+                energy_kcal: column_of(&raw, "energy_kcal")?,
+                distance_km: column_of(&raw, "distance_km")?,
+            })
+        });
+        health::keep_workouts(self.store, workouts.collect::<Result<_>>()?)?;
         Ok(())
     }
 

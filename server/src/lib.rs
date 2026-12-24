@@ -16,10 +16,12 @@ mod demo;
 #[cfg(test)]
 mod drift;
 mod habits;
+mod health;
 mod home;
 mod internet;
 mod library;
 mod notes;
+mod phone;
 mod port;
 mod quests;
 #[cfg(test)]
@@ -44,6 +46,7 @@ fn routes() -> Vec<app::Route> {
         calendars::routes(),
         captures::routes(),
         notes::routes(),
+        phone::routes(),
         port::routes(),
     ]
     .into_iter()

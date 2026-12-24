@@ -62,6 +62,31 @@ pub struct Route {
     pub method: &'static str,
     pub path: String,
     pub answer: Answer,
+    pub takes: Takes,
+}
+
+/// How large a body a route reads, and where it goes.
+#[derive(Clone, Copy)]
+pub struct Takes {
+    pub most: usize,
+    /// Said when it is larger.
+    pub too_large: &'static str,
+    /// Into a file (`Request::file_body`) instead of memory.
+    pub to_disk: bool,
+}
+
+/// Enough for a voice recording or an import file.
+const TAKES: Takes = Takes {
+    most: 64 * 1024 * 1024,
+    too_large: "the request is too large",
+    to_disk: false,
+};
+
+impl Route {
+    pub fn takes(mut self, takes: Takes) -> Self {
+        self.takes = takes;
+        self
+    }
 }
 
 macro_rules! methods {
@@ -93,5 +118,6 @@ pub fn outside(
         method,
         path: path.to_owned(),
         answer: Box::new(answer),
+        takes: TAKES,
     }
 }

@@ -87,6 +87,14 @@ pub fn clean(text: Option<&str>) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Letters and digits nobody can guess, two for each byte.
+pub fn random(bytes: usize) -> Result<String> {
+    let mut drawn = vec![0; bytes];
+    getrandom::fill(&mut drawn)
+        .map_err(|error| Error::Status(500, format!("no randomness: {error}")))?;
+    Ok(drawn.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

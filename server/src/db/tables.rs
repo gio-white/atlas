@@ -166,6 +166,8 @@ table! {
         note: Option<String>,
         source: Source,
         created_at: Instant,
+        /// What recorded the night, as the iPhone names it ("Apple Watch"); empty when not known.
+        device: Option<String>,
     }
 
     SleepSessionStage = "sleep_session_stage" {
@@ -173,6 +175,43 @@ table! {
         stage: SleepStage,
         started_at: Instant,
         ended_at: Instant,
+    }
+
+    /// One daily figure from Apple Health, in its kind's own unit (`HealthKind::unit`).
+    HealthDay = "health_day" {
+        kind: HealthKind,
+        day: Day,
+        value: f64,
+        updated_at: Instant,
+    }
+
+    HealthWorkout = "health_workout" {
+        /// Apple's name for it, in words ("Running").
+        activity: String,
+        started_at: Instant,
+        ended_at: Instant,
+        /// The local day it started.
+        occurred_on: Day,
+        energy_kcal: Option<f64>,
+        distance_km: Option<f64>,
+        updated_at: Instant,
+    }
+
+    /// A secret that lets a phone add data. Only its hash is kept, and export leaves this table
+    /// out.
+    PhoneKey = "phone_key" {
+        name: String,
+        key_hash: String,
+        created_at: Instant,
+        last_used_at: Option<Instant>,
+    }
+
+    /// What one delivery brought, for Settings. The newest few are kept, and none exported.
+    PhoneDelivery = "phone_delivery" {
+        received_at: Instant,
+        sender: String,
+        counts: Json<Value>,
+        problems: Json<Vec<String>>,
     }
 
     Ambition = "ambition" {

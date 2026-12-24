@@ -10,22 +10,21 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::body::{Body, to_bytes};
+use axum::body::Body;
 use axum::extract::{RawPathParams, Request as HttpRequest};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn};
 use axum::response::Response;
 use axum::routing::{MethodFilter, MethodRouter, on};
+use http_body_util::BodyExt;
 use serde_json::json as value;
+use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 use tower_http::compression::CompressionLayer;
 use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 
-use crate::app::{App, Call, Route};
+use crate::app::{App, Call, Route, Takes};
 use crate::base::{Clock, Error, Reply, Request, raw_json};
 pub use spa::{Spa, find_built_app};
-
-/// The largest body read: a voice recording or an import file.
-const MOST_BYTES: usize = 64 * 1024 * 1024;
 
 pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Router {
     let allowed = app.settings.allowed_hosts.clone();
@@ -106,8 +105,9 @@ async fn answer(
     request: HttpRequest,
 ) -> Response {
     let (parts, body) = request.into_parts();
-    let Ok(body) = to_bytes(body, MOST_BYTES).await else {
-        return failure(413, "the request is too large");
+    let (body, file_body) = match read_body(body, route.takes).await {
+        Ok(read) => read,
+        Err(error) => return refusal(&error),
     };
     let request = Request {
         path: params
@@ -116,7 +116,8 @@ async fn answer(
             .collect(),
         query: read_query(parts.uri.query().unwrap_or("")),
         headers: read_headers(&parts.headers),
-        body: body.to_vec(),
+        body,
+        file_body,
     };
     let done = tokio::task::spawn_blocking(move || {
         let call = Call {
@@ -132,6 +133,45 @@ async fn answer(
         Ok(Ok(Err(error))) => refusal(&error),
         _ => failure(500, "Internal Server Error"),
     }
+}
+
+/// The body in memory, or in a file that is gone once nobody has it open.
+async fn read_body(
+    mut body: Body,
+    takes: Takes,
+) -> crate::base::Result<(Vec<u8>, Option<std::fs::File>)> {
+    let not_kept = |error| Error::Status(500, format!("could not keep the file: {error}"));
+    let mut memory = Vec::new();
+    let mut file = match takes.to_disk {
+        true => Some(tokio::fs::File::from_std(
+            tempfile::tempfile().map_err(not_kept)?,
+        )),
+        false => None,
+    };
+    let mut size = 0;
+    while let Some(frame) = body.frame().await {
+        let frame = frame.map_err(|_| Error::invalid("the request broke off"))?;
+        let Ok(chunk) = frame.into_data() else {
+            continue;
+        };
+        size += chunk.len();
+        if size > takes.most {
+            return Err(Error::Status(413, takes.too_large.into()));
+        }
+        match &mut file {
+            Some(file) => file.write_all(&chunk).await.map_err(not_kept)?,
+            None => memory.extend_from_slice(&chunk),
+        }
+    }
+    let file = match file {
+        Some(mut file) => {
+            file.flush().await.map_err(not_kept)?;
+            file.rewind().await.map_err(not_kept)?;
+            Some(file.into_std().await)
+        }
+        None => None,
+    };
+    Ok((memory, file))
 }
 
 /// A test build can be told what time it is, request by request.

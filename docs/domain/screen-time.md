@@ -74,7 +74,7 @@ A device that can host a session: iPhone, MacBook. Optional on each session. Nul
 | `archived_at` | datetime \| None | UTC                  |
 | `complete_through` | datetime \| None | UTC; "complete up to": the device has sent every session up to this moment |
 
-`complete_through` tells data habits on screen time whether a day's minutes are final ([habits](habits.md#sources)). Whatever brings the data in sets it: the import file, `POST` / `PATCH /screen/devices`, and the demo seed. It only moves forward: an earlier value is ignored.
+`complete_through` tells data habits on screen time whether a day's minutes are final ([habits](habits.md#sources)). Whatever brings the data in sets it: the iPhone's deliveries ([phone](phone.md#screen-time)), the import file, `POST` / `PATCH /screen/devices`, and the demo seed. It only moves forward: an earlier value is ignored.
 
 ### ScreenSession
 
@@ -92,7 +92,7 @@ Capture (`POST /screen/sessions`) writes the session and a matching backing `ent
 | `minutes`     | float            | always stored, always `> 0`; derived from the interval when present   |
 | `occurred_on` | date             | local date in `ATLAS_TZ`; from `started_at` when interval is present  |
 | `note`        | str \| None      |                                                                       |
-| `source`      | enum             | `cli \| api \| import`                                                |
+| `source`      | enum             | `cli \| api \| import \| phone`                                       |
 | `created_at`  | datetime         | UTC                                                                   |
 | `entry_id`    | int \| None      | unique FK to the dual-written `Entry`                                 |
 
@@ -191,7 +191,7 @@ In `server/src/screen/`:
 Configuration lives in Settings, apart from the data:
 
 - **Settings → Screen time setup** (`/settings/screen-time`, `ScreenTimeSetupPage`) renders `ScreenTimeSettings` (`web/src/components/settings/ScreenTimeSettings.tsx`: Good / Bad / Neutral per category, each app's category, and caps — add, edit name / rule / minutes, End sets `active_to` to as-of and Resume clears it; an end date is inclusive).
-- **Settings → Devices** (`/settings/devices`, `DevicesPage`) renders `DataSourcesSettings` (`web/src/components/settings/DataSourcesSettings.tsx`: device names).
+- **Settings → Devices** (`/settings/devices`, `DevicesPage`) renders the iPhone's connection ([phone](phone.md#screens)), then `DataSourcesSettings` (`web/src/components/settings/DataSourcesSettings.tsx`: device names).
 - New categories, apps, and devices are added by name; the slug is generated and never shown. Both components load their own data.
 
 Home's **Screen time today** block is described in [home](home.md#screens).

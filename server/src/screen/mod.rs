@@ -275,7 +275,18 @@ pub fn add_app(
     store.free_slug::<ScreenApp>(&slug)?;
     store.free_slug::<Metric>(&slug)?;
     let category = open_category(store, category)?;
+    let name = name.filter(|name| !name.is_empty());
     let name = name.unwrap_or_else(|| display_name(&slug));
+    add_app_in(store, &category, slug, name)
+}
+
+/// Adds an app whose slug is free for it and for its metric.
+pub fn add_app_in(
+    store: &Store<'_>,
+    category: &ScreenCategory,
+    slug: String,
+    name: String,
+) -> Result<ScreenApp> {
     let metric = store.add(Metric {
         id: 0,
         slug: slug.clone(),
@@ -548,14 +559,70 @@ fn session_routes() -> Vec<Route> {
         }),
         patch("/screen/sessions/{id}", amend_session),
         delete("/screen/sessions/{id}", |store, ask| {
-            let row: ScreenSession = store.need(ask.id()?)?;
-            store.delete::<ScreenSession>(row.id)?;
-            if let Some(entry) = row.entry_id {
-                store.delete::<Entry>(entry)?;
-            }
+            delete_session(store, &store.need(ask.id()?)?)?;
             empty()
         }),
     ]
+}
+
+/// Logs a day's total of an app as it was sent, whether or not the app is archived.
+pub fn log_minutes(
+    store: &Store<'_>,
+    app: &ScreenApp,
+    device: i64,
+    day: Day,
+    minutes: f64,
+    source: Source,
+) -> Result<()> {
+    let entry = store.add(Entry {
+        id: 0,
+        metric_id: app.metric_id,
+        occurred_on: day,
+        occurred_at: None,
+        value_num: Some(minutes),
+        value_bool: None,
+        value_text: None,
+        note: None,
+        source,
+        created_at: store.now(),
+    })?;
+    store.add(ScreenSession {
+        id: 0,
+        app_id: app.id,
+        device_id: Some(device),
+        started_at: None,
+        ended_at: None,
+        minutes,
+        occurred_on: day,
+        note: None,
+        source,
+        created_at: store.now(),
+        entry_id: Some(entry.id),
+    })?;
+    Ok(())
+}
+
+/// Puts a newer total in the place of a session's minutes, in its entry too.
+pub fn change_minutes(store: &Store<'_>, session: &ScreenSession, minutes: f64) -> Result<()> {
+    let now = store.now();
+    store.run(
+        "UPDATE screen_session SET minutes = ?, created_at = ? WHERE id = ?",
+        params![minutes, now, session.id],
+    )?;
+    store.run(
+        "UPDATE entry SET value_num = ?, created_at = ? WHERE id = ?",
+        params![minutes, now, session.entry_id],
+    )?;
+    Ok(())
+}
+
+/// Deletes a session and the entry its minutes are also kept as.
+pub fn delete_session(store: &Store<'_>, row: &ScreenSession) -> Result<()> {
+    store.delete::<ScreenSession>(row.id)?;
+    if let Some(entry) = row.entry_id {
+        store.delete::<Entry>(entry)?;
+    }
+    Ok(())
 }
 
 fn shown_sessions(

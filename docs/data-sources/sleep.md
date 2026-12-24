@@ -19,8 +19,11 @@ today. Send UTC; never pre-convert.
 
 ## De-duplication
 
-Not handled yet (see [overview](overview.md#ingestion-contract)).
+Handled for the phone's deliveries ([phone](../domain/phone.md#rules-and-calculations)), not for
+`POST /sleep/sessions`.
 
 ## Sources
 
-To be decided (phone or watch export). Until then the demo seed provides synthetic nights.
+Your iPhone, through `POST /phone/deliveries`: [format](phone-format.md),
+[Shortcut guide](iphone-shortcut.md). The past comes from a Health file.
+Until it is set up, the demo seed provides synthetic nights.

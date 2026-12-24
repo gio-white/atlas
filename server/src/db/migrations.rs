@@ -10,7 +10,7 @@ use super::names::*;
 use super::tables::{Chapter, HabitFreeze, HabitMark, HabitRule, Task};
 use crate::base::{Day, Error, Json, Result, Row, Store, sum};
 
-pub const SCHEMA_VERSION: i64 = 23;
+pub const SCHEMA_VERSION: i64 = 24;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -101,6 +101,7 @@ fn steps(store: &Store<'_>, found: Option<i64>) -> Result<()> {
     add_column(store, "screen_device", "complete_through", "DATETIME")?;
     add_column(store, "habit", "flag", "VARCHAR(8)")?;
     add_column(store, "goal", "pin_rank", "INTEGER")?;
+    add_column(store, "sleep_session", "device", "VARCHAR")?;
     if found.is_none_or(|found| found < SCHEMA_VERSION) {
         store.run(
             "INSERT INTO schema_version (id, version) VALUES (1, ?1)

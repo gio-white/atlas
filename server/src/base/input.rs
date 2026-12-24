@@ -221,6 +221,8 @@ pub struct Request {
     pub query: HashMap<String, String>,
     pub headers: HashMap<String, String>,
     pub body: Vec<u8>,
+    /// A body that may be too large for memory, on the routes that ask for it.
+    pub file_body: Option<std::fs::File>,
 }
 
 impl Request {

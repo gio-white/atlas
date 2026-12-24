@@ -17,7 +17,11 @@ names! {
     Comparator { AtLeast = "at_least", AtMost = "at_most", Exactly = "exactly" }
     /// How a metric came to exist. Only `Manual` ones are set up by hand.
     MetricOrigin { Manual = "manual", Habit = "habit", Screen = "screen", Journal = "journal" }
-    Source { Cli = "cli", Api = "api", Import = "import" }
+    Source {
+        Cli = "cli", Api = "api", Import = "import",
+        /// Sent by your iPhone (docs/domain/phone.md).
+        Phone = "phone",
+    }
 
     ScreenJudgment { Useful = "useful", Waste = "waste", Neutral = "neutral" }
     BudgetTarget {
@@ -57,6 +61,14 @@ names! {
     }
     LibraryStatus {
         Queued = "queued", InProgress = "in_progress", Done = "done", Dropped = "dropped",
+    }
+
+    /// A daily figure Atlas keeps from Apple Health.
+    HealthKind {
+        Steps = "steps",
+        RestingHeartRate = "resting_heart_rate",
+        HeartRateVariability = "heart_rate_variability",
+        Weight = "weight",
     }
 
     SleepStage { Awake = "awake", Rem = "rem", Light = "light", Deep = "deep" }
