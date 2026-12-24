@@ -40,6 +40,18 @@ plain value, and `devicePreference(key, parse, format)` for one the app follows 
 tab (your colour, cards, clock style, dock, orb, focus tools). Storage that is blocked or full
 falls back to the default.
 
+## Dates
+
+`formatDate(date, options)` (`lib/dates.ts`) is the one way to write a date in words. It keeps each
+`Intl.DateTimeFormat`: making one costs far more than using it (500 dates: 39 ms, 0.65 ms kept), and
+`toLocaleDateString` makes one every time.
+
+## Fonts
+
+The first paint waits for six font files (`FIRST_FACES` in `main.tsx`). The build asks for them in
+`index.html` (`preloadFirstFonts` in `vite.config.ts`), so they arrive with the stylesheet instead of
+after it. Change both lists together.
+
 ## Remembered views
 
 Opening a page, going back to one, or flipping a toggle never drops back to the loading skeleton
@@ -50,8 +62,11 @@ each read view in memory, by a key made of the view and what picks it (`sleep:we
 `useState` for its view: it opens on the remembered answer, and when the key changes (a new
 period, range, date, or item) it shows the remembered answer for the new key or, when there is
 none yet, keeps the last value on screen until the fresh one arrives. The page still asks the
-server every time and replaces what it shows with the answer, so nothing computed is kept or
-judged in the browser, and a reload of the tab starts empty. Pages that use it: Home, Habits, a
+server every time and replaces what it shows with the answer, so nothing is judged in the browser.
+A reload starts empty, except for Home: its last complete answer for today is also kept on the device
+(`keepOnDevice`, `atlas-last-view` in `localStorage`, one view at most), so opening the app starts from
+it. Its key holds the date and it carries the build (`__BUILD_ID__`), so neither yesterday's Home nor
+one of another shape is opened ([decision 0032](../decisions/0032-rust-for-hot-calculations.md)). Pages that use it: Home, Habits, a
 habit's page, Challenges, Plan, This week, Sleep, Screen time, Library insights, and the quest
 pages through `useQuestView(load, message, cacheKey)`. The keys and the reads behind the main pages live in `web/src/lib/pageViews.ts` (`viewKey`, `loadHabitsPage`, `loadChallengesPage`, `loadPlanPage`), shared by the pages and the preload.
 

@@ -1,5 +1,5 @@
 import type { Period } from '@/lib/api'
-import { parseIsoDate, shortDay } from '@/lib/dates'
+import { formatDate, parseIsoDate, shortDay } from '@/lib/dates'
 import { weekLabel, weekStart } from '@/lib/timeBlocks'
 
 export const PERIODS: { id: Period; label: string }[] = [
@@ -17,5 +17,5 @@ export function parsePeriod(raw: string | null): Period {
 export function periodLabel(isoDate: string, period: Period): string {
   if (period === 'day') return shortDay(isoDate)
   if (period === 'week') return weekLabel(weekStart(isoDate))
-  return parseIsoDate(isoDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  return formatDate(parseIsoDate(isoDate), { month: 'long', year: 'numeric' })
 }

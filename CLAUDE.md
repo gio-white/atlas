@@ -16,6 +16,7 @@ Project rules live in `.claude/rules/` and load automatically:
 | `checks.md` | always | A check finding is work in this cycle |
 | `documentation.md` | always | Docs change with code, via the code → doc map |
 | `frontend.md` | `web/**` | pnpm and Biome only, web gates |
+| `rust.md` | `native/**`, habit rules | Python is the reference, both engines agree, no database in Rust |
 | `python-conventions.md` | `**/*.py` | Types, explicit `Session`, domain purity, tests by layer |
 
 ## Gates

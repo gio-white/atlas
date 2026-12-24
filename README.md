@@ -9,6 +9,7 @@ This README is how to install and run it. The data model, layering, derived comp
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
 - Node.js 20+ (only when working on the web UI)
+- Rust (optional): makes habits faster, see below
 
 ## Install
 
@@ -17,6 +18,13 @@ uv sync
 ```
 
 That creates the virtualenv, installs runtime and dev dependencies from `uv.lock`, and exposes the `atlas` CLI.
+
+Optional, for speed: build the [Rust engine](docs/architecture/native.md). Without it everything works, only slower after years of data. Run the second line again after each update.
+
+```bash
+sudo dnf install cargo
+uv run atlas build-native
+```
 
 Optional environment variables, documented under [configuration](docs/architecture/configuration.md):
 

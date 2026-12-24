@@ -22,6 +22,14 @@ export function writeStored(key: string, value: string): void {
   }
 }
 
+export function forgetStored(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 export type DevicePreference<T> = {
   read: () => T
   /** Keeps the choice and tells everything on screen that shows it. */

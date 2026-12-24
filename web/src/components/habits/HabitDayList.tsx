@@ -39,7 +39,9 @@ export function HabitDayList({
             compact={compact}
             busy={actions.isBusy(row.habit.slug, view.day)}
             canUnfreeze={ownDayFreeze(freezes, row.habit.slug, view.day) !== undefined}
-            onToggle={() => actions.toggle(row.habit.slug, row.result)}
+            onToggle={() =>
+              actions.toggle(row.habit.slug, row.result, view.day, row.habit.rule.frequency)
+            }
             onAction={(action) => actions.act(row.habit.slug, view.day, action, freezes)}
           />
         ))}

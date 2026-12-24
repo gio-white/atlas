@@ -140,6 +140,10 @@ day's reading.
 
 ### Readings
 
+With the [Rust engine](../architecture/native.md) built, `NativeHabitData` and `NativeHabitResults`
+(`services/habit_results.py`) do the reading and judging described here, with the same answers. A
+rule changes in Python first, then in `native/src/`, in one commit.
+
 `HabitData` (`src/atlas/services/habit_data.py`) reads each feed once for a range of days and
 answers one rule and day with a `Reading`: `value` (minutes, or a time of day in minutes after
 midnight; None when nothing arrived), `complete` (the day's data is final), and `received` (some
@@ -437,8 +441,9 @@ writes behind a day (ticking and the row menu) are shared (`useDayActions`, `Day
 `web/src/components/habits/`): each writes through the API, then the screen reloads; a failed
 write shows its error above the calendar and leaves the screen as it was. Ticking a day Done
 shows Done at once (`shown`), and the streak, progress, and counts follow when the server
-answers; it is the one answer known before the server judges the day. Several days ticked quickly each keep showing
-what you did until the last one is saved; one that fails goes back alone. Unticking and the menu's
+answers. Unticking shows at once too: Open today, and on an earlier day Not done, or Blank for a
+habit counted by the week or month. Both are known before the server judges the day. Several days ticked quickly each keep showing
+what you did until the last one is saved; one that fails goes back alone. The menu's
 actions dim the day until the server answers.
 
 **Habits** (`/habits`, `web/src/pages/habits/HabitsPage.tsx`), on `GET /views/habits/week` for

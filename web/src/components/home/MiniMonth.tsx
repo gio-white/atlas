@@ -2,7 +2,7 @@ import { Maximize2 } from 'lucide-react'
 import { useRef } from 'react'
 
 import { WEEKDAYS } from '@/lib/calendar'
-import { longDateLabel, parseIsoDate } from '@/lib/dates'
+import { formatDate, longDateLabel, parseIsoDate } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 
 export interface MonthCell {
@@ -57,7 +57,7 @@ export function MiniMonth({
   const date = parseIsoDate(shown)
   const year = date.getFullYear()
   const month = date.getMonth()
-  const title = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const title = formatDate(date, { month: 'long', year: 'numeric' })
   const open = (day: string) => {
     if (ref.current !== null) onOpen(day, ref.current.getBoundingClientRect())
   }

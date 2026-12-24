@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { forgetViews, keepView, peekView, useRememberedView } from './viewCache'
+import { forgetViews, keepOnDevice, keepView, peekView, useRememberedView } from './viewCache'
 
 afterEach(() => forgetViews())
 
@@ -44,5 +44,28 @@ describe('viewCache', () => {
     act(() => answerMonday('monday’s'))
     expect(result.current[0]).toBe('tuesday’s')
     expect(peekView('monday')).toBe('monday’s')
+  })
+
+  /** The module as a newly opened app loads it: nothing remembered in the tab. */
+  async function reopened(): Promise<typeof import('./viewCache')> {
+    vi.resetModules()
+    return import('./viewCache')
+  }
+
+  it('opens the app on the view kept on the device, for that day only', async () => {
+    keepOnDevice('home:2026-12-23', { sleep: 7 })
+    const { peekView: peek } = await reopened()
+    expect(peek('home:2026-12-23')).toEqual({ sleep: 7 })
+    expect(peek('home:2026-12-24')).toBeNull()
+  })
+
+  it('ignores a view another build kept, and one it cannot read', async () => {
+    localStorage.setItem(
+      'atlas-last-view',
+      JSON.stringify({ build: 'older', key: 'home:a', value: 1 }),
+    )
+    expect((await reopened()).peekView('home:a')).toBeNull()
+    localStorage.setItem('atlas-last-view', '{broken')
+    expect((await reopened()).peekView('home:a')).toBeNull()
   })
 })

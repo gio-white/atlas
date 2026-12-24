@@ -13,7 +13,7 @@ import type {
   Period,
   TimeOfDay,
 } from './api'
-import { dayLabel, parseIsoDate, shiftPeriodDate } from './dates'
+import { dayLabel, formatDate, parseIsoDate, shiftPeriodDate } from './dates'
 import { formatMinutes } from './format'
 import { formatClock } from './sleep'
 
@@ -275,7 +275,7 @@ export function dateRangeLabel(start: string, end: string): string {
   if (start === end) return dayLabel(start)
   const a = parseIsoDate(start)
   const b = parseIsoDate(end)
-  const month = (date: Date) => date.toLocaleDateString('en-GB', { month: 'short' })
+  const month = (date: Date) => formatDate(date, { month: 'short' })
   if (a.getFullYear() !== b.getFullYear()) return `${dayLabel(start)} – ${dayLabel(end)}`
   if (a.getMonth() !== b.getMonth()) {
     return `${a.getDate()} ${month(a)} – ${dayLabel(end)}`

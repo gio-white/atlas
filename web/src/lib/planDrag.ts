@@ -1,3 +1,4 @@
+import { formatDate } from './dates'
 // Placing work on the Plan grid: where a drop lands, how long a new session is, and and
 // how moves and resizes stay inside a day. Layout only: the API still checks every window it is sent.
 
@@ -106,7 +107,7 @@ export function rescheduleNote(
     return `Didn’t happen · ${formatBlockDay(block.start_at)} ${formatTime(block.start_at)}`
   if (reason === 'overdue' && dueOn !== null) {
     const [year, month, day] = dueOn.split('-').map(Number)
-    const label = new Date(year, month - 1, day).toLocaleDateString('en-GB', {
+    const label = formatDate(new Date(year, month - 1, day), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',

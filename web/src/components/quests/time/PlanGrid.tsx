@@ -7,8 +7,8 @@ import {
   useMemo,
   useRef,
 } from 'react'
-
 import type { CalendarEvent, PlanDay, QuestTask, ScheduledBlock } from '@/lib/api'
+import { formatDate } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { type Busy, DEFAULT_HOURS, dayGaps, type PlanHours } from '@/lib/freeTime'
 import { blockMinutes, minutesAt, timeOf } from '@/lib/planDrag'
@@ -36,9 +36,9 @@ function dayHeading(date: string): { weekday: string; day: string; full: string 
   const [year, month, day] = date.split('-').map(Number)
   const value = new Date(year, month - 1, day)
   return {
-    weekday: value.toLocaleDateString('en-GB', { weekday: 'short' }),
+    weekday: formatDate(value, { weekday: 'short' }),
     day: String(day),
-    full: value.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+    full: formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' }),
   }
 }
 

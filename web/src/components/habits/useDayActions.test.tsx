@@ -37,8 +37,8 @@ describe('useDayActions', () => {
     const { result } = renderHook(() => useDayActions(async () => {}), { wrapper })
     const shown = (slug: string) => result.current.shown(slug, OPEN).status
 
-    act(() => result.current.toggle('read', OPEN))
-    act(() => result.current.toggle('run', OPEN))
+    act(() => result.current.toggle('read', OPEN, OPEN.day))
+    act(() => result.current.toggle('run', OPEN, OPEN.day))
     expect([shown('read'), shown('run')]).toEqual(['done', 'done'])
 
     await act(async () => writes.read.resolve())
@@ -53,8 +53,8 @@ describe('useDayActions', () => {
     const writes = { read: deferred(), run: deferred() }
     api.setHabitDay.mockImplementation((slug: 'read' | 'run') => writes[slug].promise)
     const { result } = renderHook(() => useDayActions(async () => {}), { wrapper })
-    act(() => result.current.toggle('read', OPEN))
-    act(() => result.current.toggle('run', OPEN))
+    act(() => result.current.toggle('read', OPEN, OPEN.day))
+    act(() => result.current.toggle('run', OPEN, OPEN.day))
     await act(async () => writes.read.reject(new Error('offline')))
     expect(result.current.shown('read', OPEN).status).toBe('open')
     expect(result.current.shown('run', OPEN).status).toBe('done')
@@ -65,9 +65,36 @@ describe('useDayActions', () => {
     const write = deferred()
     api.setHabitDay.mockReturnValue(write.promise)
     const { result } = renderHook(() => useDayActions(async () => {}), { wrapper })
-    act(() => result.current.toggle('read', OPEN))
+    act(() => result.current.toggle('read', OPEN, OPEN.day))
     act(() => result.current.previewPaint('run', OPEN, 'tick', OPEN.day))
     await act(async () => write.resolve())
     expect(result.current.shown('run', OPEN).status).toBe('done')
+  })
+
+  it('shows an untick at once, as the day will be without its mark', async () => {
+    const write = deferred()
+    api.clearHabitDay.mockReturnValue(write.promise)
+    const { result } = renderHook(() => useDayActions(async () => {}), { wrapper })
+    const done = { ...OPEN, status: 'done' as const }
+    const dayAfter = '2099-01-01'
+
+    act(() => result.current.toggle('today', done, done.day))
+    act(() => result.current.toggle('daily', done, dayAfter, 'every_day'))
+    act(() => result.current.toggle('weekly', done, dayAfter, 'times_a_week'))
+    const shown = (slug: string) => result.current.shown(slug, done).status
+    expect([shown('today'), shown('daily'), shown('weekly')]).toEqual(['open', 'not_done', 'blank'])
+    expect(result.current.isBusy('today', done.day)).toBe(false)
+    await act(async () => write.resolve())
+  })
+
+  it('puts the tick back when the untick fails', async () => {
+    const write = deferred()
+    api.clearHabitDay.mockReturnValue(write.promise)
+    const { result } = renderHook(() => useDayActions(async () => {}), { wrapper })
+    const done = { ...OPEN, status: 'done' as const }
+    act(() => result.current.toggle('read', done, done.day))
+    await act(async () => write.reject(new Error('offline')))
+    expect(result.current.shown('read', done).status).toBe('done')
+    expect(result.current.error).toBe('Couldn’t save that. Try again.')
   })
 })

@@ -1,3 +1,4 @@
+import { formatDate } from './dates'
 // Display helpers for time blocks (docs/domain/time-blocks.md#screens). The API stores and
 // returns UTC instants; the screens show and edit browser-local dates and times. Every
 // local ↔ UTC conversion goes through `localToUtc` / `utcToLocal` here. Nothing in this file
@@ -45,7 +46,7 @@ export function formatTimeRange(startIso: string, endIso: string): string {
 
 /** "Mon 9 Nov" for the local day of an instant. */
 export function formatBlockDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
+  return formatDate(new Date(iso), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -146,9 +147,9 @@ export function weekLabel(monday: string): string {
   const first = localDate(monday)
   const last = localDate(addDays(monday, 6))
   const year = last.getFullYear()
-  const lastLabel = last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const lastLabel = formatDate(last, { day: 'numeric', month: 'short' })
   if (first.getMonth() === last.getMonth()) return `${first.getDate()}–${lastLabel} ${year}`
-  const firstLabel = first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const firstLabel = formatDate(first, { day: 'numeric', month: 'short' })
   return `${firstLabel} – ${lastLabel} ${year}`
 }
 

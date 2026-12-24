@@ -1,3 +1,5 @@
+import { formatDate } from './dates'
+
 const MINUTE = 60_000
 
 function clock(date: Date): string {
@@ -22,6 +24,6 @@ export function lastUpdatedLabel(iso: string | null, now: Date = new Date()): st
   const days = Math.round((localDay(now) - localDay(at)) / (24 * 60 * MINUTE))
   if (days === 0) return `Last updated today at ${clock(at)}`
   if (days === 1) return `Last updated yesterday at ${clock(at)}`
-  const date = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = formatDate(at, { day: 'numeric', month: 'short', year: 'numeric' })
   return `Last updated ${date} at ${clock(at)}`
 }

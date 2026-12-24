@@ -336,6 +336,12 @@ fill the rest beside it. In reading order:
 
 Home has no note: the journal stays at `/journal` ([journal](journal.md#screens)).
 
+Opened again on the same day, Home starts from what it last showed on this device and reads again
+behind it ([remembered views](../architecture/frontend.md#remembered-views)). Opened for the first time
+that day, each row shows as soon as what it needs has arrived (`rowsReady`): today, Sleep and
+Screen time, and habits; then the week; the challenge; the quests. A row waits for the rows above it, so a
+card never pushes down one you are already reading.
+
 Home reads again when you come back to its tab, and moves on to the new day at midnight. Every change made from Home reloads what it can move, so the cards follow: a session answered or
 planned reloads every card; a habit ticked, frozen, or made reloads Habits, This week so far
 (Habits kept), and the Challenge card; a next step ticked reloads Quests and today's sessions. A session's confirmation ("Session cancelled.") floats near the top of the

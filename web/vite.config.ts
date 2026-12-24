@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const API = 'http://127.0.0.1:8000'
@@ -73,8 +74,40 @@ function proxy() {
   }
 }
 
+/** The faces `src/main.tsx` waits for before the first paint (FIRST_FACES there). */
+const FIRST_FONTS =
+  /(ubuntu-latin-(400|500|700)|space-grotesk-latin-(500|600|700))-normal-.*\.woff2$/
+
+/** Asks for the first screen's fonts with the page itself. Without it the browser finds them only
+ * after the stylesheet has arrived, one round trip later, and the first paint waits for them. */
+function preloadFirstFonts(): Plugin {
+  return {
+    name: 'preload-first-fonts',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) =>
+        Object.keys(bundle ?? {})
+          .filter((file) => FIRST_FONTS.test(file))
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+              href: `/${file}`,
+            },
+            injectTo: 'head',
+          })),
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadFirstFonts()],
+  // Names this build, so an answer an older one kept on the device is not opened
+  // (`src/lib/viewCache.ts`).
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -2,6 +2,7 @@ import type {
   HabitDayResult,
   HabitDayStatus,
   HabitDetail,
+  HabitFrequency,
   HabitNote,
   HabitRule,
   HabitSpanKept,
@@ -91,15 +92,19 @@ export function stepsBetween(from: number, to: number): number[] {
   return out
 }
 
-/** A day as the matrix shows it before the server answers a paint: ticked days are Done, cleared
- * days fall back to Open (today) or Not done (an earlier day). */
+/** A day of a habit you tick, as it shows before the server answers: ticked days are Done, cleared
+ * days fall back to Open (today), or for an earlier day Not done, or Blank when `frequency` counts
+ * by the week or month. */
 export function paintedResult(
   result: HabitDayResult,
   mode: PaintMode,
   today: string,
+  frequency?: HabitFrequency,
 ): HabitDayResult {
   if (mode === 'tick') return { ...result, status: 'done', reason: null }
-  return { ...result, status: result.day === today ? 'open' : 'not_done', reason: null }
+  const byPeriod = frequency === 'times_a_week' || frequency === 'times_a_month'
+  const past = byPeriod ? 'blank' : 'not_done'
+  return { ...result, status: result.day === today ? 'open' : past, reason: null }
 }
 
 /** One cell of the detail heatmap. */

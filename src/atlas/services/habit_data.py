@@ -9,6 +9,7 @@ one rule and day. Adding a source later means a `HabitSource` member, its entry 
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, tzinfo
+from typing import Any
 
 from sqlmodel import Session, col, select
 
@@ -18,8 +19,10 @@ from atlas.domain.enums import HabitSource
 from atlas.domain.habit_sources import SourceFeed, source_spec
 from atlas.domain.habits import MINUTES_IN_DAY, NO_READING, Reading, RuleSpec
 from atlas.domain.instants import as_utc, day_bounds, naive_day_range
-from atlas.services.screen import screen_minutes
-from atlas.services.sleep import sleep_night_readings
+from atlas.native import engine
+from atlas.services.native_rows import midnights, raw_rows
+from atlas.services.screen import screen_minutes, screen_minutes_query
+from atlas.services.sleep import night_queries, sleep_night_readings
 from atlas.settings import load_settings
 
 
@@ -142,6 +145,55 @@ class HabitData:
         return Reading(value, complete=complete, received=True)
 
 
+@dataclass(frozen=True, slots=True)
+class NativeHabitData:
+    """The same feeds read into the Rust engine, which answers each day's reading itself."""
+
+    start: date
+    end: date
+    feeds_core: Any
+    """The engine's `Feeds`."""
+    feeds: frozenset[SourceFeed]
+
+    def covers(self, start: date, end: date, feeds: frozenset[SourceFeed]) -> bool:
+        return self.start <= start and end <= self.end and feeds <= self.feeds
+
+
+AnyData = HabitData | NativeHabitData
+
+
+def load_data(session: Session, start: date, end: date, feeds: frozenset[SourceFeed]) -> AnyData:
+    """Read `feeds` for `start`–`end` for the engine in use."""
+    if engine() is None:
+        return HabitData.load(session, start, end, feeds)
+    return NativeHabitData(start, end, load_feeds(session, start, end, feeds), feeds)
+
+
+def load_feeds(session: Session, start: date, end: date, feeds: frozenset[SourceFeed]) -> Any:
+    """The Rust engine's `Feeds` for `start`–`end`. Only call it when `engine()` is there."""
+    native = engine()
+    assert native is not None
+    timezone = load_settings().timezone
+    nights, stages = night_queries(start, end)
+    asleep = SourceFeed.SLEEP_STAGES in feeds
+    complete_through = raw_rows(
+        session,
+        select(ScreenDevice.complete_through).where(col(ScreenDevice.archived_at).is_(None)),
+    )
+    return native.Feeds(
+        start.toordinal(),
+        midnights(start, end, timezone),
+        raw_rows(session, nights) if asleep or SourceFeed.SLEEP in feeds else [],
+        raw_rows(session, stages) if asleep else None,
+        raw_rows(session, screen_minutes_query(start, end)) if SourceFeed.SCREEN in feeds else [],
+        [through for (through,) in complete_through if through is not None],
+        len(complete_through),
+        raw_rows(session, _planned_query(start, end, timezone))
+        if SourceFeed.SESSIONS in feeds
+        else [],
+    )
+
+
 def _screen_days(session: Session, start: date, end: date) -> dict[date, ScreenDay]:
     days: dict[date, ScreenDay] = defaultdict(ScreenDay)
     for item in screen_minutes(session, start=start, end=end):
@@ -162,18 +214,20 @@ def _screen_days(session: Session, start: date, end: date) -> dict[date, ScreenD
 def _planned(session: Session, start: date, end: date, timezone: tzinfo) -> dict[date, float]:
     """Sessions planned: any session on the day, created at any time; cancelled ones do not
     count, done and "didn't happen" ones do (habits plan, assumptions)."""
-    first, last = naive_day_range(start, end, timezone)
-    blocks = session.exec(
-        select(TimeBlock).where(
-            col(TimeBlock.start_at) >= first,
-            col(TimeBlock.start_at) < last,
-            TimeBlock.status != TimeBlockStatus.CANCELLED,
-        )
-    ).all()
+    blocks = session.exec(_planned_query(start, end, timezone)).all()
     earliest: dict[date, float] = {}
-    for block in blocks:
-        day = as_utc(block.start_at).astimezone(timezone).date()
+    for start_at, created_at in blocks:
+        day = as_utc(start_at).astimezone(timezone).date()
         midnight, _ = day_bounds(day, timezone)
-        minute = (as_utc(block.created_at) - midnight).total_seconds() / 60
+        minute = (as_utc(created_at) - midnight).total_seconds() / 60
         earliest[day] = min(earliest.get(day, minute), minute)
     return earliest
+
+
+def _planned_query(start: date, end: date, timezone: tzinfo) -> Any:
+    first, last = naive_day_range(start, end, timezone)
+    return select(TimeBlock.start_at, TimeBlock.created_at).where(
+        col(TimeBlock.start_at) >= first,
+        col(TimeBlock.start_at) < last,
+        TimeBlock.status != TimeBlockStatus.CANCELLED,
+    )

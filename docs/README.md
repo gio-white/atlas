@@ -68,6 +68,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/library*.py` | `docs/domain/library.md` |
 | `src/atlas/services/habit_data.py` | `docs/domain/habits.md` |
 | `src/atlas/services/habit_views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
+| `src/atlas/services/habit_results.py` | `docs/domain/habits.md`, `docs/architecture/native.md` |
+| `src/atlas/services/native_rows.py` | `docs/architecture/native.md` |
+| `src/atlas/native/*`, `native/*` | `docs/architecture/native.md` |
 | `src/atlas/services/port.py` | `docs/architecture/migrations.md` |
 | `src/atlas/services/quest_port.py` | `docs/architecture/migrations.md` |
 | `src/atlas/services/port_fields.py` | `docs/architecture/migrations.md` |
@@ -203,6 +206,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/useNewest.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/useReturn.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/useToday.ts` | `docs/architecture/frontend.md`, `docs/product/navigation.md` |
+| `web/src/lib/dates.ts` | `docs/architecture/frontend.md` |
+| `web/vite.config.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/viewCache.ts` | `docs/architecture/frontend.md` |
 | `web/src/lib/pageViews.ts` | `docs/architecture/frontend.md` |
 | `web/src/test/*` | `docs/architecture/frontend.md` |

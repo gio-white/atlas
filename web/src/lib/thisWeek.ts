@@ -1,11 +1,11 @@
-import { shortDateLabel, weekdayLabel } from './dates'
+import { formatDate, shortDateLabel, weekdayLabel } from './dates'
 import { formatMinutes } from './format'
 import { addDays, weekLabel, weekStart } from './timeBlocks'
 
 /** "This week" for the week holding today, otherwise "Week of 9 Nov 2026". */
 export function weekTitle(monday: string, today: string): string {
   if (monday === weekStart(today)) return 'This week'
-  const label = new Date(`${monday}T00:00:00`).toLocaleDateString('en-GB', {
+  const label = formatDate(new Date(`${monday}T00:00:00`), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

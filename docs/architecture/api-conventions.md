@@ -24,6 +24,8 @@ There is no authentication. The app binds to localhost only (`127.0.0.1`). CORS 
 
 **Computed views take turns.** The GET routes that compute an answer (`/views/…`, `/screen/view`, `/screen/dashboard`, `/screen/daily`, `/sleep/view`, `/library/dashboard`) depend on `ComputeTurn` (`src/atlas/api/deps.py`), an asyncio lock, so only one computes at a time. That work is pure Python under the GIL: Home's thirteen requests at once took about 2.5× their summed time side by side and about their summed time taking turns. A request waiting its turn holds no worker thread. Writes, lists, and anything that calls an outside service (Google Calendar, link lookups, speech) never wait on it (`tests/api/test_app.py`).
 
+**Fewer sweeps for unused memory.** At start the server leaves what it loaded out of Python's garbage collector and lets it run less often (`settle_garbage_collector` in `src/atlas/api/app.py`): with Python's defaults, reading a year of rows set off sweep after sweep that found nothing (Habits' week without the [Rust engine](native.md): 185 → 104 ms at 3 years).
+
 ## Endpoint index
 
 | Prefix | Doc |
