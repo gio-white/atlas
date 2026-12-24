@@ -236,7 +236,15 @@ class QuestIndex:
         self._nodes: dict[Key, QuestNode] = {}
         self._shares: dict[Key, dict[Key, float]] = {}
         self._tasks: dict[tuple[int, datetime], TaskView] = {}
+        self._views: dict[int | None, BlockView] = {}
         self.timezone = load_settings().timezone
+
+    def block(self, row: TimeBlock) -> BlockView:
+        """`block_view`, worked out once per session: an answer asks for each several times."""
+        view = self._views.get(row.id)
+        if view is None:
+            view = self._views[row.id] = block_view(row)
+        return view
 
     def row(self, kind: QuestKind, item_id: int) -> Any:
         row = self.rows[kind].get(item_id)
@@ -278,7 +286,7 @@ class QuestIndex:
                 status=status,
                 priority=TaskPriority(row.priority),
                 due_on=row.due_on,
-                blocks=tuple(block_view(block) for block in self.blocks.get(row.id, [])),
+                blocks=tuple(self.block(block) for block in self.blocks.get(row.id, [])),
             )
         status = getattr(row, "status", None)
         return QuestNode(

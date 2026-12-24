@@ -68,6 +68,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/library*.py` | `docs/domain/library.md` |
 | `src/atlas/services/habit_data.py` | `docs/domain/habits.md` |
 | `src/atlas/services/habit_views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
+| `src/atlas/services/home.py`, `src/atlas/api/routers/home.py`, `src/atlas/api/home_schemas.py` | `docs/domain/home.md`, `docs/architecture/performance.md` |
+| `web/index.html` | `docs/architecture/performance.md` |
 | `src/atlas/services/habit_results.py` | `docs/domain/habits.md`, `docs/architecture/native.md` |
 | `src/atlas/services/native_rows.py` | `docs/architecture/native.md` |
 | `src/atlas/native/*`, `native/*` | `docs/architecture/native.md` |

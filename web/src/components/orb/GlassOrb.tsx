@@ -116,12 +116,15 @@ export function GlassOrb({
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
     }
-    resize()
+    // The observer reports the size once the page is laid out. Measuring here instead would make
+    // the browser lay out the whole page a second time while it opens.
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
-    sized?.observe(canvas)
+    if (sized === null) resize()
+    else sized.observe(canvas)
 
     const draw = (now: number) => {
       frame = window.requestAnimationFrame(draw)
+      if (width === 0) return
       const input = readRef.current()
       const resting = restFps !== undefined && input.state === 'idle' && !pointer.current.over
       if (resting && now - last < 1000 / restFps - 2) return

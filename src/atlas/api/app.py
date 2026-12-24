@@ -17,6 +17,7 @@ from atlas.api.routers import (
     entries_router,
     freezes_router,
     habits_router,
+    home_router,
     journal_router,
     library_router,
     metrics_router,
@@ -85,6 +86,7 @@ def create_app(
     app.include_router(metrics_router)
     app.include_router(habits_router)
     app.include_router(freezes_router)
+    app.include_router(home_router)
     app.include_router(views_router)
     app.include_router(screen_router)
     app.include_router(sleep_router)
