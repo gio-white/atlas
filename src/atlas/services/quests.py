@@ -762,9 +762,10 @@ def update_task(
     archived = data.pop("archived", None)
     for key in ("description", "priority", "estimate_minutes", "due_on", "weight", "position"):
         if key in data:
-            if key == "position" and data[key] is None:
-                continue
-            setattr(row, key, data.pop(key))
+            value = data.pop(key)
+            if key in ("position", "priority") and value is None:
+                continue  # neither can be empty, so no value means no change
+            setattr(row, key, value)
     if data:
         raise ValidationError(f"cannot update {', '.join(sorted(data))} on a task")
     if status is not None:

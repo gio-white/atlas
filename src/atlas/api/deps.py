@@ -15,7 +15,10 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
-SessionDep = Annotated[Session, Depends(get_session)]
+# Closed as soon as the route has its answer, not after the background tasks: a task that waits
+# (a capture behind another, a slow Google) would otherwise keep the request's connection, and
+# enough of them left none for the next request.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 # Computed views are pure Python work, so under the GIL views run side by side only slow each
 # other down: Home's thirteen requests at once took ~2.5x their summed time. Taking turns, each

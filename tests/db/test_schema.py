@@ -1,3 +1,4 @@
+import stat
 from datetime import date
 
 import pytest
@@ -686,3 +687,14 @@ def test_init_schema_renames_entertainment_tables_to_library(tmp_path):
         assert session.get(SchemaVersion, 1).version == CURRENT_SCHEMA_VERSION
     with engine.connect() as connection:
         assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+
+
+def test_only_you_can_open_the_database(tmp_path):
+    path = tmp_path / "new" / "atlas.db"
+    init_db(path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+
+    path.chmod(0o644)  # as earlier versions left it
+    init_db(path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600

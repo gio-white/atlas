@@ -65,6 +65,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `src/atlas/services/life.py` | `docs/domain/journal.md` |
 | `src/atlas/services/screen.py` | `docs/domain/screen-time.md`, `docs/data-sources/screen-time.md` |
 | `src/atlas/services/sleep.py` | `docs/domain/sleep.md`, `docs/data-sources/sleep.md` |
+| `src/atlas/services/public_web.py` | `docs/domain/library.md` |
 | `src/atlas/services/library*.py` | `docs/domain/library.md` |
 | `src/atlas/services/habit_data.py` | `docs/domain/habits.md` |
 | `src/atlas/services/habit_views.py` | `docs/domain/habits.md`, `docs/domain/home.md`, `docs/domain/this-week.md` |
@@ -84,6 +85,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |
 | `src/atlas/services/notes.py` | `docs/domain/capture.md` |
 | `src/atlas/services/*` | `docs/architecture/overview.md` |
+| `src/atlas/api/guard.py` | `docs/architecture/api-conventions.md`, `docs/decisions/0033-who-may-talk-to-atlas.md` |
+| `src/atlas/api/days.py` | `docs/architecture/api-conventions.md` |
 | `src/atlas/api/deps.py` | `docs/architecture/api-conventions.md` |
 | `src/atlas/api/routers/entries.py` | `docs/domain/trackers-and-entries.md` |
 | `src/atlas/api/routers/metrics.py` | `docs/domain/trackers-and-entries.md` |

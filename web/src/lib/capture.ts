@@ -124,8 +124,8 @@ export function clockLabel(value: string | null): string | null {
 
 /** The page that shows what an approved item became, when it has one. */
 export function resultHref(item: CaptureItem): string | null {
-  if (item.result_id === null || item.result_kind === null) return null
   if (item.result_kind === 'habit') return '/habits'
+  if (item.result_id === null || item.result_kind === null) return null
   if (item.result_kind === 'entry') return '/entries'
   if (item.result_kind === 'note') return null
   const kinds = ['ambition', 'goal', 'side_quest'] as const

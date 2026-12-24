@@ -374,8 +374,13 @@ class _TtlStore[K, V]:
         return hit[1]
 
     def put(self, key: K, value: V) -> None:
+        now = clock.monotonic()
         with self._lock:
-            self._items[key] = (clock.monotonic(), value)
+            # Weeks you paged past are never asked for again, so expired ones are dropped here.
+            self._items = {
+                kept: hit for kept, hit in self._items.items() if now - hit[0] < self._seconds
+            }
+            self._items[key] = (now, value)
 
     def clear(self) -> None:
         with self._lock:

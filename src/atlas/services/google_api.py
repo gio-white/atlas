@@ -1,6 +1,7 @@
 """Talking to Google: the HTTP calls, their errors, and a valid access token for the connected
 account. What is asked and what is done with the answers is in `calendars` and `calendar_push`."""
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -82,7 +83,7 @@ def _send(request: urllib.request.Request) -> dict[str, Any]:
         if exc.code == 401 or detail == "invalid_grant":
             raise GoogleAuthError(RECONNECT) from exc
         raise GoogleStatusError(exc.code, detail) from exc
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         raise UpstreamError(f"could not reach Google: {reason}") from exc
     if not raw:

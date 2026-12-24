@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -5,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, Response
 from starlette.types import ASGIApp
 
 VITE_ORIGINS = (
@@ -46,7 +48,7 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         index = self.dist / "index.html"
         shadowed = request.method == "GET" and SPA_PATHS_SHADOWED_BY_API.match(request.url.path)
         if shadowed and _is_document_request(request) and index.is_file():
-            return _shared_path(FileResponse(index))
+            return _shared_path(_page(index))
         response = await call_next(request)
         if shadowed:
             # The page and the API answer the same URL: without these the browser can hand the
@@ -59,16 +61,56 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         if "endpoint" in request.scope:
             return response
         relative = request.url.path.lstrip("/")
-        target = (self.dist / relative).resolve()
         try:
+            target = (self.dist / relative).resolve()
             target.relative_to(self.dist)
-        except ValueError:
+            found = bool(relative) and target.is_file()
+        except (ValueError, OSError):  # outside the folder, or not a name a file can have
             return response
-        if relative and target.is_file():
+        if found and target != index:
             return _file(target, forever=relative.startswith("assets/"))
         if index.is_file():
-            return _file(index, forever=False)
+            return _page(index)
         return response
+
+
+_INLINE_SCRIPT = re.compile(r"<script>(.*?)</script>", re.DOTALL)
+
+
+def _page(index: Path) -> Response:
+    """The SPA's page, with a policy that lets it run only the scripts Atlas was built with. Text
+    from outside (a title found at a link, a calendar event) that ever got into the page as code
+    would not run, nor could it send anything to another site."""
+    # Bytes, not text mode: the hash has to be of exactly what the browser reads.
+    html = index.read_bytes().decode("utf-8")
+    response = HTMLResponse(html)
+    response.headers["Content-Security-Policy"] = page_policy(html)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+def page_policy(html: str) -> str:
+    inline = [
+        f"'sha256-{base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()}'"
+        for script in _INLINE_SCRIPT.findall(html)
+    ]
+    return "; ".join(
+        (
+            "default-src 'self'",
+            f"script-src {' '.join(["'self'", *inline])}",
+            # React and the animations set styles on elements.
+            "style-src 'self' 'unsafe-inline'",
+            # Library posters come from the sites they were found on; blob: is a chosen picture.
+            "img-src 'self' data: blob: https: http:",
+            "media-src 'self' blob:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        )
+    )
 
 
 def _file(path: Path, *, forever: bool) -> Response:
