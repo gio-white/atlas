@@ -1,7 +1,6 @@
-from datetime import datetime
-
 from fastapi import APIRouter, Response
 
+from atlas.api.days import Moment
 from atlas.api.deps import SessionDep
 from atlas.api.quest_schemas import (
     TimeBlockCreate,
@@ -27,8 +26,8 @@ router = APIRouter(prefix="/time-blocks", tags=["time blocks"])
 @router.get("", response_model=list[TimeBlockOut])
 def get_time_blocks(
     session: SessionDep,
-    start: datetime | None = None,
-    end: datetime | None = None,
+    start: Moment | None = None,
+    end: Moment | None = None,
     task_id: int | None = None,
 ) -> list[TimeBlockOut]:
     rows = list_time_blocks(session, start=start, end=end, task_id=task_id)

@@ -565,6 +565,11 @@ function errorDetail(payload: unknown, status: number, statusText: string): stri
   ) {
     return payload.detail
   }
+  // A field the server could not accept comes back as a list of what is wrong with it.
+  if (payload !== null && typeof payload === 'object' && 'detail' in payload) {
+    const first: unknown = Array.isArray(payload.detail) ? payload.detail[0] : null
+    if (first !== null && typeof first === 'object' && 'msg' in first) return String(first.msg)
+  }
   if (status === 502 || status === 503 || status === 504) {
     return API_UNREACHABLE
   }

@@ -77,3 +77,10 @@ Habits, the plan, and the shell's Inbox), so the preload does not read them agai
 About a second after the shell first shows a date, once the browser is idle, `Layout` reads the main pages' views for that date in the background, one after another (`preloadPageViews`: Main quests, Habits, Plan, Side quests, Inbox, This week, Sleep, Screen time, Challenges, each as the page opens by default), and remembers them, so the first visit to each page also opens on content (Giorgio's choice, 2026-12-16). A view already remembered is skipped, and a failed read is left to the page. It costs about ten small requests each time Atlas opens or the date changes. Vitest clears the views after each test
 (`web/src/test/setup.ts`).
 
+## What the page may load
+
+`src/atlas/api/spa.py` sends the page with a Content-Security-Policy: scripts only from Atlas's own
+files, plus the inline theme script in `web/index.html` by its hash (worked out when the page is
+served, so it can be edited freely); requests only to Atlas; pictures from any site, since Library
+posters are linked where they were found. A new inline `<script>` works as long as it has no
+attributes; a script, font, or request to another site is blocked and shows in the browser console.

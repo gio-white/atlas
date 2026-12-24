@@ -5,6 +5,7 @@ Talks to any server with the OpenAI-style `/v1/audio/transcriptions` endpoint: t
 LocalAI. The browser records and sends 16 kHz mono WAV, which every such server reads.
 """
 
+import http.client
 import json
 import time as clock
 import urllib.error
@@ -71,7 +72,7 @@ def warm_speech(server: SpeechServer) -> None:
     try:
         with urllib.request.urlopen(request, timeout=WARM_TIMEOUT_SECONDS):
             pass
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         raise SpeechError(f"could not wake the speech server: {exc}") from exc
 
 
@@ -97,9 +98,12 @@ def http_post_audio(
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
+            answer = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise SpeechError(f"the speech server answered {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         raise SpeechError(f"could not reach the speech server: {reason}") from exc
+    if not isinstance(answer, dict):
+        raise SpeechError("the speech server's answer was not in the expected form")
+    return answer

@@ -1,4 +1,6 @@
 import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 import pytest
 
@@ -10,7 +12,9 @@ from atlas.services import (
     create_library_title,
     create_title_from_link,
     lookup_link,
+    public_web,
 )
+from atlas.services.library_lookup import http_get_text
 
 VIDEO = "https://www.youtube.com/watch?v=aircAruvnKk"
 
@@ -95,3 +99,89 @@ def test_create_from_link_needs_a_name(session):
     fetch = fake_fetch({"https://example.com/": "<p>no metadata</p>"})
     with pytest.raises(ValidationError):
         create_title_from_link(session, "https://example.com/blank", fetch=fetch)
+
+
+# --- reading the page itself ------------------------------------------------------------------
+
+
+class _Site(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.server.asked.append(self.path)
+        if self.path == "/elsewhere":
+            self.send_response(302)
+            self.send_header("Location", "file:///etc/passwd")
+            self.end_headers()
+            return
+        if self.path == "/broken":
+            self.wfile.write(b"this is not http\r\n\r\n")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=made-up")
+        self.end_headers()
+        self.wfile.write(b"<title>Router settings</title>")
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+@pytest.fixture
+def site():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Site)
+    server.asked = []
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def as_if_public(monkeypatch):
+    """Lets the test site stand in for one on the public web."""
+    monkeypatch.setattr(public_web, "is_public", lambda _address: True)
+
+
+def _url(site, path: str) -> str:
+    return f"http://127.0.0.1:{site.server_port}{path}"
+
+
+def test_a_link_into_your_own_network_is_not_read(site):
+    with pytest.raises(ValidationError, match="own network"):
+        http_get_text(_url(site, "/admin"))
+    assert site.asked == []
+
+
+def test_a_redirect_cannot_reach_a_local_file(site, as_if_public):
+    with pytest.raises(UpstreamError):
+        http_get_text(_url(site, "/elsewhere"))
+
+
+def test_an_answer_that_is_not_http_is_reported(site, as_if_public):
+    with pytest.raises(UpstreamError):
+        http_get_text(_url(site, "/broken"))
+
+
+def test_a_link_with_a_space_is_reported(as_if_public):
+    with pytest.raises(UpstreamError):
+        http_get_text("http://127.0.0.1/a page")
+
+
+def test_a_page_in_an_unknown_encoding_is_still_read(site, as_if_public):
+    assert "Router settings" in http_get_text(_url(site, "/page"))
+
+
+@pytest.mark.parametrize(
+    ("address", "public"),
+    [
+        ("93.184.215.14", True),
+        ("2606:2800:21f:cb07:6820:80da:af6b:8b2c", True),
+        ("127.0.0.1", False),
+        ("192.168.1.1", False),
+        ("100.101.102.103", False),
+        ("169.254.169.254", False),
+        ("::1", False),
+        ("::ffff:127.0.0.1", False),
+        ("fe80::1%eth0", False),
+    ],
+)
+def test_which_addresses_are_public(address, public):
+    assert public_web.is_public(address) is public

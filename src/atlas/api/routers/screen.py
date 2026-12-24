@@ -1,7 +1,6 @@
-from datetime import date
-
 from fastapi import APIRouter
 
+from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.schemas import (
     ScreenAppCreate,
@@ -62,7 +61,7 @@ router = APIRouter(prefix="/screen", tags=["screen"])
 
 
 @router.get("/view", response_model=ScreenViewOut, dependencies=[ComputeTurn])
-def get_screen_view(session: SessionDep, as_of: date | None = None) -> ScreenViewOut:
+def get_screen_view(session: SessionDep, as_of: Day | None = None) -> ScreenViewOut:
     return ScreenViewOut.model_validate(screen_view(session, as_of=as_of))
 
 
@@ -70,13 +69,13 @@ def get_screen_view(session: SessionDep, as_of: date | None = None) -> ScreenVie
 def get_screen_dashboard(
     session: SessionDep,
     period: Period = Period.WEEK,
-    as_of: date | None = None,
+    as_of: Day | None = None,
 ) -> ScreenDashboardOut:
     return ScreenDashboardOut.model_validate(screen_dashboard(session, as_of=as_of, period=period))
 
 
 @router.get("/daily", response_model=list[ScreenDayBarOut], dependencies=[ComputeTurn])
-def get_screen_daily(session: SessionDep, start: date, end: date) -> list[ScreenDayBarOut]:
+def get_screen_daily(session: SessionDep, start: Day, end: Day) -> list[ScreenDayBarOut]:
     return [
         ScreenDayBarOut.model_validate(bar) for bar in screen_daily(session, start=start, end=end)
     ]
@@ -217,7 +216,7 @@ def patch_device(
 @router.get("/sessions", response_model=list[ScreenSessionRecordOut])
 def get_sessions(
     session: SessionDep,
-    occurred_on: date | None = None,
+    occurred_on: Day | None = None,
 ) -> list[ScreenSessionRecordOut]:
     return screen_session_records_out(
         session,

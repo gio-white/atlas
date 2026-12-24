@@ -1,5 +1,3 @@
-from datetime import date
-
 from fastapi import APIRouter
 
 from atlas.api.challenge_schemas import (
@@ -13,6 +11,7 @@ from atlas.api.challenge_schemas import (
     ChallengeUpdate,
     TierOut,
 )
+from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.routers.habits import rule_from_body
 from atlas.domain.challenges import TIERS
@@ -78,7 +77,7 @@ def _catalog_out(item: CatalogEntryView) -> CatalogEntryOut:
 
 
 @router.get("/challenge-catalog", response_model=list[CatalogEntryOut])
-def get_catalog(session: SessionDep, as_of: date | None = None) -> list[CatalogEntryOut]:
+def get_catalog(session: SessionDep, as_of: Day | None = None) -> list[CatalogEntryOut]:
     return [_catalog_out(item) for item in challenge_catalog(session, as_of=as_of)]
 
 
@@ -96,7 +95,7 @@ def post_join(session: SessionDep, key: str, body: ChallengeJoin) -> ChallengeOu
 
 
 @router.get("/views/challenges", response_model=ChallengesOut, dependencies=[ComputeTurn])
-def get_challenges_view(session: SessionDep, as_of: date | None = None) -> ChallengesOut:
+def get_challenges_view(session: SessionDep, as_of: Day | None = None) -> ChallengesOut:
     settle_challenges(session)
     return ChallengesOut.model_validate(challenges_view(session, as_of=as_of))
 
@@ -138,7 +137,7 @@ def post_challenge(session: SessionDep, body: ChallengeCreate) -> ChallengeOut:
 
 @router.get("/challenges/{challenge_id}", response_model=ChallengeOut)
 def get_challenge_by_id(
-    session: SessionDep, challenge_id: int, as_of: date | None = None
+    session: SessionDep, challenge_id: int, as_of: Day | None = None
 ) -> ChallengeOut:
     return ChallengeOut.model_validate(get_challenge(session, challenge_id, as_of=as_of))
 

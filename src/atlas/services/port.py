@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Any
 
+from sqlalchemy.exc import StatementError
 from sqlmodel import Session, select
 
 from atlas.db import CURRENT_SCHEMA_VERSION, task_weights_to_percentages
@@ -61,8 +62,9 @@ from atlas.domain import (
 from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
 from atlas.domain.quests import QuestKind
 from atlas.services.clock import resolve_today
-from atlas.services.errors import ValidationError
+from atlas.services.errors import ServiceError, ValidationError
 from atlas.services.health import export_health, import_health
+from atlas.services.library import image_media_type, validate_image_url, validate_link
 from atlas.services.lookups import (
     require_habit,
     require_library_topic,
@@ -212,6 +214,22 @@ def export_all(session: Session) -> dict[str, Any]:
 def import_all(
     session: Session, payload: dict[str, Any], *, replace: bool = False
 ) -> ImportSummary:
+    """Load an export, all of it or nothing: any problem leaves the database as it was."""
+    try:
+        return _import_all(session, payload, replace=replace)
+    except ServiceError:
+        session.rollback()
+        raise
+    except (ValueError, TypeError, KeyError, AttributeError, StatementError) as exc:
+        session.rollback()
+        reason = exc.orig if isinstance(exc, StatementError) and exc.orig is not None else exc
+        raise ValidationError(f"this file is not a complete Atlas export: {reason}") from exc
+    except Exception:
+        session.rollback()
+        raise
+
+
+def _import_all(session: Session, payload: dict[str, Any], *, replace: bool) -> ImportSummary:
     version = payload.get("schema_version")
     if version not in set(range(1, CURRENT_SCHEMA_VERSION + 1)):
         raise ValidationError(
@@ -228,84 +246,78 @@ def import_all(
         for raw in legacy_areas
         if raw.get("archived_at")
     }
-    try:
-        if replace:
-            _clear_user_data(session)
-        for raw in payload.get("metrics", []):
-            _import_metric(session, raw, archived_areas)
+    if replace:
+        _clear_user_data(session)
+    for raw in payload.get("metrics", []):
+        _import_metric(session, raw, archived_areas)
+    session.flush()
+    for raw in payload.get("screen_categories", []):
+        _import_screen_category(session, raw)
+    session.flush()
+    for raw in payload.get("screen_apps", []):
+        _import_screen_app(session, raw)
+    session.flush()
+    for raw in payload.get("screen_budgets", []):
+        _import_screen_budget(session, raw)
+    session.flush()
+    for raw in payload.get("screen_devices", []):
+        _import_screen_device(session, raw)
+    session.flush()
+    screen_metric_ids = {app.metric_id for app in session.exec(select(ScreenApp)).all()}
+    has_sessions = "screen_sessions" in payload
+    for raw in payload.get("entries", []):
+        metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
+        if has_sessions and metric.id in screen_metric_ids:
+            continue
+        _import_entry(session, raw, metric)
+    session.flush()
+    if has_sessions:
+        for raw in payload.get("screen_sessions", []):
+            _import_screen_session(session, raw)
+    else:
+        _backfill_imported_sessions(session)
+    if version >= HABIT_RULES_SCHEMA_VERSION:
+        for raw in payload.get("habits", []):
+            _import_habit(session, raw)
         session.flush()
-        for raw in payload.get("screen_categories", []):
-            _import_screen_category(session, raw)
-        session.flush()
-        for raw in payload.get("screen_apps", []):
-            _import_screen_app(session, raw)
-        session.flush()
-        for raw in payload.get("screen_budgets", []):
-            _import_screen_budget(session, raw)
-        session.flush()
-        for raw in payload.get("screen_devices", []):
-            _import_screen_device(session, raw)
-        session.flush()
-        screen_metric_ids = {app.metric_id for app in session.exec(select(ScreenApp)).all()}
-        has_sessions = "screen_sessions" in payload
-        for raw in payload.get("entries", []):
-            metric = require_metric(session, normalize_slug(require_field(raw, "metric")))
-            if has_sessions and metric.id in screen_metric_ids:
-                continue
-            _import_entry(session, raw, metric)
-        session.flush()
-        if has_sessions:
-            for raw in payload.get("screen_sessions", []):
-                _import_screen_session(session, raw)
-        else:
-            _backfill_imported_sessions(session)
-        if version >= HABIT_RULES_SCHEMA_VERSION:
-            for raw in payload.get("habits", []):
-                _import_habit(session, raw)
+        for raw in payload.get("habit_freezes", []):
+            _import_habit_freeze(session, raw)
+    else:
+        today = resolve_today(None)
+        for raw in payload.get("habits", []):
+            _import_legacy_habit(session, raw, today)
+    session.flush()
+    # Exports before schema 13 name the Library sections after Entertainment.
+    prefix = "library" if version >= LIBRARY_SCHEMA_VERSION else "entertainment"
+    for raw in payload.get(f"{prefix}_topics", []):
+        _import_library_topic(session, raw)
+    session.flush()
+    for raw in payload.get(f"{prefix}_titles", []):
+        _import_library_title(session, raw)
+    for raw in payload.get("sleep_sessions", []):
+        _import_sleep_session(session, raw)
+    import_health(session, payload)
+    if has_quests:
+        quest_ids = import_quests(session, {key: payload.get(key, []) for key in QUEST_SECTIONS})
+        if version < PERCENT_WEIGHTS_SCHEMA_VERSION:
             session.flush()
-            for raw in payload.get("habit_freezes", []):
-                _import_habit_freeze(session, raw)
-        else:
-            today = resolve_today(None)
-            for raw in payload.get("habits", []):
-                _import_legacy_habit(session, raw, today)
-        session.flush()
-        # Exports before schema 13 name the Library sections after Entertainment.
-        prefix = "library" if version >= LIBRARY_SCHEMA_VERSION else "entertainment"
-        for raw in payload.get(f"{prefix}_topics", []):
-            _import_library_topic(session, raw)
-        session.flush()
-        for raw in payload.get(f"{prefix}_titles", []):
-            _import_library_title(session, raw)
-        for raw in payload.get("sleep_sessions", []):
-            _import_sleep_session(session, raw)
-        import_health(session, payload)
-        if has_quests:
-            quest_ids = import_quests(
-                session, {key: payload.get(key, []) for key in QUEST_SECTIONS}
+            task_weights_to_percentages(
+                session,
+                milestone_ids=set(quest_ids["milestones"].values()),
+                side_quest_ids=set(quest_ids["side_quests"].values()),
             )
-            if version < PERCENT_WEIGHTS_SCHEMA_VERSION:
-                session.flush()
-                task_weights_to_percentages(
-                    session,
-                    milestone_ids=set(quest_ids["milestones"].values()),
-                    side_quest_ids=set(quest_ids["side_quests"].values()),
-                )
-            if version >= SUPPORTS_SCHEMA_VERSION:
-                for raw in payload.get("habit_supports", []):
-                    _import_habit_support(session, raw, quest_ids)
-            if version >= CHALLENGES_SCHEMA_VERSION:
-                session.flush()
-                for raw in payload.get("challenges", []):
-                    _import_challenge(session, raw, quest_ids)
-            if version >= NOTES_SCHEMA_VERSION:
-                session.flush()
-                for raw in payload.get("notes", []):
-                    _import_note(session, raw, quest_ids)
-        session.commit()
-    except Exception:
-        session.rollback()
-        raise
+        if version >= SUPPORTS_SCHEMA_VERSION:
+            for raw in payload.get("habit_supports", []):
+                _import_habit_support(session, raw, quest_ids)
+        if version >= CHALLENGES_SCHEMA_VERSION:
+            session.flush()
+            for raw in payload.get("challenges", []):
+                _import_challenge(session, raw, quest_ids)
+        if version >= NOTES_SCHEMA_VERSION:
+            session.flush()
+            for raw in payload.get("notes", []):
+                _import_note(session, raw, quest_ids)
+    session.commit()
     return ImportSummary(schema_version=version, ignored_sections=ignored)
 
 
@@ -823,7 +835,7 @@ def _import_library_title(session: Session, raw: dict[str, Any]) -> None:
     existing.progress = raw.get("progress")
     existing.note = raw.get("note")
     existing.rating = raw.get("rating")
-    existing.link = raw.get("link")
+    existing.link = validate_link(raw.get("link"))
     existing.archived_at = parse_datetime(raw.get("archived_at"))
     created_at = parse_datetime(raw.get("created_at"))
     if created_at is not None:
@@ -831,12 +843,13 @@ def _import_library_title(session: Session, raw: dict[str, Any]) -> None:
     image_base64 = raw.get("image_base64")
     if image_base64:
         existing.image_bytes = base64.b64decode(image_base64)
-        existing.image_media_type = raw.get("image_media_type") or "image/jpeg"
+        existing.image_media_type = image_media_type(raw.get("image_media_type") or "image/jpeg")
         existing.image_url = None
     else:
         existing.image_bytes = None
         existing.image_media_type = None
-        existing.image_url = raw.get("image_url")
+        image_url = raw.get("image_url")
+        existing.image_url = validate_image_url(image_url) if image_url else None
     session.flush()
     _import_title_topics(session, existing, raw.get("topics") or [])
 

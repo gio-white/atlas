@@ -10,6 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from sqlmodel import Session
 
 from atlas.api.errors import register_exception_handlers
+from atlas.api.guard import GuardMiddleware
 from atlas.api.routers import (
     calendars_router,
     captures_router,
@@ -74,10 +75,15 @@ def create_app(
     session_factory: Callable[[], Session] | None = None,
     spa_dir: Path | None = None,
 ) -> FastAPI:
+    settings = load_settings()
+    # The interactive pages load their scripts from a public CDN, and a script on this address can
+    # read and change everything, so they are there only when asked for.
     app = FastAPI(
         title="Atlas",
         description="Personal life-tracking backend",
         lifespan=None if session_factory is not None else lifespan,
+        docs_url="/docs" if settings.api_docs else None,
+        redoc_url="/redoc" if settings.api_docs else None,
     )
     if session_factory is not None:
         app.state.session_factory = session_factory
@@ -111,6 +117,10 @@ def create_app(
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+    )
+    # Added last, so it runs first: a refused request reaches nothing else.
+    app.add_middleware(
+        GuardMiddleware, allowed_hosts=settings.allowed_hosts, allowed_origins=VITE_ORIGINS
     )
     return app
 

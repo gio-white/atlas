@@ -1,8 +1,8 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.schemas import SleepSessionCreate, SleepSessionOut, SleepViewOut
 from atlas.api.serialize import sleep_session_out
@@ -21,14 +21,14 @@ router = APIRouter(prefix="/sleep", tags=["sleep"])
 @router.get("/view", response_model=SleepViewOut, dependencies=[ComputeTurn])
 def get_sleep_view(
     session: SessionDep,
-    as_of: date | None = None,
+    as_of: Day | None = None,
     days: Annotated[int, Query(ge=1, le=366)] = 7,
 ) -> SleepViewOut:
     return SleepViewOut.model_validate(sleep_view(session, as_of=as_of, days=days))
 
 
 @router.get("/sessions", response_model=list[SleepSessionOut])
-def get_sessions(session: SessionDep, occurred_on: date | None = None) -> list[SleepSessionOut]:
+def get_sessions(session: SessionDep, occurred_on: Day | None = None) -> list[SleepSessionOut]:
     return [
         sleep_session_out(session, row)
         for row in list_sleep_sessions(session, occurred_on=occurred_on)

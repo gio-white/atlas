@@ -1,4 +1,3 @@
-from datetime import datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
@@ -14,6 +13,7 @@ from atlas.api.calendar_schemas import (
     GoogleConnect,
     GoogleConnectOut,
 )
+from atlas.api.days import Moment
 from atlas.api.deps import GoogleHttpDep, SessionDep
 from atlas.services.calendar_push import push_now, sends_sessions, set_sending
 from atlas.services.calendars import (
@@ -53,8 +53,8 @@ def post_sync(session: SessionDep, request: Request, http: GoogleHttpDep) -> Cal
 def get_events(
     session: SessionDep,
     http: GoogleHttpDep,
-    start: datetime,
-    end: datetime,
+    start: Moment,
+    end: Moment,
     refresh: bool = False,
 ) -> CalendarEventsOut:
     return CalendarEventsOut.model_validate(

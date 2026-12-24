@@ -1,11 +1,13 @@
-from datetime import date, timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 from sqlmodel import select
 
+from atlas.db import init_db, make_session_factory
 from atlas.db.models import Entry, HabitMark, Note, Task, TimeBlock
-from atlas.domain import Aggregation, Direction, HabitFrequency, ValueType
+from atlas.domain import Aggregation, Direction, HabitFrequency, HabitMarkResult, ValueType
 from atlas.domain.capture import CaptureStatus, ItemKind, ItemState, PlaceKind
 from atlas.domain.quests import QuestKind
 from atlas.services import ConflictError, RuleInput, ValidationError, create_habit, create_metric
@@ -28,6 +30,7 @@ from atlas.services.capture import (
     warm_models,
 )
 from atlas.services.capture_model import CaptureModelError, prompt_listing
+from atlas.services.habits import set_habit_day
 from atlas.services.notes import list_notes
 from atlas.services.quests import create_container
 from atlas.settings import LocalModel
@@ -360,3 +363,69 @@ def test_notes_list_linked_and_unlinked(session, world):
     linked = list_notes(session, linked=True)
     assert [note.text for note in unlinked] == ["The light is nice in the morning."]
     assert linked[0].link is not None and linked[0].link.kind is PlaceKind.GOAL
+
+
+def test_a_session_at_the_end_of_the_day_never_makes_the_task_twice(session, world):
+    view = capture(session, "call the bank")
+    item = view.items[0]
+    update_item(session, item.id, {"due_on": TODAY, "start_time": time(23, 59)})
+
+    approve_item(session, item.id, OPTIONS)
+
+    assert len(session.exec(select(Task)).all()) == 1
+    assert len(session.exec(select(TimeBlock)).all()) == 1
+
+
+def test_a_session_in_the_hour_the_clocks_skip_is_planned(session, world):
+    view = capture(session, "check the backups")
+    item = view.items[0]
+    # In Rome 02:30 does not exist that night, and 03:00 comes before it in UTC.
+    update_item(
+        session,
+        item.id,
+        {"due_on": date(2027, 3, 28), "start_time": time(2, 30), "end_time": time(3, 0)},
+    )
+
+    approve_item(session, item.id, OPTIONS)
+
+    block = session.exec(select(TimeBlock)).one()
+    assert block.end_at - block.start_at == timedelta(hours=1)
+
+
+def test_undo_leaves_a_tick_that_was_there_before(session, world):
+    set_habit_day(session, "pushups", TODAY, HabitMarkResult.DONE, today=TODAY)
+    view = capture(session, "did my pushups")
+    tick = next(item for item in view.items if item.kind is ItemKind.HABIT_TICK)
+    assert tick.state is ItemState.AUTO_FILED
+
+    undo_item(session, tick.id)
+
+    assert len(session.exec(select(HabitMark)).all()) == 1
+
+
+def test_approving_twice_at_once_files_once(tmp_path):
+    factory = make_session_factory(init_db(tmp_path / "atlas.db"))
+    with factory() as session:
+        item_id = capture(session, "buy milk").items[0].id
+
+    def approve(_: int) -> str:
+        with factory() as session:
+            try:
+                approve_item(session, item_id, OPTIONS)
+            except ConflictError:
+                return "refused"
+            return "filed"
+
+    with ThreadPoolExecutor(6) as pool:
+        answers = sorted(pool.map(approve, range(6)))
+
+    assert answers == ["filed"] + ["refused"] * 5
+    with factory() as session:
+        assert len(session.exec(select(Task)).all()) == 1
+
+
+def test_an_item_cannot_lose_its_kind(session, world):
+    item = capture(session, "buy milk").items[0]
+
+    with pytest.raises(ValidationError):
+        update_item(session, item.id, {"kind": None})

@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.api.days import Day
 from atlas.api.quest_schemas import ItemRefOut
 from atlas.api.schemas import HabitRuleIn
 from atlas.domain import (
@@ -140,7 +141,7 @@ class QuestItemIn(_Write):
 
 
 class ChallengeJoin(_Write):
-    starts_on: date | None = None
+    starts_on: Day | None = None
     reward: str | None = None
     use_habits: dict[str, str] = Field(default_factory=dict)
     """Catalog habit key → the slug of your habit that counts instead of a new one."""
@@ -169,8 +170,8 @@ class ChallengeCreate(_Write):
     badge: str = "star"
     difficulty: ChallengeDifficulty = ChallengeDifficulty.NORMAL
     tiers: list[int]
-    starts_on: date
-    ends_on: date
+    starts_on: Day
+    ends_on: Day
     habits: list[str] = Field(default_factory=list)
     """Slugs of your habits that count."""
     new_habits: list[NewHabitIn] = Field(default_factory=list)
@@ -186,5 +187,5 @@ class ChallengeUpdate(_Write):
     badge: str | None = None
     difficulty: ChallengeDifficulty | None = None
     tiers: list[int] | None = None
-    starts_on: date | None = None
-    ends_on: date | None = None
+    starts_on: Day | None = None
+    ends_on: Day | None = None

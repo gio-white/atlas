@@ -7,6 +7,7 @@ import { errorMessage } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { WhenInput } from '@/components/ui/when-input'
 import {
   approveCaptureItem,
   type Capture,
@@ -214,13 +215,13 @@ export function CaptureItemRow({
         {DATED.has(item.kind) && (
           <span className="inline-flex items-center gap-1 text-muted">
             {item.kind === 'habit_tick' || item.kind === 'metric_value' ? 'Day' : 'Due'}
-            <Input
+            <WhenInput
               type="date"
               aria-label="Date"
               className="h-7 w-auto text-xs"
               value={item.due_on ?? ''}
               disabled={busy}
-              onChange={(event) => void patch({ due_on: event.target.value || null })}
+              onCommit={(next) => void patch({ due_on: next || null })}
             />
           </span>
         )}
@@ -228,25 +229,25 @@ export function CaptureItemRow({
           <>
             <span className="inline-flex items-center gap-1 text-muted">
               From
-              <Input
+              <WhenInput
                 type="time"
                 aria-label="Start time"
                 className="h-7 w-auto text-xs"
                 value={clockLabel(item.start_time) ?? ''}
                 disabled={busy}
-                onChange={(event) => void patch({ start_time: event.target.value || null })}
+                onCommit={(next) => void patch({ start_time: next || null })}
               />
             </span>
             {item.start_time !== null && (
               <span className="inline-flex items-center gap-1 text-muted">
                 to
-                <Input
+                <WhenInput
                   type="time"
                   aria-label="End time"
                   className="h-7 w-auto text-xs"
                   value={clockLabel(item.end_time) ?? ''}
                   disabled={busy}
-                  onChange={(event) => void patch({ end_time: event.target.value || null })}
+                  onCommit={(next) => void patch({ end_time: next || null })}
                 />
               </span>
             )}
