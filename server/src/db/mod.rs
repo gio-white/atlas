@@ -14,7 +14,7 @@ use crate::base::{Clock, Result, Store};
 use jiff::tz::TimeZone;
 
 pub use legacy_habits::{LegacyEntry, LegacyHabit, LegacyRule, convert_legacy_habit};
-pub use migrations::{SCHEMA_VERSION, weights_to_percentages};
+pub use migrations::{SCHEMA_VERSION, numeric, weights_to_percentages};
 pub use names::*;
 pub use tables::*;
 

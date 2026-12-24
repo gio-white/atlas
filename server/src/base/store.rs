@@ -5,9 +5,10 @@ use jiff::Timestamp;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
 use rusqlite::{Connection, OptionalExtension, Params, ToSql, params_from_iter};
+use serde_json::Map;
 
 use super::instant::DAY_US;
-use super::{Day, Error, Instant, Result, minutes_between};
+use super::{Day, Error, Instant, Issue, Result, Value, minutes_between};
 
 pub type Row<'a> = rusqlite::Row<'a>;
 
@@ -18,6 +19,10 @@ pub trait Table: Sized {
     const COLUMNS: &'static [&'static str];
     fn read(row: &Row<'_>) -> rusqlite::Result<Self>;
     fn values(&self) -> Vec<&dyn ToSql>;
+    /// Its columns by name, as an export writes them.
+    fn to_fields(&self) -> Map<String, Value>;
+    /// A new row from columns by name. One that can be empty may be left out.
+    fn from_fields(fields: &Map<String, Value>) -> Result<Self, Issue>;
     fn id(&self) -> i64;
     fn set_id(&mut self, id: i64);
 }
@@ -41,6 +46,19 @@ macro_rules! table {
 
             fn values(&self) -> Vec<&dyn rusqlite::ToSql> {
                 vec![$(&self.$field),+]
+            }
+
+            fn to_fields(&self) -> serde_json::Map<String, $crate::base::Value> {
+                let mut fields = serde_json::Map::new();
+                fields.insert("id".into(), self.id.into());
+                $(fields.insert(stringify!($field).into(), serde_json::json!(self.$field));)+
+                fields
+            }
+
+            fn from_fields(
+                fields: &serde_json::Map<String, $crate::base::Value>,
+            ) -> Result<Self, $crate::base::Issue> {
+                Ok(Self { id: 0, $($field: $crate::base::column(fields, stringify!($field))?),+ })
             }
 
             fn id(&self) -> i64 { self.id }

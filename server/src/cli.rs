@@ -4,9 +4,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use crate::app::App;
-use crate::base::Clock;
+use crate::base::{Clock, Day, Store, pretty};
 use crate::settings::Settings;
-use crate::{calendars, captures, db, routes, web};
+use crate::{calendars, captures, db, demo, port, routes, web};
 
 const HELP: &str =
     "Atlas: run the app, create the database, and back it up. The rest is the web app.
@@ -15,6 +15,9 @@ Usage: atlas <command>
 
   serve                       serve the API and the web app on localhost
   init                        create the database
+  seed [--replace] [--on DAY] load demo data, dated relative to today or DAY
+  export                      write everything you recorded to stdout, as JSON
+  import FILE [--replace]     load an export into what is there, or in its place
 ";
 
 pub fn main() -> ExitCode {
@@ -38,6 +41,31 @@ fn run(words: &[&str]) -> Result<(), String> {
             println!("Initialized {}", settings.db_path.display());
             Ok(())
         }
+        ["seed", options @ ..] => {
+            let (mut replace, mut day, mut left) = (false, None, options.iter());
+            while let Some(option) = left.next() {
+                match *option {
+                    "--replace" => replace = true,
+                    "--on" => {
+                        let text = left.next().copied().unwrap_or_default();
+                        let found = Day::parse(text);
+                        day = Some(found.ok_or_else(|| format!("not a date: {text:?}"))?);
+                    }
+                    other => return Err(format!("unknown option: {other}\n\n{HELP}")),
+                }
+            }
+            let done = with_store(|store| {
+                demo::load(store, day.unwrap_or_else(|| store.today()), replace)
+            })?;
+            println!("{done}");
+            Ok(())
+        }
+        ["export"] => {
+            println!("{}", pretty(&with_store(port::export)?));
+            Ok(())
+        }
+        ["import", path] => import(path, false),
+        ["import", path, "--replace"] | ["import", "--replace", path] => import(path, true),
         [] | ["help" | "--help" | "-h"] => {
             print!("{HELP}");
             Ok(())
@@ -49,6 +77,34 @@ fn run(words: &[&str]) -> Result<(), String> {
 fn open(settings: &Settings) -> Result<rusqlite::Connection, String> {
     db::open(&settings.db_path, &settings.zone, Clock::default())
         .map_err(|error| format!("could not open {}: {error}", settings.db_path.display()))
+}
+
+/// Runs `work` in one transaction: a failure leaves the database as it was.
+fn with_store<T>(work: impl FnOnce(&Store<'_>) -> crate::base::Result<T>) -> Result<T, String> {
+    let settings = Settings::load()?;
+    let app = App::new(open(&settings)?, settings);
+    app.store(Clock::default(), work)
+        .map_err(|error| error.to_string())
+}
+
+fn import(path: &str, replace: bool) -> Result<(), String> {
+    let text = std::fs::read(path).map_err(|error| format!("could not read {path}: {error}"))?;
+    let file = serde_json::from_slice(&text)
+        .map_err(|error| format!("invalid JSON in {path}: {error}"))?;
+    let serde_json::Value::Object(file) = file else {
+        return Err("import file must be a JSON object".into());
+    };
+    let done = with_store(|store| port::import(store, file, replace))?;
+    let what = if replace {
+        "replaced and imported"
+    } else {
+        "imported"
+    };
+    println!("{what} {path}");
+    for note in done.notes {
+        println!("{note}");
+    }
+    Ok(())
 }
 
 fn serve() -> Result<(), String> {

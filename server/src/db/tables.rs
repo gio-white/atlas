@@ -1,7 +1,7 @@
 //! Every table with an `id`, one struct each. `schema.sql` has their constraints.
 
 use super::names::*;
-use crate::base::{Day, Instant, Json, Period, TimeText, Value, table};
+use crate::base::{Blob, Day, Instant, Json, Period, TimeText, Value, table};
 
 table! {
     #[derive(serde::Serialize)]
@@ -153,7 +153,7 @@ table! {
         rating: Option<i64>,
         link: Option<String>,
         image_url: Option<String>,
-        image_bytes: Option<Vec<u8>>,
+        image_bytes: Option<Blob>,
         image_media_type: Option<String>,
         archived_at: Option<Instant>,
         created_at: Instant,

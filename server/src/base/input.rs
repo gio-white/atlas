@@ -117,6 +117,27 @@ impl<T: Field> Field for Vec<T> {
     }
 }
 
+impl<T: Field> Field for Option<T> {
+    fn read(value: &Value) -> Result<Self, Issue> {
+        match value {
+            Value::Null => Ok(None),
+            value => T::read(value).map(Some),
+        }
+    }
+}
+
+/// One column of a row given by names. Empty text is no value, unless the column holds text and
+/// can be empty.
+pub fn column<T: Field>(fields: &Map<String, Value>, name: &str) -> Result<T, Issue> {
+    let missing = || Issue::new("missing", "Field required").inside(name);
+    let blank = || T::read(&Value::Null).map_err(|_| missing());
+    match fields.get(name) {
+        None | Some(Value::Null) => blank(),
+        Some(value) if value == "" => blank().map(|none| T::read(value).unwrap_or(none)),
+        Some(value) => T::read(value).map_err(|issue| issue.inside(name)),
+    }
+}
+
 /// A JSON object's fields, each taken once. `done` refuses the ones nothing asked for.
 #[derive(Debug)]
 pub struct Fields(Map<String, Value>);

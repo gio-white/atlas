@@ -3,11 +3,15 @@
 
 use std::io;
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use rusqlite::ToSql;
 use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ValueRef};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::ser::{Formatter, PrettyFormatter, Serializer};
+
+use super::{Field, Issue, Value};
 
 pub fn compact(value: &impl Serialize) -> String {
     write(value, Style { pretty: None })
@@ -147,6 +151,44 @@ impl<T: DeserializeOwned> FromSql for Json<T> {
 impl<T: Serialize> Serialize for Json<T> {
     fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
         self.0.serialize(out)
+    }
+}
+
+impl<T: Field> Field for Json<T> {
+    fn read(value: &Value) -> Result<Self, Issue> {
+        T::read(value).map(Self)
+    }
+}
+
+/// A file kept in a column, written as base64 in an export.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Blob(pub Vec<u8>);
+
+impl ToSql for Blob {
+    fn to_sql(&self, to: Assign<'_>) -> rusqlite::Result<()> {
+        self.0.to_sql(to)
+    }
+}
+
+impl FromSql for Blob {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        Vec::column_result(value).map(Self)
+    }
+}
+
+impl Serialize for Blob {
+    fn serialize<S: serde::Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
+        out.serialize_str(&BASE64_STANDARD.encode(&self.0))
+    }
+}
+
+impl Field for Blob {
+    fn read(value: &Value) -> Result<Self, Issue> {
+        value
+            .as_str()
+            .and_then(|text| BASE64_STANDARD.decode(text).ok())
+            .map(Self)
+            .ok_or_else(|| Issue::new("bytes_parsing", "Input should be a file in base64"))
     }
 }
 

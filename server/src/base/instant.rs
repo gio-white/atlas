@@ -91,6 +91,11 @@ impl Day {
         (found.parts() == (year, month, day)).then_some(found)
     }
 
+    /// The moment `minutes` after its midnight in UTC.
+    pub fn utc(self, minutes: i64) -> Instant {
+        Instant(i64::from(self.0) * DAY_US).plus_minutes(minutes)
+    }
+
     /// Every day from this one to `last`, both included.
     pub fn to(self, last: Self) -> impl DoubleEndedIterator<Item = Self> + ExactSizeIterator {
         (self.0..last.0.max(self.0 - 1) + 1).map(Self)

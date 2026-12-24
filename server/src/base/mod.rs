@@ -12,9 +12,9 @@ mod store;
 mod text;
 
 pub use error::{Error, Result};
-pub use input::{Field, Fields, Issue, Request, Value};
+pub use input::{Field, Fields, Issue, Request, Value, column};
 pub use instant::{Day, Instant, MINUTES_A_DAY, Period, TimeText, minutes_between};
-pub use json_text::{Json, compact, pretty};
+pub use json_text::{Blob, Json, compact, pretty};
 pub(crate) use names::names;
 pub use numbers::{fixed, mean, rounded, sum};
 pub use reply::{Reply, created, empty, json, raw_json};

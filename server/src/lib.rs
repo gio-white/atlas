@@ -12,11 +12,13 @@ mod challenges;
 pub mod cli;
 mod days;
 mod db;
+mod demo;
 mod habits;
 mod home;
 mod internet;
 mod library;
 mod notes;
+mod port;
 mod quests;
 mod screen;
 pub mod settings;
@@ -38,6 +40,7 @@ fn routes() -> Vec<app::Route> {
         calendars::routes(),
         captures::routes(),
         notes::routes(),
+        port::routes(),
     ]
     .into_iter()
     .flatten()

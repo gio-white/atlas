@@ -127,7 +127,7 @@ pub fn routes() -> Vec<Route> {
             if file.bytes.len() > IMAGE_MAX_BYTES {
                 return Err(Error::invalid("image must be at most 2 MiB"));
             }
-            title.image_bytes = Some(file.bytes);
+            title.image_bytes = Some(Blob(file.bytes));
             title.image_media_type = Some(kind.into());
             title.image_url = None;
             store.save(&title)?;
@@ -142,7 +142,9 @@ pub fn routes() -> Vec<Route> {
         get("/library/titles/{slug}/image", |store, ask| {
             let title = title(store, ask.slug())?;
             match (title.image_media_type, title.image_bytes) {
-                (Some(kind), Some(bytes)) if !bytes.is_empty() => Ok(Reply::bytes(kind, bytes)),
+                (Some(kind), Some(Blob(bytes))) if !bytes.is_empty() => {
+                    Ok(Reply::bytes(kind, bytes))
+                }
                 _ => Err(Error::no_slug("library_title_image", ask.slug())),
             }
         }),
@@ -185,6 +187,11 @@ fn tag(store: &Store<'_>, title: i64, slugs: &[String]) -> Result<()> {
         }
         topics.push(topic.id);
     }
+    set_topics(store, title, &topics)
+}
+
+/// Tags a title with these topics and no others.
+pub fn set_topics(store: &Store<'_>, title: i64, topics: &[i64]) -> Result<()> {
     store.run(
         "DELETE FROM library_title_topic WHERE title_id = ?",
         [title],
@@ -192,7 +199,7 @@ fn tag(store: &Store<'_>, title: i64, slugs: &[String]) -> Result<()> {
     for topic in topics {
         store.run(
             "INSERT OR IGNORE INTO library_title_topic (title_id, topic_id) VALUES (?, ?)",
-            [title, topic],
+            [title, *topic],
         )?;
     }
     Ok(())
