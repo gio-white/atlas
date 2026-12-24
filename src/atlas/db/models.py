@@ -317,6 +317,8 @@ class Goal(SQLModel, table=True):
     __tablename__ = "goal"
 
     id: int | None = Field(default=None, primary_key=True)
+    pin_rank: int | None = None
+    """Its place among the goals pinned to Home, 1 first; None when it is not pinned."""
     ambition_id: int | None = Field(
         default=None, foreign_key="ambition.id", ondelete="RESTRICT", index=True
     )

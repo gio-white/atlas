@@ -280,3 +280,19 @@ def test_a_session_can_be_marked_as_didnt_happen_once_it_has_started(client):
     again = ok(client.post(f"/time-blocks/{past['id']}/reschedule", json=window), 201)
     assert again["id"] != past["id"] and again["start_at"] == future["start_at"]
     assert client.post("/time-blocks/99999/reopen").status_code == 404
+
+
+def test_goals_are_pinned_to_home(client):
+    ids = [ok(client.post("/goals", json={"title": title}), 201)["id"] for title in ("One", "Two")]
+    assert client.put("/goals/pinned", json={"goal_ids": [ids[1]]}).status_code == 204
+    view = ok(client.get("/views/pinned-goals?as_of=2026-11-12"))
+    assert view["chosen"] is True
+    assert [item["goal"]["title"] for item in view["pinned"]] == ["Two"]
+    assert [item["title"] for item in view["others"]] == ["One"]
+    assert len(view["pinned"][0]["weeks"]) == 6
+    assert client.put("/goals/pinned", json={"goal_ids": [999]}).status_code == 404
+    exported = ok(client.get("/export"))
+    assert [goal["pin_rank"] for goal in exported["goals"]] == [None, 1]
+    ok(client.post("/import?replace=true", json=exported))
+    view = ok(client.get("/views/pinned-goals"))
+    assert [item["goal"]["title"] for item in view["pinned"]] == ["Two"]

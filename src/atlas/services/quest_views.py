@@ -8,21 +8,27 @@ from typing import Any
 from sqlmodel import Session
 
 from atlas.domain import QuestStatus, TaskPriority, TaskStatus, TimeBlockStatus
-from atlas.domain.instants import as_utc, day_bounds
+from atlas.domain.instants import as_utc, day_bounds, local_date
 from atlas.domain.quests import (
+    FORECAST_DAYS,
     TAKES_NO_TIME,
     Activity,
     BlockView,
+    Forecast,
     QuestKind,
     RescheduleReason,
     block_minutes,
+    forecast,
     is_unconfirmed,
     needs_reschedule,
     next_action,
     overlapping_ids,
+    progress_before,
+    walk_tasks,
 )
 from atlas.services.clock import resolve_today
 from atlas.services.quests import (
+    PINNED_GOALS,
     Above,
     BlockItem,
     ContainerView,
@@ -96,6 +102,52 @@ class QuestMapView:
 
 
 @dataclass(frozen=True, slots=True)
+class ScheduledBlock:
+    block: BlockItem
+    task: TaskView
+
+
+@dataclass(frozen=True, slots=True)
+class WeekMinutes:
+    start: date
+    minutes: float
+
+
+@dataclass(frozen=True, slots=True)
+class PinnedGoal:
+    """A goal on Home: where it is on its road, how it moves, and what this week holds for it."""
+
+    goal: ContainerView
+    milestones: list[ContainerView]
+    activity: Activity
+    next_adds: float | None
+    """What finishing its next task adds to its progress; None without one."""
+    sessions: list[ScheduledBlock]
+    """This week's sessions for its tasks, cancelled ones left out, in time order."""
+    weeks: list[WeekMinutes]
+    """Minutes of finished sessions in each of the last `EFFORT_WEEKS` weeks, oldest first."""
+    planned_minutes: float
+    """This week's minutes: finished or still to answer or come."""
+    done_minutes: float
+    gained: float | None
+    """Progress gained since Monday."""
+    started_on: date
+    forecast: Forecast | None
+
+
+@dataclass(frozen=True, slots=True)
+class PinnedGoalsView:
+    """The goals on Home, in your order, and every other active goal you could pin."""
+
+    chosen: bool
+    """False while you have pinned none: the first active goals show instead."""
+    pinned: list[PinnedGoal]
+    others: list[ContainerView]
+    ambitions: list[ContainerView]
+    """The ambitions the pinned goals feed."""
+
+
+@dataclass(frozen=True, slots=True)
 class SideQuestTree:
     side_quest: ContainerView
     chapters: list[ChapterTree]
@@ -112,12 +164,6 @@ class SideQuestsView:
 class InboxView:
     count: int
     tasks: list[TaskView]
-
-
-@dataclass(frozen=True, slots=True)
-class ScheduledBlock:
-    block: BlockItem
-    task: TaskView
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +279,102 @@ def quest_map_view(session: Session, *, now: datetime | None = None) -> QuestMap
         for task in section.tasks:
             add(QuestKind.TASK, task.id)
     return QuestMapView(ambitions=ambitions, independent_goals=independent, items=items)
+
+
+EFFORT_WEEKS = 6
+
+
+def pinned_goals_view(
+    session: Session, *, as_of: date | None = None, now: datetime | None = None
+) -> PinnedGoalsView:
+    """The goals pinned to Home, or the first active ones while none is pinned."""
+    now = _now(now)
+    day = resolve_today(as_of)
+    index = QuestIndex(session)
+    in_order = [
+        goal_id
+        for ambition_id in _roots(index, QuestKind.AMBITION, False)
+        for goal_id in _children(index, QuestKind.AMBITION, ambition_id, QuestKind.GOAL, False)
+    ] + _roots(index, QuestKind.GOAL, False)
+    rows = [index.row(QuestKind.GOAL, goal_id) for goal_id in in_order]
+    active = [row for row in rows if QuestStatus(row.status) is QuestStatus.ACTIVE]
+    ranked = sorted(
+        (row for row in active if row.pin_rank is not None), key=lambda row: (row.pin_rank, row.id)
+    )
+    shown = [row.id for row in (ranked or active)[:PINNED_GOALS]]
+    pinned = [_pinned_goal(index, goal_id, day, now) for goal_id in shown]
+    ambition_ids = dict.fromkeys(
+        item.goal.ambition_id for item in pinned if item.goal.ambition_id is not None
+    )
+    return PinnedGoalsView(
+        chosen=bool(ranked),
+        pinned=pinned,
+        others=[
+            index.container_view(QuestKind.GOAL, row.id, now)
+            for row in active
+            if row.id not in shown
+        ],
+        ambitions=[index.container_view(QuestKind.AMBITION, key, now) for key in ambition_ids],
+    )
+
+
+def _pinned_goal(index: QuestIndex, goal_id: int, day: date, now: datetime) -> PinnedGoal:
+    goal = index.container_view(QuestKind.GOAL, goal_id, now)
+    node = index.node(QuestKind.GOAL, goal_id)
+    monday = day - timedelta(days=day.weekday())
+    mondays = [monday - timedelta(weeks=back) for back in reversed(range(EFFORT_WEEKS))]
+    effort = dict.fromkeys(mondays, 0.0)
+    sessions: list[ScheduledBlock] = []
+    zone = load_settings().timezone
+    for task in walk_tasks(node):
+        for row in index.blocks.get(task.id, []):
+            view = block_view(row)
+            started = local_date(view.start_at, zone)
+            week = started - timedelta(days=started.weekday())
+            if view.status is TimeBlockStatus.COMPLETED and week in effort:
+                effort[week] += view.minutes
+            if week == monday and view.status is not TimeBlockStatus.CANCELLED:
+                sessions.append(_scheduled(index, row, now))
+    sessions.sort(key=lambda item: (item.block.start_at, item.block.id))
+
+    # Every figure is as the day ended, so an earlier day never counts what came after it.
+    finished_on = index.finished_on(node)
+    reached = progress_before(node, finished_on, day + timedelta(days=1))
+    on_monday = progress_before(node, finished_on, monday)
+    started_on = index.created_on(QuestKind.GOAL, goal_id)
+    since = max(started_on, day - timedelta(days=FORECAST_DAYS))
+    next_task = goal.next_action
+    above = [] if next_task is None else index.above(QuestKind.TASK, next_task.id)
+    return PinnedGoal(
+        goal=goal,
+        milestones=[
+            index.container_view(QuestKind.MILESTONE, milestone_id, now)
+            for milestone_id in _children(
+                index, QuestKind.GOAL, goal_id, QuestKind.MILESTONE, False
+            )
+        ],
+        activity=index.activity(QuestKind.GOAL, goal_id, now),
+        next_adds=next(
+            (step.adds for step in above if step.item.kind is QuestKind.GOAL),
+            None,
+        ),
+        sessions=sessions,
+        weeks=[WeekMinutes(start, minutes) for start, minutes in effort.items()],
+        planned_minutes=sum(
+            block_minutes(item.block) for item in sessions if item.block.status not in TAKES_NO_TIME
+        ),
+        done_minutes=effort[monday],
+        gained=None if reached is None else reached - (on_monday or 0.0),
+        started_on=started_on,
+        forecast=forecast(
+            reached,
+            progress_before(node, finished_on, since),
+            (day - since).days,
+            day,
+            goal.due_on,
+            completed=node.completed,
+        ),
+    )
 
 
 def side_quests_view(

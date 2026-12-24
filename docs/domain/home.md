@@ -22,7 +22,8 @@ into its section ([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md
 
 ## Data model
 
-Home stores nothing on the server. On this device it keeps the hero background choice
+Home stores one thing on the server, which goals are pinned to it (`goal.pin_rank`,
+[quests](quests.md#containers-ambition-goal-milestone-side_quest)). On this device it keeps the hero background choice
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
 `home`; `web/src/lib/focusImageStore.ts`), whether the focus tools show (`atlas-home-tools`: `shown`,
@@ -79,13 +80,13 @@ the first six, Priority first. A chosen habit that is archived is skipped.
 | `GET` | `/views/week-so-far` | This week so far: `sessions_kept` / `sessions_total`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes` / `sleep_nights`, `screen_score`, and `week_start` (`as_of`) | implemented |
 
 Home also calls `GET /views/today`, `GET /views/plan` (the shown week), `GET /views/habits/day`,
-`GET /freezes`, `GET /habits`, `GET /views/main-quests`, `GET /sleep/view`
+`GET /freezes`, `GET /habits`, `GET /views/pinned-goals`, `GET /sleep/view`
 (`days` from the Monday four weeks before the *As of* week through the *As of* day, 29–35),
 `GET /screen/dashboard?period=day`, and `GET /screen/daily` once (from the Monday four weeks
 before the *As of* week through the *As of* day, for the Screen time bars in both views), and the
 write endpoints of the controls it reuses (session, with `POST /time-blocks/{id}/complete` also from
 the timer a session starts, a habit's day and freezes, and
-`PATCH /tasks/{id}` to tick off a goal's next step).
+`PATCH /tasks/{id}` to tick off a goal's next step, and `PUT /goals/pinned`).
 
 ## Screens
 
@@ -152,8 +153,8 @@ appears once.
   its name slides out to the left, over the page, so the rail keeps its size. On touch and below lg
   the name sits under the icon. A press sinks the tile. Each opens `/focus?mode=…` in that tool and
   asks for full screen in the same tap, like the header's Focus button on other pages
-  ([focus](focus.md)). The tool used last has its icon in the accent. **Hide focus tools** in the
-  orb's menu on Home, or Settings → Appearance → **Focus tools** (Shown or Hidden), takes the rail
+  ([focus](focus.md)). The tool used last has its icon in the accent. **Hide focus tools** among
+  the orb's tools on Home, or Settings → Appearance → **Focus tools** (Shown or Hidden), takes the rail
   away and brings it back (`useFocusTools`).
 - Behind everything, the background, under a light veil of the canvas colour so text stays
   readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
@@ -183,18 +184,37 @@ corner until you move it. Home has no other orb.
 - **Moving it**: drag it anywhere, or press Shift and an arrow key. It stays where you leave it,
   on this device, in the same part of the screen when the window changes. Dropped within 48px of
   a side it slides against it; it never rests on the header or the dock (`settle`,
-  `placeToPoint`). **Back to the corner** in its menu undoes a move.
-- **Pressing it** opens a menu: **Talk to Atlas**, **Start a focus timer** (25 minutes), **Open
-  Focus**, on Home **Hide focus tools** / **Show focus tools**, and sounds. A press that moves more
-  than 6px is a drag and opens nothing. While Atlas listens, a press sends what you said.
+  `placeToPoint`). **Back to the corner** among its tools undoes a move.
+- **Pressing it**: the orb grows to 1.5, leans in from its corner and opens its tools on a **curved
+  rail** (`OrbRail.tsx`, geometry in `lib/orbRail.ts`), while the page steps back behind a soft shade.
+  The tools: **Talk to Atlas**, **Add to the Inbox**, **Focus timer**, **Sound**, **Sessions to
+  answer** and **Habits left today** (each with how many, read for today whenever it opens:
+  `useWaiting.ts`), on Home **Hide focus tools** / **Show focus tools**, and **Back to the corner**
+  once you moved it. Focus timer and Sound put their choices on the same rail, with **Back**: 25, 45
+  or 60 minutes, the clock, music and image, and first of all the session that is on or starts within
+  the hour (`sessionTimerLink`). Sessions to answer goes to This week on Home.
+- **Holding it** (280 ms) or pressing the right button opens the pages instead. Still holding, slide to
+  one and let go. A press that moves more than 6px before that is a drag. While Atlas listens, a press
+  sends what you said.
+- **The rail under your pointer** behaves like the Dock on a Mac: the tile you are on grows to 1.36 and
+  rises off the rail, its neighbours grow less and make room, and the tile stays under the pointer
+  (`swell`). A soft highlight and the tile's name glide along. The pointer needs only be near: from 62px
+  inside the rail to 76px outside it, the nearest tile answers (`railPlace`, `nearestTile`). Everything
+  runs on springs and motion values, so it can be turned around at any moment. On a touch screen the
+  tiles are larger (52px, else 46px) with their names under the icons, and a phone that can gives a
+  tick from tile to tile.
+- **Where it opens**: toward the inside of the screen from wherever the orb is, turned only as far as it
+  takes for every tile to fit (`railLayout`). Corners are concentric: 16px tiles, 6px of padding, 22px.
+- **With the keyboard**: Enter or Space opens the tools, Arrow up the pages; the arrows, Home and End
+  move along the rail, Escape goes one step back, Tab closes it.
 - **Sounds**: the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus →
-  Music, at its volume; press the playing one to stop it), **An input…** and **A tab…**. An input
-  opens **Follow an input** (`InputDialog.tsx`), the list of audio inputs (names show once one is
-  allowed), with a note to pick a loopback (Stereo Mix on Windows, "Monitor of …" on Linux, a
-  virtual cable on a Mac) to follow what the computer plays. A tab asks the browser to share one
-  with its audio; the picture is dropped at once. While it follows, the menu offers **Stop following
-  …**; ending the share stops it too. A refused permission, or a share without audio, says so in the
-  menu. Inputs and shares are only measured, never played back.
+  Music, at its volume; press the playing one to stop it), **Follow an input** and **Follow a tab**. The
+  rail stays open while you try them. An input opens **Follow an input** (`InputDialog.tsx`), the list of
+  audio inputs (names show once one is allowed), with a note to pick a loopback (Stereo Mix on Windows,
+  "Monitor of …" on Linux, a virtual cable on a Mac) to follow what the computer plays. A tab asks the
+  browser to share one with its audio; the picture is dropped at once. While it follows, the rail offers
+  **Stop following …**; ending the share stops it too. A refused permission, or a share without audio,
+  says so at the bottom of the screen. Inputs and shares are only measured, never played back.
 - **One player**: the orb and Focus → Music share it, so a sound carries on from page to page. When
   the orb is not on every page, leaving Home or Focus stops the sound, since nothing else on the
   page could.
@@ -324,15 +344,26 @@ fill the rest beside it. In reading order:
    day line, completion in percent with the pace or "Gold earned", the tier bar, "Bronze so far ·
    Silver at 90%", and the reward ("You earned it: …" once earned). The heading ("Challenge" or
    "Challenges") links to `/habits/challenges` ([challenges](challenges.md#screens)).
-6. **Quests** (chip "3 active") — active goals in the order of Main quests (each ambition's
-   goals, then independent ones), at most four, two per row from md, in the Quests page's level
-   tones (`LEVEL_TONES`): the goal icon on its goal-tone square, the ambition's name above the
-   title in the ambition tone, the progress as a percentage and a bar in the goal tone, and a
-   link to its quest map. Under the bar its next step, "Next: Write a CLI…", with a round tick
-   (**Done: …**) that marks that task done (`PATCH /tasks/{id}` with `completed`) and reloads
-   Quests and today's sessions; a failed write says "Couldn’t mark that done. Try again." A
-   goal with no next step shows its milestone count. Empty: "No goals yet." with **Add a
-   goal**. Links to `/quests`.
+6. **Quests** (`PinnedQuests.tsx`, words and places in `lib/pinnedQuests.ts`) — the goals you pinned,
+   up to three, from `GET /views/pinned-goals` ([pinned goals](quests.md#pinned-goals-pinned_goals_view)).
+   With none pinned, the first three active goals show.
+   - *Streams*: this week's days with a session (done, planned, striped when they wait for an answer)
+     run into each goal, and the goals into their ambition. A stream is as thick as the hours of the
+     last three weeks (3 to 11px), and becomes cold blue dashes once a goal was quiet for more than a week.
+     A goal's card has its place, progress, and "Done by 15 Mar, 5 weeks early", or why there is no
+     forecast ("Going cold, 16 days"). Below 46rem of room the goals stack, their days above them and
+     their ambition inside.
+   - *The road* of the goal you press (the first until then): its title (a link to it on the map) and
+     what success looks like; a line from the day it began to its date with its milestones, **Today**
+     and **Your pace**. Dates sit in time; milestones have none of their own, so they are spread in order,
+     finished ones before today. Then four figures: the forecast, the progress since Monday, the hours
+     done of this week's planned ones, and the hours of the last six weeks as bars. Last its next step:
+     a round tick (`PATCH /tasks/{id}` with `completed`, then Quests and today's sessions reload; "Couldn’t
+     mark that done. Try again." when it fails), what finishing it adds, and **Start focus**.
+   - **Prioritise** lists the pins: drag them or use the arrows, **Unpin** (one always stays), **Pin**
+     another. Each change is saved at once (`PUT /goals/pinned`) and is the same on every device.
+     **Ready** goes back. **Open the map** (from `sm`) goes to `/quests`.
+   - Empty: "No goals yet." with **Add a goal**.
 
 Home has no note: the journal stays at `/journal` ([journal](journal.md#screens)).
 
@@ -365,13 +396,19 @@ Route inventory with status: [navigation](../product/navigation.md).
   bars, empty, failing alone); Screen time (cap only for an active daily
   cap on all screen time, red over it, change from yesterday, the Good / Neutral / Bad split, the
   remembered Week view averaging days with screen time,
-  empty); Quests (order, limit, count, progress, next action, ticking the next step, empty); the
+  empty); the
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
 - `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults, and older ones.
 - `web/src/lib/orbPlace.test.ts` — the floating orb's place: the corner, dropping it, the sides, the
   dock, a smaller window, and an unreadable place.
-- `web/src/components/orb/FloatingOrb.test.tsx` — its menu, sending while Atlas listens, moving
-  without opening the menu, hiding the focus tools on Home, and its setting.
+- `web/src/components/orb/FloatingOrb.test.tsx` — its tools and their own choices, what waits today,
+  the session that is on, holding and sliding to a page, the keyboard, adding to the Inbox, closing,
+  sending while Atlas listens, moving it, hiding the focus tools on Home, and its setting.
+- `web/src/lib/orbRail.test.ts` — every tile on the screen from nine places on three screens, the
+  tile nearest the pointer, how tiles grow and make room, the outline.
+- `web/src/components/home/PinnedQuests.test.tsx` — the days, streams, forecasts in words and the road's
+  places; opening a goal, ticking its next step, pinning and ordering, a failed save, empty.
+- `tests/services/test_pinned_goals.py` — which goals show, the checks on pins, a goal's figures.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),
@@ -409,5 +446,5 @@ Route inventory with status: [navigation](../product/navigation.md).
 Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026, replaced by the glass bento and orb 21 December 2026; Home
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
 To confirm, Quests tones, no note; Home rethink, 22 December 2026: the dial, one orb, the week of
-blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)). Still to come from that rethink: the orb's
-arc of tools and a Quests card with pinned quests.
+blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md); the orb's curved rail and pinned quests,
+24 December 2026, [decision 0033](../decisions/0033-curved-rail-and-pinned-goals.md)).

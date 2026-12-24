@@ -24,7 +24,7 @@ from atlas.domain.habit_migration import LegacyHabit, convert_legacy_habit
 from atlas.domain.quests import as_percentages
 from atlas.settings import load_settings
 
-CURRENT_SCHEMA_VERSION = 22
+CURRENT_SCHEMA_VERSION = 23
 
 # The habit table as schema 14 left it. Migrations older than 15 rebuild this shape, not the
 # current model, so a database from any version reaches schema 15's conversion intact.
@@ -131,6 +131,7 @@ def init_schema(engine: Engine, *, today: date | None = None) -> None:
         # stamped 15 can still lack the column.
         _add_screen_device_complete_through(engine)
         _add_habit_flag(engine)
+        _add_goal_pin_rank(engine)
         if row is None:
             session.add(SchemaVersion(id=1, version=CURRENT_SCHEMA_VERSION))
         elif row.version < CURRENT_SCHEMA_VERSION:
@@ -585,6 +586,15 @@ def _add_habit_flag(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE habit ADD COLUMN flag VARCHAR(6)"))
+
+
+def _add_goal_pin_rank(engine: Engine) -> None:
+    """Schema 23: `goal.pin_rank`, a column `create_all` cannot add in place."""
+    columns = {column["name"] for column in inspect(engine).get_columns("goal")}
+    if "pin_rank" in columns:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE goal ADD COLUMN pin_rank INTEGER"))
 
 
 def _add_habit_kind_and_schedule(engine: Engine) -> None:

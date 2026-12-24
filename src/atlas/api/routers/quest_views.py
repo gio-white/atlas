@@ -8,6 +8,7 @@ from atlas.api.quest_schemas import (
     GoalTreeOut,
     InboxOut,
     MainQuestsOut,
+    PinnedGoalsOut,
     PlanOut,
     QuestMapOut,
     SideQuestsOut,
@@ -19,6 +20,7 @@ from atlas.services.quest_views import (
     goal_view,
     inbox_view,
     main_quests_view,
+    pinned_goals_view,
     plan_view,
     quest_map_view,
     side_quest_view,
@@ -39,6 +41,11 @@ def get_main_quests(session: SessionDep, include_archived: bool = False) -> Main
 @router.get("/quest-map", response_model=QuestMapOut)
 def get_quest_map(session: SessionDep) -> QuestMapOut:
     return QuestMapOut.model_validate(quest_map_view(session))
+
+
+@router.get("/pinned-goals", response_model=PinnedGoalsOut)
+def get_pinned_goals(session: SessionDep, as_of: date | None = None) -> PinnedGoalsOut:
+    return PinnedGoalsOut.model_validate(pinned_goals_view(session, as_of=as_of))
 
 
 @router.get("/ambitions/{ambition_id}", response_model=AmbitionSectionOut)

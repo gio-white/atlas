@@ -1,23 +1,13 @@
-import { BedDouble, Check, ChevronRight, Smartphone, Target } from 'lucide-react'
+import { BedDouble, Smartphone } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Segmented } from '@/components/glass/Segmented'
 import type { HabitsToday } from '@/components/home/HabitsTodayBlock'
-import { LEVEL_TONES, LevelIcon, QuestBar } from '@/components/quests/QuestVisuals'
-import { Button } from '@/components/ui/button'
 import { StableSwap } from '@/components/ui/stable-swap'
-import {
-  type MainQuests,
-  type QuestGoal,
-  type ScreenDashboard,
-  type SleepView,
-  updateQuestTask,
-} from '@/lib/api'
+import type { ScreenDashboard, SleepView } from '@/lib/api'
 import { formatMinutes } from '@/lib/format'
 import { type CardView, daysToLoad, readCardView, saveCardView } from '@/lib/homeWeeks'
-import { countLabel, progressLabel } from '@/lib/quests'
+import { countLabel } from '@/lib/quests'
 import { addDays } from '@/lib/timeBlocks'
-import { cn } from '@/lib/utils'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 import {
@@ -41,8 +31,6 @@ import { ScreenDetails, SleepDetails } from './StatusDetails'
 export { deltaLabel } from './StatusCharts'
 
 type BlockProps = { search: string; className?: string }
-
-const MAIN_QUESTS_SHOWN = 4
 
 /** The small Day / Week switch in a card's heading; the choice is kept on this device. */
 function ViewToggle({
@@ -378,143 +366,5 @@ export function ScreenCard({
         />
       )}
     </>
-  )
-}
-
-/** Active goals in the same order as Main quests: each ambition's goals, then independent ones. */
-export function activeGoals(quests: MainQuests, limit = MAIN_QUESTS_SHOWN): QuestGoal[] {
-  return [...quests.ambitions.flatMap((section) => section.goals), ...quests.independent_goals]
-    .filter((goal) => goal.status === 'active' && goal.archived_at === null)
-    .slice(0, limit)
-}
-
-/** Each active goal's ambition title, by goal id (independent goals have none). */
-function ambitionOf(quests: MainQuests): Map<number, string> {
-  return new Map(
-    quests.ambitions.flatMap((section) =>
-      section.goals.map((goal) => [goal.id, section.ambition.title] as const),
-    ),
-  )
-}
-
-/**
- * Active goals in the goal tone: each with its ambition, its progress as a bar and a
- * percentage, and its next step, which you can tick off right here.
- */
-export function QuestsCard({
-  quests,
-  search,
-  onChanged,
-  className,
-}: BlockProps & { quests: MainQuests | null; onChanged?: () => Promise<void> | void }) {
-  const all = quests === null ? [] : activeGoals(quests, Number.POSITIVE_INFINITY)
-  const goals = all.slice(0, MAIN_QUESTS_SHOWN)
-  const ambitions = quests === null ? new Map<number, string>() : ambitionOf(quests)
-  const [busy, setBusy] = useState<number | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  async function tick(taskId: number) {
-    setBusy(taskId)
-    setFailed(false)
-    try {
-      await updateQuestTask(taskId, { status: 'completed' })
-      await onChanged?.()
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  return (
-    <HomeBlock
-      id="quests"
-      title="Quests"
-      icon={Target}
-      to="/quests"
-      aside={all.length > 0 ? `${all.length} active` : undefined}
-      search={search}
-      unavailable={quests === null}
-      className={className}
-    >
-      {goals.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <BlockEmpty>No goals yet.</BlockEmpty>
-          <Button asChild size="sm" variant="outline">
-            <Link to={{ pathname: '/quests', search }}>Add a goal</Link>
-          </Button>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
-          {goals.map((goal) => {
-            const ambition = ambitions.get(goal.id)
-            const next = goal.next_action
-            return (
-              <li key={goal.id} className="flex flex-col gap-2">
-                <Link
-                  to={{ pathname: '/quests', search, hash: `goal-${goal.id}` }}
-                  className="group flex items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  <span
-                    className={cn(
-                      'squircle flex size-10 shrink-0 items-center justify-center',
-                      LEVEL_TONES.goal.soft,
-                    )}
-                  >
-                    <LevelIcon kind="goal" className="size-5" />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    {ambition !== undefined && (
-                      <span
-                        className={cn('truncate text-2xs font-medium', LEVEL_TONES.ambition.text)}
-                      >
-                        {ambition}
-                      </span>
-                    )}
-                    <span className="truncate font-medium text-ink group-hover:underline">
-                      {goal.title}
-                    </span>
-                  </span>
-                  <span className={cn('shrink-0 text-xs tabular-nums', LEVEL_TONES.goal.text)}>
-                    {goal.progress === null ? '—' : progressLabel(goal.progress)}
-                  </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted group-hover:text-ink"
-                    aria-hidden
-                  />
-                </Link>
-                <QuestBar value={goal.progress} kind="goal" className="h-1.5" />
-                {next !== null ? (
-                  <div className="flex min-w-0 items-center gap-2 text-sm">
-                    <button
-                      type="button"
-                      disabled={busy !== null}
-                      onClick={() => void tick(next.id)}
-                      aria-label={`Done: ${next.title}`}
-                      title="Mark done"
-                      className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted ring-1 ring-line ring-inset hover:text-done hover:ring-done focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
-                    >
-                      <Check className="size-3.5" aria-hidden />
-                    </button>
-                    <span className="truncate text-muted">
-                      Next: <span className="text-ink">{next.title}</span>
-                    </span>
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted">
-                    {countLabel(goal.milestone_count, 'milestone')}
-                  </p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {failed && (
-        <p role="alert" className="text-sm text-bad">
-          Couldn’t mark that done. Try again.
-        </p>
-      )}
-    </HomeBlock>
   )
 }

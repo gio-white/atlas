@@ -65,6 +65,7 @@ def export_quests(session: Session) -> dict[str, list[dict[str, Any]]]:
                 "success_description": row.success_description,
                 "due_on": iso_date(row.due_on),
                 "weight": row.weight,
+                "pin_rank": row.pin_rank,
             }
             for row in rows(Goal)
         ],
@@ -151,6 +152,7 @@ def import_quests(session: Session, payload: dict[str, Any]) -> dict[str, dict[i
                 success_description=raw.get("success_description"),
                 due_on=parse_optional_date(raw.get("due_on")),
                 weight=raw.get("weight"),
+                pin_rank=raw.get("pin_rank"),
             ),
         )
     for raw in payload.get("milestones", []):

@@ -103,6 +103,8 @@ IMPLEMENTED_PATHS = frozenset(
         "/chapters/{item_id}/habits",
         "/tasks/{task_id}/habits",
         "/views/main-quests",
+        "/views/pinned-goals",
+        "/goals/pinned",
         "/views/quest-map",
         "/views/ambitions/{ambition_id}",
         "/views/goals/{goal_id}",

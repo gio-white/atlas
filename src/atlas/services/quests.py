@@ -4,7 +4,7 @@ Every read builds a `QuestIndex` (all quest rows, loaded once; Atlas is single-u
 and asks `atlas.domain.quests` for progress, eligibility, chapter state, and next action.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -453,6 +453,14 @@ class QuestIndex:
             completed=node.completed,
         )
 
+    def finished_on(self, node: QuestNode) -> dict[int, date]:
+        """The local day each finished task under `node` was finished."""
+        rows = [self.row(QuestKind.TASK, task.id) for task in walk_tasks(node) if task.completed]
+        return {row.id: self._local_day(row.completed_at) for row in rows if row.completed_at}
+
+    def created_on(self, kind: QuestKind, item_id: int) -> date:
+        return self._local_day(self.row(kind, item_id).created_at)
+
     def _local_day(self, moment: datetime) -> date:
         return as_utc(moment).astimezone(self.timezone).date()
 
@@ -739,6 +747,29 @@ def create_task(
     session.commit()
     session.refresh(row)
     return get_task(session, row.id, now=now)
+
+
+PINNED_GOALS = 3
+"""How many goals fit on Home."""
+
+
+def pin_goals(session: Session, goal_ids: Sequence[int]) -> None:
+    """Pin these goals to Home, first one first, and unpin every other."""
+    if len(goal_ids) > PINNED_GOALS:
+        raise ValidationError(f"at most {PINNED_GOALS} goals can be pinned")
+    if len(set(goal_ids)) != len(goal_ids):
+        raise ValidationError("a goal can only be pinned once")
+    ranks = {goal_id: rank for rank, goal_id in enumerate(goal_ids, start=1)}
+    for goal_id in goal_ids:
+        goal = _get_row(session, QuestKind.GOAL, goal_id)
+        if goal.archived_at is not None or goal.status is QuestStatus.COMPLETED:
+            raise ValidationError(f"goal {goal_id} is not active, so it cannot be pinned")
+    for goal in session.exec(select(Goal)).all():
+        rank = ranks.get(goal.id)
+        if goal.pin_rank != rank:
+            goal.pin_rank = rank
+            session.add(goal)
+    session.commit()
 
 
 def update_task(

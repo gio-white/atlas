@@ -63,7 +63,8 @@ Common fields:
 | `created_at`, `updated_at` | datetime |                                                    |
 
 Extra fields: `ambition.target_on` (date); `goal.ambition_id` (optional FK), `goal.due_on`,
-`goal.success_description`; `milestone.goal_id` (required FK), `milestone.due_on`;
+`goal.success_description`, `goal.pin_rank` (int, its place among the goals pinned to Home, 1 first;
+null when not pinned); `milestone.goal_id` (required FK), `milestone.due_on`;
 `side_quest.due_on`.
 
 Archiving keeps `completed_at`: unarchiving returns the item to `completed` if it has one,
@@ -240,6 +241,31 @@ finished, or a session kept (local dates, days after today ignored).
 - `warmth` — `warm` within 7 days of real work (`WARM_DAYS`), `cold` after more than 21 quiet days
   (`COLD_DAYS`) unless the goal is completed, else `null`.
 
+### Pinned goals (`pinned_goals_view`)
+
+Up to three goals (`PINNED_GOALS`) are pinned to Home, in your order. `pin_goals` sets the whole list:
+at most three, none twice, all active, else 400 and nothing changes. The view shows the active pinned
+ones; with none, the first three active goals in Main quests order and `chosen: false`. A pinned goal
+that is completed or archived leaves its place free, and has it back when reopened.
+
+For each, all as of the end of the *As of* day:
+
+- `sessions` — this local week's sessions of its tasks but cancelled ones; `planned_minutes` those that
+  hold time (as in [planned effort](time-blocks.md#rules-and-calculations)), `done_minutes` the finished.
+- `weeks` — minutes of finished sessions in each of the last six weeks, Monday to Sunday.
+- `next_adds` — what finishing its next action adds ([above](#shares-and-what-finishing-adds)).
+- `gained` — progress now minus progress when Monday began. Progress on an earlier day
+  (`progress_before`) is today's tree with every task finished on or after that day counted as open, so
+  a task added or moved since counts as if it had always been there.
+- `forecast` — the day it is done if it keeps gaining what it gained over the last 42 days
+  (`FORECAST_DAYS`), or since it was created when that is less, never less than 7:
+
+```text
+days left = ceil((1 − progress) / gained × days)        days_late = forecast − due date
+```
+
+  `null` when it is done, nothing was gained in that time, or it is over five years away.
+
 ### Pace (`pace`)
 
 Goals, side quests, and milestones with a due date carry `pace`, computed on read against a
@@ -302,6 +328,7 @@ task or do not add up to 100 → 400.
 | `PATCH` | `/goals/{id}` | Edit, move to another ambition or none (`ambition_id: null`), archive | implemented |
 | `DELETE` | `/goals/{id}` | Delete when empty | implemented |
 | `POST` | `/goals/{id}/complete` / `/reopen` | As for ambitions | implemented |
+| `PUT` | `/goals/pinned` | Pin goals to Home: `{"goal_ids": [3, 1]}`, first one on top, at most three; every other goal is unpinned. 204 | implemented |
 | `POST` | `/milestones` | Create (`goal_id` required) | implemented |
 | `GET` | `/milestones/{id}` | Read one milestone | implemented |
 | `PATCH` | `/milestones/{id}` | Edit, move to another goal (`goal_id`), archive | implemented |
@@ -329,6 +356,7 @@ task or do not add up to 100 → 400.
 | `POST` | `/tasks/{id}/promote` | Inbox task → new `ambition`, `goal`, `side_quest`, `milestone`, or `chapter` (`kind`, `parent_kind`, `parent_id`); returns `{kind, id, title}` | implemented |
 | `GET` | `/views/main-quests` | Ambitions (each with goal cards and direct tasks; ambitions without goals included), then independent goals | implemented |
 | `GET` | `/views/quest-map` | Everything the map and its table need in one read: `ambitions` (each with its goal trees and loose tasks), `independent_goals` (goal trees), and `items`, keyed by `kind-id` for every goal, milestone, and task: `above` (how it counts toward each item above it: `share` and `adds`, [Shares](#shares-and-what-finishing-adds)) and, on a goal, `activity` ([Activity](#activity-activity)). Archived items are left out | implemented |
+| `GET` | `/views/pinned-goals` | The goals on Home (`as_of`): `chosen`, `pinned` (each `goal`, `milestones`, `activity`, `next_adds`, `sessions`, `weeks`, `planned_minutes`, `done_minutes`, `gained`, `started_on`, `forecast` with `on` and `days_late`), `others` (the active goals not shown), and `ambitions` (those the shown ones feed) ([Pinned goals](#pinned-goals-pinned_goals_view)) | implemented |
 | `GET` | `/views/ambitions/{id}` | One ambition: goals and direct tasks | implemented |
 | `GET` | `/views/goals/{id}` | One goal's tree: milestones → chapters → tasks, and direct tasks, with state on every node | implemented |
 | `GET` | `/views/side-quests` | Side quests and standalone tasks | implemented |
@@ -623,6 +651,7 @@ its content in `TaskDrawerProvider`, or in `OpenTaskProvider` to answer itself, 
 - `tests/db/test_task_weight_migration.py` — schema 20 turns relative task weights into percentages of their milestone or side quest
 - `tests/services/test_quests.py` — acceptance criteria 1–21 through the services (in-memory SQLite), structure and delete rules, promote, organize, filters, task weights that must cover every task and add up to 100, goal pace
 - `tests/api/test_quests.py` — every endpoint group through `TestClient`, error mapping
+- `tests/services/test_pinned_goals.py`, `tests/db/test_goal_pin_migration.py` — goals pinned to Home and their figures; schema 23
 - `tests/services/test_port.py` — quest export/import, v10 exports
 - `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
 - `tests/services/test_seed.py` — the demo seed covers every quest shape
