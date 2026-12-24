@@ -6,6 +6,7 @@
 
 mod app;
 mod base;
+mod calendars;
 mod captures;
 mod challenges;
 pub mod cli;
@@ -34,6 +35,7 @@ fn routes() -> Vec<app::Route> {
         challenges::routes(),
         days::routes(),
         home::routes(),
+        calendars::routes(),
         captures::routes(),
         notes::routes(),
     ]

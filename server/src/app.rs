@@ -5,6 +5,7 @@ use std::sync::{Mutex, PoisonError};
 use rusqlite::Connection;
 
 use crate::base::{Clock, Error, Reply, Request, Result, Store};
+use crate::calendars::Calendars;
 use crate::captures::Queue;
 use crate::settings::Settings;
 
@@ -13,6 +14,7 @@ pub struct App {
     pub settings: Settings,
     /// Captures being turned into items.
     pub captures: Queue,
+    pub calendars: Calendars,
 }
 
 impl App {
@@ -21,6 +23,7 @@ impl App {
             db: Mutex::new(db),
             settings,
             captures: Queue::default(),
+            calendars: Calendars::default(),
         }
     }
 

@@ -36,6 +36,7 @@ dependencies = [
  "axum",
  "encoding_rs",
  "fancy-regex",
+ "getrandom 0.4.4",
  "html-escape",
  "jiff",
  "rusqlite",

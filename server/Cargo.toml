@@ -9,6 +9,7 @@ description = "Atlas: the HTTP API, the web app's files, and the admin commands 
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 encoding_rs = "0.8.44"
 fancy-regex = "0.22.0"
+getrandom = "0.4"
 html-escape = "0.3.1"
 jiff = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }

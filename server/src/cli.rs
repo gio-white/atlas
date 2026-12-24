@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::app::App;
 use crate::base::Clock;
 use crate::settings::Settings;
-use crate::{captures, db, routes, web};
+use crate::{calendars, captures, db, routes, web};
 
 const HELP: &str =
     "Atlas: run the app, create the database, and back it up. The rest is the web app.
@@ -57,6 +57,7 @@ fn serve() -> Result<(), String> {
     let db = open(&settings)?;
     let app = Arc::new(App::new(db, settings));
     captures::start(&app);
+    calendars::start(&app);
     let router = web::router(app, routes(), web::find_built_app());
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
