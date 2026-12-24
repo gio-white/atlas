@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-
+import { rememberEarlyHome } from '@/pages/HomePage'
 import App from './App.tsx'
 import './index.css'
 
@@ -18,22 +18,20 @@ const FIRST_FACES = [
   '600 1em "Space Grotesk"',
   '700 1em "Space Grotesk"',
 ]
-const FONT_WAIT_MS = 400
+const FIRST_WAIT_MS = 400
 
 /**
- * Layout stability: paint once the web fonts are in (they are bundled, so this takes a moment),
- * and never wait more than FONT_WAIT_MS, so text doesn't reflow and nudge the header, tabs, and
- * dates sideways when the fonts swap in.
+ * Layout stability: draw once the web fonts are in (they are bundled, so this takes a moment), so
+ * text doesn't reflow and nudge the header, tabs, and dates sideways when they swap in. Home also
+ * waits for its answer, already on its way (`rememberEarlyHome`). Never longer than FIRST_WAIT_MS.
  */
-function fontsReady(): Promise<unknown> {
-  if (!('fonts' in document)) return Promise.resolve()
-  const loaded = Promise.all(FIRST_FACES.map((face) => document.fonts.load(face))).catch(
-    () => undefined,
-  )
-  return Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))])
+function readyToDraw(): Promise<unknown> {
+  const fonts = 'fonts' in document ? FIRST_FACES.map((face) => document.fonts.load(face)) : []
+  const ready = Promise.all([...fonts, rememberEarlyHome()]).catch(() => undefined)
+  return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, FIRST_WAIT_MS))])
 }
 
-void fontsReady().then(() => {
+void readyToDraw().then(() => {
   createRoot(root).render(
     <StrictMode>
       <App />

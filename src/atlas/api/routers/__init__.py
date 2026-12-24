@@ -4,6 +4,7 @@ from atlas.api.routers.challenges import router as challenges_router
 from atlas.api.routers.entries import router as entries_router
 from atlas.api.routers.freezes import router as freezes_router
 from atlas.api.routers.habits import router as habits_router
+from atlas.api.routers.home import router as home_router
 from atlas.api.routers.journal import router as journal_router
 from atlas.api.routers.library import router as library_router
 from atlas.api.routers.metrics import router as metrics_router
@@ -24,6 +25,7 @@ __all__ = [
     "library_router",
     "freezes_router",
     "habits_router",
+    "home_router",
     "journal_router",
     "metrics_router",
     "notes_router",
