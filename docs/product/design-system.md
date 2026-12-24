@@ -367,6 +367,9 @@ title without a picture shows its kind's icon on a pane lit softly in your colou
 stands on the page, outside a form, is a quiet capsule (`CapsuleInput`, `CapsuleSelect`) like the
 buttons beside it. Fields in a form keep the outlined box.
 
+A date or time field with no Save button is a `WhenInput`: typing counts when you leave the field or
+press Enter, a day picked from the browser's calendar at once.
+
 ## Status, empty, loading, and error states
 
 Status uses the meaning colours above, with an icon or label. Empty states say what will appear

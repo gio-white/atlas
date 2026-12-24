@@ -1,9 +1,9 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
+from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, LinkFetchDep, SessionDep
 from atlas.api.schemas import (
     LibraryDashboardOut,
@@ -48,7 +48,7 @@ router = APIRouter(prefix="/library", tags=["library"])
 def get_library_dashboard(
     session: SessionDep,
     period: Period = Period.WEEK,
-    as_of: date | None = None,
+    as_of: Day | None = None,
 ) -> LibraryDashboardOut:
     return LibraryDashboardOut.model_validate(
         library_dashboard(session, as_of=as_of, period=period)

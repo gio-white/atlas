@@ -1,3 +1,6 @@
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
+
+
 class ServiceError(Exception):
     """Base error for service use cases. API and CLI map this to user-facing failures."""
 
@@ -27,3 +30,8 @@ class ConflictError(ServiceError):
 
 class UpstreamError(ServiceError):
     """A remote service Atlas depends on (such as a link preview) could not be read."""
+
+
+CHANGED_MEANWHILE = (ObjectDeletedError, StaleDataError)
+"""Raised by the database layer when a row was removed by someone else (another tab, a capture
+being split again) between reading and writing it."""

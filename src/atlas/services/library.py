@@ -123,8 +123,8 @@ def create_library_title(
         progress=_optional_text(progress, "progress"),
         note=_optional_text(note, "note"),
         rating=_validate_rating(rating),
-        link=_validate_link(link),
-        image_url=_validate_image_url(image_url) if image_url else None,
+        link=validate_link(link),
+        image_url=validate_image_url(image_url) if image_url else None,
     )
     _stamp_status_dates(title, status, today)
     session.add(title)
@@ -217,7 +217,7 @@ def update_library_title(
     if rating is not _UNSET:
         title.rating = _validate_rating(rating)
     if link is not _UNSET:
-        title.link = _validate_link(link)
+        title.link = validate_link(link)
     if status is not None:
         _stamp_status_dates(title, LibraryStatus(status), resolve_today(None))
     if topics is not None:
@@ -250,7 +250,7 @@ def set_title_image(
     filename: str | None = None,
 ) -> LibraryTitle:
     title = require_library_title(session, normalize_slug(slug))
-    resolved = _resolve_media_type(media_type, filename)
+    resolved = image_media_type(media_type, filename)
     if not data:
         raise ValidationError("image must not be empty")
     if len(data) > IMAGE_MAX_BYTES:
@@ -430,12 +430,12 @@ def _set_image_url(title: LibraryTitle, image_url: str | None) -> None:
         title.image_bytes = None
         title.image_media_type = None
         return
-    title.image_url = _validate_image_url(image_url)
+    title.image_url = validate_image_url(image_url)
     title.image_bytes = None
     title.image_media_type = None
 
 
-def _validate_image_url(url: str) -> str:
+def validate_image_url(url: str) -> str:
     cleaned = url.strip()
     if not cleaned.startswith(("http://", "https://")):
         raise ValidationError("image_url must be an http or https URL")
@@ -452,7 +452,7 @@ def _validate_rating(rating: object) -> int | None:
     return rating
 
 
-def _validate_link(link: object) -> str | None:
+def validate_link(link: object) -> str | None:
     if link is None:
         return None
     if not isinstance(link, str):
@@ -465,7 +465,9 @@ def _validate_link(link: object) -> str | None:
     return cleaned
 
 
-def _resolve_media_type(media_type: str | None, filename: str | None) -> str:
+def image_media_type(media_type: str | None, filename: str | None = None) -> str:
+    """The type a poster is served as: one of a few pictures, never what the sender claims.
+    Raises `ValidationError` for anything else, such as a web page."""
     candidate = (media_type or "").split(";")[0].strip().lower()
     if candidate == "image/jpg":
         candidate = "image/jpeg"

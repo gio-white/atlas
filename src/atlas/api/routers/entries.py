@@ -1,8 +1,8 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from atlas.api.days import Day
 from atlas.api.deps import SessionDep
 from atlas.api.schemas import EntryAmend, EntryCreate, EntryOut
 from atlas.api.serialize import entry_out, entry_out_for
@@ -17,8 +17,8 @@ def get_entries(
     session: SessionDep,
     metric: str | None = None,
     include_automatic: bool = True,
-    start_on: date | None = None,
-    end_on: date | None = None,
+    start_on: Day | None = None,
+    end_on: Day | None = None,
     limit: Annotated[int, Query(ge=1, le=1000)] = 200,
 ) -> list[EntryOut]:
     rows = list_entries(

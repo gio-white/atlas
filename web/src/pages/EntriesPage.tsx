@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { WhenInput } from '@/components/ui/when-input'
 import {
   ApiError,
   amendEntry,
@@ -127,22 +128,22 @@ export function EntriesPage() {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="history-from">From</Label>
-          <Input
+          <WhenInput
             id="history-from"
             type="date"
             value={start}
             max={end}
-            onChange={(event) => setFilter('from', event.target.value)}
+            onCommit={(next) => setFilter('from', next)}
           />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="history-to">To</Label>
-          <Input
+          <WhenInput
             id="history-to"
             type="date"
             value={end}
             min={start}
-            onChange={(event) => setFilter('to', event.target.value)}
+            onCommit={(next) => setFilter('to', next)}
           />
         </div>
         <HideAutomaticSwitch

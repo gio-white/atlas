@@ -14,6 +14,8 @@ MODEL_URL_ENV_VAR = "ATLAS_MODEL_URL"
 MODEL_NAME_ENV_VAR = "ATLAS_MODEL_NAME"
 SPEECH_URL_ENV_VAR = "ATLAS_SPEECH_URL"
 SPEECH_MODEL_ENV_VAR = "ATLAS_SPEECH_MODEL"
+ALLOWED_HOSTS_ENV_VAR = "ATLAS_ALLOWED_HOSTS"
+API_DOCS_ENV_VAR = "ATLAS_API_DOCS"
 DEFAULT_DB_PATH = Path.home() / ".local" / "share" / "atlas" / "atlas.db"
 
 
@@ -28,6 +30,8 @@ class Settings:
     google: "GoogleClient | None" = None
     model: "LocalModel | None" = None
     speech: "SpeechServer | None" = None
+    allowed_hosts: tuple[str, ...] = ()
+    api_docs: bool = False
 
     def today(self) -> date:
         return datetime.now(self.timezone).date()
@@ -41,6 +45,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         google=_resolve_google(source),
         model=_resolve_model(source),
         speech=_resolve_speech(source),
+        allowed_hosts=_resolve_allowed_hosts(source),
+        api_docs=_is_on(source.get(API_DOCS_ENV_VAR)),
     )
 
 
@@ -103,6 +109,23 @@ def _resolve_google(source: Mapping[str, str]) -> GoogleClient | None:
         )
     redirect = (source.get(GOOGLE_REDIRECT_URI_ENV_VAR) or "").strip() or None
     return GoogleClient(client_id=client_id, client_secret=secret, redirect_uri=redirect)
+
+
+def _resolve_allowed_hosts(source: Mapping[str, str]) -> tuple[str, ...]:
+    """Extra names Atlas answers to (`api/guard.py`), separated by commas: names alone, since a
+    whole address or a wildcard would look allowed and never match."""
+    names = [name.strip().lower() for name in (source.get(ALLOWED_HOSTS_ENV_VAR) or "").split(",")]
+    for name in names:
+        if any(mark in name for mark in "/:* "):
+            raise SettingsError(
+                f"{ALLOWED_HOSTS_ENV_VAR} takes names such as atlas.home, without http://, a "
+                f"port, or *; got {name!r}"
+            )
+    return tuple(name for name in names if name)
+
+
+def _is_on(raw: str | None) -> bool:
+    return (raw or "").strip().lower() in {"1", "on", "yes", "true"}
 
 
 def _resolve_db_path(raw: str | None) -> Path:

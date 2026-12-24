@@ -106,3 +106,13 @@ def test_another_format_is_refused(server):
     address, _ = server
     with pytest.raises(Exception, match="answered 400"):
         transcribe(address, wav(loud(1), rate=8000), "audio/wav")
+
+
+def test_a_web_page_is_refused(server):
+    address, loads = server
+    asked = urllib.request.Request(
+        f"{address.url}/warm", data=b"", headers={"Origin": "https://evil.example"}
+    )
+    with pytest.raises(urllib.error.HTTPError, match="403"):
+        urllib.request.urlopen(asked)
+    assert loads == []

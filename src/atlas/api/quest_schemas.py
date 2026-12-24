@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from atlas.api.days import Day, Moment
 from atlas.domain import (
     ChapterState,
     HabitCheck,
@@ -278,7 +279,7 @@ TaskWeight = Field(default=None, ge=0, le=100)
 class AmbitionCreate(_Write):
     title: str
     description: str | None = None
-    target_on: date | None = None
+    target_on: Day | None = None
     weight: float | None = Weight
     position: int | None = None
 
@@ -286,7 +287,7 @@ class AmbitionCreate(_Write):
 class AmbitionUpdate(_Write):
     title: str | None = None
     description: str | None = None
-    target_on: date | None = None
+    target_on: Day | None = None
     weight: float | None = Weight
     position: int | None = None
     archived: bool | None = None
@@ -296,7 +297,7 @@ class GoalCreate(_Write):
     title: str
     description: str | None = None
     success_description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     ambition_id: int | None = None
     weight: float | None = Weight
     position: int | None = None
@@ -306,7 +307,7 @@ class GoalUpdate(_Write):
     title: str | None = None
     description: str | None = None
     success_description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     ambition_id: int | None = None
     weight: float | None = Weight
     position: int | None = None
@@ -317,7 +318,7 @@ class MilestoneCreate(_Write):
     goal_id: int
     title: str
     description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     weight: float | None = Weight
     position: int | None = None
 
@@ -326,7 +327,7 @@ class MilestoneUpdate(_Write):
     goal_id: int | None = None
     title: str | None = None
     description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     weight: float | None = Weight
     position: int | None = None
     archived: bool | None = None
@@ -335,14 +336,14 @@ class MilestoneUpdate(_Write):
 class SideQuestCreate(_Write):
     title: str
     description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     position: int | None = None
 
 
 class SideQuestUpdate(_Write):
     title: str | None = None
     description: str | None = None
-    due_on: date | None = None
+    due_on: Day | None = None
     position: int | None = None
     archived: bool | None = None
 
@@ -378,7 +379,7 @@ class TaskCreate(_Write):
     standalone: bool = False
     priority: TaskPriority = TaskPriority.NORMAL
     estimate_minutes: int | None = Field(default=None, gt=0)
-    due_on: date | None = None
+    due_on: Day | None = None
     weight: float | None = TaskWeight
     position: int | None = None
 
@@ -389,7 +390,7 @@ class TaskUpdate(_Write):
     status: TaskStatus | None = None
     priority: TaskPriority | None = None
     estimate_minutes: int | None = Field(default=None, gt=0)
-    due_on: date | None = None
+    due_on: Day | None = None
     weight: float | None = TaskWeight
     position: int | None = None
     archived: bool | None = None
@@ -409,18 +410,18 @@ class TaskPromote(_Write):
 
 class TimeBlockCreate(_Write):
     task_id: int
-    start_at: datetime
-    end_at: datetime
+    start_at: Moment
+    end_at: Moment
 
 
 class TimeBlockReschedule(_Write):
-    start_at: datetime
-    end_at: datetime
+    start_at: Moment
+    end_at: Moment
 
 
 class TimeBlockUpdate(_Write):
-    start_at: datetime | None = None
-    end_at: datetime | None = None
+    start_at: Moment | None = None
+    end_at: Moment | None = None
 
 
 # --- Habit links (a habit supports quest items at any level) --------------------------------

@@ -8,9 +8,10 @@ Atlas uses, so every quest, habit, and entry rule still applies.
 """
 
 import contextlib
+import functools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from threading import Lock, Thread
 from typing import Any
 
@@ -60,14 +61,22 @@ from atlas.domain.enums import (
     TaskPriority,
     TaskStatus,
 )
+from atlas.domain.instants import as_utc
 from atlas.domain.quests import QuestKind
-from atlas.domain.when import block_end
+from atlas.domain.when import DEFAULT_BLOCK_MINUTES, block_end
 from atlas.services.capture_model import CaptureModelError, Transport, ask_model, warm_model
 from atlas.services.capture_speech import SpeechError, SpeechTransport, transcribe, warm_speech
 from atlas.services.clock import resolve_today
 from atlas.services.entries import log_entry
 from atlas.services.errors import ConflictError, NotFoundError, ServiceError, ValidationError
-from atlas.services.habits import clear_habit_day, habit_rules, rule_on, set_habit_day
+from atlas.services.habits import (
+    clear_habit_day,
+    habit_rules,
+    is_habit_day_done,
+    rule_on,
+    set_habit_day,
+)
+from atlas.services.lookups import require_habit
 from atlas.services.notes import create_note, delete_note, link_id_for
 from atlas.services.quests import create_container, create_task, update_task
 from atlas.services.time_blocks import create_time_block
@@ -84,6 +93,9 @@ NO_SPEECH_SERVER = (
 _RUN = Lock()
 """One capture is worked on at a time: two at once would only slow each other down and could
 need twice the memory on a small laptop."""
+
+_DECIDE = Lock()
+"""One decision at a time, so pressing Approve twice quickly files an item once."""
 
 _IN_PROGRESS = (CaptureStatus.TRANSCRIBING, CaptureStatus.PARSING)
 
@@ -459,6 +471,15 @@ def get_capture(session: Session, capture_id: int) -> CaptureView:
     return capture_view(session, row)
 
 
+def _one_at_a_time[**P, R](decide: Callable[P, R]) -> Callable[P, R]:
+    @functools.wraps(decide)
+    def alone(*args: P.args, **kwargs: P.kwargs) -> R:
+        with _DECIDE:
+            return decide(*args, **kwargs)
+
+    return alone
+
+
 # --- items ----------------------------------------------------------------------------------
 
 
@@ -479,6 +500,8 @@ def update_item(session: Session, item_id: int, fields: Mapping[str, Any]) -> Ca
         if key == "title":
             value = _title(value)
         if key == "kind":
+            if value is None:
+                raise ValidationError("an item needs a kind")
             value = ItemKind(value)
         if key == "priority" and value is not None:
             value = TaskPriority(value)
@@ -510,6 +533,7 @@ def update_item(session: Session, item_id: int, fields: Mapping[str, Any]) -> Ca
     return capture_view(session, _require(session, item.capture_id))
 
 
+@_one_at_a_time
 def approve_item(
     session: Session, item_id: int, options: CaptureOptions | None = None
 ) -> CaptureView:
@@ -524,6 +548,7 @@ def approve_item(
     return capture_view(session, capture)
 
 
+@_one_at_a_time
 def approve_all(
     session: Session, capture_id: int, options: CaptureOptions | None = None
 ) -> CaptureView:
@@ -545,6 +570,7 @@ def approve_all(
     return capture_view(session, capture)
 
 
+@_one_at_a_time
 def discard_item(session: Session, item_id: int) -> CaptureView:
     item = _require_item(session, item_id)
     _rule(lambda: check_transition(ItemState(item.state), ItemState.DISCARDED))
@@ -555,6 +581,7 @@ def discard_item(session: Session, item_id: int) -> CaptureView:
     return capture_view(session, _require(session, item.capture_id))
 
 
+@_one_at_a_time
 def undo_item(session: Session, item_id: int) -> CaptureView:
     """Back to waiting: unfile a note or habit tick that was filed at once, or bring back a
     discarded item."""
@@ -635,6 +662,9 @@ def _file(session: Session, item: CaptureItem, capture: Capture, options: Captur
     _rule(lambda: check_place(kind, place))
     day = item.due_on or capture.occurred_on
     if kind is ItemKind.TASK:
+        # Checked before the task is made: a session that cannot be planned would otherwise leave
+        # the task behind, and approving again would make a second one.
+        session_time = _session_time(item, day, options)
         parent_kind = None if place is None else _PARENT_OF_PLACE[place]
         parent_id = None if place is None else _int(item.place_key)
         task = create_task(
@@ -646,10 +676,8 @@ def _file(session: Session, item: CaptureItem, capture: Capture, options: Captur
             priority=TaskPriority(item.priority or TaskPriority.NORMAL),
             due_on=item.due_on,
         )
-        if item.start_time is not None:
-            tz = options.tz or load_settings().timezone
-            start_at = datetime.combine(day, item.start_time, tz)
-            end_at = datetime.combine(day, block_end(item.start_time, item.end_time), tz)
+        if session_time is not None:
+            start_at, end_at = session_time
             create_time_block(session, task_id=task.id, start_at=start_at, end_at=end_at)
         _result(item, "task", task.id)
     elif kind is ItemKind.NOTE:
@@ -665,10 +693,11 @@ def _file(session: Session, item: CaptureItem, capture: Capture, options: Captur
         _result(item, "note", note.id)
     elif kind is ItemKind.HABIT_TICK:
         slug = _need_target(item, "a habit tick needs a habit")
+        had_tick = is_habit_day_done(session, slug, day)
         set_habit_day(session, slug, day, HabitMarkResult.DONE, today=options.today)
-        habit = session.exec(select(Habit).where(Habit.slug == slug)).first()
         item.due_on = day
-        _result(item, "habit", None if habit is None else habit.id)
+        # Without an id, Undo leaves the tick: it was yours before the capture.
+        _result(item, "habit", None if had_tick else require_habit(session, slug).id)
     elif kind is ItemKind.METRIC_VALUE:
         slug = _need_target(item, "a value needs a metric")
         if item.value is None:
@@ -694,13 +723,28 @@ def _file(session: Session, item: CaptureItem, capture: Capture, options: Captur
         _result(item, "task", task_id)
 
 
+def _session_time(
+    item: CaptureItem, day: date, options: CaptureOptions
+) -> tuple[datetime, datetime] | None:
+    if item.start_time is None:
+        return None
+    tz = options.tz or load_settings().timezone
+    start_at = as_utc(datetime.combine(day, item.start_time, tz))
+    end_at = as_utc(datetime.combine(day, block_end(item.start_time, item.end_time), tz))
+    if end_at <= start_at:
+        # The night the clocks go forward skips an hour, so the times said can end up reversed.
+        end_at = start_at + timedelta(minutes=DEFAULT_BLOCK_MINUTES)
+    return start_at, end_at
+
+
 def _unfile(session: Session, item: CaptureItem) -> None:
     kind = ItemKind(item.kind)
     if kind is ItemKind.NOTE and item.result_id is not None:
         if session.get(Note, item.result_id) is not None:
             delete_note(session, item.result_id)
     elif kind is ItemKind.HABIT_TICK and item.target and item.due_on is not None:
-        clear_habit_day(session, item.target, item.due_on)
+        if item.result_id is not None:
+            clear_habit_day(session, item.target, item.due_on)
     else:
         raise ConflictError("only a note or a habit tick can be undone here")
 

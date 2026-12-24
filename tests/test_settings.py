@@ -43,3 +43,11 @@ def test_today_uses_the_configured_timezone():
     baker = load_settings({"ATLAS_TZ": "Pacific/Midway"}).today()
 
     assert kiritimati >= baker
+
+
+def test_allowed_hosts_are_names_alone():
+    settings = load_settings({"ATLAS_ALLOWED_HOSTS": " Atlas.home , laptop,"})
+    assert settings.allowed_hosts == ("atlas.home", "laptop")
+    for wrong in ("http://atlas.home", "atlas.home:8000", "*"):
+        with pytest.raises(SettingsError, match="ATLAS_ALLOWED_HOSTS"):
+            load_settings({"ATLAS_ALLOWED_HOSTS": wrong})

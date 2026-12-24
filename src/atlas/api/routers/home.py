@@ -1,8 +1,7 @@
-from datetime import date
-
 from fastapi import APIRouter
 
 from atlas.api.challenge_schemas import ChallengesOut
+from atlas.api.days import Day
 from atlas.api.deps import ComputeTurn, SessionDep
 from atlas.api.home_schemas import HomeOut
 from atlas.api.quest_schemas import MainQuestsOut, TodayOut
@@ -14,7 +13,7 @@ router = APIRouter(prefix="/views", tags=["views"], dependencies=[ComputeTurn])
 
 
 @router.get("/home", response_model=HomeOut)
-def get_home(session: SessionDep, as_of: date | None = None) -> HomeOut:
+def get_home(session: SessionDep, as_of: Day | None = None) -> HomeOut:
     home = home_view(session, as_of=as_of)
     return HomeOut(
         today=TodayOut.model_validate(home.today),

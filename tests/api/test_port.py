@@ -45,3 +45,35 @@ def test_export_and_import_round_trip(client, seed_health):
     assert restored["library_topics"] == []
     assert restored["library_titles"] == []
     assert len(restored["entries"]) == len(payload["entries"])
+
+
+def test_a_damaged_file_is_refused_and_changes_nothing(client, seed_health):
+    good = client.get("/export").json()
+    damaged = [
+        {**good, "metrics": "pushups"},
+        {**good, "metrics": [{"slug": "a", "name": "A", "value_type": "colour"}]},
+        {**good, "entries": [{"metric": "pushups", "occurred_on": "yesterday", "value_num": 1}]},
+        {**good, "habits": [None]},
+    ]
+    for payload in damaged:
+        refused = client.post("/import?replace=true", json=payload)
+        assert refused.status_code == 400, refused.text
+    assert client.get("/export").json() == good
+
+
+def _title(**fields):
+    return {
+        "schema_version": 22,
+        "library_titles": [{"slug": "dune", "name": "Dune", "kind": "book", **fields}],
+    }
+
+
+def test_an_import_cannot_bring_in_code_as_a_link_or_a_poster(client):
+    for fields in (
+        {"link": "javascript:alert(1)"},
+        {"image_url": "javascript:alert(1)"},
+        {"image_base64": "PGh0bWw+", "image_media_type": "text/html"},
+    ):
+        refused = client.post("/import", json=_title(**fields))
+        assert refused.status_code == 400, refused.text
+    assert client.get("/library/titles").json() == []

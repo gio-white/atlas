@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
@@ -10,6 +9,7 @@ from atlas.api.capture_schemas import (
     CaptureRetry,
     WaitingOut,
 )
+from atlas.api.days import Day
 from atlas.api.deps import SessionDep
 from atlas.services.capture import (
     CaptureOptions,
@@ -69,7 +69,7 @@ async def post_voice_capture(
     options: OptionsDep,
     file: Annotated[UploadFile, File()],
     seconds: Annotated[float | None, Form()] = None,
-    occurred_on: Annotated[date | None, Form()] = None,
+    occurred_on: Annotated[Day | None, Form()] = None,
 ) -> CaptureOut:
     audio = await file.read()
     view = create_voice_capture(

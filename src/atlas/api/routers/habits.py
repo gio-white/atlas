@@ -1,7 +1,6 @@
-from datetime import date
-
 from fastapi import APIRouter
 
+from atlas.api.days import Day
 from atlas.api.deps import SessionDep
 from atlas.api.quest_schemas import HabitSupportCreate, HabitSupportOut
 from atlas.api.schemas import (
@@ -70,26 +69,26 @@ def post_habit(session: SessionDep, body: HabitCreate) -> HabitOut:
 
 
 @router.put("/{slug}/days/{day}", response_model=HabitDayOut)
-def put_habit_day(session: SessionDep, slug: str, day: date, body: HabitDaySet) -> HabitDayOut:
+def put_habit_day(session: SessionDep, slug: str, day: Day, body: HabitDaySet) -> HabitDayOut:
     mark = set_habit_day(session, slug, day, body.result)
     return HabitDayOut(day=day, result=mark.result if mark is not None else None)
 
 
 @router.delete("/{slug}/days/{day}", status_code=204)
-def delete_habit_day(session: SessionDep, slug: str, day: date) -> None:
+def delete_habit_day(session: SessionDep, slug: str, day: Day) -> None:
     clear_habit_day(session, slug, day)
 
 
 @router.put("/{slug}/days/{day}/note", response_model=HabitNoteOut | None)
 def put_habit_note(
-    session: SessionDep, slug: str, day: date, body: HabitNoteSet
+    session: SessionDep, slug: str, day: Day, body: HabitNoteSet
 ) -> HabitNoteOut | None:
     note = set_habit_note(session, slug, day, body.text)
     return None if note is None else HabitNoteOut.model_validate(note)
 
 
 @router.delete("/{slug}/days/{day}/note", status_code=204)
-def delete_habit_note(session: SessionDep, slug: str, day: date) -> None:
+def delete_habit_note(session: SessionDep, slug: str, day: Day) -> None:
     set_habit_note(session, slug, day, "")
 
 
