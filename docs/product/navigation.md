@@ -128,8 +128,10 @@ and `/week` redirect to `/habits`.
   back to it (`useToday`).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
-- **The orb** floats on every page but Focus, wherever you last dropped it: talk, a focus timer,
-  Focus, sounds, and on Home whether the focus tools show ([home](../domain/home.md)).
+- **The orb** floats on every page but Focus, wherever you last dropped it. A press opens its tools
+  on a curved rail: talk, a task for the Inbox, a timer, sounds, what waits today, and on Home whether
+  the focus tools show. Hold it, or press the right button, for the pages of the dock
+  ([home](../domain/home.md)).
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
   a reach away. The theme, colour, clock style, cards (Frosted or Solid), the orb (Every page, Home only, or Off), focus tools, and dock (Hide until needed or Always show) are in Settings → Appearance.
 

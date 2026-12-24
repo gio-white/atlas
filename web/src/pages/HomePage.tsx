@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { ChallengeBlock } from '@/components/home/ChallengeBlock'
 import {
   type HabitsToday,
@@ -8,8 +8,8 @@ import {
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
+import { PinnedQuests } from '@/components/home/PinnedQuests'
 import {
-  QuestsCard,
   ScreenCard,
   SleepCard,
   screenLimit,
@@ -26,14 +26,14 @@ import {
   earlyHome,
   getChallenges,
   getHome,
-  getMainQuests,
+  getPinnedGoals,
   getScreenDaily,
   getScreenDashboard,
   getSleepView,
   getTodayQuests,
   getWeekSoFar,
   type HomeAnswer,
-  type MainQuests,
+  type PinnedGoals,
   type ScreenDashboard,
   type SleepView,
   type TodayQuests,
@@ -45,6 +45,7 @@ import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { useFocusTools } from '@/lib/homeHero'
 import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
 import { cn, todayIso } from '@/lib/utils'
 import { keepOnDevice, keepView, peekView, useRememberedView } from '@/lib/viewCache'
@@ -54,7 +55,7 @@ export type HomeData = {
   today: TodayQuests | null
   habits: HabitsToday | null
   week: WeekSoFar | null
-  quests: MainQuests | null
+  quests: PinnedGoals | null
   sleep: SleepView | null
   screen: ScreenDashboard | null
   /** Daily screen time bars for the last five weeks (Monday to Sunday) up to the As of day. */
@@ -79,7 +80,7 @@ const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullabl
     habits: loadHabitsToday,
     week: getWeekSoFar,
     challenges: getChallenges,
-    quests: () => getMainQuests(),
+    quests: getPinnedGoals,
   }
 
 const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
@@ -135,6 +136,7 @@ async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial
 export function HomePage() {
   const { asOf, setAsOf, openCalendar } = useShell()
   const [params] = useSearchParams()
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const on = params.get('on')
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
   const [data, setData] = useRememberedView<Partial<HomeData>>(viewKey.home(asOf))
@@ -207,6 +209,22 @@ export function HomePage() {
     return () => window.removeEventListener(HABITS_CHANGED_EVENT, onChange)
   }, [refreshHabits])
 
+  // The orb's Sessions to answer comes here from another page: once the week shows, it scrolls to it.
+  const { hash } = useLocation()
+  const weekShown = data !== null
+  useEffect(() => {
+    if (!weekShown || hash === '') return
+    // After the page's own entrance, which starts at the top.
+    const timer = setTimeout(
+      () =>
+        document
+          .getElementById(hash.slice(1))
+          ?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }),
+      350,
+    )
+    return () => clearTimeout(timer)
+  }, [hash, weekShown, reduced])
+
   // The cards leave room for the focus tools at the right edge, while they show.
   const tools = useFocusTools() === 'shown'
   const { actions, status, error, dialogs } = useSessionActions(refresh)
@@ -272,7 +290,12 @@ export function HomePage() {
           <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
         )}
         {data !== null && (
-          <QuestsCard quests={data.quests ?? null} search={search} onChanged={refreshQuests} />
+          <PinnedQuests
+            quests={data.quests ?? null}
+            asOf={asOf}
+            search={search}
+            onChanged={refreshQuests}
+          />
         )}
         {data === null && <PageLoading />}
       </div>

@@ -141,6 +141,7 @@ def init_schema(engine: Engine, *, today: date | None = None) -> None:
         # stamped 15 can still lack the column.
         _add_screen_device_complete_through(engine)
         _add_habit_flag(engine)
+        _add_goal_pin_rank(engine)
         _add_sleep_session_device(engine)
         if row is None:
             session.add(SchemaVersion(id=1, version=CURRENT_SCHEMA_VERSION))
@@ -596,6 +597,15 @@ def _add_habit_flag(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE habit ADD COLUMN flag VARCHAR(6)"))
+
+
+def _add_goal_pin_rank(engine: Engine) -> None:
+    """Schema 23: `goal.pin_rank`, a column `create_all` cannot add in place."""
+    columns = {column["name"] for column in inspect(engine).get_columns("goal")}
+    if "pin_rank" in columns:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE goal ADD COLUMN pin_rank INTEGER"))
 
 
 def _add_sleep_session_device(engine: Engine) -> None:

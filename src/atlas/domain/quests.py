@@ -4,11 +4,12 @@ time blocks. Pure functions over in-memory values; the services build the trees 
 Definitions are in docs/domain/quests.md and docs/domain/time-blocks.md.
 """
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass, field
-from datetime import date, datetime
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
+from math import ceil
 
 from atlas.domain.enums import (
     ChapterState,
@@ -406,6 +407,68 @@ def pace(
     if lag < -PACE_SLACK_DAYS:
         return Pace(PaceState.AHEAD, -lag, days_left, expected)
     return Pace(PaceState.ON_PACE, 0, days_left, expected)
+
+
+# --- Movement and forecast -------------------------------------------------------------------
+
+
+def progress_before(node: QuestNode, finished_on: Mapping[int, date], day: date) -> float | None:
+    """`progress` as it stood when local `day` began: tasks finished on or after it count open.
+
+    `finished_on` gives each finished task's local day. The tree itself is today's, so a task
+    added, moved, or archived since counts as if it had always been where it is now.
+    """
+
+    def rewound(item: QuestNode) -> QuestNode:
+        if item.is_task:
+            finished = finished_on.get(item.id)
+            late = item.completed and finished is not None and finished >= day
+            return replace(item, completed=False) if late else item
+        return replace(item, children=tuple(rewound(child) for child in item.children))
+
+    return progress(rewound(node))
+
+
+FORECAST_DAYS = 42
+"""A forecast goes by the progress of this many days."""
+FORECAST_MIN_DAYS = 7
+"""An item younger than this counts as this old, so one early task forecasts nothing wild."""
+FORECAST_LIMIT_DAYS = 5 * 365
+"""Further away than this says nothing useful."""
+
+
+@dataclass(frozen=True, slots=True)
+class Forecast:
+    on: date
+    """The day the item is finished if it keeps moving as it has."""
+    days_late: int | None
+    """Days after its own date (negative: before it); None without a date."""
+
+
+def forecast(
+    progress_now: float | None,
+    progress_then: float | None,
+    days: int,
+    today: date,
+    due: date | None,
+    *,
+    completed: bool,
+) -> Forecast | None:
+    """When an item is done if it keeps gaining what it gained over the last `days` days.
+
+    None when it is completed or full, gained nothing in that time, or would take longer than
+    `FORECAST_LIMIT_DAYS`.
+    """
+    if completed or progress_now is None or progress_now >= 1:
+        return None
+    gained = progress_now - (progress_then or 0.0)
+    if gained <= 0:
+        return None
+    left = ceil(round((1 - progress_now) / gained * max(days, FORECAST_MIN_DAYS), 6))
+    if left > FORECAST_LIMIT_DAYS:
+        return None
+    on = today + timedelta(days=left)
+    return Forecast(on=on, days_late=None if due is None else (on - due).days)
 
 
 # --- Activity --------------------------------------------------------------------------------
