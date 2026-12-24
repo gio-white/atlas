@@ -32,6 +32,7 @@ from atlas.domain import (
     ValueType,
 )
 from atlas.domain.capture import CaptureSource, CaptureStatus, ItemKind, ItemState, PlaceKind
+from atlas.domain.phone import HealthKind
 
 
 class Metric(SQLModel, table=True):
@@ -277,6 +278,8 @@ class SleepSession(SQLModel, table=True):
     note: str | None = None
     source: Source
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    device: str | None = None
+    """What recorded the night, as the iPhone names it ("Apple Watch"); empty when not known."""
 
 
 class SleepSessionStage(SQLModel, table=True):
@@ -291,6 +294,64 @@ class SleepSessionStage(SQLModel, table=True):
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+class HealthDay(SQLModel, table=True):
+    """One daily figure from Apple Health, as the phone worked it out (steps, weight, ...)."""
+
+    __tablename__ = "health_day"
+    __table_args__ = (UniqueConstraint("kind", "day", name="ux_health_day_kind_day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    kind: HealthKind
+    day: date
+    value: float
+    """In the kind's own unit (`HEALTH_UNITS`)."""
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class HealthWorkout(SQLModel, table=True):
+    """One workout from Apple Health."""
+
+    __tablename__ = "health_workout"
+    __table_args__ = (
+        UniqueConstraint("started_at", "activity", name="ux_health_workout_start_activity"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    activity: str
+    """Apple's name for it, in words ("Running")."""
+    started_at: datetime
+    ended_at: datetime
+    occurred_on: date = Field(index=True)
+    """The local day it started."""
+    energy_kcal: float | None = None
+    distance_km: float | None = None
+    updated_at: datetime = Field(default_factory=_utcnow)
+
+
+class PhoneKey(SQLModel, table=True):
+    """A secret that lets a phone add data. Only its hash is kept; never exported."""
+
+    __tablename__ = "phone_key"
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    key_hash: str = Field(unique=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+    last_used_at: datetime | None = None
+
+
+class PhoneDelivery(SQLModel, table=True):
+    """What one delivery brought, for Settings. The newest few are kept; never exported."""
+
+    __tablename__ = "phone_delivery"
+
+    id: int | None = Field(default=None, primary_key=True)
+    received_at: datetime = Field(default_factory=_utcnow)
+    sender: str
+    counts: dict[str, int] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    problems: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
 
 
 # Enum columns store member names, so CHECK constraints compare against names.

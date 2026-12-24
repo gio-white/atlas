@@ -158,7 +158,7 @@ and `/week` redirect to `/habits`.
 | `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), focus tools on Home (Shown or Hidden), and dock (Hide until needed or Always show), all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
-| `/settings/devices` | Settings → Devices: device names | implemented |
+| `/settings/devices` | Settings → Devices: your iPhone's connection, what it sent, your past from a Health file, device names | implemented |
 | `/settings/metrics` | Settings → Metrics: the metrics you manage, in plain words; New metric opens a window; edit and archive ([trackers and entries](../domain/trackers-and-entries.md#screens)) | implemented |
 
 ## Redirects

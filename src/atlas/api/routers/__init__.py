@@ -9,6 +9,7 @@ from atlas.api.routers.journal import router as journal_router
 from atlas.api.routers.library import router as library_router
 from atlas.api.routers.metrics import router as metrics_router
 from atlas.api.routers.notes import router as notes_router
+from atlas.api.routers.phone import router as phone_router
 from atlas.api.routers.port import router as port_router
 from atlas.api.routers.quest_views import router as quest_views_router
 from atlas.api.routers.quests import router as quests_router
@@ -29,6 +30,7 @@ __all__ = [
     "journal_router",
     "metrics_router",
     "notes_router",
+    "phone_router",
     "port_router",
     "quest_views_router",
     "quests_router",

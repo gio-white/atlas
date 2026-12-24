@@ -69,6 +69,9 @@ changes, change it here, in the UI, and in the API together.
 | A group of apps | Category | `ScreenCategory` | [screen time](../domain/screen-time.md) |
 | Good / Bad / Neutral | same | `judgment`: `useful`, `waste`, `neutral` | [screen time](../domain/screen-time.md) |
 | A daily limit | Cap | `ScreenBudget`, `/screen/budgets` | [screen time](../domain/screen-time.md) |
+| One batch of data from the iPhone | Delivery | `PhoneDelivery`, `POST /phone/deliveries` | [phone](../domain/phone.md) |
+| The secret that lets the iPhone add data | Key | `PhoneKey`, `/phone/keys` | [phone](../domain/phone.md) |
+| The Health app's export of all your past | Health file | `POST /phone/history` | [phone](../domain/phone.md#the-health-file) |
 | A phone or computer | Device | `ScreenDevice` | [screen time](../domain/screen-time.md) |
 | A work in the library | Title | `LibraryTitle` | [library](../domain/library.md) |
 | A label on a title | Tag | `LibraryTopic` | [library](../domain/library.md) |

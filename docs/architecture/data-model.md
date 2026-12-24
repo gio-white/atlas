@@ -12,6 +12,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `Habit`, `HabitRule`, `HabitMark`, `HabitNote`, `HabitFreeze`, `HabitSupport` | [habits](../domain/habits.md#data-model) |
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
 | `SleepSession`, `SleepSessionStage` | [sleep](../domain/sleep.md#data-model) |
+| `HealthDay`, `HealthWorkout`, `PhoneKey`, `PhoneDelivery` | [phone](../domain/phone.md#data-model) |
 | The journal's metric (journal rows) | [journal](../domain/journal.md#data-model) |
 | `LibraryTopic`, `LibraryTitle`, `LibraryTitleTopic` | [library](../domain/library.md#data-model) |
 | `SchemaVersion` | [migrations](migrations.md) |
