@@ -105,3 +105,9 @@ names! {
         SideQuest = "side_quest", Task = "task", Habit = "habit",
     }
 }
+
+impl Default for TaskPriority {
+    fn default() -> Self {
+        Self::Normal
+    }
+}

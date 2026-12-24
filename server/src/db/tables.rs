@@ -279,6 +279,7 @@ table! {
     }
 
     /// A session: time set aside for a task.
+    #[derive(serde::Serialize)]
     TimeBlock = "time_block" {
         task_id: i64,
         start_at: Instant,

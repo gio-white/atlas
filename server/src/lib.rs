@@ -11,6 +11,7 @@ mod db;
 mod habits;
 mod internet;
 mod library;
+mod quests;
 mod screen;
 pub mod settings;
 mod sleep;
@@ -24,6 +25,7 @@ fn routes() -> Vec<app::Route> {
         screen::routes(),
         library::routes(),
         habits::routes(),
+        quests::routes(),
     ]
     .into_iter()
     .flatten()
