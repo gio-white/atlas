@@ -1,0 +1,10 @@
+CREATE TABLE entertainment_title (id INTEGER PRIMARY KEY, slug VARCHAR NOT NULL UNIQUE, name VARCHAR NOT NULL, kind VARCHAR NOT NULL, creator VARCHAR, recommended_by VARCHAR, status VARCHAR NOT NULL, started_on DATE, finished_on DATE, progress VARCHAR, note VARCHAR, rating INTEGER, link VARCHAR, image_url VARCHAR, image_bytes BLOB, image_media_type VARCHAR, archived_at DATETIME, created_at DATETIME NOT NULL);
+INSERT INTO "entertainment_title" VALUES(3,'kind-of-blue','Kind of Blue','MUSIC',NULL,NULL,'DONE',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-08-01 12:00:00');
+CREATE TABLE entertainment_title_topic (title_id INTEGER NOT NULL REFERENCES entertainment_title (id), topic_id INTEGER NOT NULL REFERENCES entertainment_topic (id), PRIMARY KEY (title_id, topic_id));
+INSERT INTO "entertainment_title_topic" VALUES(3,7);
+CREATE TABLE entertainment_topic (id INTEGER PRIMARY KEY, slug VARCHAR NOT NULL UNIQUE, name VARCHAR NOT NULL, archived_at DATETIME);
+INSERT INTO "entertainment_topic" VALUES(7,'jazz','Jazz',NULL);
+CREATE TABLE schema_version (id INTEGER PRIMARY KEY, version INTEGER);
+INSERT INTO "schema_version" VALUES(1,12);
+CREATE INDEX ix_entertainment_topic_slug ON entertainment_topic (slug);
+CREATE INDEX ix_entertainment_title_slug ON entertainment_title (slug);

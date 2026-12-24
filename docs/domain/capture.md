@@ -95,10 +95,10 @@ exported, and `import --replace` clears them.
 
 ## Rules and calculations
 
-Pure functions in `src/atlas/domain/capture.py` and `src/atlas/domain/when.py`; the service
-(`src/atlas/services/capture.py`) loads what exists and files items.
+In `server/src/captures/`: `rules.rs` and `when.rs` read the words, `model.rs` and `speech.rs` ask the
+local models, `work.rs` does it in the background, and `filing.rs` files the items.
 
-### Speech to text (`transcribe_capture`)
+### Speech to text
 
 A voice capture is stored `recorded` with its audio (at most 20 MB, about ten minutes; it must be
 `audio/*`). In the background it becomes `transcribing`, then one
@@ -121,11 +121,11 @@ moment nearby (`pieces`), and unloads the model after 15 minutes without work
 
 ### One at a time, and after a restart
 
-- One capture is worked on at a time (`run_capture`); the next waits its turn.
+- One capture is worked on at a time (`work`); the next waits its turn.
 - Speak sends `POST /captures/warm`, and both models load, and the splitter reads its
-  instructions and list, while you talk (`warm_models`).
+  instructions and list, while you talk (`warm`).
 - Captures that were being worked on when Atlas stopped are picked up when it starts
-  (`resume_interrupted`): a recording is converted again, a text split again.
+ : a recording is converted again, a text split again.
 - Discarding or correcting a capture while a model works on it wins: the late answer is dropped.
 
 ### Cleanup (`clean_transcript`)
@@ -136,7 +136,7 @@ stop. Your wording is kept.
 
 ### Splitting
 
-- **Local model** (`services/capture_model.py`), when `ATLAS_MODEL_URL` is set: one
+- **Local model** (`model.rs`), when `ATLAS_MODEL_URL` is set: one
   `POST {url}/v1/chat/completions` (llama.cpp `llama-server` or Ollama) at temperature 0. The
   model answers one short line per item, `kind ref | exact words`, and `end`: writing is what
   costs a small model time ([decision 0028](../decisions/0028-short-model-answers.md)).
@@ -145,8 +145,8 @@ stop. Your wording is kept.
     your metrics, 40 places, and 20 open tasks, always in the same order, so the server reuses
     both from its prompt cache and reads only your words. A longer list of places or tasks is
     narrowed to the closest to the text.
-  - A llama.cpp grammar (`answer_grammar`) allows only known kinds and listed references. Ollama
-    ignores it; `read_answer` skips lines it cannot use.
+  - A llama.cpp grammar (`grammar`) allows only known kinds and listed references. Ollama
+    ignores it; `read` skips lines it cannot use.
   - `max_tokens` leaves room for every word once. An answer that reaches it is not used
     (`rules (the model's answer ran too long)`). A timeout is 90 s; a server still loading
     its model (503) is asked again for up to 30 s.
@@ -159,7 +159,7 @@ stop. Your wording is kept.
   - A tick, value, or completion that names nothing on the list becomes a note. One whose words
     do not say the name (`names`: at least half of its words, in any form) is unsure: it becomes
     a task if it opens like one ("remember to"), and otherwise waits for you.
-- **Rules** (`rule_proposals`), when no model is set, it fails, or it returns nothing: split on
+- **Rules** (`propose`), when no model is set, it fails, or it returns nothing: split on
   sentence ends, new lines, and joiners ("and then", "also", "then", "plus", "e poi", "poi",
   "inoltre", ", and"); drop leading "so", "ok", "well", "allora", "quindi"…; then per clause:
   1. "note", "idea", "thought", "I think", "nota", "penso che"… → **note**.
@@ -191,14 +191,14 @@ time phrase are read:
   An hour from 1 to 6 without am or pm is the afternoon. A time alone means today.
 - A ticked habit or a value is dated the day said, never later than today.
 
-### Places (`rank_places`)
+### Places (`places`)
 
 Candidates are ranked by word overlap between the item's text and each place's title (case and
 accents ignored, words of three letters or more, simple stemming, English and Italian stop
 words), limited to the kinds the item can go under, top three with a score above zero. A place
 the model picked comes first.
 
-### States (`check_transition`)
+### States (`check_step`)
 
 `proposed` → `approved`, `discarded`, or `auto_filed`; `auto_filed` → `proposed` (undo, which
 removes the note or the tick; a tick you had made yourself before the capture stays); `discarded` → `proposed` (undo). `approved` is final: change the
@@ -214,12 +214,12 @@ has a `proposed` item (`needs_review`). In the SPA a capture is **running** whil
 
 | Kind | Filed as |
 | ---- | -------- |
-| task | `create_task` with title, body, place as parent (none: Inbox), priority (normal if unsaid), due date; a start time adds a time block on the due day (or the capture's day) in `ATLAS_TZ`, one hour long unless an end was said |
-| note | `create_note` on the capture's day, linked to the place |
-| habit tick | `set_habit_day(slug, day, done)` |
+| task | A task with title, body, place as parent (none: Inbox), priority (normal if unsaid), due date; a start time adds a time block on the due day (or the capture's day) in `ATLAS_TZ`, one hour long unless an end was said |
+| note | A note on the capture's day, linked to the place |
+| habit tick | The day is ticked |
 | metric value | `log_entry(slug, value, occurred_on=day)` |
-| goal / side quest / ambition | `create_container`; a goal's ambition place becomes its `ambition_id`; the date is the due date (an ambition's target date) |
-| complete task | `update_task(id, status=completed)` |
+| goal / side quest / ambition | The item; a goal's ambition place becomes its `ambition_id`; the date is the due date (an ambition's target date) |
+| complete task | The task is completed |
 
 Notes and habit ticks are filed right after splitting (`auto_filed`), except unsure ones; if filing fails they stay
 `proposed`. **Approve all** files each waiting item it can and leaves the others waiting.
@@ -252,19 +252,6 @@ returns the whole capture (`CaptureOut`, with its items).
 | `POST` | `/notes` | Create `{text, occurred_on?, link_kind?, link_id?}` | implemented |
 | `PATCH` | `/notes/{note_id}` | Change text, day, or link (`null` both to unlink) | implemented |
 | `DELETE` | `/notes/{note_id}` | Delete | implemented |
-
-Service functions:
-
-| Function | Role |
-| -------- | ---- |
-| `create_capture` / `parse_capture` / `run_capture` | Store, split (model or rules), auto-file; `run_capture` runs in its own session after the request, transcribes first when there is a recording, and marks unexpected errors `failed` |
-| `create_voice_capture` / `transcribe_capture` / `waiting_recordings` / `run_waiting_recordings` / `get_recording` | Voice: store a recording, turn it into text or keep it, convert kept ones |
-| `warm_models` / `resume_interrupted` | Load the models while you speak; pick up what a restart interrupted |
-| `transcribe` | The speech server call (`services/capture_speech.py`) |
-| `update_item` / `approve_item` / `approve_all` / `discard_item` / `undo_item` / `retry_capture` / `discard_capture` | Review |
-| `build_catalog` | What items can go under or act on: active quest items, habits you tick, your own metrics, open tasks |
-| `ask_model` | The local model call (`services/capture_model.py`) |
-| `create_note` / `list_notes` / `update_note` / `delete_note` | Notes (`services/notes.py`) |
 
 ## Screens
 
@@ -319,12 +306,12 @@ point, one column of sections:
 
 ## Tests
 
-- `tests/domain/test_when.py`, `tests/domain/test_capture.py`
-- `tests/services/test_capture.py` (rules and a fake model transport), `tests/services/test_capture_voice.py` (a fake speech transport), `tests/services/test_port.py` (notes round trip)
-- `tests/api/test_captures.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `captures` scenario — typed captures from the request to the filed item, the Inbox, undo, notes
+- `server/src/captures/*.rs` — reading days and times, splitting, kinds and titles, places, and what is done with a model's answer
 - `web/src/lib/capture.test.ts`, `web/src/lib/voice.test.ts` (WAV encoding),
   `web/src/components/capture/VoiceButton.test.tsx`, `web/src/components/quests/InboxItem.test.tsx`
-
 - `tests/test_speech_server.py` (cutting at pauses, unloading when idle, the HTTP answers)
 
 `tools/bench_capture.py` measures speech to text and splitting on the machine that will run
@@ -342,7 +329,7 @@ uv run --with "onnx-asr[cpu,hub]" python tools/speech_server.py
 llama-server -dr ai/gemma4:e2b-qat --port 8080 -c 8192 -np 1 --sleep-idle-seconds 900
 
 ATLAS_SPEECH_URL=http://127.0.0.1:8090 ATLAS_MODEL_URL=http://127.0.0.1:8080 \
-  ATLAS_MODEL_NAME=gemma-4-e2b uv run atlas serve
+  ATLAS_MODEL_NAME=gemma-4-e2b cargo atlas serve
 ```
 
 `-np 1` keeps one prompt cache, which is what makes the second capture fast. Add `--no-repack`

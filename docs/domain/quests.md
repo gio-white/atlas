@@ -117,8 +117,8 @@ task a challenge counts cannot be promoted.
 
 ## Rules and calculations
 
-All rules are pure functions in `src/atlas/domain/quests.py` (no session, no clock; `now` is
-passed in). The services build a `QuestNode` tree from rows and ask the domain. This is the only
+The rules are in `server/src/quests/`: `Quests` (`tree.rs`) holds every item in memory and works out
+everything below from that tree. This is the only
 place progress, eligibility, chapter state, and next action are defined.
 
 ### Structure (`check_parent`)
@@ -136,7 +136,7 @@ place progress, eligibility, chapter state, and next action are defined.
 - An archived parent accepts no new or moved children (checked on the direct parent).
 - Nothing is created automatically; no level is required.
 
-### Task status (`transition_task`)
+### Task status
 
 - `todo`, `in_progress`, and `completed` may each go to any other (reopen included).
 - `started_at` is stamped the first time a task leaves `todo` and never cleared.
@@ -157,7 +157,7 @@ Over the chapter's non-archived tasks, in this order:
 
 An empty chapter is never completed (brief P2.4).
 
-### Completion eligibility (`completion_check`, `check_can_complete`)
+### Completion eligibility (`check_can_complete`)
 
 Children are the non-archived direct children: Ambition → goals and direct tasks; Goal →
 milestones and direct tasks; Milestone and Side quest → chapters and direct tasks; Chapter →
@@ -185,7 +185,7 @@ progress(milestone \| side quest \| chapter)
                                    = 1 if it has no tasks and is completed, else None
 progress(goal \| ambition)          = Σ shareᵢ × progress(childᵢ) over non-archived milestones,
                                      goals, and loose tasks, None counted as 0
-                                     (shares from `child_shares`)
+                                     (shares from `shares`)
                                    = 1 if it has no children and is completed, else None
 ```
 
@@ -196,7 +196,7 @@ progress(goal \| ambition)          = Σ shareᵢ × progress(childᵢ) over non
   after a task moves in or out still read sensibly; all zero gives every task the same share.
   `weight_share` returns that share (0–1) for a task under a milestone or side quest, `None`
   elsewhere. Tasks directly on a goal or ambition have no weight.
-- **Loose tasks count as one part** (`child_shares`,
+- **Loose tasks count as one part** (`shares`,
   [decision 0030](../decisions/0030-the-map-is-the-main-quests-page.md)). In a goal every milestone
   is one equal part, and all the tasks directly on it together are one more part, split evenly
   between them; in an ambition the same with goals. So a goal with 2 milestones and 4 loose tasks
@@ -207,22 +207,22 @@ progress(goal \| ambition)          = Σ shareᵢ × progress(childᵢ) over non
 - Completing a container by hand does not change its progress: a goal completed with open
   items keeps its real percentage, and the UI shows a check badge instead of 100 %.
 - `PUT /milestones/{id}/task-weights` and `PUT /side-quests/{id}/task-weights` set every
-  task's weight at once (`set_task_weights`): `{"weights": {task_id: percent}}` must name every
+  task's weight at once (`set_weights`): `{"weights": {task_id: percent}}` must name every
   non-archived task under it, chapters included, each 0–100, adding up to 100 (± 0.5); `null`
   clears them all (even split). A single task's `weight` in `POST` / `PATCH /tasks` is 0–100.
 - Schema 20 converted stored task weights from relative numbers to percentages of their
-  milestone or side quest (`task_weights_to_percentages`); an import from an older export is
+  milestone or side quest (`weights_to_percentages`); an import from an older export is
   converted the same way.
 - `done_tasks` / `total_tasks` count the non-archived tasks under an item, skipping archived
-  containers (`task_counts`).
+  containers.
 
-### Shares and what finishing adds (`shares_above`, `finishing_adds`)
+### Shares and what finishing adds
 
 For an item and each item above it (chapters skipped, since their tasks count straight toward the
 milestone or side quest):
 
 ```text
-share(item, above) = product of the shares on the way up (`child_shares` at each step)
+share(item, above) = product of the shares on the way up (`shares` at each step)
 adds(item, above)  = share(item, above) × (1 − progress(item))
 ```
 
@@ -241,9 +241,9 @@ finished, or a session kept (local dates, days after today ignored).
 - `warmth` — `warm` within 7 days of real work (`WARM_DAYS`), `cold` after more than 21 quiet days
   (`COLD_DAYS`) unless the goal is completed, else `null`.
 
-### Pinned goals (`pinned_goals_view`)
+### Pinned goals
 
-Up to three goals (`PINNED_GOALS`) are pinned to Home, in your order. `pin_goals` sets the whole list:
+Up to three goals (`PINNED_GOALS`) are pinned to Home, in your order. Pinning sets the whole list:
 at most three, none twice, all active, else 400 and nothing changes. The view shows the active pinned
 ones; with none, the first three active goals in Main quests order and `chosen: false`. A pinned goal
 that is completed or archived leaves its place free, and has it back when reopened.
@@ -287,7 +287,7 @@ lag days  = round((expected − progress) × days from start to due)
 ### Tree order
 
 Inside a container, child containers come first, then direct tasks; each group is ordered by
-`position`, then id (`tree_order`). New items get `position` = last sibling + 1; reordering is a
+`position`, then id. New items get `position` = last sibling + 1; reordering is a
 `PATCH` of `position` (plan D16).
 
 ### Next action (`next_action`)
@@ -356,7 +356,7 @@ task or do not add up to 100 → 400.
 | `POST` | `/tasks/{id}/promote` | Inbox task → new `ambition`, `goal`, `side_quest`, `milestone`, or `chapter` (`kind`, `parent_kind`, `parent_id`); returns `{kind, id, title}` | implemented |
 | `GET` | `/views/main-quests` | Ambitions (each with goal cards and direct tasks; ambitions without goals included), then independent goals | implemented |
 | `GET` | `/views/quest-map` | Everything the map and its table need in one read: `ambitions` (each with its goal trees and loose tasks), `independent_goals` (goal trees), and `items`, keyed by `kind-id` for every goal, milestone, and task: `above` (how it counts toward each item above it: `share` and `adds`, [Shares](#shares-and-what-finishing-adds)) and, on a goal, `activity` ([Activity](#activity-activity)). Archived items are left out | implemented |
-| `GET` | `/views/pinned-goals` | The goals on Home (`as_of`): `chosen`, `pinned` (each `goal`, `milestones`, `activity`, `next_adds`, `sessions`, `weeks`, `planned_minutes`, `done_minutes`, `gained`, `started_on`, `forecast` with `on` and `days_late`), `others` (the active goals not shown), and `ambitions` (those the shown ones feed) ([Pinned goals](#pinned-goals-pinned_goals_view)) | implemented |
+| `GET` | `/views/pinned-goals` | The goals on Home (`as_of`): `chosen`, `pinned` (each `goal`, `milestones`, `activity`, `next_adds`, `sessions`, `weeks`, `planned_minutes`, `done_minutes`, `gained`, `started_on`, `forecast` with `on` and `days_late`), `others` (the active goals not shown), and `ambitions` (those the shown ones feed) ([Pinned goals](#pinned-goals)) | implemented |
 | `GET` | `/views/ambitions/{id}` | One ambition: goals and direct tasks | implemented |
 | `GET` | `/views/goals/{id}` | One goal's tree: milestones → chapters → tasks, and direct tasks, with state on every node | implemented |
 | `GET` | `/views/side-quests` | Side quests and standalone tasks | implemented |
@@ -387,17 +387,15 @@ chapter needs a milestone or side quest. Habits that supported the task support 
 rule on this page reads the link, so it never changes progress, completion, weights, chapter
 state, or Next action. Deleting an item deletes the links to it; archiving keeps them.
 
-Service functions (each takes an explicit `Session` first, and an optional `now` for tests):
+How they behave:
 
-| Function | Role |
-| -------- | ---- |
-| `QuestIndex` | Loads every quest row once, links parents to children, builds `QuestNode` trees, and renders `ContainerView` / `TaskView` with the domain's computed state (`src/atlas/services/quests.py`). A container's shares are worked out once per index (`shares_of`), however many of its tasks ask. |
-| `list_containers` / `get_container` / `create_container` / `update_container` / `delete_container` | Container CRUD for any `QuestKind`. Parent columns are validated with `check_parent`; new items go last among their siblings. `archived` sets status and `archived_at`; unarchiving restores `completed` or `active`. |
-| `complete_container` / `reopen_container` | Explicit completion through `check_can_complete` (`NeedsOverrideError` → `ConflictError`, 409); reopen clears `completed_at`. |
-| `list_tasks` / `get_task` / `create_task` / `update_task` / `delete_task` | Task CRUD. Status changes go through `transition_task`. |
-| `organize_task` / `promote_task` | Organize keeps the task's identity and its first `organized_at`; promote replaces an Inbox task with a new container. |
-| `set_task_weights` | Sets every task's percentage under a milestone or side quest at once, or clears them; validates the task set, the 0–100 range, and the 100 total. |
-| `quest_map_view` / `main_quests_view` / `ambition_view` / `goal_view` / `side_quests_view` / `side_quest_view` / `inbox_view` | Screen read models (`src/atlas/services/quest_views.py`). |
+| Part | What to know |
+| ---- | ------------ |
+| Reading | `Quests` reads every quest row once per answer, links parents to children, and gives each item with its computed state. An item's shares are worked out once, however many of its tasks ask. |
+| Containers | One set of routes for every kind (`item_routes` in `mod.rs`). Parents are checked with `check_parent`; new items go last among their siblings. `archived` sets status and `archived_at`; unarchiving restores `completed` or `active`. Completing goes through `check_can_complete` (409 without `override`); reopening clears `completed_at`. |
+| Tasks | Organizing keeps the task's identity and its first `organized_at`; promoting replaces an Inbox task with a new container. |
+| Weights | Set for every task under a milestone or side quest at once, or cleared; the task set, the 0–100 range, and the 100 total are checked. |
+| Screens | `outline.rs`; Home's goals in `pinned.rs`. |
 
 ## Screens
 
@@ -646,15 +644,11 @@ its content in `TaskDrawerProvider`, or in `OpenTaskProvider` to answer itself, 
 
 ## Tests
 
-- `tests/domain/test_quests.py` — every rule above, pure (acceptance criteria 14–21): averages for goals and ambitions with loose tasks as one part, shares and what finishing adds, activity, percentage task weights, chapters as groups, pace
-- `tests/db/test_quest_schema.py` — constraints, RESTRICT foreign keys, v10 → v11 migration
-- `tests/db/test_task_weight_migration.py` — schema 20 turns relative task weights into percentages of their milestone or side quest
-- `tests/services/test_quests.py` — acceptance criteria 1–21 through the services (in-memory SQLite), structure and delete rules, promote, organize, filters, task weights that must cover every task and add up to 100, goal pace
-- `tests/api/test_quests.py` — every endpoint group through `TestClient`, error mapping
-- `tests/services/test_pinned_goals.py`, `tests/db/test_goal_pin_migration.py` — goals pinned to Home and their figures; schema 23
-- `tests/services/test_port.py` — quest export/import, v10 exports
-- `tests/services/test_habit_supports.py`, `tests/api/test_habit_supports.py` — habit links at every level never change progress, weights, or Next action
-- `tests/services/test_seed.py` — the demo seed covers every quest shape
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `quests` scenario — every endpoint group with its errors: parents, completion, weights, organizing, promoting, pins, habit links, and the screens
+- `api` scenario — the acceptance criteria as short stories
+- `server/tests/upgrades/` — quests from before schemas 11 and 20
 - `web/src/lib/quests.test.ts` — labels, links, sibling reorder and drag moves, organize targets (no chapters) and search, `#kind-id` addresses, weight tags and rebalancing, pace labels, first steps, estimates
 - `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, how a card follows the scroll and leaves at its last step, table rows and search, what was just finished, warmth
 - `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, table and search, the branch of a goal being written, the phone's list, finishing a milestone from the card, starting the timer

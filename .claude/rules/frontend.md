@@ -5,7 +5,7 @@ paths:
 
 # Frontend tooling
 
-The SPA lives in `web/`. Python stays on uv and ruff. This layer does not.
+The SPA lives in `web/`.
 
 ## pnpm only
 

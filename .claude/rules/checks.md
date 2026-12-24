@@ -1,36 +1,31 @@
 # Check findings are work
 
-A diagnostic from ruff, Biome, pytest, or `pnpm build` is a defect in this cycle, not a note for later. Do not leave a known failure, skip it with `--no-verify`, or paste the output and move on.
+A diagnostic from rustc, Clippy, `cargo test`, ruff, Biome, pytest, or `pnpm build` is a defect in this cycle, not a note for later. Do not leave a known failure, skip it with `--no-verify`, or paste the output and move on.
 
 ## Apply the suggestion when it is the fix
 
-If the tool marks the finding as auto-fixable (`[*]`, `FIXABLE`, `ruff check --fix`, `biome check --write`), apply that fix. Then re-run the same check.
+If the tool can fix the finding itself (`cargo fmt`, `cargo clippy --fix`, `ruff check --fix`, `pnpm format`), apply that fix. Then re-run the same check.
 
 ```bash
-# ❌ BAD — report I001 / format drift and continue
-uv run ruff check src tests
-# "19 files would be reformatted"
+# ❌ BAD — report format drift and continue
+cargo fmt --check
+# "Diff in server/src/habits/mod.rs"
 
 # ✅ GOOD — apply, then prove it is clean
-uv run ruff check --fix src tests
-uv run ruff format src tests
-uv run ruff check src tests && uv run ruff format --check src tests
+cargo fmt && cargo fmt --check
 ```
-
-Frontend: `pnpm format` (Biome `--write`), then `pnpm lint`.
 
 ## Inspect what the fixer cannot touch
 
-Line length, logic, type errors, and failing tests need a real edit that matches the surrounding code — wrap, rename, or rewrite; do not `# noqa` or disable the rule to get a green run.
+Logic, type errors, and failing tests need a real edit that matches the surrounding code. Do not add `#[allow(...)]`, `# noqa`, or a Biome ignore to get a green run, and do not rewrite a scenario's stored answers to hide a change you did not mean.
 
-```python
-# ❌ BAD — silence E501
-raise ValidationError(f"metric {metric.slug!r} is archived and cannot be linked to this goal")  # noqa: E501
+```rust
+// ❌ BAD — silence it
+#[allow(clippy::too_many_arguments)]
+fn session(&mut self, task: i64, start: Instant, end: Instant, /* … */) {}
 
-# ✅ GOOD — wrap to line-length 100, same wording
-raise ValidationError(
-    f"metric {metric.slug!r} is archived and cannot be linked to this goal"
-)
+// ✅ GOOD — give the values a name
+fn session(&mut self, session: NewSession) {}
 ```
 
 Re-run the failing check after the edit. The cycle is done only when the gate is green.

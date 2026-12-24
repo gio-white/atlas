@@ -18,9 +18,22 @@ concurrency:
 
 # Actions are named by commit, so a moved tag cannot change what runs here.
 jobs:
-  python:
+  server:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  # The speech server and the hooks.
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,8 +42,6 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check
       - run: uv run ruff format --check
-      # With the Rust engine, so the tests that hold it to the Python rules run too.
-      - run: uv run atlas build-native
       - run: uv run pytest
 
   web:
@@ -58,19 +69,18 @@ jobs:
 
   packages:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web/package.json
-      - name: Python packages
+      - name: Rust packages
         run: |
-          uv export --locked --no-emit-project --quiet --output-file /tmp/requirements.txt
-          uvx pip-audit --requirement /tmp/requirements.txt --disable-pip
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
       - name: Web packages
         if: always()
         working-directory: web

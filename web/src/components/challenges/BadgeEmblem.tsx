@@ -16,7 +16,7 @@ import type { ChallengeTier } from '@/lib/api'
 import { TIER_LABEL, tierColor } from '@/lib/challenges'
 import { cn } from '@/lib/utils'
 
-/** The emblems a challenge can carry (`BADGES` in `src/atlas/domain/challenges.py`). */
+/** The emblems a challenge can carry (`BADGES` in `server/src/challenges/mod.rs`). */
 export const BADGE_ICONS: Record<string, LucideIcon> = {
   flame: Flame,
   sunrise: Sunrise,

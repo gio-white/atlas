@@ -9,6 +9,4 @@ web/node_modules/
 web/dist/
 web/package-lock.json
 web/yarn.lock
-native/target/
-src/atlas/native/*.so
-src/atlas/native/*.new
+target/

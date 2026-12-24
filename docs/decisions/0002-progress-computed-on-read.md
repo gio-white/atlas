@@ -16,7 +16,7 @@ configuration and an explicit `as_of` date. Derived columns are never persisted.
 ## Consequences
 
 - Backfilling or correcting an entry fixes every dependent number with no recalculation step.
-- Calculations live in `src/atlas/domain/` as pure functions and are tested without a database.
+- Calculations live as pure functions beside each feature's code and are tested without a database.
 - Reads do more work; at single-user scale that is fine.
 
 See [overview](../architecture/overview.md#derived-computations).

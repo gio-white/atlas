@@ -1,0 +1,3 @@
+# `cargo atlas serve`: builds Atlas when it changed, then runs it.
+[alias]
+atlas = "run --release --quiet --package atlas --"

@@ -16,7 +16,7 @@ percentages are computed when a page loads, never stored. The full product brief
   **versions**, each with a start date; every day is judged by the version in force that day.
 - **Manual habit** — ticked by you. Anything a device or Atlas cannot measure (coffee, pushups)
   is manual (owner, 2026-11-14). A day without a tick is Not done.
-- **Data habit** — read from a **source** in the registry (`src/atlas/domain/habit_sources.py`).
+- **Data habit** — read from a **source** in the registry (`source_spec` in `server/src/habits/mod.rs`).
   An answer you set on a day ("Set by you") wins over the data.
 - **Mark** — your answer for one day: `done` or `not_done`. On a manual habit only `done` is
   stored (a tick); on a data habit either is.
@@ -117,7 +117,7 @@ a habit support an item at most once.
 
 ### Sources
 
-`SOURCES` in `src/atlas/domain/habit_sources.py`, one entry per source. Each has a picker label,
+`source_spec` in `server/src/habits/mod.rs`, one entry per source. Each has a picker label,
 the subject of its rule line, the fact store it reads (`feed`: sleep, sleep with its stages, screen, or sessions), its
 measure (minutes, or a time of day), the thresholds it allows, and a default threshold and value.
 
@@ -133,30 +133,22 @@ measure (minutes, or a time of day), the thresholds it allows, and a default thr
 | `sessions_planned` | A session planned before 12:00         | before            | before 12:00    |
 
 Bedtime is compared on an evening-to-morning scale that starts at 18:00
-(`EVENING_SCALE_START`), so 00:40 is later than 23:30. `screen_category` and `screen_app` need
+so 00:40 is later than 23:30. `screen_category` and `screen_app` need
 `source_ref`, an active category or app. Adding a source means a `HabitSource` member, an entry
-here, and a branch in `HabitData.reading` (`src/atlas/services/habit_data.py`) that returns the
+here, and a branch in `Feeds::read` (`server/src/habits/readings.rs`) that returns the
 day's reading.
 
 ### Readings
 
-With the [Rust engine](../architecture/native.md) built, `NativeHabitData` and `NativeHabitResults`
-(`services/habit_results.py`) do the reading and judging described here, with the same answers. A
-rule changes in Python first, then in `native/src/`, in one commit.
-
-`HabitData` (`src/atlas/services/habit_data.py`) reads each feed once for a range of days and
+`Feeds` (`server/src/habits/readings.rs`) reads each feed once for a range of days and
 answers one rule and day with a `Reading`: `value` (minutes, or a time of day in minutes after
 midnight; None when nothing arrived), `complete` (the day's data is final), and `received` (some
-data for the day arrived). It only reads; nothing in Atlas is written. A load names the feeds it
-reads (`HabitData.load(start, end, feeds)`, all by default): `habit_results` reads only the feeds
-its habits' data rules use, so a wake-time habit's page never reads screen time, and a shared load
-is reused only when it holds those feeds for those days (`HabitData.covers`). Only `time_asleep` needs
-a night's stages (`SourceFeed.SLEEP_STAGES`); wake time and bedtime come from the night alone, so
-their habits never read a stage.
+data for the day arrived). It only reads; nothing in Atlas is written. Each kind of
+data is read when a rule first asks for it, and once per answer, so a wake-time habit's page never
+reads screen time.
 
 - **Sleep** (`wake_time`, `bedtime`, `time_asleep`): the night that ends on the day, the longest
-  when there are several (`sleep_night_readings`, the night `sleep_week_math` picks on Stats →
-  Sleep, measured by `night_readings` with the same arithmetic). Wake time and bedtime are the local
+  when there are several (`nights` in `server/src/sleep.rs`, the night Stats → Sleep shows). Wake time and bedtime are the local
   times of its end and start; time asleep is the staged sleep (REM, light, deep), or the whole
   night without stages. A night that arrived is complete; no night is "No data received".
 - **Screen time** (`screen_bad_apps`, `screen_category`, `screen_app`, `screen_total`): minutes on
@@ -172,7 +164,7 @@ their habits never read a stage.
 
 ### Validating a rule
 
-`validate_rule` (in `services/habits.py`) refuses, with a 400:
+`RuleSpec::checked` (`server/src/habits/mod.rs`) refuses, with a 400:
 
 - specific days with no day, or a day outside 1–7; days on any other frequency;
 - `times` outside 1–7 (a week) or 1–31 (a month), or `times` on a daily frequency;
@@ -200,21 +192,21 @@ and sorted.
 
 ### Answering a day
 
-- `set_habit_day(slug, day, result)` refuses a future day and a day before `first_day`.
+- Answering a day (`set_day`) refuses a future day and a day before `first_day`.
 - On a manual habit (by the version in force that day), `done` stores a tick and `not_done`
   removes it: a day without a tick is Not done, so nothing is stored for it.
 - On a data habit, either answer is stored and wins over the data.
-- `clear_habit_day` removes the answer for a day (untick, or "Use data again"); nothing to remove
+- `clear_day` removes the answer for a day (untick, or "Use data again"); nothing to remove
   is fine.
 
 ### Freezes, archive, restore, delete
 
-- `add_freeze` covers one habit (`habit_slug`) or every habit (none); one day when no end is
+- A freeze covers one habit or every habit (none); one day when no end is
   given, today when neither date is. The end may not be before the start.
-- `list_freezes` is newest first; for a habit, its own freezes and those for every habit.
+- The list is newest first; for a habit, its own freezes and those for every habit.
 - **Archive** sets `archived_at`; archiving twice is a 400. **Restore** clears it and freezes the
   days it was archived: a freeze from the archived local date (not before `first_day`) to
-  yesterday, reason "Archived" (`ARCHIVED_REASON`), so a restored habit does not come back with
+  yesterday, reason "Archived", so a restored habit does not come back with
   broken streaks. Restoring on the day it was archived adds none.
 - **Delete** removes the habit's rule versions, marks, own freezes, quest links, and its place in
   [challenges](challenges.md) (the challenges stay). Freezes for every habit stay.
@@ -224,15 +216,15 @@ and sorted.
 
 ### Day results, streaks, and Habits kept
 
-Pure functions in `src/atlas/domain/habits.py` over `HabitFacts` (first day, rule versions, marks,
+Plain functions in `server/src/habits/judge.rs` over `Facts` (first day, rule versions, marks,
 freezes for the habit or all habits, one reading per data day) and a `Clock`. Everything is
 computed on read; nothing derived is stored.
 
 **Today.** The *As of* date is today. On the real today the clock is the current local minute; a
 past date is judged as if it had just ended (the whole day has passed), with the data stored now
-(`habit_clock` in `src/atlas/services/habit_views.py`). Yesterday is the day before it.
+(`Today::on`). Yesterday is the day before it.
 
-**Day result** (`day_result`), in this order:
+**Day result** (`Facts::day`), in this order:
 
 1. **Not scheduled** before the first day, or on a day the rule does not ask for (a Specific days
    habit off its days). A weekly or monthly habit asks for every day of its period.
@@ -242,7 +234,7 @@ past date is judged as if it had just ended (the whole day has passed), with the
 4. **Your mark**: Done or Not done. On a data habit it carries the reason `set_by_you` and wins
    over the data both ways.
 5. **Manual**: Open today until ticked; Not done on a past day.
-6. **Data** (`_judge`): Done only when the data arrived, is complete, and passes the threshold;
+6. **Data** (`judge`): Done only when the data arrived, is complete, and passes the threshold;
    missing data never counts as success. Since a day's minutes only grow, an "at least" already
    met is Done and an "at most" already passed is Not done (`over_limit`) before the day is
    complete. Otherwise:
@@ -279,21 +271,19 @@ and Running periods, stopping at the first Missed; the running period adds 1 onc
 breaks it. `best_streak`: the longest run of kept periods, Missed resets it. The unit is the
 period of the rule in force today ("12 days", "3 weeks", "2 months").
 
-**Recent periods only.** `periods(facts, last, clock, since)` leaves out the periods that end before
+**Recent periods only.** `Facts::spans(last, since)` leaves out the periods that end before
 `since`; each period depends only on its own days, so the rest are exactly those of the full list
 (the first one kept starts on its week's Monday or month's first day, or on its rule stretch's
-first day inside it). Habits kept (`habits_kept`, `habits_kept_by_habit`: This week, Home, the
+first day inside it). Habits kept (`Kept`, `kept_by_habit`: This week, Home, the
 Week and Month views' "before" figure) and challenges read only from the period holding their first
-day, with marks and readings from that period's start (`_reach`). The Day tab reads the last 8
-weeks (`STREAK_WEEKS`); a habit whose streak has no Missed period in them is worked out again from
-its first day (`HabitResults.streak_settled`, `_settle_streaks`), so streaks stay exact. The Week
-and Month views and the habit page still read from the first day, for the best streak.
+day, with marks and readings from that period's start. The
+screens with a streak read from each habit's first day.
 
 **Kept, last 4 weeks** (`kept_last_4_weeks`): kept ÷ judged periods among those that ended in the
 28 days before today; Frozen, Running, and Waiting periods are not judged. None when nothing was
 judged.
 
-**Habits kept** (`kept_counts`, `habits_kept`): across active habits, the sum of min(Done,
+**Habits kept** (`Run::kept`, `Kept`): across active habits, the sum of min(Done,
 target) over the sum of targets for the days shown. A daily habit counts each finished day as a
 target of 1 and today once it is Done (so the morning does not drag the figure down); frozen,
 waiting, and upcoming days are left out. A weekly or monthly habit counts the whole target of each
@@ -307,7 +297,7 @@ Upcoming, and how many of them are Done.
 
 ### Target and pace
 
-`period_target` (pure, `src/atlas/domain/habits.py`): one habit's target for the days of the
+`Facts::target` (`server/src/habits/judge.rs`): one habit's target for the days of the
 Habits page, a Monday–Sunday week or a calendar month, from its periods with a target above 0
 (frozen periods are left out). A day or a week counts when it **ends** within the days, so a week
 across two months belongs to the month it ends in (shown in both, counted in one); a month counts
@@ -331,7 +321,7 @@ when it overlaps them.
 
 ### Converting a schema 14 habit
 
-`convert_legacy_habit` (`src/atlas/domain/habit_migration.py`, pure) is shared by the schema 15
+`convert_legacy_habit` (`server/src/db/legacy_habits.rs`) is shared by the schema 15
 migration and by importing an export written before schema 15:
 
 - A **daily** habit on a screen app's minutes, at least or at most (not quit), becomes a data
@@ -351,23 +341,23 @@ migration and by importing an export written before schema 15:
 
 ### Quest links
 
-`src/atlas/services/habit_supports.py`. A link says "this habit supports that quest item". It is
-informational: no quest rule reads `habit_support` (`QuestIndex` never loads it), so progress,
+`server/src/quests/supports.rs`. A link says "this habit supports that quest item". It is
+informational: no quest rule reads `habit_support` (`tree.rs` never loads it), so progress,
 completion and eligibility, weights and weight shares, chapter state, and Next action are the same
 with or without links.
 
 - **Any level.** The item is an ambition, goal, milestone, side quest, chapter, or task (`kind` +
   `id`, the same `QuestKind` values as the quest API). A habit may support several items, at
   several levels, and an item may be supported by several habits.
-- **Adding** (`add_habit_support`) refuses an unknown habit or item (404), an archived habit or an
+- **Adding** refuses an unknown habit or item (404), an archived habit or an
   archived item (400: "restore it first"), and a link that already exists (409). Completed items
   can be linked.
-- **Removing** (`remove_habit_support`) deletes one link (404 if there is none). An archived habit
+- **Removing** deletes one link (404 if there is none). An archived habit
   keeps its links and can still remove them.
-- **From the habit** (`list_habit_supports`): every item it supports, ambitions first, then goals,
+- **From the habit**: every item it supports, ambitions first, then goals,
   milestones, side quests, chapters, and tasks, each by title, with the item's `path` (its
   ancestors from the root, as on tasks) and `archived`.
-- **From the item** (`habits_supporting`): the habits linked to the item itself (`direct: true`)
+- **From the item**: the habits linked to the item itself (`direct: true`)
   and to every item under it, at any depth (`direct: false`), each with its `check` (manual or
   data, by today's rule). One row per link, each naming the item it is on (`linked_to`), direct
   links first, then by habit name.
@@ -418,18 +408,8 @@ stays reachable.
 Removed in schema 15: `/habits/{slug}/status`, `/detail`, `/checkins`, `/checkins/last`,
 `/breaks`, `/unarchive`, `GET /views/habits`, and `GET /views/habits/grid`.
 
-Service functions (in `src/atlas/services/`, each taking an explicit `Session` first; see [overview](../architecture/overview.md#services)):
-
-| Function | Role |
-| -------- | ---- |
-| `create_habit` / `list_habits` / `get_habit` / `update_habit` / `archive_habit` / `restore_habit` / `delete_habit` | Habits (`services/habits.py`). `create_habit(name, rule, slug, time_of_day, first_day)`; `update_habit(slug, name, time_of_day, rule, apply, today)`. |
-| `habit_rules` / `rule_on` / `habit_view` / `validate_rule` / `rule_input` | Rule versions oldest first, the version for a day, a habit with today's rule and its category or app name, the rule check with source defaults, a stored version as a `RuleInput`. |
-| `set_habit_day` / `clear_habit_day` / `habit_marks` | Answers for a day. |
-| `set_habit_note` / `habit_notes` | A day's note (blank text removes it; `NOTE_MAX_LENGTH` 500) and a habit's notes in a range. |
-| `set_habit_flag` | Flag a habit, or clear the flag with `None`. |
-| `add_freeze` / `list_freezes` / `delete_freeze` / `freeze_habit_slug` | Freezes. |
-| `habits_day` / `habits_week` / `habit_detail` / `habits_kept` | The views and Habits kept (`services/habit_views.py`), each taking `as_of` and `now`; `habit_results` builds each habit's facts and periods, reading every feed once through `HabitData` (`services/habit_data.py`). `load_habit_data(last, since)` reads the feeds once for every active data habit (from `since`'s period when given, as This week does); `habit_results`, `habits_kept`, and `habits_kept_by_habit` take it as `data` and use it whenever it covers the days they judge (`HabitData.covers`), so the Week and Month views and This week read the feeds once per answer, not once per figure. Screen time reaches habits as `screen_minutes` (minutes by day per app, category, and judgment) and sleep as plain rows, never ORM objects. |
-| `list_habit_supports` / `add_habit_support` / `remove_habit_support` / `habits_supporting` | Quest links (`src/atlas/services/habit_supports.py`), see [Quest links](#quest-links). |
+The views read each feed once per answer (`Habits` in `server/src/habits/views.rs`), however many
+habits and figures use it.
 
 ## Screens
 
@@ -637,7 +617,7 @@ brief §9): one dialog, "New habit" or "Edit habit", with four questions.
    or before / after; plain "before" for Sessions planned), and the value — a time for wake time,
    bedtime, and a session planned, hours and minutes for time asleep and screen time. The source
    list, its subjects, thresholds, and starting values mirror the API's registry
-   (`habit_sources.py`): wake time before 07:00, bedtime before 23:00, time asleep at least 7h,
+   (`source_spec`): wake time before 07:00, bedtime before 23:00, time asleep at least 7h,
    Bad apps at most 1h 30m, a category at most 1h, an app at most 30m, total at most 3h, a session
    planned before 12:00. Picking a source starts again from its values.
 4. **When?** — Morning · Afternoon · Evening · Any time (Any time to start).
@@ -681,41 +661,16 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/domain/test_habits.py` — every case in brief §6: a tick and its removal; your answer
-  beating the data both ways; no night; an incomplete screen-time day; going over the limit mid-day;
-  yesterday waiting, then Not done; late data re-judging a day; a rule change from today and to all
-  past days (a threshold, a weekly count, every day → 3× a week); a single-day and a holiday
-  freeze; the proportional weekly target; a habit created mid-week; a bedtime after midnight; the
-  Sessions planned cut-off; plus Blank days, monthly periods, streaks, Kept last 4 weeks,
-  Habits kept, and the target and pace (on track, behind, a weekly share, kept, missed,
-  specific days, a frozen week, a week across two months); `since` keeping exactly the full
-  list's recent periods across rule changes and freezes; stored strings read as members
-- `tests/services/test_habit_views.py` — the clock; each feed's reading (the longest night, device
-  completeness, archived devices, cancelled and day-before sessions); the day view (order, count,
-  strip, As of), the week view (targets and pace, day counts, the 8-week trend), the month view (every day, month targets with a week counted in the month it ends in, 6 months), the habit page;
-  Habits kept agreeing on Home, This week, and the week view; a streak longer than the Day tab's
-  recent weeks counted from its start; a habit page reading only its own feed
-- `tests/domain/test_caps.py` — the screen-cap period helpers, and `cap_figures` matching them one by one
-- `tests/domain/test_habit_migration.py` — every conversion case for a schema 14 habit
-- `tests/db/test_habit_migration.py` — the schema 15 migration of a schema 14 database, once
-- `tests/db/test_schema.py`, `tests/db/test_quest_schema.py` — rule constraints, JSON weekdays,
-  older databases reaching schema 15
-- `tests/services/test_habits.py` — create, validate, rule versions, answers, archive / restore,
-  delete, freezes
-- `tests/services/test_port.py` — v16 round trip (rules, marks, freezes, flag) and older exports
-  converted like the migration
-- `tests/services/test_seed.py` — every kind of rule, late-planned sessions
-- `tests/api/test_habits.py` — the endpoints above, including the three views and day notes; the old
-  endpoints (board, grid, status, detail, check-ins, breaks) are gone
-- `tests/services/test_habit_supports.py` — links at every level, the path from the habit, habits on an item and under it, no progress / weight / Next action change, refusals, removal, deletes and promote, export round trip and replace
-- `tests/api/test_habit_supports.py` — read, add, remove at every level; error codes; each item's `/habits`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `server/src/habits/judged.rs` — every rule above by name: your answer against the data, missing and late data, limits, bedtimes after midnight, the Sessions planned cut-off, rule changes, freezes, weekly and monthly targets, streaks, the last 4 weeks, Habits kept, pace, and recent periods against the whole list
+- `habits` scenario — the endpoints above, their errors, and the views after rule changes, answers, freezes, and notes
+- `server/tests/upgrades/` — habits from before schema 15
 - `web/src/lib/habits.test.ts` — rule lines, day row words (streaks, progress, every reason and reading), the row menu, Unfreeze, groups; week labels and cell taps; Recent days lines, streak figures, date ranges, history labels and calendar, freezes split
 - `web/src/lib/habitsPage.test.ts` — target and pace words (week and month), percentages and the change from last week; stats for all habits and for one habit; an unknown habit; the span from the address; month steps; week bands and ISO weeks
 - `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: a matrix row per habit, archived habits, a pill per day with its label, each target's pace, stats for all habits; opening a habit's detail (the address, stats narrowed, its note loaded and saved, the focus link) and closing it; ticking with a click and with a press; arrow keys between days and rows; switching to the month (its view, the address, the wording); flagging from the right-click menu (listed first, ticked, No flag clears), answering the day and archiving from the menu, a pill's right-click freezing the day; no habits yet
 - `web/src/lib/habitMatrix.test.ts` — the ring's share and words and the target-met moment; paint modes, the days a drag crosses, painted days; heatmap weeks with notes; sparkline points and paths; the target stepper's limits; the focus link
-- `tests/services/test_habit_notes.py` — writing, replacing, and removing a note; the days a note can have and its length; the habit page's `days` and notes; notes in export and import, and deleted with their habit
 - `web/src/lib/habitFlags.test.ts` — the three flags with their words, Priority first, the flag for screen readers
-- `tests/db/test_habit_flag_migration.py` — schema 16 adds `habit.flag` and keeps the habits, once
 - `web/src/pages/habits/HabitPage.test.tsx` — the habit page: rule line, figures, history summary, recent days, freezes; a recent day's menu; removing a freeze; archive and restore; Delete asking first, then going to the Habits page; an unknown habit
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — loading the day and its week; the day rows on Home: groups, reasons, progress, streaks; ticking and unticking; a data habit's icon opening the menu; the tiles ticking today, opening a habit's detail, the extra ring, and choosing which show
 - `web/src/lib/habitForm.test.ts` — fields from a habit, a new source's starting values, the rule sent for each schedule and check, rule changes (name and time of day not counted), field errors, clock inputs

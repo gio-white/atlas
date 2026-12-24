@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: Bring docs/ in line with the staged code change before committing. Maps each staged file under src/ or web/src/ to its docs through the code → doc map in docs/README.md, re-checks each doc against the code, updates and stages it, and adds the branch changelog fragment. Use before every commit that touches code, when the docs gate blocks a commit, or when the user mentions docs drift, docs-sync, or "Docs-Reviewed".
+description: Bring docs/ in line with the staged code change before committing. Maps each staged file under server/src/ or web/src/ to its docs through the code → doc map in docs/README.md, re-checks each doc against the code, updates and stages it, and adds the branch changelog fragment. Use before every commit that touches code, when the docs gate blocks a commit, or when the user mentions docs drift, docs-sync, or "Docs-Reviewed".
 ---
 
 # Docs sync
@@ -13,7 +13,7 @@ Code and docs change in the same commit (`.claude/rules/documentation.md`,
 1. **List the staged code.**
 
    ```bash
-   git diff --cached --name-only -- src web/src
+   git diff --cached --name-only -- server/src web/src
    ```
 
    If nothing is listed, there is nothing to sync.
@@ -28,7 +28,7 @@ Code and docs change in the same commit (`.claude/rules/documentation.md`,
    enums), Rules and calculations (exact definitions, not summaries), API (every endpoint row
    and service row), Screens, Tests (list new test files), Status. Fix anything stale or
    missing. Also check:
-   - new or removed routes → the API tables (`tests/test_docs_drift.py` checks this) and
+   - new or removed routes → the API tables (`server/src/drift.rs` checks this) and
      `docs/product/navigation.md` for SPA routes (`web/src/docs-drift.test.ts`);
    - schema changes → `docs/architecture/migrations.md` and `docs/architecture/data-model.md`;
    - user-facing text → `docs/product/ux-writing.md` (no slugs, enum values, or jargon on screen);
@@ -49,5 +49,5 @@ Code and docs change in the same commit (`.claude/rules/documentation.md`,
 
    Do not use the trailer to skip a doc that is out of date.
 
-7. Run the gates (`uv run pytest` includes the API drift test; `pnpm test` in `web/` includes
+7. Run the gates (`cargo test` includes the API drift test; `pnpm test` in `web/` includes
    the navigation drift test) and commit.

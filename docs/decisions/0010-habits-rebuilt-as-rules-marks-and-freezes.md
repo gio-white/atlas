@@ -17,7 +17,7 @@ day.
 - **A habit is self-contained** (D21). It no longer has a metric. Its rule says how often (every
   day, specific days, times a week, times a month) and how it is checked.
 - **Two checks only** (D28). *You tick it*: your answer for a day is a mark. *From your data*: a
-  source from a fixed registry (`src/atlas/domain/habit_sources.py`) reads sleep, screen
+  source from a fixed registry (`source_spec` in `server/src/habits/mod.rs`) reads sleep, screen
   sessions, or sessions, with a threshold and a value ("Wake time before 07:00"). Anything Atlas
   or a device cannot measure is ticked (owner, 2026-11-14); count, duration, quit, and "exactly"
   leave the create flow. There is no "your entries" source.

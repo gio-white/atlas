@@ -23,7 +23,7 @@ Integer primary keys are internal. Slugs are the human key and are what the API 
 
 Quests are one explicit table per level with typed foreign keys (all `RESTRICT`, all indexed) and CHECK constraints instead of a generic tree, so there are no cycles and an invalid parent combination cannot be stored.
 
-SQLite returns instants without a zone; they are UTC. `src/atlas/domain/instants.py` is the one place that turns them into UTC datetimes (`as_utc`), measures between them (`interval_minutes`), and finds a local day's bounds (`day_bounds`, and `naive_day_range` for a query).
+The database stores instants without a zone; they are UTC. `server/src/base/instant.rs` is the one place that reads, writes, and measures between them (`Instant`, `Day`), and `Store` (`base/store.rs`) finds a local day and its bounds.
 
 Metrics are not grouped. Each carries an `origin` saying how it came to exist: `manual` (set up by hand in Settings → Metrics), `habit` (made for a habit before schema 15; habits no longer make metrics, and the conversion archives these), `screen` (the backing metric of a screen app), or `journal` ([trackers and entries](../domain/trackers-and-entries.md#data-model), [decision 0008](../decisions/0008-areas-removed-metrics-carry-an-origin.md)).
 

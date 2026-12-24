@@ -72,13 +72,13 @@ Exports carry health days and workouts, never keys or deliveries
 
 ### Keys
 
-A key is `atlas_` and 32 random bytes. It is shown once. A given key is hashed and compared with
-`hmac.compare_digest`. It travels only in the `Authorization` header, so it stays out of logs, and
+A key is `atlas_` and 32 random bytes. It is shown once. A given key is hashed and looked
+up among the stored ones. It travels only in the `Authorization` header, so it stays out of logs, and
 opens only `POST /phone/deliveries`.
 
 ### Nights
 
-`src/atlas/domain/phone.py` turns pieces of sleep into nights:
+`server/src/phone/nights.rs` turns pieces of sleep into nights:
 
 1. Pieces are grouped by device. More than two hours between pieces starts another sleep.
 2. Apple's "Core" is stored as `light`. "Asleep" without a stage counts as time asleep with no
@@ -102,8 +102,9 @@ opens only `POST /phone/deliveries`.
 
 ### The Health file
 
-Read as a stream (`src/atlas/services/phone_history.py`), so its size doesn't matter much: 590 MB of
-XML takes about 15 seconds and 110 MB of memory. Steps are added up per source each day and the
+Kept in a temporary file while it arrives and read as a stream (`server/src/phone/history.rs`), so
+its size doesn't matter much: 650 MB of XML takes about 2 seconds and 35 MB of memory. The database
+stays free for other requests until everything is read. Steps are added up per source each day and the
 highest source counts, because a watch and a phone count the same walk. Weight is the day's last
 value; resting heart rate and variability are the day's mean. A figure the phone already sent is
 never overwritten by the file.
@@ -129,9 +130,8 @@ Conventions: [api-conventions](../architecture/api-conventions.md).
 | `POST` | `/phone/history` | Read a Health file (the zip as the body); stores it only with `save=true` | implemented |
 | `DELETE` | `/phone/other-data` | Delete nights and app sessions that didn't come from the phone | implemented |
 
-Service functions: `create_phone_key`, `delete_phone_key`, `use_phone_key`, `receive_delivery`,
-`import_health_history`, `phone_status`, `delete_other_data` (`services/phone.py`);
-`store_figures`, `store_workouts` (`services/health.py`).
+Code: `server/src/phone/` (`read.rs` a delivery, `nights.rs`, `apps.rs`, `history.rs`, `mod.rs` keys,
+status, and the routes) and `server/src/health.rs` (figures and workouts, for imports too).
 
 ## Screens
 
@@ -148,8 +148,8 @@ Sleep and Screen Time appear on their own pages. The Health page is still an emp
 
 ## Tests
 
-- `tests/domain/test_phone.py`, `tests/services/test_phone.py`, `tests/api/test_phone.py`
-- `tests/db/test_sleep_device_migration.py`
+- `server/src/phone/tests.rs` (whole deliveries, keys, and Health files, through the routes), and the
+  rules beside them in `nights.rs`, `apps.rs`, `read.rs`, and `health.rs`
 - `web/src/lib/phone.test.ts`, `web/src/components/settings/PhoneSettings.test.tsx`
 
 ## Status

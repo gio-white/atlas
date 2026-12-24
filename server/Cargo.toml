@@ -1,0 +1,35 @@
+[package]
+name = "atlas"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+description = "Atlas: the HTTP API, the web app's files, and the admin commands (docs/architecture)"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+encoding_rs = "0.8.44"
+fancy-regex = "0.22.0"
+getrandom = "0.4"
+html-escape = "0.3.1"
+http-body-util = "0.1"
+jiff = "1"
+quick-xml = { version = "0.41", default-features = false }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "fs", "io-util"] }
+tower-http = { version = "0.7", features = ["compression-gzip"] }
+unicode-normalization = "0.1.26"
+ureq = "3"
+url = "2.5.9"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

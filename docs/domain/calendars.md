@@ -78,21 +78,20 @@ These two arrived with schema 22, the first two with schema 17. All four are lef
 
 ## Rules and calculations
 
-Pure functions in `src/atlas/domain/calendars.py`; reading in
-`src/atlas/services/calendars.py`, sending in `src/atlas/services/calendar_push.py`, HTTP and tokens
-in `src/atlas/services/google_api.py`.
+In `server/src/calendars/`: signing in and the calendar list in `mod.rs`, events in `events.rs`,
+sending in `push.rs`, HTTP and tokens in `google.rs`.
 
-- **Consent** (`consent_url`): scope `calendar.readonly`, plus `calendar.app.created` when sessions
+- **Consent** (`consent`): scope `calendar.readonly`, plus `calendar.app.created` when sessions
   are to be sent (it reaches only calendars Atlas made itself), `access_type=offline` and
   `prompt=consent`, so Google always returns a refresh token and reconnecting repairs a revoked
   grant. A random `state` is kept in memory for 15 minutes and works once.
 - **Redirect URI**: `ATLAS_GOOGLE_REDIRECT_URI`, else `/calendars/google/callback` on the
   address the browser used, with `127.0.0.1` spelled `localhost` (Google allows `http://` only
   for `localhost`). Register that exact URI on the client; the setup steps show it.
-- **Calendar list** (`parse_calendar_list`): hidden and deleted calendars are left out; the main
-  calendar comes first. **Refresh list** (`sync_calendars`) adds new calendars, updates names,
+- **Calendar list** (`sync`): hidden and deleted calendars are left out; the main
+  calendar comes first. **Refresh list** adds new calendars, updates names,
   colours, and order, drops removed ones, and keeps your toggles.
-- **Events** (`parse_event`, `calendar_events`): `events.list` with `singleEvents=true` over
+- **Events** (`events.rs`): `events.list` with `singleEvents=true` over
   [`start`, `end`) (at most 62 days), every page. Cancelled events and events you declined are
   left out; an untitled event reads "Busy". A timed event keeps its instant (a floating time is
   read in `ATLAS_TZ`). An all-day event spans local midnight to local midnight of its days in
@@ -112,15 +111,15 @@ in `src/atlas/services/google_api.py`.
 
 ### Sending sessions
 
-- **What is sent**: planned and completed sessions that ended less than 30 days ago (`KEEP`) or are
+- **What is sent**: planned and completed sessions that ended less than 30 days ago (`KEEP_DAYS`) or are
   still to come, as timed events titled like their task, "✓ " in front once completed. Cancelled,
   missed ("Didn't happen"), and deleted sessions are taken out. A session that ended longer ago
   stays in Google as it was and is no longer followed.
-- **How** (`push_sessions`): compare the sessions with the fingerprints and send only what differs,
+- **How** (`push`): compare the sessions with the fingerprints and send only what differs,
   removals first. Nothing in the rest of Atlas calls it, so every way a session or task title changes
   is covered, and a change made while Google cannot be reached waits. `pending` counts these
   differences.
-- **When** (`PushWorker`, started with the server): looks every 10 seconds, a local query that asks
+- **When** (`start`, a thread of its own): looks every 10 seconds, a local query that asks
   Google nothing when nothing changed. After a failure it waits 20 seconds, then twice as long each
   time up to 15 minutes; a push that gets through elsewhere (a new sign-in, the switch) ends the wait.
 - **One way**: every 15 minutes, on starting, and after a sign-in or the switch, the Atlas calendar is
@@ -187,19 +186,10 @@ Connect from the computer Atlas runs on (`localhost`): Google only accepts `http
 
 ## Tests
 
-- `tests/domain/test_calendars.py` — consent URL, calendar list order and filtering, timed and
-  all-day events, cancelled, declined, and untitled events
-- `tests/services/test_calendars.py` (fake Google) — sign-in stores the account and mirrors
-  calendars; a state works once; no client → refused; a broken calendar reported apart; cache
-  and refresh; an expired access token refreshed once; a revoked grant asks to reconnect; sync
-  keeps toggles; disconnect forgets everything; range limits
-- `tests/services/test_calendar_push.py` (fake Google that keeps events) — every kind of change,
-  offline and lost answers, changes made in Google put back, the calendar deleted, off and on,
-  old sessions, permission unticked, expired sign-in, disconnect and reconnect, another account,
-  the worker's waits
-- `tests/api/test_calendars.py` — setup info before configuration, the sign-in round trip and
-  redirect, `return_to` never leaves the app, denied and stale sign-ins, toggle, events, sync,
-  disconnect
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `server/src/calendars/push/tests.rs` (a stand-in for Google that keeps events) — only what changed is sent, a lost answer, Google down, edits put back and your own events left alone, the calendar deleted, turning it off
+- `server/src/calendars/events.rs`, `mod.rs` — timed, all-day, cancelled, and declined events; the sign-in only comes back to the app
 - `web/src/pages/quests/PlanPage.test.tsx` — events drawn and hidden with their calendar, the
   setup steps
 

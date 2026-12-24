@@ -1,0 +1,12 @@
+CREATE TABLE area (id INTEGER PRIMARY KEY, slug VARCHAR NOT NULL UNIQUE, name VARCHAR NOT NULL, description VARCHAR, archived_at DATETIME);
+INSERT INTO "area" VALUES(1,'health','Health',NULL,NULL);
+CREATE TABLE habit (id INTEGER PRIMARY KEY, metric_id INTEGER NOT NULL, slug VARCHAR NOT NULL UNIQUE, name VARCHAR NOT NULL, period VARCHAR NOT NULL, target_value FLOAT NOT NULL, comparator VARCHAR NOT NULL, weekdays JSON, active_from DATE NOT NULL, active_to DATE);
+INSERT INTO "habit" VALUES(1,1,'meditated','meditated','DAY',1.0,'AT_LEAST',NULL,'2026-08-01',NULL);
+INSERT INTO "habit" VALUES(2,2,'pushups','pushups','DAY',1.0,'AT_LEAST',NULL,'2026-08-01',NULL);
+INSERT INTO "habit" VALUES(3,3,'deep-work','deep-work','DAY',1.0,'AT_LEAST',NULL,'2026-08-01',NULL);
+CREATE TABLE metric (id INTEGER PRIMARY KEY, area_id INTEGER NOT NULL, slug VARCHAR NOT NULL UNIQUE, name VARCHAR NOT NULL, value_type VARCHAR NOT NULL, unit VARCHAR, aggregation VARCHAR NOT NULL, direction VARCHAR NOT NULL, archived_at DATETIME);
+INSERT INTO "metric" VALUES(1,1,'meditated','meditated','BOOL',NULL,'SUM','HIGHER_IS_BETTER',NULL);
+INSERT INTO "metric" VALUES(2,1,'pushups','pushups','COUNT',NULL,'SUM','HIGHER_IS_BETTER',NULL);
+INSERT INTO "metric" VALUES(3,1,'deep-work','deep-work','DURATION',NULL,'SUM','HIGHER_IS_BETTER',NULL);
+CREATE TABLE schema_version (id INTEGER PRIMARY KEY, version INTEGER);
+INSERT INTO "schema_version" VALUES(1,9);

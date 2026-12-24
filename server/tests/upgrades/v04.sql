@@ -1,0 +1,12 @@
+CREATE TABLE area (id INTEGER PRIMARY KEY, slug VARCHAR UNIQUE, name VARCHAR, description TEXT, archived_at DATETIME);
+INSERT INTO "area" VALUES(1,'screen','Screen',NULL,NULL);
+CREATE TABLE entry (id INTEGER PRIMARY KEY, metric_id INTEGER, occurred_on DATE, occurred_at DATETIME, value_num FLOAT, value_bool BOOLEAN, value_text TEXT, note TEXT, source VARCHAR, created_at DATETIME);
+INSERT INTO "entry" VALUES(1,1,'2026-08-14',NULL,30.0,NULL,NULL,NULL,'CLI','2026-08-14T12:00:00+00:00');
+CREATE TABLE metric (id INTEGER PRIMARY KEY, area_id INTEGER, slug VARCHAR UNIQUE, name VARCHAR, value_type VARCHAR, unit VARCHAR, aggregation VARCHAR, direction VARCHAR, archived_at DATETIME);
+INSERT INTO "metric" VALUES(1,1,'instagram','Instagram','DURATION',NULL,'SUM','LOWER_IS_BETTER',NULL);
+CREATE TABLE schema_version (id INTEGER PRIMARY KEY, version INTEGER);
+INSERT INTO "schema_version" VALUES(1,4);
+CREATE TABLE screen_app (id INTEGER PRIMARY KEY, slug VARCHAR UNIQUE, name VARCHAR, category_id INTEGER, metric_id INTEGER UNIQUE, archived_at DATETIME);
+INSERT INTO "screen_app" VALUES(1,'instagram','Instagram',1,1,NULL);
+CREATE TABLE screen_category (id INTEGER PRIMARY KEY, slug VARCHAR UNIQUE, name VARCHAR, judgment VARCHAR, archived_at DATETIME);
+INSERT INTO "screen_category" VALUES(1,'entertainment','Entertainment','WASTE',NULL);

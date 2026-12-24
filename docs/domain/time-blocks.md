@@ -39,41 +39,40 @@ records that a session happened; it never completes the task.
 
 ## Rules and calculations
 
-Pure functions in `src/atlas/domain/quests.py`. Naive datetimes (as SQLite returns them) are
-read as UTC (`as_utc`).
+In `server/src/quests/sessions.rs`; the screens in `outline.rs` beside it. Stored times are UTC.
 
-- **Window** (`check_block_window`): `end_at` must be after `start_at`.
+- **Window** (`check_window`): `end_at` must be after `start_at`.
 - **Scheduling** (`check_can_schedule`): a completed task takes no new blocks until it is
   reopened; an archived task takes none.
 - **Planned effort** (`planned_minutes`): Σ (`end_at` − `start_at`) in minutes over the
-  blocks that hold time (not `cancelled` or `missed`, `TAKES_NO_TIME`) of the non-archived tasks
+  blocks that hold time (not `cancelled` or `missed`, `holds_time`) of the non-archived tasks
   under an item, summed up the tree. Shown beside
   the estimate and never called actual effort (brief P6.4).
-- **Session done** (`complete_block`): the block becomes `completed`; a `todo` task moves to
+- **Session done**: the block becomes `completed`; a `todo` task moves to
   `in_progress` (stamping `started_at`). An `in_progress` or `completed` task is unchanged.
   Nothing else changes (plan D11).
 - **Cancel**: the block becomes `cancelled`; the row is kept and the task is unchanged.
 - **Didn't happen** (`check_can_miss`): only a `scheduled` block whose start has passed can be
   marked; it becomes `missed`, the row is kept, and the task is unchanged. A block that has not
   started is cancelled instead.
-- **Back to planned** (`check_can_reopen`): a done, missed, or cancelled block becomes `scheduled`
+- **Back to planned**: a done, missed, or cancelled block becomes `scheduled`
   again while its task is open. The task keeps its status.
-- **Planning a past session again** (`reschedule_time_block`): in one commit, a `scheduled` block
+- **Planning a past session again**: in one commit, a `scheduled` block
   that has started becomes `missed` and a new block is created at the new time, so what did not
   happen stays on record and a failure changes nothing.
-- **Closing a task frees its time** (`frees_on_close`): completing or archiving a task cancels its
+- **Closing a task frees its time** (`call_off_ahead`): completing or archiving a task cancels its
   `scheduled` blocks that have not started. One already under way, or past, is left to be answered.
   Reopening the task does not bring them back ([decision 0028](../decisions/0028-closing-a-task-frees-its-sessions.md)).
-- **Time per day** (`_plan_days`): by the local day (`ATLAS_TZ`) a block starts on, Σ minutes of
+- **Time per day** (`plan_days`): by the local day (`ATLAS_TZ`) a block starts on, Σ minutes of
   the blocks that hold time (`planned_minutes`) and of the done ones (`done_minutes`).
 - **Sessions kept** (`sessions_kept`): of the blocks starting in a window that are due an answer
   (done, missed, or unconfirmed), how many are done; cancelled blocks and planned blocks that have
   not ended are left out ([home](home.md#rules-and-calculations)).
 - **Unconfirmed** (`is_unconfirmed`): `status = scheduled` and `end_at ≤ now`. Computed, never
   stored (plan D12).
-- **Overlap** (`overlapping_ids`): blocks that hold time whose intervals intersect another such
+- **Overlap** (`overlapping`): blocks that hold time whose intervals intersect another such
   block. Allowed; the calendar marks them.
-- **Needs a new time** (`needs_reschedule`): for an open task with no upcoming session, its last
+- **Needs a new time** (`needs_new_time`): for an open task with no upcoming session, its last
   session that ended and was not cancelled decides: still `scheduled` → `unconfirmed`, `missed` →
   `missed`. With neither, a due date before today (local, `ATLAS_TZ`) → `overdue`, also after a
   done session. Completed tasks and tasks with an upcoming session never need one.
@@ -101,7 +100,7 @@ block → 404; unknown, completed, or archived task, or `end_at ≤ start_at` �
 A block reads `{id, task_id, start_at, end_at, status, provider, external_event_id, created_at,
 updated_at, minutes, unconfirmed, overlaps}`.
 
-**Today** (`today_view`) for the local date `as_of` (default today in `ATLAS_TZ`):
+**Today** (`today`) for the local date `as_of` (default today in `ATLAS_TZ`):
 
 - `blocks` — non-cancelled blocks overlapping that local day, by start, each with its task
   (and the task's `path`).
@@ -112,7 +111,7 @@ updated_at, minutes, unconfirmed, overlaps}`.
 - `up_next` — the next action of each active goal and side quest (in position order), without
   duplicates and without tasks already on today's timeline.
 
-**Plan** (`plan_view`):
+**Plan** (`plan`):
 
 - `blocks` — every block (any status) overlapping [`start`, `end`), by start, each with its
   task; `overlaps` marks non-cancelled blocks that intersect another.
@@ -133,14 +132,7 @@ updated_at, minutes, unconfirmed, overlaps}`.
   of the range, by due date.
 - `days` — `{date, planned_minutes, done_minutes}` for every local day of the range.
 
-Service functions (`src/atlas/services/time_blocks.py`):
-
-| Function | Role |
-| -------- | ---- |
-| `list_time_blocks` / `get_time_block` / `create_time_block` / `update_time_block` / `delete_time_block` | CRUD. Datetimes are converted to UTC before they are stored or compared. |
-| `reopen_time_block` / `reschedule_time_block` | Back to planned; a past session planned again. |
-| `complete_time_block` / `cancel_time_block` / `miss_time_block` | Session outcome through `complete_block`; the task row changes only when it was `todo`. |
-| `today_view` / `plan_view` | Execution read models (`src/atlas/services/quest_views.py`). |
+Datetimes are converted to UTC before they are stored or compared. The task's row changes only when it was `todo`.
 
 ## Screens
 
@@ -272,18 +264,15 @@ the task's sessions:
 
 ## Tests
 
-- `tests/domain/test_quests.py` — planned effort, unconfirmed, session done (criterion 14), overlap, missed blocks hold no time, only a started planned session can be missed, sessions kept
-- `tests/services/test_time_blocks.py` — CRUD, UTC conversion, session done, cancel, and didn't happen (kept apart from cancel), overlaps, Today (local day, unconfirmed, due, up next), Plan, Not scheduled yet (a past, cancelled, or missing session leaves a task on it; a session in progress takes it off)
-- `tests/api/test_quests.py` — time block endpoints (including `/miss`), Today, Plan
-- `tests/db/test_quest_schema.py` — `end_at > start_at`, unique external event per provider
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `sessions` scenario — planning, done, cancelled, didn't happen, planned again, overlaps, Today, and Plan
 - `web/src/lib/timeBlocks.test.ts` — local ↔ UTC (pinned to Europe/Copenhagen, both offsets), window validation, Monday weeks and their UTC range, day placement and midnight clipping, lanes, defaults, path label, the Outcome achieved memory
 - `web/src/components/quests/time/execution.test.tsx` (jsdom):
   - Home's sessions: time range and path; Session done calls only the block endpoint; Outcome achieved confirms the first time, then calls only the task update; a past session is answered Yes (done) or No (didn't happen, never cancel).
   - Plan grid: a block in the right day column at the right hour; cancelled hidden by the toggle; overlaps marked; an empty slot opens with its date and hour.
   - Dialog: validation; create and edit in UTC; the picker leaves out Inbox and completed tasks.
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.
-- `tests/domain/test_reschedule.py` — needs a new time: unconfirmed, missed, overdue, upcoming and running sessions, cancelled and done sessions, completed tasks
-- `tests/services/test_time_blocks.py` — Plan's `unscheduled` (organized, open, under active parents, ordered) and `to_reschedule` (reasons and order)
 - `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the shelf's lists; answering a past session, and planning it again with an Undo that restores it; drag a task onto a day (snapped, estimate length, Undo), Escape, tap then a time; move a session (length kept, overlap named), resize it, Alt and arrows; due tasks; Google events drawn and hidden with their calendar; the setup steps
 - `web/src/lib/freeTime.test.ts` — gaps within the planning hours, none in the past, the next one long enough
 - `web/src/lib/planDrag.test.ts` — session length, placing, moving, and resizing inside a day

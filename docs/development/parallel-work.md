@@ -2,15 +2,16 @@
 
 How several feature branches run at the same time without colliding. Taken from §1.3–1.4 of
 the [November restructure plan](../plans/2026-11-restructure.md); the plan's track names (T1–T6)
-are the owners below. When a new plan defines new tracks, update the ownership table here.
+are the owners below. When a new plan defines new tracks, update the ownership table here. The server's files named below
+(`src/atlas/…`) are the Python ones of that time; today's are in the [overview](../architecture/overview.md#modules).
 
 ## Rules that keep branches from colliding
 1. **File ownership.** Each track edits only the files it owns (table below). If a track needs a
    change in a file it does not own, it writes it down under "Handoffs" in its PR, and the
    owner (or T6) makes it.
 2. **Shared files are edited only in your own feature's lines.** These are touched by several
-   tracks: `web/src/lib/api.ts`, `src/atlas/api/schemas.py`, `src/atlas/services/__init__.py`,
-   `src/atlas/api/app.py`, `tests/api/test_app.py`. Add or remove only the lines for your
+   tracks: `web/src/lib/api.ts`, `server/src/lib.rs`, `server/src/db/schema.sql`, `server/src/db/tables.rs`,
+   `server/src/home.rs`. Add or remove only the lines for your
    feature, never reorder or reformat others', and rebase on `main` before merging.
 3. **One schema change per wave.** Only T2 bumps the database schema in wave 1 (to version 11).
    T5 takes version 12 in wave 2. T3 makes no schema change (the pipeline comes later).

@@ -47,7 +47,7 @@ One contiguous sleep phase inside a session. Stages must fall inside the session
 
 ### Sleep week
 
-`sleep_week_math` is a pure function of `SleepSessionView` rows, `as_of`, an explicit timezone, and `days` (default 7, at least 1). The window is the **rolling `days` days ending at `as_of`** (`range_start = as_of - (days - 1)`, `range_end = as_of`; not the ISO week), one row per local wake date. A day with no night has `night = null`; the Sleep page shows it as **No data**.
+`sleep_view` (`server/src/sleep.rs`) works out the figures from the nights, `as_of`, the time zone, and `days` (default 7, at least 1). The window is the **rolling `days` days ending at `as_of`** (`range_start = as_of - (days - 1)`, `range_end = as_of`; not the ISO week), one row per local wake date. A day with no night has `night = null`; the Sleep page shows it as **No data**.
 
 - **Night per day** — the session with the longest interval whose `occurred_on` is that day (naps lose to the main night). `night` is the `as_of` row (last night).
 - **Offsets** — `bed_offset` / `wake_offset` and each stage segment's `start_offset` / `end_offset` are minutes relative to local midnight starting the wake date (`-50` is 23:10 the evening before, `425` is 07:05). The SPA plots and formats these; it never converts timezones.
@@ -70,11 +70,11 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 | `GET`    | `/sleep/sessions/{id}`   | Get one sleep session with stages                 | implemented |
 | `DELETE` | `/sleep/sessions/{id}`   | Delete a sleep session and its stages (API only; no UI) | implemented |
 
-Service functions (in `src/atlas/services/`, each taking an explicit `Session` first; see [overview](../architecture/overview.md#services)):
+In `server/src/sleep.rs`:
 
-| Function | Role |
-| -------- | ---- |
-| `log_sleep_session` / `list_sleep_sessions` / `get_sleep_session` / `sleep_stages` / `delete_sleep_session` / `sleep_view` | Sleep. `log_sleep_session` validates the interval and stages through `resolve_sleep_session`, derives `occurred_on` from the wake time in `ATLAS_TZ`, and stores the session plus its stages. Delete removes the stages first. `sleep_view(as_of, days)` checks `1 ≤ days ≤ 366` (`ValidationError` otherwise) and is `sleep_week_math` over the sessions whose `occurred_on` falls in the window (no other session can change it); `last_recorded_at` is still read over every session. `sleep_night_readings(start, end)` gives the night of each day in a range that has one, the same night `sleep_week_math` picks, as bedtime, wake time, and time asleep only (`night_readings`, `NightReading`: the same arithmetic as `sleep_night`, without the stage breakdown); data habits read it ([habits](habits.md#readings)). |
+| Part | What to know |
+| ---- | ------------ |
+| Nights | Logging one (`log_night`) checks the interval and stages, derives `occurred_on` from the wake time in `ATLAS_TZ`, and stores the session plus its stages. Delete removes the stages first. `sleep_view` checks `1 ≤ days ≤ 366` (400 otherwise) and reads the sessions whose `occurred_on` falls in the window (no other session can change it); `last_recorded_at` is still read over every session. `nights` gives the night of each day in a range that has one, the same night the Sleep page picks, as bedtime, wake time, and time asleep only; data habits read it ([habits](habits.md#readings)). |
 
 ## Screens
 
@@ -95,9 +95,9 @@ Route inventory with status: [navigation](../product/navigation.md).
 
 ## Tests
 
-- `tests/domain/test_sleep.py` (including `night_readings` giving the same nights as `sleep_week_math`)
-- `tests/services/test_sleep.py`
-- `tests/api/test_sleep.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `screen-and-sleep` and `demo` scenarios
 - `web/src/lib/sleep.test.ts`, `web/src/lib/freshness.test.ts`
 - `web/src/pages/displayOnly.test.tsx` (no capture controls, No data gaps, range request, empty state)
 

@@ -29,7 +29,7 @@ export const TIME_OF_DAY_LABEL: Record<TimeOfDay, string> = {
 const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** The start of a data rule's line, e.g. "Wake time" in "Wake time before 07:00". Mirrors the
- * API's source registry (src/atlas/domain/habit_sources.py). */
+ * API's source registry (server/src/habits/mod.rs). */
 const SOURCE_SUBJECT: Record<HabitSource, string> = {
   wake_time: 'Wake time',
   bedtime: 'Bedtime',

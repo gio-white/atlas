@@ -9,7 +9,8 @@ Sleep and Screen Time are **display-only** in the web app. Their pages show data
 offer a way to type, edit, or delete nights or app sessions. The data comes from your iPhone:
 a [Shortcut](iphone-shortcut.md) sends it today, Atlas's own app later
 ([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)). Until it is set up the
-demo seed (`uv run atlas seed`) fills both with synthetic data. The reasoning is recorded in [decision 0004](../decisions/0004-device-data-is-display-only.md).
+demo seed (`cargo atlas seed`) fills both with synthetic data. The reasoning is recorded in
+[decision 0004](../decisions/0004-device-data-is-display-only.md).
 
 What is *configuration* rather than data — which category an app belongs to, whether a
 category counts as good or bad, daily caps, device names — stays editable. It lives in Settings, apart from the display:

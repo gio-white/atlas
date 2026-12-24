@@ -1,0 +1,13 @@
+entry: id=1, metric_id=1, occurred_on=2026-08-13, value_num=40, note=morning, source=CLI, created_at=2026-08-13 08:00:00
+habit: id=1, slug=meditate, name=Meditate, time_of_day=MORNING, first_day=2026-08-01, created_at=2026-12-24 12:00:00.000000
+habit_rule: id=1, habit_id=1, starts_on=2026-08-01, frequency=EVERY_DAY, check=MANUAL, created_at=2026-12-24 12:00:00.000000
+metric: id=1, slug=pushups, name=Pushups, value_type=COUNT, unit=reps, aggregation=SUM, direction=HIGHER_IS_BETTER, origin=MANUAL
+metric: id=2, slug=meditate, name=Meditate, value_type=BOOL, aggregation=SUM, direction=HIGHER_IS_BETTER, origin=HABIT, archived_at=2026-12-24 12:00:00.000000
+metric: id=3, slug=instagram, name=Instagram, value_type=DURATION, unit=min, aggregation=SUM, direction=LOWER_IS_BETTER, origin=SCREEN
+metric: id=4, slug=journal, name=Journal, value_type=TEXT, aggregation=LAST, direction=NEUTRAL, origin=JOURNAL
+metric: id=5, slug=retired, name=Retired, value_type=COUNT, aggregation=SUM, direction=NEUTRAL, origin=MANUAL, archived_at=2026-05-01 00:00:00
+metric: id=6, slug=retired-earlier, name=Retired earlier, value_type=COUNT, aggregation=SUM, direction=NEUTRAL, origin=MANUAL, archived_at=2026-01-01 00:00:00
+metric: id=7, slug=youtube, name=YouTube, value_type=DURATION, unit=min, aggregation=SUM, direction=LOWER_IS_BETTER, origin=SCREEN
+screen_app: id=1, slug=instagram, name=Instagram, category_id=1, metric_id=3
+screen_app: id=2, slug=youtube, name=YouTube, category_id=1, metric_id=7
+screen_category: id=1, slug=social, name=Social, judgment=WASTE

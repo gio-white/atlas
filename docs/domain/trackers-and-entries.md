@@ -97,12 +97,12 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 | `PATCH`  | `/metrics/{slug}`        | Update name, unit, and direction              | implemented |
 | `POST`   | `/metrics/{slug}/archive`| Archive a metric                              | implemented |
 
-Service functions (in `src/atlas/services/`, each taking an explicit `Session` first; see [overview](../architecture/overview.md#services)):
+In `server/src/trackers.rs`:
 
-| Function | Role |
-| -------- | ---- |
-| `create_metric` / `list_metrics` / `get_metric` / `update_metric` / `archive_metric` | Metrics, keyed by slug. `create_metric` takes a slug or, without one, derives it from the name (`slug_from_name`), and marks the metric with an `origin` (`manual` unless a service passes another). `list_metrics` hides archived metrics unless asked. `update_metric` may change name, unit, and direction, not `value_type` or `aggregation`. |
-| `log_entry` / `list_entries` / `amend_entry` / `delete_entry` | Capture, history, and correction. `list_entries` returns `(entry, metric slug)` pairs newest first (`occurred_on`, then `created_at`, then `id`), optionally filtered by metric slug, with automatic data left out (`include_automatic=False` drops entries whose metric has an origin in `AUTOMATIC_METRIC_ORIGINS`, today `screen`), and an inclusive `start_on` / `end_on` range, capped by `limit` (at least 1). `log_entry` accepts a metric slug and a single `value`; a bool metric with no value stores `true`. Multiple entries per day remain allowed. Logging to an archived metric is rejected; amend and delete still work. Logging to a screen-app metric also inserts a duration-only `screen_session`. |
+| Part | What to know |
+| ---- | ------------ |
+| Metrics | Keyed by slug. Creating one takes a slug or, without one, derives it from the name (`slug_from_name`), and marks the metric with an `origin` (`manual` unless a feature makes it). The list hides archived metrics unless asked. An edit may change name, unit, and direction, not `value_type` or `aggregation`. |
+| Entries | Capture, history, and correction. The list is newest first (`occurred_on`, then `created_at`, then `id`), optionally filtered by metric slug, with automatic data left out (entries whose metric has the origin `screen`), and an inclusive `start_on` / `end_on` range, capped by `limit` (at least 1). Logging takes a metric slug and a single `value`; a bool metric with no value stores `true`. Multiple entries per day remain allowed. Logging to an archived metric is rejected; amend and delete still work. Logging to a screen-app metric also inserts a duration-only `screen_session`. |
 
 ## Screens
 
@@ -122,13 +122,13 @@ History of entries: [history](history.md). Route inventory with status: [navigat
 
 ## Tests
 
-- `tests/domain/test_buckets.py`, `tests/domain/test_rollup.py`
-- `tests/services/test_metrics.py`, `tests/services/test_entries.py`
-- `tests/api/test_metrics.py`, `tests/api/test_entries.py`
+Scenarios are whole conversations with the server ([testing](../development/testing.md)).
+
+- `trackers` scenario — metrics of every type, entries, and their errors
+- `server/tests/upgrades/` — metrics from before schema 12
 - `web/src/lib/value.test.ts`, `web/src/lib/entries.test.ts`
 - `web/src/components/LogForm.test.tsx`, `web/src/components/LogDialog.test.tsx` (only managed metrics are offered)
 - `web/src/pages/settings/MetricsPage.test.tsx` (only managed metrics are listed, in plain words; create from a name; edit; archive asks first), `web/src/lib/labels.test.ts`
-- `tests/db/test_schema.py` (the schema 12 migration from areas to origins), `tests/services/test_port.py` (exports from before schema 12)
 
 ## Status
 
