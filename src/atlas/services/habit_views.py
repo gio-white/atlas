@@ -173,19 +173,27 @@ def habit_clock(as_of: date | None = None, now: datetime | None = None) -> Clock
 
 
 def _settle_streaks(
-    session: Session, results: Sequence[AnyResults], last: date, clock: Clock
+    session: Session,
+    results: Sequence[AnyResults],
+    last: date,
+    clock: Clock,
+    data: AnyData | None,
 ) -> Sequence[AnyResults]:
     """Recent periods answer most streaks; a habit whose streak runs past them is worked out
     again from its first day, so every streak stays exact."""
     long = [item.habit for item in results if not item.streak_settled()]
     if not long:
         return results
-    full = {item.habit.id: item for item in habit_results(session, long, last, clock)}
+    full = {item.habit.id: item for item in habit_results(session, long, last, clock, data)}
     return [full.get(item.habit.id, item) for item in results]
 
 
 def habits_day(
-    session: Session, *, as_of: date | None = None, now: datetime | None = None
+    session: Session,
+    *,
+    as_of: date | None = None,
+    now: datetime | None = None,
+    data: AnyData | None = None,
 ) -> HabitsDay:
     """The Day tab (brief §7): today's scheduled habits with their results, Morning first, and
     the Monday–Sunday strip of how many were done each day."""
@@ -195,9 +203,9 @@ def habits_day(
     sunday = monday + timedelta(days=6)
     last = max(sunday, day)
     recent = habit_results(
-        session, _active(session), last, clock, since=monday - timedelta(weeks=STREAK_WEEKS)
+        session, _active(session), last, clock, data, since=monday - timedelta(weeks=STREAK_WEEKS)
     )
-    results = _settle_streaks(session, recent, last, clock)
+    results = _settle_streaks(session, recent, last, clock, data)
     week = [_count(results, monday + timedelta(days=offset)) for offset in range(7)]
     scheduled = [item for item in results if item.day(day).status is not DayStatus.NOT_SCHEDULED]
     views = habit_views_on(session, [item.habit for item in scheduled], day)
@@ -216,13 +224,17 @@ def habits_day(
 
 
 def habits_week(
-    session: Session, *, as_of: date | None = None, now: datetime | None = None
+    session: Session,
+    *,
+    as_of: date | None = None,
+    now: datetime | None = None,
+    data: AnyData | None = None,
 ) -> HabitsSpan:
     """The Habits page's Week view: every active habit's Monday–Sunday with its week target and
     pace, and the figures under the calendar, with the last 8 weeks."""
     clock = habit_clock(as_of, now)
     first = bucket_for(clock.today, Period.WEEK).start
-    return _habits_span(session, Period.WEEK, first, clock, TREND_WEEKS, now)
+    return _habits_span(session, Period.WEEK, first, clock, TREND_WEEKS, now, data)
 
 
 def habits_month(
@@ -242,6 +254,7 @@ def _habits_span(
     clock: Clock,
     trend_count: int,
     now: datetime | None,
+    data: AnyData | None = None,
 ) -> HabitsSpan:
     """One week or month of the Habits page, starting on `first`. "Before" is the same days of
     the span before, judged like for like (its last day as "today")."""
@@ -253,7 +266,7 @@ def _habits_span(
     spans = [bucket_for(first, span)]
     while len(spans) < trend_count:
         spans.insert(0, previous_bucket(spans[0]))
-    data = load_habit_data(session, last)
+    data = data or load_habit_data(session, last)
     results = habit_results(session, _active(session), last, clock, data)
     before = {
         habit.id: figure

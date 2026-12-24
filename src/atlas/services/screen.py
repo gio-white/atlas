@@ -663,7 +663,8 @@ def screen_view(session: Session, *, as_of: date | None = None) -> ScreenView:
         )
         for category in categories
     ]
-    specs = [_app_spec(session, app, category_by_id) for app in apps]
+    metrics = _metric_slugs(session, apps)
+    specs = [_app_spec(app, category_by_id, metrics) for app in apps]
     category_specs = [
         ScreenCategorySpec(slug=category.slug, judgment=ScreenJudgment(category.judgment))
         for category in categories
@@ -700,7 +701,8 @@ def screen_dashboard(
     categories = list_screen_categories(session)
     apps = list_screen_apps(session)
     category_by_id = {category.id: category for category in categories}
-    specs = [_app_spec(session, app, category_by_id) for app in apps]
+    metrics = _metric_slugs(session, apps)
+    specs = [_app_spec(app, category_by_id, metrics) for app in apps]
     category_specs = [
         ScreenCategorySpec(slug=category.slug, judgment=ScreenJudgment(category.judgment))
         for category in categories
@@ -835,14 +837,22 @@ def _validate_budget_target(
     return category.slug
 
 
+def _metric_slugs(session: Session, apps: list[ScreenApp]) -> dict[int | None, str]:
+    """The slug of each app's metric, in one read."""
+    ids = [app.metric_id for app in apps]
+    rows = session.exec(select(Metric.id, Metric.slug).where(col(Metric.id).in_(ids))).all()
+    return dict(rows)
+
+
 def _app_spec(
-    session: Session,
     app: ScreenApp,
     category_by_id: dict[int | None, ScreenCategory],
+    metrics: dict[int | None, str],
 ) -> ScreenAppSpec:
     category = category_by_id[app.category_id]
-    metric = metric_by_id(session, app.metric_id)
-    return ScreenAppSpec(slug=app.slug, category_slug=category.slug, metric_slug=metric.slug)
+    return ScreenAppSpec(
+        slug=app.slug, category_slug=category.slug, metric_slug=metrics[app.metric_id]
+    )
 
 
 def screen_session_views(

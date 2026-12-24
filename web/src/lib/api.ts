@@ -1734,6 +1734,51 @@ export function getChallenges(asOf?: string): Promise<ChallengesView> {
   return request(`/views/challenges${queryString({ as_of: asOf })}`)
 }
 
+/** Everything Home shows, in one answer: each field is what the route it is named after gives. */
+export type HomeAnswer = {
+  today: TodayQuests
+  sleep: SleepView
+  screen: ScreenDashboard
+  screen_days: ScreenDashboard['daily']
+  habits_day: HabitsDay
+  habits_week: HabitsSpanView
+  freezes: HabitFreeze[]
+  habits: Habit[]
+  week: WeekSoFar
+  challenges: ChallengesView
+  quests: MainQuests
+}
+
+/** The read `index.html` starts for Home before the app's code has arrived. */
+type EarlyHome = { path: string; answer: Promise<Response> }
+
+const homePath = (asOf: string) => `/views/home${queryString({ as_of: asOf })}`
+
+let early: { path: string; home: Promise<HomeAnswer | null> } | null = null
+
+/** That read's answer when it is for `asOf`: null when there is none or it failed. */
+export function earlyHome(asOf: string): Promise<HomeAnswer | null> {
+  const holder = globalThis as { atlasEarlyHome?: EarlyHome }
+  const started = holder.atlasEarlyHome
+  if (started !== undefined) {
+    holder.atlasEarlyHome = undefined
+    early = {
+      path: started.path,
+      home: started.answer
+        .then((response) => (response.ok ? (response.json() as Promise<HomeAnswer>) : null))
+        .catch(() => null),
+    }
+  }
+  return early?.path === homePath(asOf) ? early.home : Promise.resolve(null)
+}
+
+/** Home's answer. The early read is used once: later calls ask the server again. */
+export async function getHome(asOf: string): Promise<HomeAnswer> {
+  const started = earlyHome(asOf)
+  early = null
+  return (await started) ?? request(homePath(asOf))
+}
+
 /** Join a catalog challenge. `use_habits` maps a catalog habit to one of yours, so it counts
  * instead of a new habit; `session_items` narrows a session total to one quest item. */
 export function joinChallenge(

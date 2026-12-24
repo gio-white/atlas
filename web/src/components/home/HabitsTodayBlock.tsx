@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import {
   getHabitsDay,
   getHabitsSpan,
+  type Habit,
   type HabitFreeze,
   type HabitsDay,
   type HabitsSpanView,
@@ -42,6 +43,17 @@ export async function loadHabitsToday(day: string): Promise<HabitsToday> {
     listFreezes(),
     listHabits(),
   ])
+  return habitsToday(day, view, week, freezes, habits)
+}
+
+/** The Habits card's part of Home from its reads. */
+export function habitsToday(
+  day: string,
+  view: HabitsDay,
+  week: HabitsSpanView | null,
+  freezes: HabitFreeze[],
+  habits: Habit[],
+): HabitsToday {
   // Habits opens on the same week.
   if (week !== null) keepView(viewKey.habits('week', day), habitsLoaded(week, freezes, habits))
   return { view, week, freezes, hasHabits: habits.some((habit) => habit.archived_at === null) }

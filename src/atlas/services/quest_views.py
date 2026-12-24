@@ -30,7 +30,6 @@ from atlas.services.quests import (
     QuestIndex,
     TaskView,
     block_item,
-    block_view,
     parent_key,
 )
 from atlas.settings import load_settings
@@ -160,10 +159,14 @@ class PlanView:
 
 
 def main_quests_view(
-    session: Session, *, include_archived: bool = False, now: datetime | None = None
+    session: Session,
+    *,
+    include_archived: bool = False,
+    now: datetime | None = None,
+    index: QuestIndex | None = None,
 ) -> MainQuestsView:
     now = _now(now)
-    index = QuestIndex(session)
+    index = index or QuestIndex(session)
     ambitions = [
         _ambition_section(index, ambition_id, now, include_archived)
         for ambition_id in _roots(index, QuestKind.AMBITION, include_archived)
@@ -284,18 +287,22 @@ def inbox_view(session: Session, *, now: datetime | None = None) -> InboxView:
 
 
 def today_view(
-    session: Session, *, as_of: date | None = None, now: datetime | None = None
+    session: Session,
+    *,
+    as_of: date | None = None,
+    now: datetime | None = None,
+    index: QuestIndex | None = None,
 ) -> TodayView:
     """Today's non-cancelled blocks (local day in ATLAS_TZ), every unconfirmed block, open tasks
     due today or earlier, and the next action of each active goal and side quest."""
     now = _now(now)
     day = resolve_today(as_of)
     start, end = local_day_bounds(day)
-    index = QuestIndex(session)
+    index = index or QuestIndex(session)
     blocks: list[ScheduledBlock] = []
     for rows in index.blocks.values():
         for row in rows:
-            view = block_view(row)
+            view = index.block(row)
             if (
                 view.status is not TimeBlockStatus.CANCELLED
                 and view.start_at < end
@@ -339,14 +346,14 @@ def plan_view(
         if as_utc(row.start_at) < end and as_utc(row.end_at) > start
     ]
     rows.sort(key=lambda row: (as_utc(row.start_at), row.id))
-    overlaps = overlapping_ids([block_view(row) for row in rows])
+    overlaps = overlapping_ids([index.block(row) for row in rows])
     today = now.astimezone(load_settings().timezone).date()
     unscheduled: list[Any] = []
     to_reschedule: list[RescheduleItem] = []
     for row in index.rows[QuestKind.TASK].values():
         if not _plannable(index, row):
             continue
-        blocks = [block_view(block) for block in index.blocks.get(row.id, [])]
+        blocks = [index.block(block) for block in index.blocks.get(row.id, [])]
         if any(_upcoming(block, now) for block in index.blocks.get(row.id, [])):
             continue
         due = needs_reschedule(TaskStatus(row.status), blocks, row.due_on, today, now)
@@ -383,7 +390,7 @@ def plan_view(
         to_reschedule=to_reschedule,
         unconfirmed=_unconfirmed(index, now),
         due=[index.task_view(row.id, now) for row in _due_between(index, start, end)],
-        days=_plan_days([block_view(row) for row in rows], start, end),
+        days=_plan_days([index.block(row) for row in rows], start, end),
     )
 
 
@@ -413,7 +420,7 @@ def _unconfirmed(index: QuestIndex, now: datetime) -> list[ScheduledBlock]:
         row
         for rows in index.blocks.values()
         for row in rows
-        if is_unconfirmed(block_view(row), now)
+        if is_unconfirmed(index.block(row), now)
         and index.rows[QuestKind.TASK][row.task_id].archived_at is None
     ]
     rows.sort(key=lambda row: (as_utc(row.start_at), row.id))
