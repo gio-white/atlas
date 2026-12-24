@@ -2,7 +2,7 @@
 
 What an iPhone sends to `POST /phone/deliveries`, whoever writes it: the
 [Shortcut](iphone-shortcut.md) today, Atlas's own app later
-([decision 0034](../decisions/0034-your-own-iphone-app-is-the-end-point.md)). How it is stored:
+([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)). How it is stored:
 [phone](../domain/phone.md). A complete sample the tests read: `tests/fixtures/phone/delivery.json`.
 
 ## The request

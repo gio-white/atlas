@@ -1,4 +1,4 @@
-# 0034 — Your own iPhone app is the end point; a Shortcut sends the data until then
+# 0035 — Your own iPhone app is the end point; a Shortcut sends the data until then
 
 Status: accepted (2026-12-24, Giorgio's picks from the options page). The receiving side and the
 Shortcut route are built. **The app is to be built later.**

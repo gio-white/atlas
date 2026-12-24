@@ -1,7 +1,7 @@
 # Sending data with an iPhone Shortcut
 
 The way in until Atlas has its own app
-([decision 0034](../decisions/0034-your-own-iphone-app-is-the-end-point.md)).
+([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)).
 
 > **Not tried on a real iPhone yet.** Atlas's side is tested with the documents these steps should
 > produce. The names of actions and the text they write can differ with your iOS version and

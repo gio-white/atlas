@@ -4,7 +4,7 @@
 
 Your iPhone sends sleep, health figures, workouts, and Screen Time to Atlas, and Atlas stores each
 thing once. Today a Shortcut sends them; later Atlas's own app
-([decision 0034](../decisions/0034-your-own-iphone-app-is-the-end-point.md)).
+([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)).
 
 ## Concepts
 
