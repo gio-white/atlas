@@ -13,13 +13,14 @@ import {
 } from './nav'
 
 describe('destinations', () => {
-  it('lists the five rail destinations in order, with Settings apart', () => {
+  it('lists the six destinations in dock order, with Settings apart', () => {
     expect(DESTINATIONS.map((destination) => destination.label)).toEqual([
       'Home',
       'Quests',
       'Habits',
       'Stats',
       'Library',
+      'Tools',
     ])
     expect(SETTINGS.label).toBe('Settings')
   })

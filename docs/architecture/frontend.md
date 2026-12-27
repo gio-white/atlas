@@ -37,7 +37,7 @@ Package manager is pnpm (`web/pnpm-lock.yaml`, `packageManager` in `web/package.
 
 `web/src/lib/devicePreference.ts` is the one way to `localStorage`: `readStored` / `writeStored` for a
 plain value, and `devicePreference(key, parse, format)` for one the app follows at once in every
-tab (your colour, cards, clock style, dock, orb, focus tools). Storage that is blocked or full
+tab (your colour, cards, clock style, dock, orb). Storage that is blocked or full
 falls back to the default.
 
 ## Dates

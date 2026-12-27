@@ -1,6 +1,5 @@
 import { ListChecks } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { HabitDayList } from '@/components/habits/HabitDayList'
 import { NewHabitButton } from '@/components/habits/NewHabitButton'
@@ -18,8 +17,15 @@ import {
   listHabits,
 } from '@/lib/api'
 import { dayCountLabel } from '@/lib/habits'
-import { homeHabits, readHomeHabits, saveHomeHabits } from '@/lib/homeHabits'
+import {
+  homeHabits,
+  homeTiles,
+  NARROW_HABITS,
+  readHomeHabits,
+  saveHomeHabits,
+} from '@/lib/homeHabits'
 import { habitsLoaded, viewKey } from '@/lib/pageViews'
+import { EXTRA_WIDE, useMediaQuery } from '@/lib/useMediaQuery'
 import { cn, todayIso } from '@/lib/utils'
 import { keepView } from '@/lib/viewCache'
 
@@ -60,9 +66,10 @@ export function habitsToday(
 }
 
 /**
- * Home's Habits block: up to six habits as tiles (`HabitTiles`), the ones you pick with **Choose**.
- * Press a tile's ring to tick it for the day Home shows, its name for the habit's detail; **All
- * habits** opens the full set. If the week cannot load it lists the day's scheduled habits instead
+ * Home's Habits block: square tiles (`HabitTiles`), three by two, or four by two from xl once there
+ * are more than six; **Choose** picks which. Press a tile's ring to tick it for the day Home shows,
+ * its name for the habit's detail; past the places there are, the last tile opens the full set.
+ * With four columns the card carries `habits-wide`, for the row it sits in to give it more room. If the week cannot load it lists the day's scheduled habits instead
  * (`HabitDayList`). The count beside the heading covers every habit of the day, not only the tiles.
  * After a change `onChanged` reloads Home, so Habits kept in This week so far follows.
  */
@@ -79,11 +86,16 @@ export function HabitsTodayBlock({
 }) {
   const actions = useDayActions(onChanged)
   const [chosen, setChosen] = useState(readHomeHabits)
-  const [choosing, setChoosing] = useState(false)
+  const wide = useMediaQuery(EXTRA_WIDE)
   const view = habits?.view
   const week = habits?.week ?? null
-  const rows = week === null ? [] : homeHabits(week.rows, chosen)
-  const tiles = week !== null && week.rows.length > 0
+  const tiles =
+    week === null || week.rows.length === 0
+      ? null
+      : homeTiles(week.rows, chosen, wide ? undefined : NARROW_HABITS)
+  // While you choose, the card keeps the columns it had, so its width does not follow each tick.
+  const [held, setHeld] = useState<3 | 4 | null>(null)
+  const choosing = held !== null
 
   function choose(slugs: string[]) {
     setChosen(slugs)
@@ -101,60 +113,52 @@ export function HabitsTodayBlock({
         view !== undefined && view.total > 0 ? dayCountLabel(view.done, view.total) : undefined
       }
       control={
-        tiles && (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              aria-pressed={choosing}
-              onClick={() => setChoosing((on) => !on)}
-            >
-              {/* Both words keep their room, so the button never changes width. */}
-              <span className="grid">
-                <span className={cn('col-start-1 row-start-1', choosing && 'invisible')}>
-                  Choose
-                </span>
-                <span className={cn('col-start-1 row-start-1', !choosing && 'invisible')}>
-                  Ready
-                </span>
-              </span>
-            </Button>
-            <Button asChild size="sm" variant="secondary" className="max-sm:hidden">
-              <Link to={{ pathname: '/habits', search }}>All habits</Link>
-            </Button>
-          </>
+        tiles !== null && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            aria-pressed={choosing}
+            onClick={() => setHeld(choosing ? null : tiles.columns)}
+          >
+            {/* Both words keep their room, so the button never changes width. */}
+            <span className="grid">
+              <span className={cn('col-start-1 row-start-1', choosing && 'invisible')}>Choose</span>
+              <span className={cn('col-start-1 row-start-1', !choosing && 'invisible')}>Ready</span>
+            </span>
+          </Button>
         )
       }
       search={search}
       unavailable={habits === null}
-      className={className}
+      className={cn((held ?? tiles?.columns) === 4 && 'habits-wide', className)}
     >
       {habits === null || view === undefined ? null : !habits.hasHabits ? (
         <div className="flex flex-col items-start gap-2">
           <BlockEmpty>No habits yet</BlockEmpty>
           <NewHabitButton size="sm" />
         </div>
-      ) : week !== null && tiles ? (
+      ) : week !== null && tiles !== null ? (
         <div className="@container flex min-h-0 flex-1 flex-col gap-3">
           {actions.error !== null && <PageError message={actions.error} />}
           {choosing ? (
             <div className="scroll-fade -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-6 lg:max-h-[24rem]">
               <HabitChooser
                 rows={week.rows}
-                shown={rows.map((row) => row.habit.slug)}
+                shown={homeHabits(week.rows, chosen).map((row) => row.habit.slug)}
                 onChange={choose}
               />
             </div>
-          ) : rows.length === 0 ? (
-            <BlockEmpty>No habits on Home. Press Choose to pick up to six.</BlockEmpty>
+          ) : tiles.rows.length === 0 ? (
+            <BlockEmpty>No habits on Home. Press Choose to pick up to eight.</BlockEmpty>
           ) : (
             <HabitTiles
               week={week}
-              rows={rows}
+              tiles={tiles}
               day={view.day}
               freezes={habits.freezes}
               actions={actions}
+              search={search}
               onChanged={onChanged}
             />
           )}

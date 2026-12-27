@@ -62,7 +62,10 @@ export function HomeBlock({
       variant="panel"
       radius={32}
       aria-labelledby={headingId}
-      className={cn('relative flex flex-col gap-3 rounded-card p-4 md:gap-4 md:p-6', className)}
+      className={cn(
+        'relative flex flex-col gap-3 rounded-card p-4 md:gap-4 md:p-6 lg:px-5.5 lg:py-5',
+        className,
+      )}
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -99,7 +102,7 @@ export function HomeBlock({
                 aria-label={expand.label}
                 title={expand.label}
                 aria-haspopup="dialog"
-                className="squircle flex size-10 items-center justify-center bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                className="rounded-full flex size-10 items-center justify-center bg-raised text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
                 <Maximize2 className="size-4" aria-hidden />
               </button>

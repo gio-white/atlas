@@ -169,20 +169,6 @@ describe('FloatingOrb', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('hides and shows the focus tools, on Home only', () => {
-    renderOrb('/')
-    press(orb())
-    fireEvent.click(screen.getByRole('menuitem', { name: /Hide focus tools/ }))
-    expect(window.localStorage.getItem('atlas-home-tools')).toBe('hidden')
-    press(orb())
-    fireEvent.click(screen.getByRole('menuitem', { name: /Show focus tools/ }))
-    expect(window.localStorage.getItem('atlas-home-tools')).toBe('shown')
-    cleanup()
-    renderOrb()
-    press(orb())
-    expect(screen.queryByRole('menuitem', { name: /focus tools/ })).toBeNull()
-  })
-
   it('shows on Home alone when set to Home only, and nowhere when off', () => {
     window.localStorage.setItem(SPHERE_STORAGE_KEY, JSON.stringify({ show: 'home' }))
     renderOrb()

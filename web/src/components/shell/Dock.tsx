@@ -213,7 +213,7 @@ type DockItemProps = {
 }
 
 /**
- * One destination, a tile like the focus tools': its icon, in your colour on the page you're on,
+ * One destination, a tile: its icon, in your colour on the page you're on,
  * and its accessible name. A soft highlight glides to the tile you point at or tab to, and its
  * name slides out above. Pressing sinks it to 0.94; letting go springs it back past 1. Pointing at
  * it (or opening its page) plays the icon's small motion.
@@ -270,7 +270,7 @@ function DockItem({
         whileHover={reduced ? undefined : 'play'}
         whileTap={reduced ? undefined : { scale: 0.94, transition: PRESS }}
         transition={{ scale: RELEASE }}
-        className="dock-tile relative flex size-11 items-center justify-center rounded-2xl outline-none md:w-[52px]"
+        className="dock-tile relative flex size-11 items-center justify-center rounded-2xl outline-none max-[22.5rem]:w-9 md:w-[52px]"
       >
         {current && <RailHighlight layoutId="dock-current" className="dock-current" />}
         {pointed && !current && <RailHighlight layoutId="dock-pointed" />}
@@ -289,8 +289,8 @@ function DockItem({
 
 /**
  * The navigation dock: a glass rail at the bottom centre, over the page, in the style of the focus
- * tools (22px corners, 6px of padding, 16px tiles), holding Home, Quests, Habits, Stats and Library
- * and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
+ * tools (22px corners, 6px of padding, 16px tiles), holding Home, Quests, Habits, Stats, Library and
+ * Tools and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
  * soft highlight, which glides to the next icon when you change page. The keyboard reaches the dock as one stop (the page you're on); the arrow
  * keys, Home and End move between icons. Unless Settings > Appearance says "Always show", the
  * dock hides to a small handle until you reach for it (`useDockReveal`).

@@ -1,5 +1,6 @@
-import { Check, Flame, Snowflake } from 'lucide-react'
+import { ArrowRight, Check, Flame, Snowflake } from 'lucide-react'
 import { type ReactElement, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { DayContextMenu, DayMenu } from '@/components/habits/DayMenu'
 import { HabitDetailDialog } from '@/components/habits/matrix/HabitDetailDialog'
@@ -16,7 +17,7 @@ import {
   rowActions,
   streakFigure,
 } from '@/lib/habits'
-import { HOME_HABITS, toggleHomeHabit } from '@/lib/homeHabits'
+import { HOME_HABITS, type HomeTiles, toggleHomeHabit } from '@/lib/homeHabits'
 import { cn } from '@/lib/utils'
 
 /** A streak shows once it is worth keeping: this many days, weeks or months. */
@@ -166,7 +167,7 @@ function Tile({
 
   return (
     <li
-      className="habit-tile flex max-h-[12.5rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-tile px-2 pt-3 pb-3"
+      className="habit-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-tile px-1 py-3 md:px-2"
       data-done={done}
     >
       {kind === 'none' ? (
@@ -180,11 +181,11 @@ function Tile({
         type="button"
         onClick={onOpen}
         title={habit.name}
-        className="max-w-full truncate rounded-lg px-1 text-sm font-medium text-ink hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="max-w-full truncate rounded-lg px-1 text-xs font-medium text-ink hover:text-accent md:text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         {habit.name}
       </button>
-      <p className="flex h-4 items-center gap-2.5 text-xs text-muted tabular-nums">
+      <p className="flex h-4 items-center gap-1.5 text-2xs text-muted tabular-nums md:gap-2.5 md:text-xs">
         <span aria-hidden>
           {target === null ? 'Nothing due' : `${target.done} of ${target.target}`}
           {target !== null && target.extra > 0 && (
@@ -210,24 +211,27 @@ function Tile({
 }
 
 /**
- * Home's habits as tiles, up to six: a ring for the week against the habit's own target with the
+ * Home's habits as square tiles, three by two or four by two (`homeTiles`): a ring for the week against the habit's own target with the
  * habit's icon inside. Press the ring to tick today (a data habit's opens its day menu), press the name
- * for the habit's detail (a window, or a bottom sheet on a phone).
+ * for the habit's detail (a window, or a bottom sheet on a phone). When there are more habits than
+ * places, the last tile says how many and opens the Habits page.
  */
 export function HabitTiles({
   week,
-  rows,
+  tiles,
   day,
   freezes,
   actions,
+  search,
   onChanged,
 }: {
   week: HabitsSpanView
-  /** The habits to show, of the week's. */
-  rows: HabitSpanRow[]
+  /** The habits to show, of the week's, and how many more there are. */
+  tiles: HomeTiles
   day: string
   freezes: HabitFreeze[]
   actions: ReturnType<typeof useDayActions>
+  search: string
   onChanged: () => Promise<void>
 }) {
   const [open, setOpen] = useState<string | null>(null)
@@ -235,9 +239,12 @@ export function HabitTiles({
     <>
       <ul
         aria-label="Habits on Home"
-        className="grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 @min-[26rem]:grid-cols-3"
+        className={cn(
+          'grid flex-1 auto-rows-fr grid-cols-3 gap-2.5',
+          tiles.columns === 4 && 'xl:grid-cols-4',
+        )}
       >
-        {rows.map((row) => (
+        {tiles.rows.map((row) => (
           <Tile
             key={row.habit.slug}
             row={row}
@@ -247,6 +254,23 @@ export function HabitTiles({
             onOpen={() => setOpen(row.habit.slug)}
           />
         ))}
+        {tiles.more > 0 && (
+          <li>
+            <Link
+              to={{ pathname: '/habits', search }}
+              aria-label={`All habits, ${tiles.more} more`}
+              className="habit-tile grid h-full min-h-28 place-content-center justify-items-center gap-1.5 rounded-tile text-muted hover:bg-[var(--quiet-fill)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <span className="font-display text-[1.625rem] leading-none font-semibold text-ink tabular-nums">
+                +{tiles.more}
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium md:text-sm">
+                All habits
+                <ArrowRight className="size-3.5" aria-hidden />
+              </span>
+            </Link>
+          </li>
+        )}
       </ul>
       <HabitDetailDialog
         row={week.rows.find((row) => row.habit.slug === open) ?? null}
@@ -259,7 +283,7 @@ export function HabitTiles({
   )
 }
 
-/** Choosing the habits on Home: every active habit, the ones shown ticked, up to six. */
+/** Choosing the habits on Home: every active habit, the ones shown ticked, up to eight. */
 export function HabitChooser({
   rows,
   shown,

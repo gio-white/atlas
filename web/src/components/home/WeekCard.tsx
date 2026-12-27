@@ -86,7 +86,7 @@ function useWeekPlan(monday: string, reloadKey: unknown) {
 }
 
 const arrow =
-  'squircle flex size-8 items-center justify-center bg-[var(--quiet-fill)] text-muted hover:bg-[var(--quiet-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+  'rounded-full flex size-8 items-center justify-center bg-[var(--quiet-fill)] text-muted hover:bg-[var(--quiet-fill-hover)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
 /**
  * This week as blocks: a column per day, Monday to Sunday, with a block per session (on a phone a
@@ -181,7 +181,7 @@ export function WeekCard({
       className={className}
     >
       <div className="@container flex min-h-0 flex-1 flex-col gap-3">
-        <ol aria-label="Days" className="grid flex-1 grid-cols-1 gap-1.5 @min-[34rem]:grid-cols-7">
+        <ol aria-label="Days" className="grid flex-1 grid-cols-1 gap-1.5 @min-[30rem]:grid-cols-7">
           {days.map(({ day, sessions }) => (
             <Day
               key={day}
@@ -218,9 +218,9 @@ function Day({
       data-testid={`week-${day}`}
       data-today={isAsOf}
       aria-current={isAsOf ? 'date' : undefined}
-      className="week-day flex min-w-0 items-center gap-3 p-1.5 @min-[34rem]:px-1 @min-[34rem]:h-[18rem] @min-[34rem]:flex-col @min-[34rem]:items-stretch @min-[34rem]:gap-2"
+      className="week-day flex min-w-0 items-center gap-3 p-1.5 @min-[30rem]:px-1 @min-[30rem]:h-[18rem] @min-[30rem]:flex-col @min-[30rem]:items-stretch @min-[30rem]:gap-2"
     >
-      <p className="flex w-11 shrink-0 flex-col items-center py-0.5 text-xs text-muted @min-[34rem]:w-auto">
+      <p className="flex w-11 shrink-0 flex-col items-center py-0.5 text-xs text-muted @min-[30rem]:w-auto">
         {weekdayLabel(day)}
         <span
           className={cn(
@@ -231,7 +231,7 @@ function Day({
           {parseIsoDate(day).getDate()}
         </span>
       </p>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 @min-[34rem]:min-h-0 @min-[34rem]:overflow-y-auto @min-[34rem]:[scrollbar-width:none]">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 @min-[30rem]:min-h-0 @min-[30rem]:overflow-y-auto @min-[30rem]:[scrollbar-width:none]">
         {sessions.map((item) => {
           const state = blockState(item)
           return (
@@ -244,7 +244,7 @@ function Day({
               aria-label={`${item.task.title}, ${formatTimeRange(item.block.start_at, item.block.end_at)}, ${STATE_LABEL[state]}`}
               title={item.task.title}
               onClick={() => onPick(item.block.id)}
-              className="week-block m-0.5 min-h-10 shrink-0 px-2 py-1.5 @min-[34rem]:px-1.5 text-left text-xs leading-tight focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              className="week-block m-0.5 min-h-10 shrink-0 px-2 py-1.5 @min-[30rem]:px-1.5 text-left text-xs leading-tight focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
             >
               <span className="block tabular-nums opacity-80">
                 {utcToLocal(item.block.start_at).time}
@@ -274,7 +274,7 @@ function Answer({
     <section
       aria-label="Session"
       data-state={state}
-      className="week-answer flex min-h-32 flex-col justify-center gap-2.5 px-4 py-3 @min-[34rem]:min-h-[4.5rem] @min-[34rem]:flex-row @min-[34rem]:items-center"
+      className="week-answer flex min-h-32 flex-col justify-center gap-2.5 px-4 py-3 @min-[30rem]:min-h-[4.5rem] @min-[30rem]:flex-row @min-[30rem]:items-center"
     >
       {item === null || state === null ? (
         <div className="flex-1">
@@ -370,7 +370,7 @@ function MoreMenu({ item, actions }: { item: ScheduledBlock; actions: SessionAct
           type="button"
           disabled={actions.busy}
           aria-label={`More for ${task.title}`}
-          className="squircle flex size-8 shrink-0 items-center justify-center text-muted hover:bg-[var(--quiet-fill)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+          className="rounded-full flex size-8 shrink-0 items-center justify-center text-muted hover:bg-[var(--quiet-fill)] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
         >
           <MoreHorizontal className="size-4" aria-hidden />
         </button>

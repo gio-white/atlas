@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 const GLIDE: Transition = { type: 'spring', stiffness: 420, damping: 34 }
 
 /**
- * The soft highlight of a glass rail (the focus tools, the dock): it glides from tile to tile as
+ * The soft highlight of a glass rail (the dock): it glides from tile to tile as
  * every tile that has it renders one with the same `layoutId`. Its tile must be positioned and
  * rounded; the highlight fills it. With reduced motion it jumps instead.
  */

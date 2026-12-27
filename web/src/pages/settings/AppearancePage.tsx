@@ -10,7 +10,6 @@ import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
 import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
-import { FOCUS_TOOLS_SHOWS, setFocusTools, useFocusTools } from '@/lib/homeHero'
 import { ORB_SHOWS, useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -26,7 +25,6 @@ export function AppearancePage() {
   const surface = useCardSurface()
   const dock = useDockMode()
   const { show: orb } = useSphereSettings()
-  const tools = useFocusTools()
 
   return (
     <SettingsPage title="Appearance" description="How Atlas looks on this device.">
@@ -76,19 +74,6 @@ export function AppearancePage() {
           />
         </SettingsRow>
         <SettingsRow
-          label="Focus tools"
-          hint="The bar on the right of Home: clock, timer, music and image. The orb's menu on Home has this switch too."
-        >
-          <Segmented
-            kind="choice"
-            size="md"
-            label="Focus tools"
-            options={FOCUS_TOOLS_SHOWS}
-            value={tools}
-            onChange={setFocusTools}
-          />
-        </SettingsRow>
-        <SettingsRow
           label="Dock"
           hint="Hidden, it waits as a small bar. Point at the bottom of the screen, tap the bar, or scroll up on a phone to bring it back."
         >
@@ -122,7 +107,7 @@ function ColourRow() {
             aria-pressed={current === brand.id}
             onClick={() => setBrand(brand.id)}
             style={{ backgroundColor: brand.colour }}
-            className="squircle flex size-9 items-center justify-center text-white focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none"
+            className="rounded-full flex size-9 items-center justify-center text-white focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-none"
           >
             {current === brand.id && <Check aria-hidden className="size-5" strokeWidth={3} />}
           </button>

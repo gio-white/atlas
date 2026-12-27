@@ -545,7 +545,7 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
 
 **Day rows** (`HabitDayList.tsx` and `HabitDayRow.tsx`, brief §7): the As of day's scheduled
 habits, on `GET /views/habits/day`. Home's Habits card shows them only when its week could not
-load; otherwise it shows up to six habits as tiles ([home](home.md)).
+load; otherwise it shows up to eight habits as tiles ([home](home.md)).
 
 - **Groups**: Morning, Afternoon, Evening, Any time, empty ones hidden; when no habit shown has
   a time of day, one list without headings (`dayGroups`). Only habits scheduled that day are

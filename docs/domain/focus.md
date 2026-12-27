@@ -124,8 +124,10 @@ Focus has no endpoints of its own and reads nothing. A timer started from a sess
   Night, Yours) with a tick on the one shown, **Show the time**, Use your own / Replace, and remove.
   The time over a picture uses the clock face’s `image` tone (dark glass cards, white digits) with
   the date under it.
-- Entry: the **Focus** button in the header on every page but Home, and on Home the focus
-  tools' rail (unless you hide it), one tile per tool ([navigation](../product/navigation.md#shell), [home](home.md#screens)).
+- `/tools` (`web/src/pages/ToolsPage.tsx`, `components/focus/tools.css`), in the dock as **Tools**: a card per
+  tool with its name and a small picture of it; one press opens that tool in the focus space.
+- Entry: the Tools page, and the **Focus** button in the header on every page but Home
+  ([navigation](../product/navigation.md#shell)).
 - Colours come from the theme tokens and your colour, so the space follows the active theme.
 
 ## Tests
@@ -141,6 +143,7 @@ Focus has no endpoints of its own and reads nothing. A timer started from a sess
 - `web/src/lib/focusImageStore.test.ts`: shrinking a photo keeps its shape and never enlarges.
 - `web/src/components/clock/ClockDigits.test.tsx`, `web/src/lib/clockStyle.test.ts`: one card per
   digit, only changed digits flip, reduced motion skips the flip, the style setting switches faces.
+- `web/src/pages/ToolsPage.test.tsx`: a card per tool, each opening its own.
 - `web/src/pages/FocusPage.test.tsx`: opens on Clock, switching tools and remembering the last
   one, a Pomodoro block running into a short break, Exit and Esc go back to the page Focus was opened from, the controls fade and come back on a tap; a session's timer runs its own length, marks it done, says when that failed, and leaves it alone on Skip.
 

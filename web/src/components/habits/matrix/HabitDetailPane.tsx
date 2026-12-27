@@ -531,7 +531,7 @@ function StepButton({
       onClick={onClick}
       whileTap={{ scale: 0.88 }}
       transition={SPRING_PRESS}
-      className="hm-node grid size-7 place-items-center rounded-[9px] text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:opacity-40"
+      className="hm-node grid size-7 place-items-center rounded-full text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:opacity-40"
     >
       {children}
     </motion.button>
