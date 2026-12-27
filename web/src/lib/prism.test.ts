@@ -72,7 +72,7 @@ describe('linkNote', () => {
     expect(linkNote(link({ goal: 1, usual: { target: 120, every_days: 7 } }))).toBe(
       'Goal, 2h a week',
     )
-    expect(linkNote(link({ goal: 1, fading: true }))).toBe('Finished, fades with time')
+    expect(linkNote(link({ goal: 1, fading: true }))).toBe('Ended, fades with time')
   })
 })
 

@@ -44,7 +44,7 @@ export function Lines({
   if (all.length === 0)
     return <p className="prism-line">This fills in once there are scores to draw.</p>
 
-  const low = Math.floor((Math.min(...all, 98) - 2) / 10) * 10
+  const low = Math.max(0, Math.floor((Math.min(...all, 98) - 2) / 10) * 10)
   const high = Math.ceil((Math.max(...all, 100) + 2) / 10) * 10
   const step = high - low > 50 ? 20 : 10
   const last = days.length - 1

@@ -50,7 +50,7 @@ function every(days: number): string {
 
 /** What a thing is asked for, in a few words, under its name. */
 export function linkNote(link: AreaLinkScore): string {
-  if (link.fading) return 'Finished, fades with time'
+  if (link.fading) return 'Ended, fades with time'
   const own =
     link.target !== null && link.every_days !== null
       ? { target: link.target, every_days: link.every_days }

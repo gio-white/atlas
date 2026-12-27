@@ -160,7 +160,8 @@
   right: 0;
   bottom: 0;
 }
-@media (max-width: 48rem) {
+/* A narrow card: the words above and below the figure, not beside it. */
+@media (max-width: 48rem), (min-width: 64rem) and (max-width: 90rem) {
   .balance-body {
     padding-top: 2.75rem;
     padding-bottom: 1.5rem;
