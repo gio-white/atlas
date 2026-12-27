@@ -53,6 +53,9 @@ and `/week` redirect to `/habits`.
   - Pages use the full width: 16px gutters on phones, 24px from 768px (on Home from 1024px the
     right keeps 96px for the docked focus tools while they show), and 112px at the bottom so a page's end can
     scroll clear of the dock.
+- **Offline** (only while the computer is away or something waits to be sent): a glass capsule above
+  the dock, "Offline · 2 to send". Pressing it lists what waits, with Try now
+  ([without the computer](../architecture/offline.md)).
 - **Hiding the dock** (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
   Appearance → **Dock** is **Hide until needed** (the default) or **Always show**. Hidden, the
   dock slides down out of view and leaves a small glass handle at the bottom centre.

@@ -10,6 +10,7 @@ import { FloatingOrb } from '@/components/orb/FloatingOrb'
 import { PageLoading } from '@/components/PageState'
 import { Dock } from '@/components/shell/Dock'
 import { Header } from '@/components/shell/Header'
+import { OfflineNote } from '@/components/shell/OfflineNote'
 import { PageTransition } from '@/components/shell/PageTransition'
 import { QuickTaskDialog } from '@/components/shell/QuickTaskDialog'
 import {
@@ -24,9 +25,12 @@ import {
 } from '@/components/shell/useHeaderTitle'
 import { getInbox } from '@/lib/api'
 import type { OpenCalendar, ShellContext } from '@/lib/asOf'
+import { shiftPeriodDate } from '@/lib/dates'
 import { activeDestination, destinationLabel, pageTitle, sectionFor } from '@/lib/nav'
-import { preloadPageViews, viewKey } from '@/lib/pageViews'
-import { INBOX_CHANGED_EVENT } from '@/lib/quests'
+import { useShownDay } from '@/lib/offline'
+import { preloadPageViews, saveForOffline, viewKey } from '@/lib/pageViews'
+import { INBOX_CHANGED_EVENT, notifyInboxChanged } from '@/lib/quests'
+import { useBack, useReturn } from '@/lib/useReturn'
 import { useToday } from '@/lib/useToday'
 import { todayIso } from '@/lib/utils'
 import { keepView } from '@/lib/viewCache'
@@ -47,6 +51,8 @@ function useInboxCount(): number {
     window.addEventListener(INBOX_CHANGED_EVENT, onChange)
     return () => window.removeEventListener(INBOX_CHANGED_EVENT, onChange)
   }, [])
+  // What was sent when the computer came back may be in it.
+  useBack(notifyInboxChanged)
   useEffect(() => {
     let cancelled = false
     void pathname
@@ -88,6 +94,18 @@ function usePreloadPageViews(asOf: string) {
       window.clearTimeout(timer)
     }
   }, [asOf])
+}
+
+const SAVE_AFTER_MS = 6000
+
+/** Saves what the app needs without the computer once the pages are in, and when you come back. */
+function useSaveForOffline(today: string) {
+  const tomorrow = shiftPeriodDate(today, 'day', 1)
+  useEffect(() => {
+    const timer = window.setTimeout(() => void saveForOffline(today, tomorrow), SAVE_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [today, tomorrow])
+  useReturn(() => void saveForOffline(today, tomorrow))
 }
 
 /**
@@ -141,8 +159,11 @@ export function Layout() {
   const [searchParams, setSearchParams] = useSearchParams()
   const on = searchParams.get('on')
   const today = useToday()
-  const asOf = on ?? today
+  // Without the computer, the last day this device has saved.
+  const shownDay = useShownDay(today)
+  const asOf = on ?? shownDay
   usePreloadPageViews(asOf)
+  useSaveForOffline(today)
   useSpecularLight()
   // Only the "As of" date follows you between destinations; a page's own filters stay behind.
   const search = on === null ? '' : new URLSearchParams({ on }).toString()
@@ -237,6 +258,7 @@ export function Layout() {
         </HeaderAddContext.Provider>
       </main>
       <Dock {...nav} />
+      <OfflineNote />
       <FloatingOrb search={search} onTask={() => setTaskOpen(true)} />
       <CalendarDialog
         {...calendar}

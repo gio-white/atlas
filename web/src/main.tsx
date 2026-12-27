@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { keepAppFiles } from '@/lib/offline'
 import { rememberEarlyHome } from '@/pages/HomePage'
 import App from './App.tsx'
 import './index.css'
@@ -30,6 +31,8 @@ function readyToDraw(): Promise<unknown> {
   const ready = Promise.all([...fonts, rememberEarlyHome()]).catch(() => undefined)
   return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, FIRST_WAIT_MS))])
 }
+
+keepAppFiles()
 
 void readyToDraw().then(() => {
   createRoot(root).render(

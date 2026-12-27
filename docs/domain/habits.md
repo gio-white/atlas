@@ -514,7 +514,7 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
 - **Month**: "Monthly calendar" with "December 2026", ‹ **This month** › (`monthSteps`). Every
   day of the month is a small rounded square in one row per habit, without checks or links; the
   header is a weekday letter over the date; the streak pill is left to the detail. On a phone the
-  month's pills scroll sideways in each row.
+  month's pills scroll sideways in each row, which opens with the *As of* day in the middle.
 - **Phone**: each row is the icon, name, streak, and a smaller ring on one line, the week's pills
   in their track under it.
 - A legend under the matrix names Done, To do, Missed, Coming up, and Frozen. **New habit** is

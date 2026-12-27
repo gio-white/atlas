@@ -3,7 +3,9 @@ import {
   type ChallengesView,
   getChallengeCatalog,
   getChallenges,
+  getHabitDetail,
   getHabitsSpan,
+  getHome,
   getInbox,
   getPlan,
   getQuestMap,
@@ -15,9 +17,14 @@ import {
   type HabitFreeze,
   type HabitSpan,
   type HabitsSpanView,
+  listCaptures,
   listFreezes,
   listHabits,
+  listLibraryTitles,
+  listLibraryTopics,
+  listNotes,
 } from '@/lib/api'
+import { canSave, isOffline } from '@/lib/offline'
 import { rangeDays, type SleepRange } from '@/lib/sleep'
 import { weekRangeUtc, weekStart } from '@/lib/timeBlocks'
 import { keepView, peekView } from '@/lib/viewCache'
@@ -99,5 +106,38 @@ export async function preloadPageViews(asOf: string): Promise<void> {
     } catch {
       // The page reads again when it opens and shows its own error.
     }
+  }
+}
+
+/** How far back the heatmap in a habit's pane reaches: 13 weeks. */
+export const HEATMAP_DAYS = 91
+
+const SAVE_EVERY_MS = 10 * 60_000
+let lastSaved: { day: string; at: number } | null = null
+
+/**
+ * Asks for what the app shows without the computer and nothing else has asked for, which saves it
+ * on this device (`lib/offline.ts`): Habits with each habit's own page, what waits in the Inbox,
+ * and the Library, one after another. Then tomorrow's Home and Habits, so the app opens on the new
+ * day the next morning even if the computer is still asleep. At most every ten minutes.
+ */
+export async function saveForOffline(today: string, tomorrow: string): Promise<void> {
+  if (!canSave() || isOffline()) return
+  if (lastSaved?.day === today && Date.now() - lastSaved.at < SAVE_EVERY_MS) return
+  lastSaved = { day: today, at: Date.now() }
+  try {
+    await listCaptures()
+    await listNotes({ linked: false })
+    await listLibraryTitles()
+    await listLibraryTopics()
+    await getHabitsSpan('month', today)
+    for (const day of [today, tomorrow]) {
+      const { view } = await loadHabitsPage(day, 'week')
+      for (const { habit } of view.rows) await getHabitDetail(habit.slug, day, HEATMAP_DAYS)
+    }
+    await getHome(tomorrow)
+  } catch {
+    // Away, most likely: tried again the next time you come back to the app.
+    lastSaved = null
   }
 }

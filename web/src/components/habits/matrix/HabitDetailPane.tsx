@@ -33,12 +33,11 @@ import {
 } from '@/lib/habits'
 import { paceSentence, percent, targetPeriodWord } from '@/lib/habitsPage'
 import { FADE, SPRING_PRESS } from '@/lib/motion'
+import { HEATMAP_DAYS } from '@/lib/pageViews'
 import { cn } from '@/lib/utils'
 
 import { RollingNumber } from './RollingNumber'
 
-/** How far back the heatmap reaches: 13 weeks. */
-const HEATMAP_DAYS = 91
 const NOTE_SAVE_MS = 700
 
 const HEAT_TONE: Record<string, string> = {

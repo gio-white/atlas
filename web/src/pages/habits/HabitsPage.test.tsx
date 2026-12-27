@@ -280,6 +280,16 @@ describe('HabitsPage', () => {
   })
 
   it('switches to the month, reloading its view and keeping the choice in the address', async () => {
+    // A phone's row: days 20px wide in a track that shows 300px of them.
+    const size = (name: 'offsetLeft' | 'offsetWidth', read: (this: HTMLElement) => number) =>
+      vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(read)
+    const sizes = [
+      size('offsetLeft', function (this: HTMLElement) {
+        return Array.from(this.parentElement?.children ?? []).indexOf(this) * 20
+      }),
+      size('offsetWidth', () => 20),
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300),
+    ]
     renderPage()
     await screen.findByRole('button', { name: 'Wake up early' })
     expect(api.getHabitsSpan).toHaveBeenLastCalledWith('week', '2026-11-14')
@@ -306,6 +316,10 @@ describe('HabitsPage', () => {
     expect(screen.getByText('Kept this month')).toBeVisible()
     expect(screen.getByTitle('Read 30 minutes, Mon 30 Nov: Upcoming')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Month' })).toHaveAttribute('aria-selected', 'true')
+    // The 14th is in the middle of the row: 13 days before it, less half of what is left over.
+    const track = screen.getByTitle('Read 30 minutes, Mon 30 Nov: Upcoming').closest('.hm-track')
+    expect(track?.scrollLeft).toBe(13 * 20 - (300 - 20) / 2)
+    for (const spy of sizes) spy.mockRestore()
   })
 
   it('says when there are no habits yet', async () => {

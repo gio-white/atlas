@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -7,7 +8,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const API = 'http://127.0.0.1:8000'
-const API_UNREACHABLE = 'API is not reachable. Start it with cargo atlas serve.'
+const API_UNREACHABLE = "Couldn't reach Atlas. Start it with cargo atlas serve."
 const apiPrefixes = [
   '/ambitions',
   '/chapters',
@@ -101,11 +102,37 @@ function preloadFirstFonts(): Plugin {
   }
 }
 
+const BUILD = Date.now().toString(36)
+
+/** Fonts for alphabets Atlas is not written in, and the older format, are left to the network. */
+const NOT_KEPT = /(cyrillic|greek|vietnamese)|\.woff$/
+
+/** Writes `service-worker.js` beside the page, with every file the app needs to open and this
+ * build's name in it: a new build is a new worker, which fetches its own files. */
+function serviceWorker(): Plugin {
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const assets = Object.keys(bundle).filter(
+        (file) => file.startsWith('assets/') && !NOT_KEPT.test(file),
+      )
+      const files = ['/', ...assets.map((file) => `/${file}`)]
+      const source = readFileSync(new URL('./src/service-worker.js', import.meta.url), 'utf8')
+      this.emitFile({
+        type: 'asset',
+        fileName: 'service-worker.js',
+        source: source.replace('__FILES__', JSON.stringify(files)).replace('__BUILD__', BUILD),
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadFirstFonts()],
+  plugins: [react(), tailwindcss(), preloadFirstFonts(), serviceWorker()],
   // Names this build, so an answer an older one kept on the device is not opened
   // (`src/lib/viewCache.ts`).
-  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
+  define: { __BUILD_ID__: JSON.stringify(BUILD) },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -601,6 +602,21 @@ function MatrixRowGroup({
   const Icon = TIME_OF_DAY_ICON[habit.time_of_day]
   const sheen = useSheen<HTMLDivElement>()
   const [shimmer, setShimmer] = useState(0)
+  const track = useRef<HTMLDivElement>(null)
+  const firstDay = days[0]?.day
+  const todayCol = days.findIndex((result) => result.day === today)
+
+  // On a phone a month is wider than its row, so it opens with the As of day in the middle, not on
+  // the 1st.
+  // A tick keeps the days, so it never moves a row you have scrolled.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another month's first day is a new view
+  useLayoutEffect(() => {
+    const box = track.current
+    if (box === null || !month || wide) return
+    const cell = box.children[todayCol] as HTMLElement | undefined
+    box.scrollLeft =
+      cell === undefined ? 0 : cell.offsetLeft - (box.clientWidth - cell.offsetWidth) / 2
+  }, [month, wide, firstDay, todayCol])
   const streakText = streak.count > 0 ? shortStreak(streak) : null
 
   return (
@@ -706,8 +722,9 @@ function MatrixRowGroup({
             />
           )}
           <div
+            ref={track}
             className={cn(
-              'hm-track flex items-center rounded-full p-1 sm:contents',
+              'hm-track relative flex items-center rounded-full p-1 sm:contents',
               month && 'overflow-x-auto',
             )}
           >
