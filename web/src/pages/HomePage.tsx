@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
+import { BalanceCard } from '@/components/home/BalanceCard'
 import { ChallengeBlock } from '@/components/home/ChallengeBlock'
+import { EnergyLine } from '@/components/home/EnergyLine'
 import {
   type HabitsToday,
   HabitsTodayBlock,
@@ -24,10 +26,13 @@ import { useSessionActions } from '@/components/quests/time/useSessionActions'
 import { StatusToast } from '@/components/ui/status-toast'
 import {
   type ChallengesView,
+  type EnergyView,
   earlyHome,
   getChallenges,
+  getEnergy,
   getHome,
   getPinnedGoals,
+  getPrism,
   getScreenDaily,
   getScreenDashboard,
   getSleepView,
@@ -35,12 +40,13 @@ import {
   getWeekSoFar,
   type HomeAnswer,
   type PinnedGoals,
+  type PrismView,
   type ScreenDashboard,
   type SleepView,
   type TodayQuests,
   type WeekSoFar,
 } from '@/lib/api'
-import { useShell } from '@/lib/asOf'
+import { useDaySearch, useShell } from '@/lib/asOf'
 import { homeChallenges } from '@/lib/challenges'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
@@ -63,7 +69,14 @@ export type HomeData = {
   screenDays: ScreenDashboard['daily'] | null
   /** Your challenges, for the event card. */
   challenges: ChallengesView | null
+  /** Your balance, for the card beside Quests. */
+  prism: PrismView | null
+  /** Today's energy and the last seven days'. */
+  energy: EnergyView | null
 }
+
+/** The days of trend Prism's two cards ask for: Energy draws them. */
+const PRISM_DAYS = 7
 
 /** Daily screen time bars from the Week view's first Monday to the As of day, which also hold
  * the Day view's last seven days: one request. */
@@ -82,6 +95,8 @@ const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullabl
     week: getWeekSoFar,
     challenges: getChallenges,
     quests: getPinnedGoals,
+    prism: (asOf) => getPrism(asOf, PRISM_DAYS),
+    energy: (asOf) => getEnergy(asOf, PRISM_DAYS),
   }
 
 const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
@@ -89,9 +104,9 @@ const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
 /** Writing Home down waits for a quiet moment after the last change. */
 const KEEP_AFTER_MS = 500
 
-/** What a habit change can move: the Habits block, Habits kept in This week so far, and the
- * challenges, which are windows over habits. */
-const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
+/** What a habit change can move: the Habits block, Habits kept in This week so far, the
+ * challenges, which are windows over habits, and your balance, which counts them. */
+const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges', 'prism']
 
 function homeData(asOf: string, home: HomeAnswer): HomeData {
   return {
@@ -103,6 +118,8 @@ function homeData(asOf: string, home: HomeAnswer): HomeData {
     week: home.week,
     challenges: home.challenges,
     quests: home.quests,
+    prism: home.prism,
+    energy: home.energy,
   }
 }
 
@@ -137,9 +154,10 @@ export async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<
 
 /**
  * Home: the single daily entry point. A hero with a quote over a background you choose, then on a
- * wide screen three rows: the month, your day as a dial, Sleep and Screen time; This week (which
- * also asks about sessions without an answer) beside your Habits; your quests, after a running
- * challenge. Narrower, your day comes first and Sleep and Screen time are larger cards under it.
+ * wide screen three rows: the month, your day as a dial, Sleep, Screen time and Energy; This week
+ * (which also asks about sessions without an answer) beside your Habits; your quests beside your
+ * balance, after a running challenge. Narrower, your day comes first and Sleep and Screen time are
+ * larger cards under it.
  * Each card is a doorway into its section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
@@ -147,7 +165,7 @@ export function HomePage() {
   const [params] = useSearchParams()
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const on = params.get('on')
-  const search = on === null ? '' : new URLSearchParams({ on }).toString()
+  const search = useDaySearch()
   const [data, setData] = useRememberedView<Partial<HomeData>>(viewKey.home(asOf))
   // The next time the app opens today, it starts from here while it reads again. Kept only once
   // everything loaded, and from the day's own answer: `data` can still be the day you came from.
@@ -269,6 +287,7 @@ export function HomePage() {
             <StatusStack
               loading={data === null}
               screen={data?.screen ?? null}
+              energy={data?.energy ?? null}
               {...sleep}
               {...screen}
             />
@@ -286,6 +305,12 @@ export function HomePage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <SleepCard {...sleep} />
             <ScreenCard today={data.screen ?? null} {...screen} />
+            <EnergyLine
+              className="md:col-span-2"
+              energy={data.energy ?? null}
+              asOf={asOf}
+              search={search}
+            />
           </div>
         )}
         {/* The week beside your habits, both as tall as the taller one; four columns of habits get
@@ -311,12 +336,15 @@ export function HomePage() {
           <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
         )}
         {data !== null && (
-          <PinnedQuests
-            quests={data.quests ?? null}
-            asOf={asOf}
-            search={search}
-            onChanged={refreshQuests}
-          />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.95fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
+            <PinnedQuests
+              quests={data.quests ?? null}
+              asOf={asOf}
+              search={search}
+              onChanged={refreshQuests}
+            />
+            <BalanceCard prism={data.prism ?? null} search={search} />
+          </div>
         )}
         {data === null && <PageLoading />}
       </div>

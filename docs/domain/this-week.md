@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Stats → This week, at `/stats/week`: one Monday–Sunday week in five cards (Quests, Habits,
+Prism → This week, at `/prism/week`: one Monday–Sunday week in five cards (Quests, Habits,
 Sleep, Screen time, Library), each compared with the week before. It replaces a weekly review
 ritual: the numbers do the reviewing ([redesign brief](../plans/redesign-brief.md) §8, decision
 D5). Home's **This week so far** is four of these numbers ([home](home.md)).
@@ -61,8 +61,8 @@ Each number, per window:
 
 ## Screens
 
-`web/src/pages/ThisWeekPage.tsx`, wording in `web/src/lib/thisWeek.ts`. It is the first Stats
-tab; `/stats` opens it.
+`web/src/pages/ThisWeekPage.tsx`, wording in `web/src/lib/thisWeek.ts`. It is the second tab
+of Prism, after its [overview](prism.md#screens).
 
 - **Title**: "This week" for the week holding today, otherwise "Week of 2 Nov 2026". Under it,
   the range ("9–15 Nov 2026"), followed by "· up to Thu 12 Nov" while the week is counted only in
@@ -82,9 +82,9 @@ tab; `/stats` opens it.
     active habit, its name, a link to its page, and its part of Habits kept, "4 of 5" (`done` /
     `target`, Done capped at what was due so far; "—" when nothing was due yet). Empty: "No habits
     yet."
-  - **Sleep** (to Stats → Sleep): average time asleep; bars in blue. Details: Bedtime, Wake time,
+  - **Sleep** (to Prism → Sleep): average time asleep; bars in blue. Details: Bedtime, Wake time,
     Missing nights. Empty: "No sleep data this week."
-  - **Screen time** (to Stats → Screen time): the daily average; bars split into Good, Neutral, and
+  - **Screen time** (to Prism → Screen time): the daily average; bars split into Good, Neutral, and
     Bad. Details: Total, Score, and the week's split as one bar with minutes. Empty: "No screen time
     data this week."
   - **Library** (to Library): Titles finished; bars: titles finished each day.

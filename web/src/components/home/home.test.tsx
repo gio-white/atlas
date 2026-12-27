@@ -82,7 +82,7 @@ describe('Sleep', () => {
     expect(within(block).getAllByRole('listitem')).toHaveLength(7)
     expect(within(block).getByRole('link', { name: 'Sleep' })).toHaveAttribute(
       'href',
-      '/stats/sleep?on=2026-11-12',
+      '/prism/sleep?on=2026-11-12',
     )
   })
 
@@ -232,7 +232,7 @@ describe('Screen time', () => {
     localStorage.clear()
   })
 
-  it('has its own empty state and a way into Stats', () => {
+  it('has its own empty state and a way into Prism', () => {
     renderBlock(
       <ScreenCard
         today={{ total: null, budgets: [] } as unknown as ScreenDashboard}
@@ -244,7 +244,7 @@ describe('Screen time', () => {
     expect(screen.getByText('No screen time data yet today.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Screen time' })).toHaveAttribute(
       'href',
-      '/stats/screen-time',
+      '/prism/screen-time',
     )
   })
 })

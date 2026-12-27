@@ -39,7 +39,7 @@ library and challenges through their own endpoints (`GET /views/challenges`), pl
 ## Rules and calculations
 
 `so_far` (`server/src/days.rs`) returns, for the week from the local Monday to the
-end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
+end of `as_of`, four of the numbers of Prism → This week (`week_numbers`,
 [this week](this-week.md)), each by reusing its section's own calculation:
 
 - **Sessions kept** — `Kept` in `server/src/quests/sessions.rs`. Of the sessions starting
@@ -81,7 +81,7 @@ are left out.
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
-| `GET` | `/views/home` | Everything Home shows, in one answer: `today`, `sleep`, `screen`, `screen_days`, `habits_day`, `habits_week`, `freezes`, `habits`, `week`, `challenges`, `quests`, each what its own route gives (`as_of`). `server/src/home.rs` | implemented |
+| `GET` | `/views/home` | Everything Home shows, in one answer: `today`, `sleep`, `screen`, `screen_days`, `habits_day`, `habits_week`, `freezes`, `habits`, `week`, `challenges`, `quests`, `prism`, `energy`, each what its own route gives (`as_of`), the last two with 7 days of trend. `server/src/home.rs` | implemented |
 | `GET` | `/views/week-so-far` | This week so far: `sessions_kept` / `sessions_total`, `habits_kept` / `habits_judged` / `habits_kept_share`, `sleep_average_minutes` / `sleep_nights`, `screen_score`, and `week_start` (`as_of`) | implemented |
 
 Home reads everything through `GET /views/home`. When one part changes, or that request fails, it
@@ -109,7 +109,7 @@ own page, [Tools](focus.md#screens).
 
 - **Layout**: the quote on the picture itself, then glass panes. From lg (64rem) they are one row,
   gap 20px, in the shares 0.98 : 1.72 : 1.12: the month, your day, and Sleep above Screen time
-  (`StatusStack`). Below lg your day comes first with the month under it, and Sleep and Screen time are
+  above Energy (`StatusStack`). Below lg your day comes first with the month under it, and Sleep, Screen time and Energy are
   cards of their own; a phone has no month. Content fills the screen, 24px from its edges (16px on
   phones).
 - **Quote** (`quoteOfTheDay` in `homeHero.ts`): one a day from a fixed list, with its author and the
@@ -149,14 +149,18 @@ own page, [Tools](focus.md#screens).
   A phone has no month pane; there the date's small calendar opens the same one. To show
   Home as of another day, use the date beside the dial, or **Show Home on this day** in the
   calendar.
-- **Sleep and Screen time** (`StatusStack.tsx`, from lg): two low cards, one above the other, as tall
-  as the row. Each has its heading (a link to its Stats page), the day's figure, one note and seven
+- **Sleep, Screen time and Energy** (`StatusStack.tsx`, from lg): low cards (`StatusLine.tsx`), one above the other, as tall
+  as the row. Each has its heading (a link to its page), the day's figure, one note and seven
   small bars, each named by its weekday's first letter. Sleep's note is the change from the night
   before and the goal ("↓ 32m, goal 7h"); Screen time's is the limit ("of 3h", the figure red once
   over it) or the change from yesterday. Without data: "—" with "No data for last night" / "No data yet
   today"; one that failed says "Couldn't load this right now." A press anywhere else on the card
   opens the detail window described under **Cards**. There is no Day / Week switch here; the window has
   the weeks.
+  - *Energy* (`EnergyLine.tsx`): this morning's [energy level](prism.md#energy), a word for it with what pulls
+    it down ("Fair, after a short night"), and the last seven days on a scale to 100. Its window lists each
+    part's score beside what it is compared with, the part that counts most first. Narrower than lg it is the
+    same low card under Screen time.
 - Behind everything, the background, under a light veil of the canvas colour so text stays
   readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
@@ -197,9 +201,9 @@ and comes back with the dock, which stays while its menu is open and while Atlas
   the others make room. A phone that can gives a tick from section to section. Everything runs on
   springs, so it can be turned around at any moment.
 - **First level**: Quests (what waits in the Inbox and the sessions to answer), Habits (those left
-  today), Stats, Library, Tools, Sound, Add, and Settings. The counts are read for today whenever it
+  today), Prism, Library, Tools, Sound, Add, and Settings. The counts are read for today whenever it
   opens (`useWaiting.ts`). Settings goes to its page; the others open their own sections:
-  - Quests, Habits, Stats and Library: the section's tabs (`SECTIONS` in `lib/nav.ts`). While sessions wait
+  - Quests, Habits, Prism and Library: the section's tabs (`SECTIONS` in `lib/nav.ts`). While sessions wait
     for an answer, Quests has **To answer**, which goes to This week on Home.
   - Tools: Clock, Timer, Music, Image and **All tools**. Timer opens one more level: 25, 45 or 60 minutes,
     and first of all the session that is on or starts within the hour (`sessionTimerLink`).
@@ -276,10 +280,10 @@ fill the rest beside it. In reading order:
      and *Weekly average*: the card's two sets of bars, taller, each bar's value above it (from
      `sm`), with "Goal met 5 of 6 nights" and the seven nights' average. *Rhythm*, over every
      night the card reads ("Since 23 Nov"): usual bedtime and wake time with their spread and
-     how steady they are (as on Stats → Sleep), the average night, and the goal. At the bottom
-     **Open Sleep** goes to Stats → Sleep. The window is built only while open.
+     how steady they are (as on Prism → Sleep), the average night, and the goal. At the bottom
+     **Open Sleep** goes to Prism → Sleep. The window is built only while open.
 
-   Links to Stats → Sleep. Display-only, like Sleep.
+   Links to Prism → Sleep. Display-only, like Sleep.
 2. **Screen time** (cyan) — the same **Day / Week** switch (`atlas.home.view.screen`).
    - *Day*: today's total (caption "Today · most: Instagram 48m", the app used most today,
      `topAppLabel`; just "Today" with none), then "of 3h / daily cap" while an active daily cap
@@ -296,7 +300,7 @@ fill the rest beside it. In reading order:
      Empty: "No screen time data this week yet."
    - **Week average**: the mean of each day's total (and of its Good, Neutral, and Bad minutes)
      over the days in that week, up to the *As of* day, with any screen time. Days with none
-     are left out. This differs from the Stats dashboard's `daily_average`, which divides by
+     are left out. This differs from the Screen time page's `daily_average`, which divides by
      every elapsed day.
    - **Details** (`ScreenDetails`): the same expand button ("Screen time details") or a press on
      the body opens a window. *Today*: today's total (red over the limit, with the change from
@@ -305,9 +309,9 @@ fill the rest beside it. In reading order:
      used today*: the top five apps, each with its category, minutes, and a bar against the top
      app in its kind's colour. *Last 7 days* and *Weekly average*: the card's bars, taller, with
      each bar's value, the limit line on the days. *Tip*: the dashboard's first insight. At the
-     bottom **Open Screen time** goes to Stats → Screen time.
+     bottom **Open Screen time** goes to Prism → Screen time.
 
-   Links to Stats → Screen time.
+   Links to Prism → Screen time.
 3. **This week** (`WeekCard.tsx`) — the week's sessions as blocks. The chip reads "2 of 5 sessions
    kept" (Sessions kept, from This week so far) on the current week.
    - *Days*: a column per day, Monday to Sunday, once the card is 30rem wide, each 18rem tall and
@@ -373,6 +377,9 @@ fill the rest beside it. In reading order:
      another. Each change is saved at once (`PUT /goals/pinned`) and is the same on every device.
      **Ready** goes back. **Open the map** (from `sm`) goes to `/quests`.
    - Empty: "No goals yet." with **Add a goal**.
+7. **Balance** (`BalanceCard.tsx`), beside Quests from lg and under it when narrower — the figure with a corner per area,
+   the [index](prism.md#areas-and-the-index) and its change in 30 days, the lowest area, and the running season's
+   name. All of it leads to `/prism/balance`. Without data the corners read "no score".
 
 Home has no note: the journal stays at `/journal` ([journal](journal.md#screens)).
 
@@ -383,7 +390,7 @@ that day, everything arrives together: `index.html` asks for `GET /views/home` b
 
 Home reads again when you come back to its tab, and moves on to the new day at midnight. Every change made from Home reloads what it can move, so the cards follow: a session answered or
 planned reloads every card; a habit ticked, frozen, or made reloads Habits, This week so far
-(Habits kept), and the Challenge card; a next step ticked reloads Quests and today's sessions. A session's confirmation ("Session cancelled.") floats near the top of the
+(Habits kept), the Challenge card, and Balance; a next step ticked reloads Quests and today's sessions. A session's confirmation ("Session cancelled.") floats near the top of the
 window and fades after five seconds (`StatusToast`), so the cards never move for it. Old addresses: `/today` redirects to `/`.
 
 Route inventory with status: [navigation](../product/navigation.md).
@@ -398,7 +405,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `web/src/components/home/StatusDetails.test.tsx` — the Sleep and Screen time detail windows
   open from the card's expand button: last night in full (in bed, bedtime, stages, goal met
   count, rhythm), today against the limit, top apps by minutes, the tip, and each window's link
-  to its Stats page.
+  to its page.
 - `web/src/components/home/home.test.tsx` — the change labels and the seven-day span; Sleep (last
   night, change, a bar per day, Week view average over logged nights vs. last week with five week
   bars, empty, failing alone); Screen time (cap only for an active daily
@@ -415,7 +422,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `web/src/components/home/PinnedQuests.test.tsx` — forecasts in words and the road's
   places; a goal's line, a quiet goal, ticking its next step, a failed tick, pinning and ordering, a failed save, empty.
 - `web/src/components/home/StatusStack.test.tsx` — the low cards: figure, note, bars, the limit, the
-  detail window, no data, a failed read
+  detail window, no data, a failed read, Energy
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),
@@ -456,6 +463,5 @@ blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial
 24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md); three wide rows, square
 habits, a line per goal, 27 December 2026, [decision 0037](../decisions/0037-designs-start-in-the-playground.md); the orb in the dock with its menu round
 it, 27 December 2026, [decision 0040](../decisions/0040-the-orb-is-the-middle-of-the-dock.md)).
-Not built: a balance figure beside Quests and an Energy card under Screen time, which wait for real
-scores, and a denser phone Home. Open notes for the next draft are in
+Balance and Energy came with [Prism](prism.md)'s screens the same day. Not built: a denser phone Home. Open notes for the next draft are in
 [design changes](../development/design-changes.md#open-notes).

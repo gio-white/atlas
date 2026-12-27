@@ -130,8 +130,8 @@ describe('DockOrb', () => {
     act(() => void vi.advanceTimersByTime(500))
     fireEvent.pointerUp(orb(), start)
     press(spot(levelSpans(8)[2]))
-    press(spot(levelSpans(4)[1]))
-    expect(screen.getByText('/stats/sleep?on=2026-12-01')).toBeInTheDocument()
+    press(spot(levelSpans(5)[2]))
+    expect(screen.getByText('/prism/sleep?on=2026-12-01')).toBeInTheDocument()
   })
 
   it('has Close on every level and Back once there is a level above', () => {

@@ -114,7 +114,7 @@ fn point(life: &Life, day: Day) -> Point {
 }
 
 #[derive(Serialize)]
-struct Prism {
+pub struct Prism {
     as_of: Day,
     /// The one `as_of` is in.
     season: Option<SeasonView>,
@@ -130,7 +130,7 @@ struct Prism {
     unlinked: usize,
 }
 
-fn prism(store: &Store<'_>, today: Today, days: i32) -> Result<Prism> {
+pub fn prism(store: &Store<'_>, today: Today, days: i32) -> Result<Prism> {
     let day = today.day;
     let first = day - (days - 1);
     let life = Life::load(store, today, first.min(day - CHANGE_DAYS))?;
@@ -280,13 +280,13 @@ struct EnergyDay {
 }
 
 #[derive(Serialize)]
-struct EnergyView {
+pub struct EnergyView {
     #[serde(flatten)]
     today: Energy,
     trend: Vec<EnergyDay>,
 }
 
-fn energy_view(store: &Store<'_>, day: Day, days: i32) -> Result<EnergyView> {
+pub fn energy_view(store: &Store<'_>, day: Day, days: i32) -> Result<EnergyView> {
     let first = day - (days - 1);
     let body = Body::load(store, first, day)?;
     Ok(EnergyView {

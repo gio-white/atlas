@@ -25,7 +25,7 @@ describe('Dock', () => {
     )
     const nav = screen.getByRole('navigation', { name: 'Primary' })
     const names = [...nav.querySelectorAll('a .sr-only')].map((name) => name.textContent)
-    expect(names).toEqual(['Home', 'Quests', 'Habits', 'Stats', 'Library', 'Tools'])
+    expect(names).toEqual(['Home', 'Quests', 'Habits', 'Prism', 'Library', 'Tools'])
     expect(screen.getByRole('link', { name: 'Habits' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: 'Speak to Atlas' })).toBeTruthy()
   })
@@ -63,8 +63,8 @@ describe('Dock', () => {
         <Dock active="home" search="on=2026-12-01" inboxCount={0} adds={adds} />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: 'Stats' }).getAttribute('href')).toBe(
-      '/stats/week?on=2026-12-01',
+    expect(screen.getByRole('link', { name: 'Prism' }).getAttribute('href')).toBe(
+      '/prism?on=2026-12-01',
     )
   })
 
@@ -90,10 +90,10 @@ describe('Dock', () => {
   it('puts the highlight on the page you are on', () => {
     render(
       <MemoryRouter>
-        <Dock active="stats" search="" inboxCount={0} adds={adds} />
+        <Dock active="prism" search="" inboxCount={0} adds={adds} />
       </MemoryRouter>,
     )
     const highlight = screen.getByTestId('dock-current')
-    expect(screen.getByRole('link', { name: 'Stats' }).contains(highlight)).toBe(true)
+    expect(screen.getByRole('link', { name: 'Prism' }).contains(highlight)).toBe(true)
   })
 })

@@ -9,7 +9,7 @@ Page behaviour is described in each feature's doc under [domain/](../domain/) (s
 
 The structure comes from the [redesign brief](../plans/redesign-brief.md) and
 [decision 0007](../decisions/0007-five-destinations-on-a-rail.md); the dock that replaced the rail is [decision 0021](../decisions/0021-bottom-dock-navigation.md). The brief lands in phases;
-this page describes what is built now. **Phases 1 (the shell), 2 (Settings), 3 (Home), 4 (Stats), 5 (Library and Plan names, Not scheduled yet), and 7 (the visual pass: one accent, [design system](design-system.md#colour)) are built; phase 6 (habit links) has its API but no screen yet.** Other
+this page describes what is built now. **Phases 1 (the shell), 2 (Settings), 3 (Home), 4 (Stats, now Prism), 5 (Library and Plan names, Not scheduled yet), and 7 (the visual pass: one accent, [design system](design-system.md#colour)) are built; phase 6 (habit links) has its API but no screen yet.** Other
 pages keep their earlier content; the notes marked *until phase N* say what is still temporary.
 
 ## Destinations
@@ -21,7 +21,7 @@ Six destinations plus Settings. Labels, order, and addresses live in `web/src/li
 | Home | `/` | none | `/`, and `/journal` (Earlier notes, reached from Home) |
 | Quests | `/quests` | Main quests · Side quests · Inbox · Plan | everything under `/quests` |
 | Habits | `/habits` | Habits · Challenges (a centred glass switch) | everything under `/habits` and `/habit` |
-| Stats | `/stats/week` | This week · Sleep · Screen time · Health | everything under `/stats` |
+| Prism | `/prism` | Overview · This week · Sleep · Screen time · Health | everything under `/prism`, with Balance and Season |
 | Library | `/library` | Shelf · Videos · Books · Podcasts · Music · Insights | everything under `/library` |
 | Tools | `/tools` | none | `/tools` |
 | Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
@@ -39,8 +39,8 @@ and `/week` redirect to `/habits`.
 
 - **Dock** (every screen size): no rail and no tab bar. A floating glass rail at the bottom centre,
   over the page above the safe area, holds the orb
-  in its middle (below) and one icon per destination beside it: Home, Quests, Habits, then Stats, Library,
-  Tools. Settings is in the orb's menu. Under 768px it is Home and Quests, then Habits and Stats, 66px tiles
+  in its middle (below) and one icon per destination beside it: Home, Quests, Habits, then Prism, Library,
+  Tools. Settings is in the orb's menu. Under 768px it is Home and Quests, then Habits and Prism, 66px tiles
   (56px on a screen of 360px or less) with the name under the icon, and Library and Tools are in the menu too. With the
   orb off it holds all six on every screen, then a hair-thin divider and Settings. There is
   no logo. Each icon sits on a 44px tile, 52px wide from 768px (36px without the orb on a screen of
@@ -48,9 +48,9 @@ and `/week` redirect to `/habits`.
   your colour on a soft highlight, and carries `aria-current="page"`; the others are dim. When you
   change page the highlight glides to the new icon (it moves on the press, not when the page has
   loaded). Pointing at an icon plays its small motion (the roof lifts, the map unfolds, the arrows
-  shift apart, the bars wave, the leaning book stands up, the timer's hand sweeps, the gear turns a quarter) and its name
+  shift apart, the small prism inside the larger turns, the leaning book stands up, the timer's hand sweeps, the gear turns a quarter) and its name
   slides out above it, over the page; on a touch screen the motion plays when its page opens. Pressing a tile sinks it to 0.94 and it springs back past 1. Icons are house, map,
-  repeat arrows, bar chart, books, a timer, and a gear; none is a quest level icon (compass, flag, diamond,
+  repeat arrows, a prism (a hexagon in a hexagon), books, a timer, and a gear; none is a quest level icon (compass, flag, diamond,
   bookmark, scroll).
   - Keyboard: the dock is one tab stop (the page you're on, or the first icon when that
     page is only in the menu) and the orb the next; the arrow keys move between icons
@@ -82,7 +82,7 @@ and `/week` redirect to `/habits`.
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (in the header, `Header.tsx`; the pages in `SectionLayout`): on a tab of a
-  destination with sub-pages (Quests, Habits, Stats, Library, Settings) the header's centre shows the
+  destination with sub-pages (Quests, Habits, Prism, Library, Settings) the header's centre shows the
   tabs as a glass segmented control (`SegmentedNav`): one capsule, a segment per tab, and the
   same warm glass pill as the dock under the active tab, gliding when you switch. Quests sets
   **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
@@ -93,9 +93,9 @@ and `/week` redirect to `/habits`.
 - **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
   page but Home shows its title in the header, never in the page body. It is the destination's
   dock icon on a small warm glass bead, then the title in bold: the section's or destination's
-  name (Quests, Habits, Stats, Settings, Library). A page inside another shows a trail, the page
+  name (Quests, Habits, Prism, Settings, Library). A page inside another shows a trail, the page
   above as a quiet link, a chevron, then its own name: **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
-  **Home › Earlier notes**. A side quest shows its name large in the page itself, so the header
+  **Home › Earlier notes**, **Prism › Balance**. A side quest shows its name large in the page itself, so the header
   holds only the way back up, each part a link with a chevron after it: **Quests › Side quests ›**.
   Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
   screen-reader heading (`PageHeader`, `HabitsHeader`), then its short
@@ -145,7 +145,7 @@ and `/week` redirect to `/habits`.
 
 | Path | Page | Status |
 | ---- | ---- | ------ |
-| `/` | Home: a quote a day, the day as a 24-hour dial (the date as the As of picker, what comes next with Start, the day's sessions), the month, which opens the large [calendar](../domain/calendar-view.md), and on a wide screen Sleep and Screen time beside them, over a full-screen background you pick; then glass cards: Sleep, Screen time, This week (a block per session, asking about the ones without an answer), Habits (up to eight you choose, as square tiles), Quests (a line per pinned goal) ([home](../domain/home.md)) | implemented |
+| `/` | Home: a quote a day, the day as a 24-hour dial (the date as the As of picker, what comes next with Start, the day's sessions), the month, which opens the large [calendar](../domain/calendar-view.md), and on a wide screen Sleep, Screen time and Energy beside them, over a full-screen background you pick; then glass cards: Sleep, Screen time, This week (a block per session, asking about the ones without an answer), Habits (up to eight you choose, as square tiles), Quests (a line per pinned goal), Balance ([home](../domain/home.md)) | implemented |
 | `/journal` | Earlier notes: the journal notes before today, newest first; no longer linked from Home since Home's note was removed (16 Dec 2026) ([journal](../domain/journal.md#screens)) | implemented |
 | `/focus` | Focus: a full-screen space outside the shell (no dock or header) with one tool at a time: Clock, Timer (Pomodoro or Countdown), Music (ambient sounds made in the browser), Image (built-in scenes or your own photo); `?mode=` picks the tool; keeps the screen on, controls fade, Exit or Esc goes back to where you were ([focus](../domain/focus.md)) | implemented |
 | `/quests` | Quests → Main quests: one ambition at a time as a map of streams (tasks into milestones into goals into the ambition), or everything as a nested table with a search (`?view=table`), with the details of the chosen item beside it (`#goal-4`); new ambition and guided new goal ([quests](../domain/quests.md#the-map)) | implemented |
@@ -156,10 +156,13 @@ and `/week` redirect to `/habits`.
 | `/habits` | Habits, over Home's chosen background: the Habits · Challenges switch at the top; a glass panel listing the tracked habits (New habit at the bottom, archived habits above it; a row of chips on a phone), picking one narrows the page to it (`?habit=`, again to show all); the Monday–Sunday calendar of the `?on=` week (‹ This week ›), each day a bar filled with colour (tap to tick a habit you tick, or open that day's row menu), each habit's week target and pace on the right; Week / Month switches to the whole month (`?view=month`, ‹ This month ›, weeks in alternating tints); then Completion stats for the week or month, for all habits or the picked one ([habits](../domain/habits.md#screens)) | implemented |
 | `/habits/challenges` | Habits → Challenges, over Home's chosen background: your running and upcoming challenges (badge, day line, completion and pace, tier bar, each habit and total, reward; Edit, Abandon, Delete), the catalog to join (Join asks the start, which habits are new or yours, which sessions count, a reward), and Badges from finished ones; Your own makes one with your own tiers ([challenges](../domain/challenges.md#screens)) | implemented |
 | `/habit/:slug` | One habit: its rule in one line; the same detail its row opens on Habits (13 weeks, day note, target, trend); the last 14 days (each opens the row menu); upcoming and past freezes, each removable; Edit and Freeze… (not on an archived habit); Archive or Restore, and Delete (asks first) ([habits](../domain/habits.md#screens)) | implemented |
-| `/stats/week` | Stats → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five cards, Quests, Habits, Sleep, Screen time, and Library, each with one figure, its change from the same days last week, its seven days as bars, and Details folded below ([this week](../domain/this-week.md)) | implemented |
-| `/stats/sleep` | Stats → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
-| `/stats/screen-time` | Stats → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |
-| `/stats/health` | Stats → Health: an empty state, "No health data yet / This fills in once a device is connected." Health only ever shows device data | implemented |
+| `/prism` | Prism → Overview: Balance, the running season, Energy, the index over 90 days, Sleep, Screen time, and Library as cards, each a doorway into its page; a line on habits, goals, and readings that count in no area yet ([prism](../domain/prism.md#screens)) | implemented |
+| `/prism/balance` | Balance: the figure with a corner per area, every area as a bar, what counts in the open one (`?area=`) with its importance, the last 90 days, and the seasons compared ([prism](../domain/prism.md#screens)) | implemented |
+| `/prism/season` | Season: six ready ones or your own; starts after the running one or today ([prism](../domain/prism.md#screens)) | implemented |
+| `/prism/week` | Prism → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five cards, Quests, Habits, Sleep, Screen time, and Library, each with one figure, its change from the same days last week, its seven days as bars, and Details folded below ([this week](../domain/this-week.md)) | implemented |
+| `/prism/sleep` | Prism → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
+| `/prism/screen-time` | Prism → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |
+| `/prism/health` | Prism → Health: an empty state, "No health data yet / This fills in once a device is connected." Health only ever shows device data | implemented |
 | `/library` | Library → Shelf: In progress as large cards, then Wishlist and Finished lately as covers; add from a link or with Add title ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
@@ -177,7 +180,11 @@ query string (so the As of date and filters survive), and the hash.
 
 | Path | Goes to |
 | ---- | ------- |
-| `/stats` | `/stats/week` (the first Stats tab) |
+| `/stats` | `/prism` (Prism was called Stats until 27 December 2026) |
+| `/stats/week` | `/prism/week` |
+| `/stats/sleep` | `/prism/sleep` |
+| `/stats/screen-time` | `/prism/screen-time` |
+| `/stats/health` | `/prism/health` |
 | `/settings` | `/settings/appearance` |
 | `/week` | `/habits` (the old habit week grid) |
 | `/habits/week` | `/habits` (the old Week tab) |
@@ -188,9 +195,9 @@ query string (so the As of date and filters survive), and the hash.
 | `/quests/goals/:id` | `/quests#goal-:id` (the same) |
 | `/inbox` | `/quests/inbox` |
 | `/calendar` | `/quests/plan` |
-| `/sleep` | `/stats/sleep` |
-| `/screen` | `/stats/screen-time` |
-| `/health` | `/stats/health` |
+| `/sleep` | `/prism/sleep` |
+| `/screen` | `/prism/screen-time` |
+| `/health` | `/prism/health` |
 | `/adventure` | `/` (Adventure is removed) |
 | `/entertainment/*` | `/library/*` (the home, a category, and Insights) |
 | `/history` | `/settings/entries` |

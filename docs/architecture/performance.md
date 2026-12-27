@@ -13,8 +13,8 @@ which is far more than there is today. "Phone" is a processor four times slower 
 | Open Home again that day | The browser starting the app | The last Home is kept on the device |
 | Open Home the first time that day | The app's code and one answer, side by side | `GET /views/home`, asked for by `index.html` itself |
 
-`GET /views/home` gives eleven answers in one. They share one read of the quest items and one of the
-habits' data, so it takes about half the time of the eleven, and one trip over the network. If it
+`GET /views/home` gives thirteen answers in one. They share one read of the quest items and one of the
+habits' data, so it takes about half the time of asking for each, and one trip over the network. If it
 fails, Home asks for each part on its own, so one broken part does not hide the others.
 
 The answer alone did not help: it was there 450 ms sooner, but the page was drawn empty and then again

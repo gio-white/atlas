@@ -58,6 +58,9 @@ const ScreenPage = lazyPage(() => import('@/pages/ScreenPage'), 'ScreenPage')
 const ThisWeekPage = lazyPage(() => import('@/pages/ThisWeekPage'), 'ThisWeekPage')
 const SleepPage = lazyPage(() => import('@/pages/SleepPage'), 'SleepPage')
 const ToolsPage = lazyPage(() => import('@/pages/ToolsPage'), 'ToolsPage')
+const PrismPage = lazyPage(() => import('@/pages/prism/PrismPage'), 'PrismPage')
+const BalancePage = lazyPage(() => import('@/pages/prism/BalancePage'), 'BalancePage')
+const SeasonPage = lazyPage(() => import('@/pages/prism/SeasonPage'), 'SeasonPage')
 const PlanPage = lazyPage(() => import('@/pages/quests/PlanPage'), 'PlanPage')
 const InboxPage = lazyPage(() => import('@/pages/quests/InboxPage'), 'InboxPage')
 const MainQuestsPage = lazyPage(() => import('@/pages/quests/MainQuestsPage'), 'MainQuestsPage')
@@ -101,13 +104,15 @@ export default function App() {
             <Route path="/habits/challenges" element={<ChallengesPage />} />
             <Route path="/habit/:slug" element={<HabitPage />} />
 
-            <Route path="/stats" element={<Redirect to="/stats/week" />} />
-            <Route element={<SectionLayout section="stats" />}>
-              <Route path="/stats/week" element={<ThisWeekPage />} />
-              <Route path="/stats/sleep" element={<SleepPage />} />
-              <Route path="/stats/screen-time" element={<ScreenPage />} />
-              <Route path="/stats/health" element={<HealthPage />} />
+            <Route element={<SectionLayout section="prism" />}>
+              <Route path="/prism" element={<PrismPage />} />
+              <Route path="/prism/week" element={<ThisWeekPage />} />
+              <Route path="/prism/sleep" element={<SleepPage />} />
+              <Route path="/prism/screen-time" element={<ScreenPage />} />
+              <Route path="/prism/health" element={<HealthPage />} />
             </Route>
+            <Route path="/prism/balance" element={<BalancePage />} />
+            <Route path="/prism/season" element={<SeasonPage />} />
 
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/library/insights" element={<LibraryInsightsPage />} />
@@ -133,9 +138,15 @@ export default function App() {
             <Route path="/side-quests/:id" element={<Redirect to="/quests/side-quests/:id" />} />
             <Route path="/inbox" element={<Redirect to="/quests/inbox" />} />
             <Route path="/calendar" element={<Redirect to="/quests/plan" />} />
-            <Route path="/sleep" element={<Redirect to="/stats/sleep" />} />
-            <Route path="/screen" element={<Redirect to="/stats/screen-time" />} />
-            <Route path="/health" element={<Redirect to="/stats/health" />} />
+            <Route path="/sleep" element={<Redirect to="/prism/sleep" />} />
+            <Route path="/screen" element={<Redirect to="/prism/screen-time" />} />
+            <Route path="/health" element={<Redirect to="/prism/health" />} />
+            {/* Prism was called Stats. */}
+            <Route path="/stats" element={<Redirect to="/prism" />} />
+            <Route path="/stats/week" element={<Redirect to="/prism/week" />} />
+            <Route path="/stats/sleep" element={<Redirect to="/prism/sleep" />} />
+            <Route path="/stats/screen-time" element={<Redirect to="/prism/screen-time" />} />
+            <Route path="/stats/health" element={<Redirect to="/prism/health" />} />
             <Route path="/today" element={<Redirect to="/" />} />
             <Route path="/adventure" element={<Redirect to="/" />} />
             <Route path="/entertainment/*" element={<Redirect to="/library/*" />} />

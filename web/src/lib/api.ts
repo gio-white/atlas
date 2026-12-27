@@ -1824,6 +1824,201 @@ export function getChallenges(asOf?: string): Promise<ChallengesView> {
   return request(`/views/challenges${queryString({ as_of: asOf })}`)
 }
 
+// --- Prism ------------------------------------------------------------------------------------
+
+/** How much an area matters, 0 (paused) to 5 (main), and its share of them all (0 to 1). */
+export type AreaFocus = { area: string; name: string; focus: number; share: number; main: boolean }
+
+export type SeasonPreset = {
+  key: string
+  name: string
+  description: string
+  days: number
+  focus: AreaFocus[]
+}
+
+export type Season = {
+  id: number
+  preset: string | null
+  name: string
+  description: string | null
+  starts_on: string
+  /** Its last day: earlier than planned when another season follows sooner. */
+  ends_on: string
+  /** How long it was planned to last. */
+  days: number
+  state: 'upcoming' | 'running' | 'over'
+  /** Which day of it this is, 0 before it starts. */
+  day: number
+  days_left: number
+  focus: AreaFocus[]
+}
+
+export type AreaScore = {
+  slug: string
+  name: string
+  /** Between whole steps while a new season's focus arrives. */
+  focus: number
+  /** Its share of the index, 0 to 1. */
+  share: number
+  /** Around 0 to 100, above with extra effort; null without enough data. */
+  score: number | null
+  base: number | null
+  /** The points of `score` that come from extra effort. */
+  extra: number | null
+  /** Against 30 days before. */
+  change: number | null
+}
+
+export type PrismDay = {
+  day: string
+  index: number | null
+  areas: Record<string, number | null>
+}
+
+export type EnergyPartKind =
+  | 'heart_rate_variability'
+  | 'last_night'
+  | 'resting_heart_rate'
+  | 'week_sleep'
+  | 'bedtime'
+  | 'recent_effort'
+
+export type EnergyPart = {
+  kind: EnergyPartKind
+  score: number
+  share: number
+  value: number
+  /** What it is compared with: your usual, or what a full night takes. */
+  usual: number
+}
+
+export type Energy = {
+  as_of: string
+  /** 0 to 100; null without last night's sleep. */
+  level: number | null
+  parts: EnergyPart[]
+  missing: EnergyPartKind[]
+}
+
+export type EnergyView = Energy & { trend: { day: string; level: number | null }[] }
+
+export type PrismView = {
+  as_of: string
+  season: Season | null
+  index: number | null
+  change: number | null
+  areas: AreaScore[]
+  /** Slug of the area with the lowest score. */
+  lowest: string | null
+  trend: PrismDay[]
+  energy: Energy
+  /** Habits, goals, and readings that count toward no area yet. */
+  unlinked: number
+}
+
+export type AreaReading = 'asleep_minutes' | 'bad_app_minutes' | 'steps' | 'workout_minutes'
+
+type AreaThing = {
+  habit: string | null
+  goal: number | null
+  reading: AreaReading | null
+  /** The habit's or goal's; a reading is worded here (`lib/prism.ts`). */
+  name: string | null
+}
+
+export type AreaLink = AreaThing & {
+  id: number
+  area: string
+  sub_area: number | null
+  importance: number
+  target: number | null
+  every_days: number | null
+  usual: { target: number; every_days: number } | null
+}
+
+export type AreaLinkScore = AreaLink & {
+  /** Its share of the area, 0 to 1. */
+  share: number
+  score: number | null
+  /** Finished, or stopped: it still counts, less every day. */
+  fading: boolean
+}
+
+export type AreaView = {
+  as_of: string
+  area: AreaScore
+  archived: boolean
+  links: AreaLinkScore[]
+  sub_areas: { id: number; name: string; score: number | null }[]
+  trend: { day: string; score: number | null }[]
+}
+
+/** Something that counts nowhere yet; `area` is null when its name gives no hint. */
+export type AreaSuggestion = AreaThing & { area: string | null }
+
+export type SeasonScores = {
+  season: Season
+  start: PrismDay
+  end: PrismDay
+  average: number | null
+}
+
+export type SeasonCreate = {
+  preset?: string
+  name?: string
+  description?: string
+  focus?: Record<string, number>
+  starts_on?: string
+  days?: number
+}
+
+export function getPrism(asOf: string, days?: number): Promise<PrismView> {
+  return request(`/views/prism${queryString({ as_of: asOf, days })}`)
+}
+
+export function getArea(slug: string, asOf: string): Promise<AreaView> {
+  return request(`/views/prism/areas/${encodeURIComponent(slug)}${queryString({ as_of: asOf })}`)
+}
+
+export function getSeasonScores(asOf: string): Promise<SeasonScores[]> {
+  return request(`/views/prism/seasons${queryString({ as_of: asOf })}`)
+}
+
+export function getEnergy(asOf: string, days?: number): Promise<EnergyView> {
+  return request(`/views/energy${queryString({ as_of: asOf, days })}`)
+}
+
+export function listSeasonPresets(): Promise<SeasonPreset[]> {
+  return request('/season-presets')
+}
+
+export function listSeasons(asOf: string): Promise<Season[]> {
+  return request(`/seasons${queryString({ as_of: asOf })}`)
+}
+
+export function createSeason(body: SeasonCreate): Promise<Season> {
+  return send('/seasons', 'POST', body)
+}
+
+export function deleteSeason(id: number): Promise<void> {
+  return send(`/seasons/${id}`, 'DELETE')
+}
+
+export function listAreaSuggestions(): Promise<AreaSuggestion[]> {
+  return request('/area-links/suggestions')
+}
+
+/** Counts a suggested thing toward `area`. */
+export function countIn(area: string, thing: AreaSuggestion): Promise<AreaLink> {
+  const { habit, goal, reading } = thing
+  return send('/area-links', 'POST', { area, habit, goal, reading })
+}
+
+export function setImportance(link: number, importance: number): Promise<AreaLink> {
+  return send(`/area-links/${link}`, 'PATCH', { importance })
+}
+
 /** Everything Home shows, in one answer: each field is what the route it is named after gives. */
 export type HomeAnswer = {
   today: TodayQuests
@@ -1837,6 +2032,9 @@ export type HomeAnswer = {
   week: WeekSoFar
   challenges: ChallengesView
   quests: PinnedGoals
+  /** Both with seven days of their trend. */
+  prism: PrismView
+  energy: EnergyView
 }
 
 /** The read `index.html` starts for Home before the app's code has arrived. */

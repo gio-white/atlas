@@ -6,7 +6,7 @@ import { useShell } from '@/lib/asOf'
 import type { SectionId } from '@/lib/nav'
 
 /**
- * A destination with sub-pages (Quests, Stats, Settings). Its title and tabs sit in the app's
+ * A destination with sub-pages (Quests, Prism, Settings). Its title and tabs sit in the app's
  * header (`SectionTabs` in `Header`); this holds the active tab's page. Detail pages (a goal, a
  * side quest) sit outside it.
  */

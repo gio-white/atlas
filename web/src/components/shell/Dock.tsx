@@ -165,8 +165,8 @@ const find = (ids: readonly DestinationId[]) =>
 /** The tiles on both sides of the orb. The rest is in its menu; without the orb the dock holds
  * everything, Settings past a divider. */
 const SIDES = {
-  phone: [find(['home', 'quests']), find(['habits', 'stats'])],
-  desktop: [find(['home', 'quests', 'habits']), find(['stats', 'library', 'tools'])],
+  phone: [find(['home', 'quests']), find(['habits', 'prism'])],
+  desktop: [find(['home', 'quests', 'habits']), find(['prism', 'library', 'tools'])],
 } as const
 const PHONE = '(max-width: 47.99rem)'
 const MotionLink = motion.create(Link)
@@ -332,8 +332,8 @@ function DockItem({
 /**
  * The navigation dock: a glass rail at the bottom centre, over the page, in the style of the focus
  * tools (22px corners, 6px of padding, 16px tiles), with the orb in its middle (`DockOrb`). On its
- * sides are Home, Quests and Habits, then Stats, Library and Tools; on a phone Home and Quests, then
- * Habits and Stats, with their names. Everything else is in the orb's menu. With the orb off, the dock
+ * sides are Home, Quests and Habits, then Prism, Library and Tools; on a phone Home and Quests, then
+ * Habits and Prism, with their names. Everything else is in the orb's menu. With the orb off, the dock
  * holds every page and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
  * soft highlight, which glides to the next icon when you change page. The keyboard reaches the dock as one stop (the page you're on); the arrow
  * keys, Home and End move between icons. Unless Settings > Appearance says "Always show", the

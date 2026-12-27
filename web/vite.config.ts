@@ -35,6 +35,10 @@ const apiPrefixes = [
   '/capture-items',
   '/notes',
   '/phone',
+  '/areas',
+  '/area-links',
+  '/season-presets',
+  '/seasons',
 ]
 
 function headerValue(value: string | string[] | undefined): string {

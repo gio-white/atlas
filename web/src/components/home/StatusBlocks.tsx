@@ -225,7 +225,7 @@ export function SleepCard({
         title="Sleep"
         icon={BedDouble}
         tone="blue"
-        to="/stats/sleep"
+        to="/prism/sleep"
         control={<ViewToggle card="sleep" label="Sleep view" value={view} onChange={setView} />}
         expand={{ label: 'Sleep details', onOpen: () => setOpen(true) }}
         search={search}
@@ -343,7 +343,7 @@ export function ScreenCard({
         title="Screen time"
         icon={Smartphone}
         tone="cyan"
-        to="/stats/screen-time"
+        to="/prism/screen-time"
         control={
           <ViewToggle card="screen" label="Screen time view" value={view} onChange={setView} />
         }

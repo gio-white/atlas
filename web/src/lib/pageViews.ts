@@ -1,15 +1,23 @@
 import {
+  type AreaSuggestion,
+  type AreaView,
   type CatalogEntry,
   type ChallengesView,
+  type EnergyView,
+  getArea,
   getChallengeCatalog,
   getChallenges,
+  getEnergy,
   getHabitDetail,
   getHabitsSpan,
   getHome,
   getInbox,
+  getLibraryDashboard,
   getPlan,
+  getPrism,
   getQuestMap,
   getScreenDashboard,
+  getSeasonScores,
   getSideQuestsView,
   getSleepView,
   getThisWeek,
@@ -17,12 +25,20 @@ import {
   type HabitFreeze,
   type HabitSpan,
   type HabitsSpanView,
+  type LibraryDashboard,
+  listAreaSuggestions,
   listCaptures,
   listFreezes,
   listHabits,
   listLibraryTitles,
   listLibraryTopics,
   listNotes,
+  listSeasonPresets,
+  listSeasons,
+  type PrismView,
+  type Season,
+  type SeasonPreset,
+  type SeasonScores,
 } from '@/lib/api'
 import { canSave, isOffline } from '@/lib/offline'
 import { rangeDays, type SleepRange } from '@/lib/sleep'
@@ -43,6 +59,10 @@ export const viewKey = {
   sleep: (range: SleepRange, asOf: string) => `sleep:${range}:${asOf}`,
   screen: (period: string, asOf: string) => `screen:${period}:${asOf}`,
   library: (period: string, asOf: string) => `library:${period}:${asOf}`,
+  prism: (asOf: string) => `prism:${asOf}`,
+  prismNights: (asOf: string) => `prism-nights:${asOf}`,
+  balance: (asOf: string) => `balance:${asOf}`,
+  seasons: (today: string) => `seasons:${today}`,
   days: (start: string, end: string) => `days:${start}:${end}`,
   day: (day: string) => `day:${day}`,
   quest: (name: string) => `quest:${name}`,
@@ -79,9 +99,49 @@ export function loadPlanPage(monday: string) {
   return getPlan(range.start, range.end)
 }
 
+/** Prism's overview. The Library may be missing: only its own card needs it. */
+export type PrismLoaded = {
+  prism: PrismView
+  energy: EnergyView
+  seasons: Season[]
+  suggestions: AreaSuggestion[]
+  library: LibraryDashboard | null
+}
+
+export async function loadPrismPage(asOf: string): Promise<PrismLoaded> {
+  const [prism, energy, seasons, suggestions, library] = await Promise.all([
+    getPrism(asOf),
+    getEnergy(asOf),
+    listSeasons(asOf),
+    listAreaSuggestions(),
+    getLibraryDashboard('month', asOf).catch(() => null),
+  ])
+  return { prism, energy, seasons, suggestions, library }
+}
+
+/** Balance with every area's own answer, by slug, so opening another area waits for nothing. */
+export type BalanceLoaded = {
+  prism: PrismView
+  compared: SeasonScores[]
+  areas: Record<string, AreaView>
+}
+
+export async function loadBalancePage(asOf: string): Promise<BalanceLoaded> {
+  const [prism, compared] = await Promise.all([getPrism(asOf), getSeasonScores(asOf)])
+  const areas = await Promise.all(prism.areas.map((area) => getArea(area.slug, asOf)))
+  return { prism, compared, areas: Object.fromEntries(areas.map((view) => [view.area.slug, view])) }
+}
+
+export type SeasonsLoaded = { seasons: Season[]; presets: SeasonPreset[] }
+
+export async function loadSeasonPage(today: string): Promise<SeasonsLoaded> {
+  const [seasons, presets] = await Promise.all([listSeasons(today), listSeasonPresets()])
+  return { seasons, presets }
+}
+
 /**
  * Read the main pages' views as each page opens by default (Quests, Side quests, Inbox, Plan,
- * Habits, Challenges, This week, Sleep, Screen time) for `asOf`, one after another, and remember
+ * Habits, Challenges, Prism, Balance, This week, Sleep, Screen time) for `asOf`, one after another, and remember
  * each, so the first visit to a page shows content at once. A view already remembered is skipped;
  * a failed read is left to the page, which reads again when it opens.
  */
@@ -93,6 +153,8 @@ export async function preloadPageViews(asOf: string): Promise<void> {
     [viewKey.plan(monday), () => loadPlanPage(monday)],
     [viewKey.quest('side-quests'), getSideQuestsView],
     [viewKey.quest('inbox'), getInbox],
+    [viewKey.prism(asOf), () => loadPrismPage(asOf)],
+    [viewKey.balance(asOf), () => loadBalancePage(asOf)],
     [viewKey.week(asOf), () => getThisWeek(asOf)],
     [viewKey.sleep('week', asOf), () => getSleepView(asOf, rangeDays('week'))],
     [viewKey.screen('week', asOf), () => getScreenDashboard('week', asOf)],
@@ -118,7 +180,7 @@ let lastSaved: { day: string; at: number } | null = null
 /**
  * Asks for what the app shows without the computer and nothing else has asked for, which saves it
  * on this device (`lib/offline.ts`): Habits with each habit's own page, what waits in the Inbox,
- * and the Library, one after another. Then tomorrow's Home and Habits, so the app opens on the new
+ * the Library, and Prism, one after another. Then tomorrow's Home and Habits, so the app opens on the new
  * day the next morning even if the computer is still asleep. At most every ten minutes.
  */
 export async function saveForOffline(today: string, tomorrow: string): Promise<void> {
@@ -131,6 +193,9 @@ export async function saveForOffline(today: string, tomorrow: string): Promise<v
     await listLibraryTitles()
     await listLibraryTopics()
     await getHabitsSpan('month', today)
+    await loadPrismPage(today)
+    await loadBalancePage(today)
+    await loadSeasonPage(today)
     for (const day of [today, tomorrow]) {
       const { view } = await loadHabitsPage(day, 'week')
       for (const { habit } of view.rows) {

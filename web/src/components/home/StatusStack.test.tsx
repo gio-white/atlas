@@ -52,7 +52,7 @@ describe('StatusStack', () => {
     expect(card('Sleep').getByText('Thu: 7h 45m')).toBeInTheDocument()
     expect(card('Sleep').getByRole('link', { name: 'Sleep' })).toHaveAttribute(
       'href',
-      '/stats/sleep?on=2026-11-12',
+      '/prism/sleep?on=2026-11-12',
     )
   })
 
@@ -75,5 +75,28 @@ describe('StatusStack', () => {
     show({ sleep: null, screen: day(null) })
     expect(card('Sleep').getByText('Couldn’t load this right now.')).toBeInTheDocument()
     expect(card('Screen time').getByText('No data yet today')).toBeInTheDocument()
+  })
+
+  it('adds Energy when it is given, with its parts in a window', () => {
+    show()
+    expect(screen.queryByRole('region', { name: 'Energy' })).toBeNull()
+    cleanup()
+    show({
+      energy: {
+        as_of: AS_OF,
+        level: 62.4,
+        parts: [{ kind: 'last_night', score: 60, share: 1, value: 290, usual: 480 }],
+        missing: ['bedtime'],
+        trend: [{ day: AS_OF, level: 62.4 }],
+      },
+    })
+    expect(card('Energy').getByText('62')).toBeInTheDocument()
+    expect(card('Energy').getByText('Fair, after a short night')).toBeInTheDocument()
+    expect(card('Energy').getByText('Thu: 62')).toBeInTheDocument()
+    expect(card('Energy').getByText('Wed: no data')).toBeInTheDocument()
+    fireEvent.click(card('Energy').getByRole('button', { name: 'Energy details' }))
+    expect(screen.getByRole('dialog', { name: 'Energy 62' })).toHaveTextContent(
+      'Not enough data yet for: bedtime.',
+    )
   })
 })

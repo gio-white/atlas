@@ -224,7 +224,7 @@ export function Layout() {
     <div className="relative isolate min-h-svh">
       {!overHero && <ChosenBackdrop />}
       <AmbientLight
-        mood={active === 'stats' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
+        mood={active === 'prism' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
       />
       <Header
         over={overHero ? 'hero' : 'page'}

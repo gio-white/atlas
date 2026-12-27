@@ -1,7 +1,7 @@
 import { ScreenTimeSettings } from '@/components/settings/ScreenTimeSettings'
 import { SettingsPage } from '@/components/settings/SettingsList'
 
-/** Settings → Screen time setup: configuration only. The data itself is on Stats → Screen time. */
+/** Settings → Screen time setup: configuration only. The data itself is on Prism → Screen time. */
 export function ScreenTimeSetupPage() {
   return (
     <SettingsPage

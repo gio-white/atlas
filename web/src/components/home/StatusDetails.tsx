@@ -227,7 +227,7 @@ export function SleepDetails({
       icon={BedDouble}
       iconClass="text-blue"
       asOf={asOf}
-      to="/stats/sleep"
+      to="/prism/sleep"
       search={search}
       linkLabel="Open Sleep"
     >
@@ -366,7 +366,7 @@ export function ScreenDetails({
       icon={Smartphone}
       iconClass="text-cyan"
       asOf={asOf}
-      to="/stats/screen-time"
+      to="/prism/screen-time"
       search={search}
       linkLabel="Open Screen time"
     >

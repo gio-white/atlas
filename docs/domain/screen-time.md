@@ -176,7 +176,7 @@ In `server/src/screen/`:
 
 ## Screens
 
-`/stats/screen-time` (Stats → Screen time) is the read-only period dashboard from `GET /screen/dashboard`. The top (`PeriodBar`) names the period ("21–27 Dec 2026"), with the **Day / Week / Month** switch (`?period=`, a week without it) and arrows that move `?on=`. Sessions arrive from a data source ([decision 0004](../decisions/0004-device-data-is-display-only.md)); there is no form to log, edit, or delete a session.
+`/prism/screen-time` (Prism → Screen time) is the read-only period dashboard from `GET /screen/dashboard`. The top (`PeriodBar`) names the period ("21–27 Dec 2026"), with the **Day / Week / Month** switch (`?period=`, a week without it) and arrows that move `?on=`. Sessions arrive from a data source ([decision 0004](../decisions/0004-device-data-is-display-only.md)); there is no form to log, edit, or delete a session.
 
 - **Last updated** — from `last_recorded_at`, beside the period.
 - **One set of colours** — every chart but Devices and the trend (cyan) is in Good, Neutral, and Bad.

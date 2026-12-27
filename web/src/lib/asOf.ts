@@ -1,4 +1,4 @@
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 
 /** Opens the large calendar on a `YYYY-MM-DD` day, growing out of the pane at `from`. */
 export type OpenCalendar = (day: string, from: DOMRect | null) => void
@@ -19,4 +19,10 @@ export function useShell(): ShellContext {
 
 export function useAsOf(): string {
   return useShell().asOf
+}
+
+/** The query string that keeps the chosen day on a link to another page, without the `?`. */
+export function useDaySearch(): string {
+  const on = useSearchParams()[0].get('on')
+  return on === null ? '' : new URLSearchParams({ on }).toString()
 }

@@ -211,19 +211,53 @@ rules, `life.rs` what they are worked out from, `energy.rs`, `views.rs`.
 
 ## Screens
 
-None yet. The Stats section becomes Prism, with a dashboard, a page for the figure, and a season
-chooser; Home gets the figure and the energy level.
+The section is called Prism (Stats until 27 December 2026). Its first tab is the overview; This week, Sleep, Screen time,
+and Health are the others ([navigation](../product/navigation.md)). Everything shown comes from the server; the wording is
+in `web/src/lib/prism.ts`. A score is written whole; without one it is "–".
+
+- **The figure** (`Figure.tsx`): a corner per area, in their order, with rings at 25, 50, 75 and 100. What an area does past
+  100 is gold. An area without a score has a dashed point and the shape goes past it.
+- **Overview** (`/prism`, `PrismPage.tsx`): cards.
+  - *Not counted in any area yet*: one line while there are suggestions. A single thing with a suggested area
+    takes one press ("Count it in Fitness"). Otherwise **Choose where** lists them, each with its suggested area to
+    change; the ones left without an area stay as they are. Each is added with importance 3.
+  - *Balance*: the figure, the index, its change, the lowest area.
+  - *The season*: its day, description, focus as shares, and what comes next. Without one, what a season is.
+  - *Energy*: the level, a word for it, 28 days as bars; a press opens its parts. The word is High from 80, Fair
+    from 60, Low under it, then the part below 70 that takes the most points, if any.
+  - *Index over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Library* (finished this month, in
+    progress, wishlist).
+- **Balance** (`/prism/balance`, `BalancePage.tsx`): the figure with corners to press; the areas as bars to 150 with a mark at
+  100, "Main focus" on the season's main ones; the open area (`?area=`, the lowest at first); the last 90 days with that
+  area in your colour and the index in ink; and the last seasons from their first day's index to their last.
+  - *The open area*: its share of the index, how many points are extra effort, and what counts in it with
+    importance, share, and score. Minus and plus change the importance at once; scores follow after the last press,
+    for past days too. A row keeps its place while you change it.
+- **Season** (`/prism/season`, `SeasonPage.tsx`): always from today on, whatever day is chosen.
+  - *Six presets*, each with the shape of its focus. The running one and the next one say so.
+  - *Make your own*: a name and up to three main areas (5, the others 2). **Full control** sets each area from 0 to 5 and the
+    length from 30 to 180 days. What is shown is what is sent, as `focus`.
+  - *The window* before it starts: **After Winter Arc** queues it for the day after the running one's planned end; **Start
+    today** says how many days early that ends the running one. One season waits at a time: a new choice deletes the
+    queued one, and starting today deletes one that started today, since two can't share a first day. The window says
+    both. Pressing the queued one offers **Don't start it**.
+
+On Home: [Energy and Balance](home.md#screens). On a phone the same cards stand under each other.
 
 ## Tests
 
 - `server/src/prism/score.rs`, `energy.rs`, `links.rs`: the rules, beside the code
 - `server/tests/scenarios/prism.jsonl`: every route
+- `web/src/lib/prism.test.ts`: the wording, and your own season's focus
+- `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, counting things, importance, starting, queueing
+  and replacing a season
 - `server/src/port.rs` and `demo.rs`: export, import, and the demo year
 
 `cargo atlas seed --year` loads [a made-up year](../architecture/cli.md#demo-data) to look at it with.
 
 ## Status
 
-The server part is implemented. To come: the screens; importances suggested from your data; setting
+The server part and the screens are implemented. To come: adding, renaming, and archiving areas, sub-areas, taking a thing
+out of an area, and targets on a link, which only the API has; importances suggested from your data; setting
 the energy level yourself. A habit's own rule can't be rarer than monthly, so a rarer rhythm is set on
 its link.

@@ -32,8 +32,8 @@ agrees with the draft ([design changes](../development/design-changes.md)).
 
 ## Consequences
 
-- The balance figure and the Energy card of the draft are not built: their scores do not exist yet.
-  Until then Quests takes the full row.
+- The balance figure and the Energy card of the draft waited for their scores; they came with [0038](0038-prism-areas-seasons-and-energy.md).
+
 - A phone keeps its order of cards. A denser one is drafted next.
 - `GET /views/pinned-goals` still answers `sessions`, `gained` and `ambitions`, which Home no longer
   shows; they stay until the next drafts are settled.

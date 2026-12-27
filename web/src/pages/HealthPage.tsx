@@ -1,6 +1,6 @@
 import { EmptyState, PageHeader } from '@/components/PageState'
 
-/** Stats → Health. It only ever shows device data, and none arrives yet. */
+/** Prism → Health. It only ever shows device data, and none arrives yet. */
 export function HealthPage() {
   return (
     <div className="flex flex-col gap-5">

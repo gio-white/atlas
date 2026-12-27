@@ -13,6 +13,7 @@ mod views;
 use serde::Serialize;
 
 pub use presets::{PRESETS, USUAL_DAYS};
+pub use views::{EnergyView, Prism, energy_view, prism};
 
 use crate::app::{Route, delete, get, patch, post};
 use crate::base::*;

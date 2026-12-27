@@ -11,12 +11,15 @@ use crate::habits::{
     Freeze, HabitOut, Habits, HabitsDay, HabitsSpan, Today, freezes, habits, habits_day,
     habits_span,
 };
+use crate::prism::{EnergyView, Prism, energy_view, prism};
 use crate::quests::{PinnedGoals, Quests, Today as QuestsToday};
 use crate::screen::{Dashboard, DayBar, daily_bars, dashboard, spells};
 use crate::sleep::{SleepView, sleep_view};
 
 /// The weeks the Sleep and Screen time cards draw, up to this one (`homeWeeks.ts`).
 const WEEKS_SHOWN: i32 = 5;
+/// The days the Energy card draws. The Balance card draws none of its own.
+const PRISM_DAYS: i32 = 7;
 
 #[derive(Serialize)]
 struct Home {
@@ -31,6 +34,8 @@ struct Home {
     week: WeekSoFar,
     challenges: ChallengesView,
     quests: PinnedGoals,
+    prism: Prism,
+    energy: EnergyView,
 }
 
 pub fn routes() -> Vec<Route> {
@@ -54,6 +59,8 @@ pub fn routes() -> Vec<Route> {
             week: week_numbers(store, &used, today)?.so_far(),
             challenges: challenges_view(store, today)?,
             quests: quests.pinned_goals(day),
+            prism: prism(store, today, PRISM_DAYS)?,
+            energy: energy_view(store, day, PRISM_DAYS)?,
         })
     })]
 }

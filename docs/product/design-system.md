@@ -69,6 +69,11 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
+**Prism** (`web/src/components/prism/figure.css`) — `energy` / `energy-fill` (`#a66f00` / `#e0a92a` light,
+`#f2c14e` dark), a warm yellow for the energy level's icon and bars, always beside the word Energy; and
+`figure-over`, the gold of what an area does past 100, as a habit past its target. Areas have no colour of their
+own: the figure is in your colour, and in a chart the one you look at is, with the others grey.
+
 **Areas in the orb's menu** — one fixed colour each (`TONES` in
 `web/src/components/orb/useOrbMenu.tsx`), always beside the area's name: the button under the pointer, a faint
 glow round it, and the orb while you are inside that area. Nowhere else.
@@ -102,14 +107,14 @@ or a label that says the same thing.
 
 | Token | Light | Dark | Use |
 | ----- | ----- | ---- | --- |
-| `series-1` | `#2a78d6` | `#3987e5` | time asleep on Stats → Sleep |
+| `series-1` | `#2a78d6` | `#3987e5` | time asleep on Prism → Sleep |
 | `data-good` / `data-neutral` / `data-bad` | `#1baf7a` / `#a8a29e` / `#e34948` | `#199e70` / `#64748b` / `#e66767` | Good / Neutral / Bad screen time |
 | `stage-deep` / `stage-light` / `stage-rem` / `stage-awake` | `#6250d6` / `#1baf7a` / `#2a78d6` / `#eda100` | `#9085e9` / `#199e70` / `#3987e5` / `#c98500` | sleep stages |
 
 Rules for charts:
 
 - Bars, not donuts: shares of a whole are named bars, longest first (`ShareBars`), and a week is
-  seven small bars on one scale (`DayBars`), both in `web/src/components/stats/Bars.tsx`.
+  seven small bars on one scale (`DayBars`), both in `web/src/components/prism/Bars.tsx`.
 - Screen time is always coloured by its judgment, Good, Neutral, or Bad, on every page.
 - What was done or kept is drawn in `done`, sleep in the blue tone, devices in the cyan tone.
 - Every chart with two or more colours has a legend, and text stays in `ink` / `muted`, never in
@@ -178,7 +183,7 @@ work against it: a container whose corners look tighter or looser than its conte
   speed, read once per frame, stretches it along the path (up to 18%) and squeezes it a little
   across; on landing the stretch springs back to round.
 - **Icon motions** (on hover, and once when a page opens): Home's roof lifts, the map unfolds,
-  the swap arrows shift apart, the chart's bars wave one after another, the leaning book stands
+  the swap arrows shift apart, the small prism inside the larger turns and grows, the leaning book stands
   up, the gear turns 90°.
 - **Press detent**: a tile sinks to 0.94 with a deeper inner shade and springs back past 1
   (about 1.03) on release. Elsewhere the `press` utility does the same in CSS (the `scale`
@@ -292,7 +297,7 @@ focus from a 6px blur over 340ms, while the old one fades out over 160ms where i
 the window returns to the top); once in
 place the page keeps no transform or filter. Behind every page two ambient light pools drift
 over about a minute (`AmbientLight`, `.ambient`): your colour for focus and progress,
-cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue, Settings dims
+cool slate-blue (#6C7A96) for reflection, balanced by the page (Prism leans blue, Settings dims
 both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain
 cross-fade, the pills jump, icons do not play or sink, and the pools hold still.
 
@@ -320,7 +325,7 @@ a badge, or text that changes length never moves the elements around it. The too
   laid out but invisible, inert, and hidden from screen readers, and the chosen one fades in
   (150ms). Use it for any toggle whose views differ in height.
 - **Reserved slots.** Something that comes and goes keeps its space: a line shown only sometimes
-  is `invisible` rather than removed (Stats → This week's "Compared with the same days last
+  is `invisible` rather than removed (Prism → This week's "Compared with the same days last
   week."), a row of actions keeps one button's height, a count badge keeps a
   two-digit slot while it loads or reads 0 (the Quests tabs' Inbox count), and a header that
   can gain a small button has that button's height (`min-h-7`, Habits' **Show all**).

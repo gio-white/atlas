@@ -10,6 +10,7 @@ import {
   CloudRain,
   Flag,
   HeartPulse,
+  Hexagon,
   Inbox,
   LayoutGrid,
   Library,
@@ -61,7 +62,7 @@ const SOON_MS = 60 * 60_000
 const TONES = {
   quests: '#f5a26b',
   habits: '#6fd6a4',
-  stats: '#a99bff',
+  prism: '#a99bff',
   library: '#f28fb0',
   tools: '#f2cd6a',
   sound: '#5fd0c5',
@@ -85,10 +86,11 @@ const TAB_ICONS: Record<string, ReactNode> = {
   '/library/podcasts': <Podcast />,
   '/library/music': <Music />,
   '/library/insights': <Lightbulb />,
-  '/stats/week': <ChartColumn />,
-  '/stats/sleep': <Moon />,
-  '/stats/screen-time': <Smartphone />,
-  '/stats/health': <HeartPulse />,
+  '/prism': <Hexagon />,
+  '/prism/week': <ChartColumn />,
+  '/prism/sleep': <Moon />,
+  '/prism/screen-time': <Smartphone />,
+  '/prism/health': <HeartPulse />,
 }
 
 const SOUND_ICONS: Record<AmbientSound, ReactNode> = {
@@ -314,11 +316,11 @@ export function useOrbMenu({
       items: tabs('habits', TONES.habits, { '/habits': waiting.habits }),
     },
     {
-      id: 'stats',
-      label: label('stats'),
-      icon: icon('stats'),
-      tone: TONES.stats,
-      items: tabs('stats', TONES.stats),
+      id: 'prism',
+      label: label('prism'),
+      icon: icon('prism'),
+      tone: TONES.prism,
+      items: tabs('prism', TONES.prism),
     },
     {
       id: 'library',

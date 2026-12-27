@@ -148,7 +148,7 @@ data is read when a rule first asks for it, and once per answer, so a wake-time 
 reads screen time.
 
 - **Sleep** (`wake_time`, `bedtime`, `time_asleep`): the night that ends on the day, the longest
-  when there are several (`nights` in `server/src/sleep.rs`, the night Stats → Sleep shows). Wake time and bedtime are the local
+  when there are several (`nights` in `server/src/sleep.rs`, the night Prism → Sleep shows). Wake time and bedtime are the local
   times of its end and start; time asleep is the staged sleep (REM, light, deep), or the whole
   night without stages. A night that arrived is complete; no night is "No data received".
 - **Screen time** (`screen_bad_apps`, `screen_category`, `screen_app`, `screen_total`): minutes on
@@ -288,7 +288,7 @@ target) over the sum of targets for the days shown. A daily habit counts each fi
 target of 1 and today once it is Done (so the morning does not drag the figure down); frozen,
 waiting, and upcoming days are left out. A weekly or monthly habit counts the whole target of each
 period that overlaps the days, with its Done days up to the last day shown. The last day shown is
-judged as "today", so last week's same days compare like for like. Home's This week so far, Stats →
+judged as "today", so last week's same days compare like for like. Home's This week so far, Prism →
 This week (with each habit's part, `done` / `target`, adding up to the whole), and the Habits
 page (all habits, each habit's part, and each of the last 8 weeks) use the same function.
 
@@ -644,7 +644,7 @@ stop it. The freeze then shows under the page's Freezes.
 **Home's Habits block** (brief §10, [home](home.md#screens)) shows the day rows above for the As
 of day: "3 of 6 done" beside a heading that opens Habits, then the groups and rows
 (`HabitDayList`), ticking and the row menu included; after a change Home reloads, so
-Habits kept in This week so far follows. Stats → This week lists each active habit with its part
+Habits kept in This week so far follows. Prism → This week lists each active habit with its part
 of Habits kept ("4 of 5"), its name a link to its page.
 
 `/habit`, `/week`, and `/habits/week` (the old Week tab) redirect to `/habits`.
