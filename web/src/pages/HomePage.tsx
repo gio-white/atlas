@@ -44,6 +44,7 @@ import { useShell } from '@/lib/asOf'
 import { homeChallenges } from '@/lib/challenges'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
+import { isOffline } from '@/lib/offline'
 import { viewKey } from '@/lib/pageViews'
 import { useMediaQuery, WIDE } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
@@ -117,11 +118,18 @@ export async function rememberEarlyHome(): Promise<void> {
 }
 
 /** Loads `keys`, a source that fails as null. The whole of Home is one request; if that fails, each
- * source is asked for on its own, so one that is broken does not take the others with it. */
-async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial<HomeData>> {
+ * source is asked for on its own, so one that is broken does not take the others with it. Without
+ * the computer only the whole is saved on the device, so any part is taken from there. */
+export async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial<HomeData>> {
   if (keys === ALL_SOURCES) {
     const home = await getHome(asOf).catch(() => null)
     if (home !== null) return homeData(asOf, home)
+  } else if (isOffline()) {
+    const home = await getHome(asOf).catch(() => null)
+    if (home !== null) {
+      const all = homeData(asOf, home)
+      return Object.fromEntries(keys.map((key) => [key, all[key]]))
+    }
   }
   const values = await Promise.all(keys.map((key) => homeSources[key](asOf).catch(() => null)))
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
@@ -164,7 +172,12 @@ export function HomePage() {
         return turn
       })
       const all = await loadHome(asOf, keys)
-      const newest = keys.filter((key, index) => turns.current[key] === mine[index])
+      const newest = keys.filter(
+        (key, index) =>
+          turns.current[key] === mine[index] &&
+          // With the computer away and nothing saved, a card keeps what it shows.
+          !(all[key] === null && isOffline()),
+      )
       return Object.fromEntries(newest.map((key) => [key, all[key]])) as Partial<HomeData>
     },
     [asOf],

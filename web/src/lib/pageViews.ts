@@ -133,7 +133,11 @@ export async function saveForOffline(today: string, tomorrow: string): Promise<v
     await getHabitsSpan('month', today)
     for (const day of [today, tomorrow]) {
       const { view } = await loadHabitsPage(day, 'week')
-      for (const { habit } of view.rows) await getHabitDetail(habit.slug, day, HEATMAP_DAYS)
+      for (const { habit } of view.rows) {
+        // Its pane on the Habits page, and its own page.
+        await getHabitDetail(habit.slug, day, HEATMAP_DAYS)
+        await getHabitDetail(habit.slug, day)
+      }
     }
     await getHome(tomorrow)
   } catch {

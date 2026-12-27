@@ -45,7 +45,7 @@ It is registered in a built app only (`keepAppFiles`), never by the dev server.
   and when you press **Try now**.
 - Six seconds after opening, and when you come back to the app, at most every ten minutes,
   `saveForOffline` (`lib/pageViews.ts`) reads what no page has asked for yet: Habits (week and month)
-  with each habit's pane, the Inbox's captures and notes, the Library, and **tomorrow's** Home and
+  with each habit's pane and page, the Inbox's captures and notes, the Library, and **tomorrow's** Home and
   Habits.
 
 **Which day opens** (`useShownDay`): today, if its Home is saved. It was saved the day before, so the
@@ -73,7 +73,8 @@ freezes, voice, settings) says that it can't be saved, as before.
 - A habit's day or note waits once: a later answer takes the place of the one before.
 - Saved pages show waiting ticks and notes as you left them (`asYouLeftIt`), by the same rule that
   shows a tick before the server has judged it (`paintedResult`). Streaks, targets and Habits kept
-  stay as the server last gave them.
+  stay as the server last gave them. Home is saved whole, so after a tick its cards are read from that
+  one answer (`loadHome`).
 - When the computer answers, they are sent one at a time, oldest first; then the open page reads again
   (`useBack`). If it falls silent halfway, the rest stays.
 - One that the server refuses (a habit deleted meanwhile) is set aside and named in the list, and the
@@ -91,5 +92,6 @@ page so nothing moves. Pressing it says when the computer was last seen and list
 ## Tests
 
 `web/src/lib/offline.test.ts` (computer off, silent, behind Tailscale, answers lost, refusals),
+`web/src/pages/HomePage.offline.test.ts` (Home's cards after a tick),
 `web/src/components/shell/OfflineNote.test.tsx`, `server/src/web/once.rs`. The service worker has no
 automatic test: after changing it, build, open Atlas, stop the server, and open it again.
