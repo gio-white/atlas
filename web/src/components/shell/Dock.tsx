@@ -19,10 +19,15 @@ import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
 import { RailHighlight } from '@/components/glass/RailHighlight'
+import { DockOrb } from '@/components/orb/DockOrb'
+import type { OrbAdds } from '@/components/orb/useOrbMenu'
 import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { nearDock, nextDockIndex, useDockMode } from '@/lib/dock'
+import { useSphereSettings } from '@/lib/homeSphere'
 import { DESTINATIONS, type Destination, type DestinationId, SETTINGS } from '@/lib/nav'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { useVoicePhase } from '@/lib/voiceSignal'
 
 /** How long the dock stays after the pointer leaves it, and after Atlas opens. */
 const HIDE_DELAY_MS = 700
@@ -33,6 +38,8 @@ type DockProps = {
   /** The query string to carry (the "As of" date), without the leading `?`. */
   search: string
   inboxCount: number
+  /** What the orb's menu can add. */
+  adds: OrbAdds
 }
 
 function inboxBadge(destination: Destination, inboxCount: number): number | null {
@@ -49,10 +56,10 @@ function hoverScreen(): boolean {
  * pointer near the bottom centre (or to the very bottom edge). On a touch screen it stays until
  * you scroll down and comes back when you scroll up or reach the end of the page. Anywhere,
  * pressing the handle or tabbing into the dock shows it, and it stays while the pointer or
- * keyboard focus is on it.
+ * keyboard focus is on it, and while the orb is `busy`.
  */
-function useDockReveal(dockRef: RefObject<HTMLElement | null>) {
-  const pinned = useDockMode() === 'always'
+function useDockReveal(dockRef: RefObject<HTMLElement | null>, busy: boolean) {
+  const pinned = useDockMode() === 'always' || busy
   const [shown, setShown] = useState(true)
   const timer = useRef<number | undefined>(undefined)
   const near = useRef(false)
@@ -152,7 +159,16 @@ const PRESS: Transition = { type: 'spring', stiffness: 700, damping: 30 }
 /** How long an icon plays when its page opens (for touch, where nothing hovers). */
 const PLAY_MS = 650
 
-const ITEMS: readonly Destination[] = [...DESTINATIONS, SETTINGS]
+const find = (ids: readonly DestinationId[]) =>
+  DESTINATIONS.filter((destination) => ids.includes(destination.id))
+
+/** The tiles on both sides of the orb. The rest is in its menu; without the orb the dock holds
+ * everything, Settings past a divider. */
+const SIDES = {
+  phone: [find(['home', 'quests']), find(['habits', 'stats'])],
+  desktop: [find(['home', 'quests', 'habits']), find(['stats', 'library', 'tools'])],
+} as const
+const PHONE = '(max-width: 47.99rem)'
 const MotionLink = motion.create(Link)
 
 /**
@@ -160,7 +176,16 @@ const MotionLink = motion.create(Link)
  * with a liquid overshoot while the old one collapses; the bead itself lags a beat behind when
  * the page's highlight moves (`swing`), as if it had weight.
  */
-function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: number } }) {
+function DockBadge({
+  count,
+  swing,
+  named,
+}: {
+  count: number
+  swing: { dir: number; at: number }
+  /** Over the icon of a wide tile, not at its corner. */
+  named: boolean
+}) {
   const x = useMotionValue(0)
   const reduced = useReducedMotion()
   useEffect(() => {
@@ -175,7 +200,11 @@ function DockBadge({ count, swing }: { count: number; swing: { dir: number; at: 
     return () => controls.stop()
   }, [swing, reduced, x])
   return (
-    <motion.span aria-hidden style={{ x }} className="absolute -top-1 -right-1 z-[2]">
+    <motion.span
+      aria-hidden
+      style={{ x }}
+      className={cn('absolute -top-1 z-[2]', named ? 'right-2.5' : '-right-1')}
+    >
       <AnimatePresence initial={false}>
         {count > 0 && (
           <motion.span
@@ -207,6 +236,8 @@ type DockItemProps = {
   badge: number | null
   swing: { dir: number; at: number }
   tabIndex: number
+  /** Its name stands under the icon. */
+  named: boolean
   onFocusItem: () => void
   onPoint: () => void
   onPress: () => void
@@ -226,6 +257,7 @@ function DockItem({
   badge,
   swing,
   tabIndex,
+  named,
   onFocusItem,
   onPoint,
   onPress,
@@ -270,14 +302,24 @@ function DockItem({
         whileHover={reduced ? undefined : 'play'}
         whileTap={reduced ? undefined : { scale: 0.94, transition: PRESS }}
         transition={{ scale: RELEASE }}
-        className="dock-tile relative flex size-11 items-center justify-center rounded-2xl outline-none max-[22.5rem]:w-9 md:w-[52px]"
+        className={cn(
+          'dock-tile relative flex items-center justify-center rounded-2xl outline-none',
+          named
+            ? 'h-12 w-[4.125rem] flex-col gap-1 max-[22.5rem]:w-14'
+            : 'size-11 max-[22.5rem]:w-9 md:w-[52px]',
+        )}
       >
         {current && <RailHighlight layoutId="dock-current" className="dock-current" />}
         {pointed && !current && <RailHighlight layoutId="dock-pointed" />}
         <span className="relative z-[1] flex size-[21px]">
           <Icon />
         </span>
-        {badge !== null && <DockBadge count={badge} swing={swing} />}
+        {named && (
+          <span aria-hidden className="relative z-[1] text-2xs leading-none font-medium">
+            {destination.label}
+          </span>
+        )}
+        {badge !== null && <DockBadge count={badge} swing={swing} named={named} />}
         <span className="sr-only">
           {destination.label}
           {badge !== null && badge > 0 && <>, {badge} in your Inbox to sort</>}
@@ -289,16 +331,27 @@ function DockItem({
 
 /**
  * The navigation dock: a glass rail at the bottom centre, over the page, in the style of the focus
- * tools (22px corners, 6px of padding, 16px tiles), holding Home, Quests, Habits, Stats, Library and
- * Tools and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
+ * tools (22px corners, 6px of padding, 16px tiles), with the orb in its middle (`DockOrb`). On its
+ * sides are Home, Quests and Habits, then Stats, Library and Tools; on a phone Home and Quests, then
+ * Habits and Stats, with their names. Everything else is in the orb's menu. With the orb off, the dock
+ * holds every page and, past a thin glowing divider, Settings. The page you're on has its icon in your colour on a
  * soft highlight, which glides to the next icon when you change page. The keyboard reaches the dock as one stop (the page you're on); the arrow
  * keys, Home and End move between icons. Unless Settings > Appearance says "Always show", the
  * dock hides to a small handle until you reach for it (`useDockReveal`).
  */
-export function Dock({ active, search, inboxCount }: DockProps) {
+export function Dock({ active, search, inboxCount, adds }: DockProps) {
   const dockRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const { shown, reveal, onFocus, onBlur } = useDockReveal(dockRef)
+  const hasOrb = useSphereSettings().show !== 'off'
+  const phone = useMediaQuery(PHONE)
+  const [left, right] = SIDES[phone ? 'phone' : 'desktop']
+  const items = hasOrb ? [...left, ...right] : [...DESTINATIONS, SETTINGS]
+  const [menuOpen, setMenuOpen] = useState(false)
+  const speaking = useVoicePhase() !== 'idle'
+  const { shown, reveal, onFocus, onBlur } = useDockReveal(
+    dockRef,
+    hasOrb && (menuOpen || speaking),
+  )
   // The highlight moves the moment you press, not when the next page has loaded and taken over.
   const [pressed, setPressed] = useState<DestinationId | null>(null)
   useEffect(() => {
@@ -307,9 +360,10 @@ export function Dock({ active, search, inboxCount }: DockProps) {
   }, [active])
   const shownActive = pressed ?? active
   const [pointed, setPointed] = useState<DestinationId | null>(null)
-  const activeIndex = ITEMS.findIndex((item) => item.id === shownActive)
-  const [focusIndex, setFocusIndex] = useState(activeIndex)
-  useEffect(() => setFocusIndex(activeIndex), [activeIndex])
+  const activeIndex = items.findIndex((item) => item.id === shownActive)
+  // A page the dock has no tile for (it is in the orb's menu): the keyboard starts on the first.
+  const [focusIndex, setFocusIndex] = useState(Math.max(0, activeIndex))
+  useEffect(() => setFocusIndex(Math.max(0, activeIndex)), [activeIndex])
 
   // Which way it went last, for the badge's lag.
   const previous = useRef(activeIndex)
@@ -321,31 +375,35 @@ export function Dock({ active, search, inboxCount }: DockProps) {
   }, [activeIndex])
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
-    const next = nextDockIndex(event.key, focusIndex, ITEMS.length)
+    const next = nextDockIndex(event.key, focusIndex, items.length)
     if (next === null) return
     event.preventDefault()
     setFocusIndex(next)
     listRef.current?.querySelectorAll<HTMLElement>('[data-dock-link]')[next]?.focus()
   }
 
-  const item = (destination: Destination, index: number) => (
-    <DockItem
-      key={destination.id}
-      destination={destination}
-      current={destination.id === shownActive}
-      onPress={() => setPressed(destination.id)}
-      search={search}
-      badge={inboxBadge(destination, inboxCount)}
-      swing={swing}
-      tabIndex={index === focusIndex ? 0 : -1}
-      pointed={destination.id === pointed}
-      onPoint={() => setPointed(destination.id)}
-      onFocusItem={() => {
-        setFocusIndex(index)
-        setPointed(destination.id)
-      }}
-    />
-  )
+  const item = (destination: Destination) => {
+    const index = items.indexOf(destination)
+    return (
+      <DockItem
+        key={destination.id}
+        destination={destination}
+        current={destination.id === shownActive}
+        onPress={() => setPressed(destination.id)}
+        search={search}
+        badge={inboxBadge(destination, inboxCount)}
+        swing={swing}
+        tabIndex={index === focusIndex ? 0 : -1}
+        named={hasOrb && phone}
+        pointed={destination.id === pointed}
+        onPoint={() => setPointed(destination.id)}
+        onFocusItem={() => {
+          setFocusIndex(index)
+          setPointed(destination.id)
+        }}
+      />
+    )
+  }
 
   return (
     <>
@@ -368,9 +426,12 @@ export function Dock({ active, search, inboxCount }: DockProps) {
       <div
         ref={dockRef}
         data-shown={shown}
+        inert={menuOpen}
         className={cn(
           'dock-slide fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2',
           shown ? 'opacity-100' : 'pointer-events-none translate-y-[calc(100%+1.5rem)] opacity-0',
+          // The orb has left it: only its menu shows.
+          menuOpen && 'opacity-0',
         )}
       >
         <Glass
@@ -386,12 +447,34 @@ export function Dock({ active, search, inboxCount }: DockProps) {
           className="dock-pane relative rounded-[22px] p-1.5"
         >
           <ul ref={listRef} onKeyDown={onKeyDown} className="flex items-center gap-1">
-            {DESTINATIONS.map((destination, index) => item(destination, index))}
-            <li aria-hidden className="dock-divider mx-0.5 h-7 w-px" />
-            {item(SETTINGS, DESTINATIONS.length)}
+            {hasOrb ? (
+              <>
+                {left.map(item)}
+                {/* The orb's place. */}
+                <li aria-hidden className="h-11 w-16 md:w-20" />
+                {right.map(item)}
+              </>
+            ) : (
+              <>
+                {DESTINATIONS.map(item)}
+                <li aria-hidden className="dock-divider mx-0.5 h-7 w-px" />
+                {item(SETTINGS)}
+              </>
+            )}
           </ul>
         </Glass>
       </div>
+      {hasOrb && (
+        <DockOrb
+          search={search}
+          inboxCount={inboxCount}
+          adds={adds}
+          shown={shown}
+          onOpenChange={setMenuOpen}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+      )}
     </>
   )
 }

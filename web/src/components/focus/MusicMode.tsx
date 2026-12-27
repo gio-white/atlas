@@ -20,7 +20,7 @@ import {
   setSoundVolume,
   soundLabel,
   stopSound,
-  stopUnlessFloating,
+  stopWithoutOrb,
   storedVolume,
   useOrbPlayer,
 } from '@/lib/orbPlayer'
@@ -79,7 +79,7 @@ export function MusicMode(_: FocusModeProps) {
   const playing = active && sourceName === null
   const [volume, setVolume] = useState(storedVolume)
 
-  useEffect(() => stopUnlessFloating, [])
+  useEffect(() => stopWithoutOrb, [])
 
   function changeVolume(next: number) {
     setVolume(next)

@@ -12,14 +12,15 @@ describe('parseSphereSettings', () => {
   })
 
   it('keeps what was chosen', () => {
-    expect(parseSphereSettings('{"show":"home","source":"input","deviceId":"abc"}')).toEqual({
-      show: 'home',
+    expect(parseSphereSettings('{"show":"off","source":"input","deviceId":"abc"}')).toEqual({
+      show: 'off',
       source: 'input',
       deviceId: 'abc',
     })
   })
 
-  it('reads the old On / Off choice', () => {
+  it('reads the older choices: on or off, and Home only as shown', () => {
+    expect(parseSphereSettings('{"show":"home"}').show).toBe('everywhere')
     expect(parseSphereSettings('{"on":false}').show).toBe('off')
     expect(parseSphereSettings('{"on":true}').show).toBe('everywhere')
   })

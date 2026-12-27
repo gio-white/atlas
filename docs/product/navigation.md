@@ -38,26 +38,29 @@ and `/week` redirect to `/habits`.
 `web/src/components/Layout.tsx` and `web/src/components/shell/`.
 
 - **Dock** (every screen size): no rail and no tab bar. A floating glass rail at the bottom centre,
-  over the page above the safe area, holds one icon per
-  destination, Home, Quests, Habits, Stats, Library, Tools, then a hair-thin divider and Settings. There is
-  no logo. Each icon sits on a 44px tile, 52px wide from 768px and
-  36px on a screen of 360px or less. The page you're on has its icon in
+  over the page above the safe area, holds the orb
+  in its middle (below) and one icon per destination beside it: Home, Quests, Habits, then Stats, Library,
+  Tools. Settings is in the orb's menu. Under 768px it is Home and Quests, then Habits and Stats, 66px tiles
+  (56px on a screen of 360px or less) with the name under the icon, and Library and Tools are in the menu too. With the
+  orb off it holds all six on every screen, then a hair-thin divider and Settings. There is
+  no logo. Each icon sits on a 44px tile, 52px wide from 768px (36px without the orb on a screen of
+  360px or less). The page you're on has its icon in
   your colour on a soft highlight, and carries `aria-current="page"`; the others are dim. When you
   change page the highlight glides to the new icon (it moves on the press, not when the page has
   loaded). Pointing at an icon plays its small motion (the roof lifts, the map unfolds, the arrows
   shift apart, the bars wave, the leaning book stands up, the timer's hand sweeps, the gear turns a quarter) and its name
-  slides out above it, over the page; on a touch screen the motion plays when its page opens, and
-  there is no name. Pressing a tile sinks it to 0.94 and it springs back past 1. Icons are house, map,
+  slides out above it, over the page; on a touch screen the motion plays when its page opens. Pressing a tile sinks it to 0.94 and it springs back past 1. Icons are house, map,
   repeat arrows, bar chart, books, a timer, and a gear; none is a quest level icon (compass, flag, diamond,
   bookmark, scroll).
-  - Keyboard: the dock is one tab stop (the page you're on); the arrow keys move between icons
+  - Keyboard: the dock is one tab stop (the page you're on, or the first icon when that
+    page is only in the menu) and the orb the next; the arrow keys move between icons
     and wrap, Home and End jump to the ends, Enter opens. Focus shows a frosted ring.
   - Pages use the full width: 16px gutters on phones, 24px from 768px, and 112px at the bottom so a page's end can
     scroll clear of the dock.
 - **Offline** (only while the computer is away or something waits to be sent): a glass capsule above
   the dock, "Offline · 2 to send". Pressing it lists what waits, with Try now
   ([without the computer](../architecture/offline.md)).
-- **Hiding the dock** (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
+- **Hiding the dock**, the orb with it (`web/src/components/shell/Dock.tsx`, `web/src/lib/dock.ts`): Settings →
   Appearance → **Dock** is **Hide until needed** (the default) or **Always show**. Hidden, the
   dock slides down out of view and leaves a small glass handle at the bottom centre.
   - With a mouse it shows for 1.8 s when Atlas opens, then hides. It comes back when the
@@ -132,11 +135,11 @@ and `/week` redirect to `/habits`.
   back to it (`useToday`).
 - **What follows you between destinations**: only the As of date (`?on=`). A page's own filters
   stay with that page.
-- **The orb** floats on every page but Focus, wherever you last dropped it. A press opens its tools
-  on a curved rail: talk, a task for the Inbox, a timer, sounds, and what waits today. Hold it, or press the right button, for the pages of the dock
-  ([home](../domain/home.md)).
+- **The orb** is the middle of the dock on every page but Focus. A press speaks to Atlas. Drag it up,
+  hold it, or press the right button, for its menu: every page and tab, the focus tools, sounds, Add and
+  Settings, level by level, with Close and Back always in the same place ([home](../domain/home.md)).
 - There is no profile dialog, avatar, logo, or "Home" link above page titles: the dock is always
-  a reach away. The theme, colour, clock style, cards (Frosted or Solid), the orb (Every page, Home only, or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
+  a reach away. The theme, colour, clock style, cards (Frosted or Solid), the orb (In the dock or Off), and dock (Hide until needed or Always show) are in Settings → Appearance.
 
 ## Routes
 
@@ -161,7 +164,7 @@ and `/week` redirect to `/habits`.
 | `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
 | `/tools` | Tools: the focus space's Clock, Timer, Music and Image as cards with a small picture each; one press opens it full screen ([focus](../domain/focus.md#screens)) | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (Every page, Home only, or Off), and dock (Hide until needed or Always show), all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (In the dock or Off), and dock (Hide until needed or Always show), all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: your iPhone's connection, what it sent, your past from a Health file, device names | implemented |

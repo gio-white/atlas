@@ -16,7 +16,7 @@ square habit tiles and one-line quests are [decision 0037](../decisions/0037-des
   the month, over a background you choose. On a wide screen Sleep and Screen time are in it too. Its
   settings stay on this device.
 - **Dial** — the day as a ring, midnight at the top: daylight, sleep, and sessions.
-- **Orb** — a liquid glass orb that floats on every page (**Orb**, below) and moves with what it
+- **Orb** — a liquid glass orb in the middle of the dock (**Orb**, below) and moves with what it
   hears: a sound you pick, an input or a tab, or your voice while **Speak** listens. Sound is only
   measured as levels in the browser; nothing is recorded, kept, or sent.
 - **This week so far** — four numbers for the local Monday up to the end of the *As of* day,
@@ -30,9 +30,9 @@ Home stores one thing on the server, which goals are pinned to it (`goal.pin_ran
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
 `home`; `web/src/lib/focusImageStore.ts`), the habits you chose for Home (`atlas-home-habits`, a JSON list of up to eight
 slugs; `web/src/lib/homeHabits.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
-`show` `everywhere` (default) | `home` | `off` (an older `on: false` reads as `off`), `source` `atlas` | `input` |
-`share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`), and where the floating orb sits (`atlas-orb-place`, JSON `x` and `y`,
-each 0 to 1 of the room it can move in; `web/src/lib/orbPlace.ts`). It reads sessions, tasks, habits, sleep, screen time, and the
+`show` `everywhere` (default) | `off` (an older `on: false` reads as `off`, `home` as `everywhere`), `source` `atlas` | `input` |
+`share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`), and that its menu has been opened once (`atlas-orb-found`), after which
+the small arrow over it is gone. It reads sessions, tasks, habits, sleep, screen time, and the
 library and challenges through their own endpoints (`GET /views/challenges`), plus
 `GET /views/week-so-far`.
 
@@ -165,9 +165,10 @@ own page, [Tools](focus.md#screens).
   is shown goes back to Dusk.
 
 **Orb** (`components/orb/`; drawing in `GlassOrb.tsx`, numbers in `lib/glassOrb.ts`, the sound in
-`lib/orbPlayer.ts`), on every page but Focus: a 56px liquid glass orb drawn on a 2D canvas
-([decision 0025](../decisions/0025-canvas-glass-orb.md)), floating over the page, in the bottom right
-corner until you move it. Home has no other orb.
+`lib/orbPlayer.ts`), on every page but Focus: a liquid glass orb drawn on a 2D canvas
+([decision 0025](../decisions/0025-canvas-glass-orb.md)), in the middle of the dock and a little larger than
+it (68px, 62px on a phone; [decision 0040](../decisions/0040-the-orb-is-the-middle-of-the-dock.md)). It hides
+and comes back with the dock, which stays while its menu is open and while Atlas listens or works.
 
 - **Look**: a tinted glass body lit in its main colour on one side and a counter colour on the
   other, two wide ribbons of silk folding slowly over each other inside, a halo, a darker edge for
@@ -182,56 +183,54 @@ corner until you move it. Home has no other orb.
   (`brandTones`); your colour with an Atlas sound; green while it follows an input or a tab
   (`FOLLOWING_TONES`); cyan-blue (#38BDF8, the Speak colour) while Speak listens; violet while Atlas
   works; then green, amber or red with the result. Colours cross-fade over about half a second.
-- **Moving it**: drag it anywhere, or press Shift and an arrow key. It stays where you leave it,
-  on this device, in the same part of the screen when the window changes. Dropped within 48px of
-  a side it slides against it; it never rests on the header or the dock (`settle`,
-  `placeToPoint`). **Back to the corner** among its tools undoes a move.
-- **Pressing it**: the orb grows to 1.5, leans in from its corner and opens its tools on a **curved
-  rail** (`OrbRail.tsx`, geometry in `lib/orbRail.ts`), while the page steps back behind a soft shade.
-  The tools: **Talk to Atlas**, **Add to the Inbox**, **Focus timer**, **Sound**, **Sessions to
-  answer** and **Habits left today** (each with how many, read for today whenever it opens:
-  `useWaiting.ts`), and **Back to the corner**
-  once you moved it. Focus timer and Sound put their choices on the same rail, with **Back**: 25, 45
-  or 60 minutes, the clock, music and image, and first of all the session that is on or starts within
-  the hour (`sessionTimerLink`). Sessions to answer goes to This week on Home.
-- **Holding it** (280 ms) or pressing the right button opens the pages instead. Still holding, slide to
-  one and let go. A press that moves more than 6px before that is a drag. While Atlas listens, a press
-  sends what you said.
-- **The rail swells with the tile you are on**: the tile grows to 1.36, its neighbours grow less and make
-  room (`swell`), and the glass itself widens round it, with 7px of glass past a tile at rest and 16px
-  past a grown one, so a tile never leaves the rail. The swell holds to the tile (`swellAt`) and runs
-  along the glass to the next one as you move on. A soft light, and with a mouse the tile's name, glide
-  along. The pointer needs only be near: from 62px
-  inside the rail to 76px outside it, the nearest tile answers (`railPlace`, `nearestTile`). Everything
-  runs on springs and motion values, so it can be turned around at any moment. On a touch screen the
-  tiles are larger (52px, else 46px) with their names under the icons, and a phone that can gives a
-  tick from tile to tile.
-- **Where it opens**: toward the inside of the screen from wherever the orb is, on the widest bend that
-  fits (284px from the orb with a mouse, 236px on touch, never under 184px), turned only as far as it
-  takes for every tile to fit (`railLayout`). From the corner that is a sweep from the bottom left up to
-  the right.
-- **How it meets the page**: no rim. The glass is the page blurred behind a tint, both with soft edges,
-  and the rail runs 104px past its last tiles while it fades away (`railOutline` draws the tint,
-  `railGlass` masks the blur, `railFade` fades both).
-- **With the keyboard**: Enter or Space opens the tools, Arrow up the pages; the arrows, Home and End
-  move along the rail, Escape goes one step back, Tab closes it.
+- **Pressing it** speaks to Atlas, as **Speak** in the header does ([capture](capture.md#screens)): it rises
+  a little and grows while Atlas listens, and another press sends what you said.
+- **Dragging it up** (120px, 96px on a phone), holding it (380 ms) or pressing the right button opens its
+  **menu**. On the way up it follows the finger and grows, and the menu starts to open round it; let go
+  sooner and it returns to the dock. It opens straight above the dock: on a phone at the bottom of the
+  screen, near the thumb, otherwise a little below the middle (`wheelCentre`). The page steps back,
+  blurred. Still holding, slide to a section and let go, all in one movement; or let go and press.
+- **The menu** (`OrbWheel.tsx`, places in `lib/orbWheel.ts`, contents in `useOrbMenu.tsx`): sections round the
+  orb, clockwise from the lower left. They are one pane of glass with no rim and no lines, which runs far past
+  them and fades into the page. A section answers over its whole face. Under the pointer or the focus
+  its icon becomes a round button in its area's colour, a faint glow of that colour fills the section, and
+  the others make room. A phone that can gives a tick from section to section. Everything runs on
+  springs, so it can be turned around at any moment.
+- **First level**: Quests (what waits in the Inbox and the sessions to answer), Habits (those left
+  today), Stats, Library, Tools, Sound, Add, and Settings. The counts are read for today whenever it
+  opens (`useWaiting.ts`). Settings goes to its page; the others open their own sections:
+  - Quests, Habits, Stats and Library: the section's tabs (`SECTIONS` in `lib/nav.ts`). While sessions wait
+    for an answer, Quests has **To answer**, which goes to This week on Home.
+  - Tools: Clock, Timer, Music, Image and **All tools**. Timer opens one more level: 25, 45 or 60 minutes,
+    and first of all the session that is on or starts within the hour (`sessionTimerLink`).
+  - Sound: below.
+  - Add: what the open page creates (`useHeaderAdd`), then Task and Entry, as in the header.
+- **Going inside**: the area you choose runs into the orb, which takes its colour and shows its icon and
+  name, and its sections open.
+- **Back and Close** have a fixed place at the bottom of the menu: **Close**, a light red, has all of it on
+  the first level; inside an area **Back**, grey, takes the left half, so Close is always found in the same
+  place. Back goes one level up, as does pressing the orb there or dragging it down. A press outside the menu
+  closes it. On the way up from the dock the finger crosses Close, so Back and Close answer only once
+  another section has.
+- **With the keyboard**: on the orb, Enter or Space speaks and Arrow up opens the menu; the arrows, Home and
+  End move round it, Escape goes one level up, Tab closes it.
 - **Sounds**: the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus →
-  Music, at its volume; press the playing one to stop it), **Follow an input** and **Follow a tab**. The
-  rail stays open while you try them. An input opens **Follow an input** (`InputDialog.tsx`), the list of
+  Music, at its volume; press the playing one to stop it; it keeps a faint glow, as does Sound), **Follow an input** and **Follow a tab**. The
+  menu stays open while you try them. An input opens **Follow an input** (`InputDialog.tsx`), the list of
   audio inputs (names show once one is allowed), with a note to pick a loopback (Stereo Mix on Windows,
   "Monitor of …" on Linux, a virtual cable on a Mac) to follow what the computer plays. A tab asks the
-  browser to share one with its audio; the picture is dropped at once. While it follows, the rail offers
+  browser to share one with its audio; the picture is dropped at once. While it follows, the menu offers
   **Stop following …**; ending the share stops it too. A refused permission, or a share without audio,
   says so at the bottom of the screen. Inputs and shares are only measured, never played back.
 - **One player**: the orb and Focus → Music share it, so a sound carries on from page to page. When
-  the orb is not on every page, leaving Home or Focus stops the sound, since nothing else on the
-  page could.
-- **Setting**: Settings → Appearance → **Orb**: Every page, Home only, or Off.
+  the orb is off, leaving Focus stops the sound, since nothing else on the page could.
+- **Setting**: Settings → Appearance → **Orb**: In the dock, or Off. Off, the dock holds every page and Settings
+  ([navigation](../product/navigation.md#shell)).
 - **Cost**: the pixel ratio is capped at 2; it draws nothing while the tab is hidden, 20 frames a
   second at rest, and every frame with sound or voice, straight from the frame loop, never through
   React.
 - **Less motion** (on Windows, Animation effects off): the orb does not breathe or zoom much (a
-  third of the growth); its ribbons keep folding at a third of the pace and it shows life by a slow
+  third of the growth), and its menu fades in place; its ribbons keep folding at a third of the pace and it shows life by a slow
   opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
 
 **Cards**, in rows: below `lg` **Sleep** and **Screen time**, side by side from `md` (from `lg` they are
@@ -408,13 +407,11 @@ Scenarios are whole conversations with the server ([testing](../development/test
   empty); the
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
 - `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults, and older ones.
-- `web/src/lib/orbPlace.test.ts` — the floating orb's place: the corner, dropping it, the sides, the
-  dock, a smaller window, and an unreadable place.
-- `web/src/components/orb/FloatingOrb.test.tsx` — its tools and their own choices, what waits today,
-  the session that is on, holding and sliding to a page, the keyboard, adding to the Inbox, closing,
-  sending while Atlas listens, moving it, and its setting.
-- `web/src/lib/orbRail.test.ts` — every tile on the screen from nine places on three screens, the
-  widest bend, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
+- `web/src/lib/orbWheel.test.ts` — the menu fits four screens and opens low on a phone, sections fill it without
+  a gap also while one is wider, Close keeps its place, and every section answers over its whole face.
+- `web/src/components/orb/DockOrb.test.tsx` — speaking and sending with a press, dragging up and sliding to an
+  area, letting go too soon, holding, Back and Close, the keyboard, what waits today, the session that is
+  on, and adding.
 - `web/src/components/home/PinnedQuests.test.tsx` — forecasts in words and the road's
   places; a goal's line, a quiet goal, ticking its next step, a failed tick, pinning and ordering, a failed save, empty.
 - `web/src/components/home/StatusStack.test.tsx` — the low cards: figure, note, bars, the limit, the
@@ -455,9 +452,10 @@ Scenarios are whole conversations with the server ([testing](../development/test
 Implemented (redesign brief phase 3; Cadence layout December 2026; sphere December 2026, replaced by the glass bento and orb 21 December 2026; Home
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
 To confirm, Quests tones, no note; Home rethink, 22 December 2026: the dial, one orb, the week of
-blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md); the orb's curved rail and pinned quests,
+blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md); the orb's curved rail (replaced) and pinned quests,
 24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md); three wide rows, square
-habits, a line per goal, 27 December 2026, [decision 0037](../decisions/0037-designs-start-in-the-playground.md)).
+habits, a line per goal, 27 December 2026, [decision 0037](../decisions/0037-designs-start-in-the-playground.md); the orb in the dock with its menu round
+it, 27 December 2026, [decision 0040](../decisions/0040-the-orb-is-the-middle-of-the-dock.md)).
 Not built: a balance figure beside Quests and an Energy card under Screen time, which wait for real
 scores, and a denser phone Home. Open notes for the next draft are in
 [design changes](../development/design-changes.md#open-notes).

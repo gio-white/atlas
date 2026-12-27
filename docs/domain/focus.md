@@ -84,7 +84,7 @@ its longest side as a JPEG.
   (softened above 9 kHz). Each is an 8-second stereo noise loop with a crossfaded seam. One plays
   at a time; picking a sound plays it; volume 5–100% (default 50%) fades smoothly. It is the
   orb's player (`web/src/lib/orbPlayer.ts`), so the sound carries on when you leave Focus and the
-  floating orb stops it; when the orb is not on every page, leaving Focus stops it
+  orb's menu stops it; when the orb is off, leaving Focus stops it
   ([home](home.md)).
 - **Image**: three built-in SVG scenes (Dusk, Sea, Night; artwork keeps its own colours) or your
   own photo ("Use your own", then "Replace" or remove). **Show the time** puts a large clock on

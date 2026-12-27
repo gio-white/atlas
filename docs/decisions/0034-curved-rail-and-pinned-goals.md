@@ -2,7 +2,8 @@
 
 Status: accepted (2026-12-24, Giorgio's picks in the third round of Home drafts: "Curved rail" and
 "Streams on top"). Completes [0031](0031-home-is-the-day-on-a-dial.md). The streams are replaced by a line
-per goal in [0037](0037-designs-start-in-the-playground.md); pinning and the rail stand.
+per goal in [0037](0037-designs-start-in-the-playground.md); pinning stands. The rail is replaced
+by the menu of [0040](0040-the-orb-is-the-middle-of-the-dock.md).
 
 ## Context
 

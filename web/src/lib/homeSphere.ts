@@ -14,12 +14,11 @@ export type SphereSource = 'atlas' | 'input' | 'share'
 
 const SOURCES: readonly SphereSource[] = ['atlas', 'input', 'share']
 
-/** Where the orb shows: floating on every page, on Home alone, or nowhere. */
-export type OrbShow = 'everywhere' | 'home' | 'off'
+/** Whether the orb is in the dock. */
+export type OrbShow = 'everywhere' | 'off'
 
 export const ORB_SHOWS: readonly { id: OrbShow; label: string }[] = [
-  { id: 'everywhere', label: 'Every page' },
-  { id: 'home', label: 'Home only' },
+  { id: 'everywhere', label: 'In the dock' },
   { id: 'off', label: 'Off' },
 ]
 
@@ -42,7 +41,7 @@ export function parseSphereSettings(raw: string | null): SphereSettings {
   if (raw === null) return DEFAULT_SPHERE
   try {
     const value = JSON.parse(raw) as Partial<SphereSettings> & { on?: unknown }
-    // Before the orb could float, the choice was on or off.
+    // Older choices: on or off, and Home only, which now reads as shown.
     const before = value.on === false ? 'off' : DEFAULT_SPHERE.show
     return {
       show: ORB_SHOWS.find((option) => option.id === value.show)?.id ?? before,

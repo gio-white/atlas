@@ -1,5 +1,5 @@
 /**
- * The one sound the orb follows, wherever you start it: the floating orb and
+ * The one sound the orb follows, wherever you start it: the orb in the dock and
  * Focus → Music both start, stop and show the same player, so a sound carries on as you move
  * between pages.
  */
@@ -115,9 +115,9 @@ export async function followSource(
   }
 }
 
-/** Leaving a page that has the player's controls: without the floating orb nothing could stop the
+/** Leaving a page that has the player's controls: without the orb in the dock nothing could stop the
  * sound, so it stops here. */
-export function stopUnlessFloating(): void {
+export function stopWithoutOrb(): void {
   if (player.playing && readSphereSettings().show !== 'everywhere') stopSound()
 }
 

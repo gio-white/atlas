@@ -143,8 +143,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/homeSphere.ts` | `docs/domain/home.md` |
 | `web/src/lib/spectrum.ts` | `docs/domain/home.md` |
 | `web/src/lib/glassOrb.ts` | `docs/domain/home.md` |
-| `web/src/lib/orbPlace.ts` | `docs/domain/home.md` |
-| `web/src/lib/orbRail.ts` | `docs/domain/home.md` |
+| `web/src/lib/orbWheel.ts` | `docs/domain/home.md` |
 | `web/src/lib/pinnedQuests.ts` | `docs/domain/home.md`, `docs/domain/quests.md` |
 | `web/src/lib/orbPlayer.ts` | `docs/domain/home.md`, `docs/domain/focus.md` |
 | `web/src/components/orb/*` | `docs/domain/home.md` |
