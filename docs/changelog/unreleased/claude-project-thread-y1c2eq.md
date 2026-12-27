@@ -1,0 +1,1 @@
+- **2026-12-27 —** `combine-december` — The phone work, the new Home, Prism's server side and the orb menu in one branch. Where they met: the orb slides all the way out of sight with the dock, instead of stopping halfway and vanishing. Decisions are numbered 0037 (playground), 0038 (Prism), 0039 (the phone's copy) and 0040 (the orb). Test: `stylesheet.test.ts`.

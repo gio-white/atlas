@@ -889,6 +889,12 @@ main[data-calm] .glass-panel {
     opacity 0s 280ms;
 }
 
+/* The orb's holder has no size of its own (`components/orb/DockOrb.tsx`), so it goes down by the dock's
+   height; a share of its own would leave it hanging halfway. */
+.dock-slide.dock-slide-orb[data-shown="false"] {
+  translate: 0 calc(6.5rem + env(safe-area-inset-bottom));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dock-slide,
   .dock-slide[data-shown="false"] {

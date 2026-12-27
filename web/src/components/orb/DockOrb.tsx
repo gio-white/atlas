@@ -415,8 +415,8 @@ export function DockOrb({
         ref={holderRef}
         data-shown={shown}
         className={cn(
-          'dock-slide fixed bottom-[calc(2.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 size-0',
-          !shown && 'pointer-events-none translate-y-28 opacity-0',
+          'dock-slide dock-slide-orb fixed bottom-[calc(2.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 size-0',
+          !shown && 'pointer-events-none opacity-0',
         )}
       >
         {!found && !open && !listening && (
