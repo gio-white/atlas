@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SPHERE_STORAGE_KEY } from '@/lib/homeSphere'
 import { ORB_PLACE_KEY } from '@/lib/orbPlace'
-import { railLayout, railPoint } from '@/lib/orbRail'
+import { railHub, railLayout, railPoint } from '@/lib/orbRail'
 import { setVoicePhase, VOICE_TOGGLE_EVENT } from '@/lib/voiceSignal'
 
 const api = vi.hoisted(() => ({
@@ -105,7 +105,8 @@ describe('FloatingOrb', () => {
       false,
     )
     const quests = railPoint(layout.radius, layout.middle + layout.places[1] / layout.radius)
-    const over = { clientX: layout.centre.x + quests.x, clientY: layout.centre.y + quests.y }
+    const hub = railHub(layout, layout.radius)
+    const over = { clientX: hub.x + quests.x, clientY: hub.y + quests.y }
     fireEvent.pointerMove(orb(), { pointerId: 1, ...over })
     expect(tile('Quests')).toHaveAttribute('data-picked', 'true')
     fireEvent.pointerUp(orb(), { pointerId: 1, button: 0, ...over })

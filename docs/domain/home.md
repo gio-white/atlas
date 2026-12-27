@@ -209,12 +209,14 @@ corner until you move it. Home has no other orb.
   runs on springs and motion values, so it can be turned around at any moment. On a touch screen the
   tiles are larger (52px, else 46px) with their names under the icons, and a phone that can gives a
   tick from tile to tile.
-- **Where it opens**: toward the inside of the screen from wherever the orb is, on the widest bend that
-  fits (284px from the orb with a mouse, 236px on touch, never under 184px), turned only as far as it
-  takes for every tile to fit (`railLayout`). From the corner that is a sweep from the bottom left up to
-  the right.
+- **Where it opens** (`railLayout`): a long, flat arc over the orb, or under it in the top 40% of the
+  screen, that runs out toward the sides: from the corner, from the left side up to the right one. It
+  bends in a circle 1.1 screens wide in radius (540 to 2000px) whose middle lies far behind the orb
+  (`railHub`), leans slightly toward the inside, and passes 156px from the orb, 132px on touch. When the
+  tiles do not fit, they first stand closer (down to 51px) and then the bend tightens. They stay as close
+  to the orb as they fit, and read from left to right.
 - **How it meets the page**: no rim. The glass is the page blurred behind a tint, both with soft edges,
-  and the rail runs 104px past its last tiles while it fades away (`railOutline` draws the tint,
+  and the rail runs on past its last tiles, 130px or 28% of the screen's width, while it fades away (`railOutline` draws the tint,
   `railGlass` masks the blur, `railFade` fades both).
 - **With the keyboard**: Enter or Space opens the tools, Arrow up the pages; the arrows, Home and End
   move along the rail, Escape goes one step back, Tab closes it.
@@ -415,7 +417,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
   the session that is on, holding and sliding to a page, the keyboard, adding to the Inbox, closing,
   sending while Atlas listens, moving it, hiding the focus tools on Home, and its setting.
 - `web/src/lib/orbRail.test.ts` — every tile on the screen from nine places on three screens, the
-  widest bend, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
+  flat arc that leaves by the left side, over and under the orb, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
 - `web/src/components/home/PinnedQuests.test.tsx` — the days, streams, forecasts in words and the road's
   places; opening a goal, ticking its next step, pinning and ordering, a failed save, empty.
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the

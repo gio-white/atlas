@@ -10,12 +10,14 @@ Main quests, with a bar and a next step each: not which ones matter now, nor whe
 
 ## Decision
 
-- The orb's tools sit on a rail that bends round it. Tiles grow under the pointer and make room for
+- The orb's tools sit on a curved rail. Tiles grow under the pointer and make room for
   each other, as in the Dock on a Mac, and the nearest one answers. A press opens the tools; a hold or
   the right button the pages, where one movement can open, choose and go.
 - The rail and its tiles are one body: the glass widens round the tile you are on and settles as you
   leave it, and its edges and ends fade into the page (Giorgio, after seeing the first version, where a
   grown tile stood out over a rail of one width).
+- The rail is a long flat arc that passes the orb and runs out to the sides of the screen, not a ring
+  round the orb (Giorgio, 2026-12-27: its left end should reach the left side, not the bottom).
 - A quick drag still moves the orb, so a hold, not a drag, starts the slide to a page.
 - Up to three goals are pinned to Home, in order. The pins are on the server, not on the device, since
   which goals come first is about the goals and should be the same on phone and computer.
