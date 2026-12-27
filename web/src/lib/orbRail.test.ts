@@ -5,7 +5,6 @@ import {
   nearestTile,
   railEdge,
   railGlass,
-  railHub,
   railLayout,
   railOutline,
   railPlace,
@@ -18,13 +17,11 @@ const VIEW = { width: 1440, height: 900 }
 const corner = { x: 1440 - 20 - ORB_SIZE, y: 900 - 20 - ORB_SIZE }
 
 /** Where each tile's middle is on the screen. */
-const middles = (layout: ReturnType<typeof railLayout>) => {
-  const hub = railHub(layout, layout.radius)
-  return layout.places.map((place) => {
+const middles = (layout: ReturnType<typeof railLayout>) =>
+  layout.places.map((place) => {
     const { x, y } = railPoint(layout.radius, layout.middle + place / layout.radius)
-    return { x: hub.x + x, y: hub.y + y }
+    return { x: layout.centre.x + x, y: layout.centre.y + y }
   })
-}
 
 describe('railLayout', () => {
   it('keeps every tile on the screen, wherever the orb is', () => {
@@ -44,43 +41,19 @@ describe('railLayout', () => {
         }
   })
 
-  it('is a long flat arc that leaves by the left side, not the bottom', () => {
+  it('bends as wide as the screen allows', () => {
     const phone = { width: 390, height: 844 }
     const low = { x: 390 - 12 - ORB_SIZE, y: 844 - 96 - ORB_SIZE }
-    for (const [orb, view, touch] of [
-      [corner, VIEW, false],
-      [low, phone, true],
-    ] as const) {
-      const layout = railLayout(orb, 7, view, touch)
-      const at = middles(layout)
-      // From low on the left up to the right.
-      expect(at[0].x).toBeLessThan(at[6].x)
-      expect(at[0].y).toBeGreaterThan(at[6].y)
-      // Further across than down, all the way to where it has faded.
-      const hub = railHub(layout, layout.radius)
-      const reach = layout.end + layout.tile / 2 + layout.tail
-      const tip = railPoint(layout.radius, layout.middle - reach / layout.radius)
-      expect(at[0].x - (hub.x + tip.x)).toBeGreaterThan(hub.y + tip.y - at[0].y)
-      if (touch) expect(hub.x + tip.x).toBeLessThan(0)
-    }
+    expect(railLayout(corner, 7, VIEW, false).radius).toBeGreaterThan(260)
+    expect(railLayout(low, 7, phone, true).radius).toBeGreaterThan(220)
+    // With the orb in the middle of a phone a wide bend would leave the screen.
+    expect(railLayout({ x: 160, y: 400 }, 7, phone, true).radius).toBeLessThan(220)
   })
 
-  it('passes clear of the orb, over it or, near the top, under it', () => {
-    for (const y of [corner.y, 80]) {
-      const layout = railLayout({ x: corner.x, y }, 7, VIEW, false)
-      for (const point of middles(layout)) {
-        const away = Math.hypot(point.x - layout.centre.x, point.y - layout.centre.y)
-        expect(away).toBeGreaterThan(150)
-        expect(point.y > layout.centre.y).toBe(y === 80)
-      }
-    }
-  })
-
-  it('reads from left to right on either side', () => {
-    for (const y of [corner.y, 80]) {
-      const [first, second] = middles(railLayout({ x: corner.x, y }, 7, VIEW, false))
-      expect(first.x).toBeLessThan(second.x)
-    }
+  it('leans in from the corner and opens toward the page', () => {
+    const layout = railLayout(corner, 7, VIEW, false)
+    expect(layout.centre.x).toBeLessThan(corner.x + ORB_SIZE / 2)
+    for (const { x } of middles(layout)) expect(x).toBeLessThan(layout.centre.x + 40)
   })
 })
 
@@ -126,9 +99,9 @@ describe('the pointer on the rail', () => {
   })
 
   it('draws a closed outline and a mask, even when folded to nothing', () => {
-    const bend = { radius: layout.radius, turn: layout.middle, hub: { x: 270, y: 270 } }
+    const bend = { radius: layout.radius, turn: layout.middle }
     for (const open of [0, 1]) {
-      const outline = railOutline(layout, bend, (place) => ({
+      const outline = railOutline(layout, { ...bend, reach: 200, at: 270 }, (place) => ({
         along: place * open,
         scale: 1,
       }))

@@ -1,5 +1,5 @@
 /**
- * The orb's curved rail: where it opens by the orb, how its tiles sit on it, and how they grow
+ * The orb's curved rail: where it opens round the orb, how its tiles sit on it, and how they grow
  * under the pointer. Angles are in radians, clockwise from the right, as on the screen.
  *
  * A tile's place is a length along the rail, 0 in the middle, so the rail is reasoned about as the
@@ -14,21 +14,14 @@ type View = { width: number; height: number }
  * rail itself is seen to swell. */
 const RAIL_PAD = 7
 const SWELL_PAD = 9
-/** How far past its last tiles the rail runs on, fading into the page: at least this, and this
- * part of a wide screen. */
-const RAIL_TAIL = 130
-const TAIL_SHARE = 0.28
+/** How far past its last tiles the rail runs on, fading into the page. */
+const RAIL_TAIL = 104
 /** How far from the tile's middle the swell is drawn toward the tile: 0 stays with the pointer,
  * 1 sits on the tile. */
 const HOLD = 0.6
-/** How wide the bend is: this many screens across, within these. Tighter only when the tiles do
- * not fit, down to the tightest. */
-const BEND = { screens: 1.1, least: 540, most: 2000, tightest: 190 }
-/** How far the rail passes from the orb, and how far it leans toward the inside of the screen. */
-const CLEAR = { touch: 132, mouse: 156 }
-const LEAN = { touch: 0.2, mouse: 0.1 }
-/** The closest two tiles may stand, before the bend tightens. */
-const CLOSEST = 51
+/** The bend is as wide as the screen allows, never tighter than the first. */
+const TIGHTEST = 184
+const WIDEST = { touch: 236, mouse: 284 }
 /** How much bigger the tile under the pointer gets. */
 const GROWTH = 0.36
 /** How far along the rail the pointer is felt, in tiles. */
@@ -41,26 +34,17 @@ const HOLD_IN = 62
 const HOLD_OUT = 76
 
 export type RailLayout = {
-  /** How wide the rail bends. */
+  /** From the orb's middle to the line the tiles sit on. */
   radius: number
   tile: number
   /** From one tile's middle to the next. */
   pitch: number
-  /** Where the grown orb stands. */
+  /** Where the grown orb stands, the centre the rail bends round. */
   centre: Point
-  /** The direction the rail passes the orb in, and how far from it. */
-  toward: number
-  clear: number
-  /** The direction of its tiles' middle, from the middle of the bend. */
+  /** The direction of the rail's middle. */
   middle: number
-  /** Each tile's place along the rail, from left to right. */
+  /** Each tile's place along the rail. */
   places: number[]
-  /** The place of the last tile at either end. */
-  end: number
-  /** How far the rail runs on past its last tiles. */
-  tail: number
-  /** The part of the screen it is drawn in. */
-  box: { x: number; y: number; width: number; height: number }
 }
 
 const clamp = (value: number, low: number, high: number) =>
@@ -74,113 +58,62 @@ export const railPoint = (radius: number, angle: number): Point => ({
   y: radius * Math.sin(angle),
 })
 
-/** The middle of the bend, on the screen. It lies far behind the orb, so the rail passes over it
- * as a long, flat arc. */
-export function railHub(
-  { centre, toward, clear }: Pick<RailLayout, 'centre' | 'toward' | 'clear'>,
-  radius: number,
-): Point {
-  const { x, y } = railPoint(clear - radius, toward)
-  return { x: centre.x + x, y: centre.y + y }
-}
-
 /**
- * The rail for `count` tiles by an orb whose top left corner is at `orb`: a wide arc over the orb,
- * or under it near the top, that runs out toward the sides of the screen. It bends as little as it
- * can with every tile on the screen, and its tiles stay as close to the orb as they fit.
+ * The rail for `count` tiles round an orb whose top left corner is at `orb`. It opens toward the
+ * inside of the screen, on the widest bend that fits, and turns only as far as it takes for every
+ * tile to fit.
  */
 export function railLayout(orb: Point, count: number, view: View, touch: boolean): RailLayout {
   // Tiles on a touch screen are larger and carry their names.
   const tile = touch ? 52 : 46
-  const widest = touch ? 57 : 56
-  const clear = touch ? CLEAR.touch : CLEAR.mouse
+  const pitch = touch ? 57 : 56
+  const at = { x: orb.x + ORB_SIZE / 2, y: orb.y + ORB_SIZE / 2 }
   const centre = {
-    x: clamp(orb.x + ORB_SIZE / 2, ORB_INSET, view.width - ORB_INSET),
-    y: clamp(orb.y + ORB_SIZE / 2, ORB_INSET, view.height - ORB_INSET),
+    x: clamp(at.x, ORB_INSET, view.width - ORB_INSET),
+    y: clamp(at.y, ORB_INSET, view.height - ORB_INSET),
   }
-  const below = centre.y < view.height * 0.4
-  const lean = clamp((centre.x / view.width) * 2 - 1, -1, 1) * (touch ? LEAN.touch : LEAN.mouse)
-  const toward = below ? Math.PI / 2 + lean : -Math.PI / 2 - lean
+  const places = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * pitch)
   const inset = TILE_INSET + (tile * (1 + GROWTH)) / 2
-  // The end tiles move out as the others grow: keep that free too, as far as the width allows.
-  const spare = (view.width - (count - 1) * widest) / 2 - inset
-  const aside = inset + clamp(spare - 8, 0, (GROWTH * REACH * widest) / 2)
-  // Clockwise is left to right over the orb, and right to left under it.
-  const placesAt = (pitch: number) =>
-    Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * pitch * (below ? -1 : 1))
-  const outside = (radius: number, places: number[], middle: number) => {
-    const hub = railHub({ centre, toward, clear }, radius)
-    return places.reduce((sum, place) => {
+  const outside = (radius: number, middle: number) =>
+    places.reduce((sum, place) => {
       const point = railPoint(radius, middle + place / radius)
-      const x = hub.x + point.x
-      const y = hub.y + point.y
-      const over = [aside - x, x - (view.width - aside), inset - y, y - (view.height - inset)]
+      const x = centre.x + point.x
+      const y = centre.y + point.y
+      const over = [inset - x, x - (view.width - inset), inset - y, y - (view.height - inset)]
       // Squared, so two tiles a little out beat one a lot.
       return sum + over.reduce((total, by) => total + Math.max(0, by) ** 2, 0)
     }, 0)
-  }
-  const wide = clamp(view.width * BEND.screens, BEND.least, BEND.most)
-  let best = { radius: wide, middle: toward, pitch: widest }
+  // From -1 at the left or top to 1 at the right or bottom; in the middle it opens upward.
+  const across = (at.x / view.width) * 2 - 1
+  const down = (at.y / view.height) * 2 - 1
+  const inward = Math.hypot(across, down) < 0.25 ? -Math.PI / 2 : Math.atan2(-down, -across)
+  let best = { radius: TIGHTEST, middle: inward }
   let least = Number.POSITIVE_INFINITY
-  for (let radius = wide; radius >= BEND.tightest && least >= 0.5; radius *= 0.93) {
-    for (let pitch = widest; pitch >= CLOSEST && least >= 0.5; pitch -= 2) {
-      const places = placesAt(pitch)
-      for (let along = 0; along <= 480 && least >= 0.5; along += 8) {
-        for (const side of along === 0 ? [0] : [-1, 1]) {
-          const middle = toward + (side * along) / radius
-          const over = outside(radius, places, middle)
-          if (over < least - 0.5) {
-            least = over
-            best = { radius, middle, pitch }
-          }
+  for (let radius = touch ? WIDEST.touch : WIDEST.mouse; radius >= TIGHTEST; radius -= 10) {
+    for (let step = 0; step <= 60; step++) {
+      for (const side of step === 0 ? [0] : [-1, 1]) {
+        const middle = inward + (side * step * Math.PI) / 60
+        const over = outside(radius, middle)
+        if (over < least - 0.5) {
+          least = over
+          best = { radius, middle }
         }
       }
     }
+    if (least < 0.5) break
   }
-  const places = placesAt(best.pitch)
-  const shape = {
-    ...best,
-    tile,
-    centre,
-    toward,
-    clear,
-    places,
-    end: Math.abs(places[0] ?? 0),
-    tail: Math.max(RAIL_TAIL, view.width * TAIL_SHARE),
-  }
-  return { ...shape, box: railBox(shape, view) }
-}
-
-/** The part of the screen the rail needs, its swell and soft edge included. */
-function railBox(layout: Omit<RailLayout, 'box'>, view: View): RailLayout['box'] {
-  const { radius, middle, tile } = layout
-  const hub = railHub(layout, radius)
-  const reach = railReach(layout)
-  const room = tile * 2
-  const line = Array.from({ length: 25 }, (_, i) =>
-    railPoint(radius, middle + ((i / 12 - 1) * reach) / radius),
-  )
-  const xs = line.map((point) => hub.x + point.x)
-  const ys = line.map((point) => hub.y + point.y)
-  const x = Math.max(-room, Math.min(...xs) - room)
-  const y = Math.max(-room, Math.min(...ys) - room)
-  return {
-    x,
-    y,
-    width: Math.min(view.width + room, Math.max(...xs) + room) - x,
-    height: Math.min(view.height + room, Math.max(...ys) + room) - y,
-  }
+  return { ...best, tile, pitch, centre, places }
 }
 
 /** Where the pointer is on the rail: its place along it, or null when it is not on it. */
 export function railPlace(point: Point, layout: RailLayout): number | null {
-  const hub = railHub(layout, layout.radius)
-  const dx = point.x - hub.x
-  const dy = point.y - hub.y
+  const dx = point.x - layout.centre.x
+  const dy = point.y - layout.centre.y
   const away = Math.hypot(dx, dy) - layout.radius
   if (away < -HOLD_IN || away > HOLD_OUT) return null
   const place = turnBetween(layout.middle, Math.atan2(dy, dx)) * layout.radius
-  return Math.abs(place) > layout.end + layout.tile ? null : place
+  const end = (layout.places.at(-1) ?? 0) + layout.tile
+  return Math.abs(place) > end ? null : place
 }
 
 /** How much a tile `from` the pointer grows, and how far its neighbours' growth pushes it. Like
@@ -217,40 +150,36 @@ export const swellAt = (at: number, place: number) => at + (place - at) * HOLD
 export const rise = (tile: number, scale: number) => ((scale - 1) * tile) / 3
 
 /** How far to each side of its middle the rail runs, its fading ends included. */
-export const railReach = ({ end, tile, tail }: Pick<RailLayout, 'end' | 'tile' | 'tail'>) =>
-  end + tile / 2 + tail
+export const railReach = (layout: RailLayout) =>
+  (layout.places.at(-1) ?? 0) + layout.tile / 2 + RAIL_TAIL
 
 /** From the rail's line to its edge, on either side of a tile grown to `scale`. */
 const halfWidth = (tile: number, scale: number) =>
   (tile * scale) / 2 + RAIL_PAD + (SWELL_PAD * (scale - 1)) / GROWTH
 
-const OUTLINE_STEPS = 64
-
-/** The rail's bend as it is drawn now, `hub` from the corner of its box. */
-type Bend = { radius: number; turn: number; hub: Point }
+const OUTLINE_STEPS = 56
 
 /**
- * The outline of the rail, round `hub`. The glass is as wide as the tiles on it need at each
+ * The outline of the rail, round `(at, at)`. The glass is as wide as the tiles on it need at each
  * point, so it swells and settles with them: `drawn` says where a place along it is now and how
- * grown a tile would be there.
+ * grown a tile would be there. `reach` is how far it runs to each side of `turn`.
  */
 export function railOutline(
-  layout: RailLayout,
-  { radius, turn, hub }: Bend,
+  { tile }: RailLayout,
+  { radius, turn, reach, at }: { radius: number; turn: number; reach: number; at: number },
   drawn: (place: number) => { along: number; scale: number },
 ): string {
-  const { tile } = layout
   const outer: Point[] = []
   const inner: Point[] = []
   for (let step = 0; step <= OUTLINE_STEPS; step++) {
-    const { along, scale } = drawn(((2 * step) / OUTLINE_STEPS - 1) * railReach(layout))
+    const { along, scale } = drawn(((2 * step) / OUTLINE_STEPS - 1) * reach)
     const angle = turn + along / radius
     const line = radius + rise(tile, scale)
     const half = halfWidth(tile, scale)
     outer.push(railPoint(line + half, angle))
     inner.unshift(railPoint(line - half, angle))
   }
-  const write = ({ x, y }: Point) => `${(hub.x + x).toFixed(1)} ${(hub.y + y).toFixed(1)}`
+  const write = ({ x, y }: Point) => `${(at + x).toFixed(1)} ${(at + y).toFixed(1)}`
   // Each point bends the line toward it, so the edge is smooth between them.
   const edge = (points: Point[]) =>
     points
@@ -268,16 +197,16 @@ export function railOutline(
 /** The mask that fades both ends of the rail into the page. */
 export function railFade(
   layout: RailLayout,
-  { radius, turn, hub, open }: Bend & { open: number },
+  { radius, turn, open }: { radius: number; turn: number; open: number },
 ): string {
   const degrees = (length: number) => ((length * open) / radius) * (180 / Math.PI)
   const whole = degrees(railReach(layout))
-  const solid = degrees(railReach(layout) - layout.tail + 12)
+  const solid = degrees(railReach(layout) - RAIL_TAIL + 12)
   const from = (turn * 180) / Math.PI + 90 - whole
-  const stop = (degree: number) => `${degree.toFixed(2)}deg`
+  const stop = (degree: number) => `${degree.toFixed(1)}deg`
   const ends = `transparent 0deg, #0006 ${stop((whole - solid) / 2)}, #000 ${stop(whole - solid)}`
   const back = `#000 ${stop(whole + solid)}, #0006 ${stop((3 * whole + solid) / 2)}, transparent ${stop(2 * whole)}`
-  return `conic-gradient(from ${stop(from)} at ${hub.x.toFixed(1)}px ${hub.y.toFixed(1)}px, ${ends}, ${back})`
+  return `conic-gradient(from ${stop(from)}, ${ends}, ${back})`
 }
 
 /**
@@ -287,21 +216,24 @@ export function railFade(
  */
 export function railGlass(
   layout: RailLayout,
-  bend: Bend & { open: number },
+  bend: { radius: number; turn: number; open: number },
   { along, scale }: { along: number; scale: number },
 ): string {
-  const { radius, turn, hub, open } = bend
+  const { radius, turn, open } = bend
   const half = halfWidth(layout.tile, 1)
   const px = (length: number) => `${length.toFixed(1)}px`
   const { x, y } = railPoint(radius + rise(layout.tile, scale), turn + (along * open) / radius)
   const round = halfWidth(layout.tile, scale)
   return [
     railFade(layout, bend),
-    `radial-gradient(circle at ${px(hub.x + x)} ${px(hub.y + y)}, #000 ${px(round - 8)}, transparent ${px(round + 2)})`,
-    `radial-gradient(circle at ${px(hub.x)} ${px(hub.y)}, transparent ${px(radius - half - 2)}, #000 ${px(radius - half + 8)}, #000 ${px(radius + half - 8)}, transparent ${px(radius + half + 2)})`,
+    `radial-gradient(circle at ${px(RAIL_ROOM + x)} ${px(RAIL_ROOM + y)}, #000 ${px(round - 8)}, transparent ${px(round + 2)})`,
+    `radial-gradient(circle at center, transparent ${px(radius - half - 2)}, #000 ${px(radius - half + 8)}, #000 ${px(radius + half - 8)}, transparent ${px(radius + half + 2)})`,
   ].join(', ')
 }
 
-/** How far from the middle of the bend the rail's edge is, for a tile grown to `scale`. */
+/** Room for the widest rail, its grown tiles and its soft edge on each side of the orb's centre. */
+export const RAIL_ROOM = WIDEST.mouse + 84
+
+/** How far out from the orb the rail's edge is, for a tile grown to `scale`. */
 export const railEdge = (layout: RailLayout, radius: number, scale: number) =>
   radius + rise(layout.tile, scale) + halfWidth(layout.tile, scale)

@@ -21,14 +21,15 @@ import {
 import { FADE } from '@/lib/motion'
 import {
   nearestTile,
+  RAIL_ROOM,
   type RailLayout,
   railEdge,
   railFade,
   railGlass,
-  railHub,
   railOutline,
   railPlace,
   railPoint,
+  railReach,
   rise,
   swell,
   swellAt,
@@ -88,15 +89,8 @@ function drawn(moving: Moving, place: number, layout: RailLayout, grows: boolean
   return { along: rest + shift * near, scale: 1 + (scale - 1) * near }
 }
 
-/** A place on the rail as it bends now, from the orb's middle. */
-function fromOrb(moving: Moving, layout: RailLayout, out: number, angle: number) {
-  const hub = railHub(layout, moving.radius.get())
-  const { x, y } = railPoint(out, angle)
-  return { x: hub.x + x - layout.centre.x, y: hub.y + y - layout.centre.y }
-}
-
 /**
- * The orb's tools on a curved rail that passes it (docs/domain/home.md).
+ * The orb's tools on a rail that bends round it (docs/domain/home.md).
  * Tiles grow as the pointer comes near and make room for each other, as in the Dock on a Mac. It
  * works in one movement or two: hold, slide and let go, or open it and press. The pointer needs
  * only be near a tile. All of it runs on motion values; React renders when the tile you are on
@@ -179,11 +173,11 @@ export function OrbRail({
   }, [shown, reduced, open, onClosed, pick])
 
   // Another set of tiles, or the window changed: the rail grows or shrinks to fit, from where it is.
-  const before = useRef({ name, end: layout.end })
+  const before = useRef({ name, middle: layout.middle, end: layout.places.at(-1) ?? 0 })
   useLayoutEffect(() => {
     const was = before.current
-    const { end } = layout
-    before.current = { name, end }
+    const end = layout.places.at(-1) ?? 0
+    before.current = { name, middle: layout.middle, end }
     if (was.name === name) {
       middle.jump(layout.middle)
       radius.jump(layout.radius)
@@ -260,18 +254,14 @@ export function OrbRail({
     event.stopPropagation()
   }
 
-  const { box, centre } = layout
-  const hub = () => {
-    const { x, y } = railHub(layout, radius.get())
-    return { x: x - box.x, y: y - box.y }
-  }
   const outline = useTransform(() =>
     railOutline(
       layout,
       {
         radius: radius.get(),
         turn: middle.get(),
-        hub: hub(),
+        reach: railReach(layout),
+        at: RAIL_ROOM,
       },
       (place) => {
         const { along, scale } = drawn(moving, place, layout, grows)
@@ -282,7 +272,6 @@ export function OrbRail({
   const bend = () => ({
     radius: radius.get(),
     turn: middle.get(),
-    hub: hub(),
     open: Math.max(0.02, Math.min(1.05, open.get()) * Math.min(1.2, stretch.get())),
   })
   const fade = useTransform(() => railFade(layout, bend()))
@@ -292,29 +281,22 @@ export function OrbRail({
   const bandScale = useTransform(() => 0.55 + 0.45 * open.get())
   const bandOpacity = useTransform(() => Math.min(1, open.get() * 1.6))
 
-  // Both layers grow out of the orb.
-  const boxed = {
-    left: box.x - centre.x,
-    top: box.y - centre.y,
-    width: box.width,
-    height: box.height,
-    originX: `${centre.x - box.x}px`,
-    originY: `${centre.y - box.y}px`,
-  }
-
   return (
-    <div className="absolute size-0">
+    <div
+      className="absolute"
+      style={{ left: -RAIL_ROOM, top: -RAIL_ROOM, width: RAIL_ROOM * 2, height: RAIL_ROOM * 2 }}
+    >
       {/* Two layers of one shape: the page blurred behind it, and a tint whose edge is soft. Each
           fades by itself: under a fading parent the glass could not blur the page. */}
       <motion.div
         aria-hidden
-        className="orb-rail absolute"
-        style={{ ...boxed, maskImage: glass, scale: bandScale, opacity: bandOpacity }}
+        className="orb-rail absolute inset-0"
+        style={{ maskImage: glass, scale: bandScale, opacity: bandOpacity }}
       />
       <motion.div
         aria-hidden
-        className="absolute"
-        style={{ ...boxed, maskImage: fade, scale: bandScale, opacity: bandOpacity }}
+        className="absolute inset-0"
+        style={{ maskImage: fade, scale: bandScale, opacity: bandOpacity }}
       >
         <svg className="orb-rail-tint size-full overflow-visible" aria-hidden="true">
           <motion.path d={outline} />
@@ -330,7 +312,7 @@ export function OrbRail({
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) near.set(0)
         }}
-        className="absolute top-0 left-0 outline-none"
+        className="absolute top-1/2 left-1/2 outline-none"
       >
         {items.map((item, index) => (
           <Tile
@@ -372,11 +354,8 @@ function useOnRail(
     const { along, scale } = drawn(moving, place(), layout, grows)
     const open = moving.open.get()
     const bend = moving.radius.get()
-    const angle = moving.middle.get() + (along * open) / bend
-    const on = fromOrb(moving, layout, bend + rise(layout.tile, scale), angle)
-    // Folded, it is most of the way back in the orb.
-    const x = on.x * (0.3 + 0.7 * open)
-    const y = on.y * (0.3 + 0.7 * open)
+    const out = bend * (0.3 + 0.7 * open) + rise(layout.tile, scale)
+    const { x, y } = railPoint(out, moving.middle.get() + (along * open) / bend)
     const size = scale * (0.4 + 0.6 * open) * (0.86 + 0.14 * moving.fresh.get())
     return `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${size.toFixed(4)})`
   })
@@ -464,7 +443,7 @@ function Light({
     <motion.span
       aria-hidden
       style={{ transform, opacity: moving.near, width: tile, height: tile, margin: -tile / 2 }}
-      className="orb-light pointer-events-none absolute top-0 left-0 rounded-2xl"
+      className="orb-light pointer-events-none absolute top-1/2 left-1/2 rounded-2xl"
     />
   )
 }
@@ -498,7 +477,7 @@ function Name({
     const radius = moving.radius.get()
     const angle = moving.middle.get() + along / radius
     const { width, height } = size.get()
-    const out = fromOrb(moving, layout, railEdge(layout, radius, scale) + 8, angle)
+    const out = railPoint(railEdge(layout, radius, scale) + 8, angle)
     const { centre } = layout
     const x = out.x + (Math.cos(angle) * width) / 2
     const y = out.y + (Math.sin(angle) * height) / 2
@@ -512,7 +491,7 @@ function Name({
       aria-hidden
       style={{ transform, opacity: moving.near }}
       className={cn(
-        'orb-name pointer-events-none absolute top-0 left-0 w-max max-w-52 truncate rounded-full px-3 py-1.5 text-xs font-medium',
+        'orb-name pointer-events-none absolute top-1/2 left-1/2 w-max max-w-52 truncate rounded-full px-3 py-1.5 text-xs font-medium',
         words === null && 'invisible',
       )}
     >
