@@ -266,7 +266,8 @@ Enter sends, Esc cancels, and it sends by itself after five minutes. Then the pa
 "Sending…", "Turning speech into text…", "Splitting into items…" with what was heard beside it, and how it ended ("Got it: 2
 to review · 1 filed.", "Recording kept to turn into text later.", the error) with **Review in
 Inbox** (not on the Inbox) for six seconds. How it ended shows as a coloured icon beside plain words. The bar floats, so nothing on the page moves.
-Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
+Typed text is kept on the phone while the computer is away and sent when it answers
+([without the computer](../architecture/offline.md)); a recording is not. Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
 through `tailscale serve`); elsewhere the panel says so (`lib/voice.ts`).
 
 The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal.ts`): a phase,

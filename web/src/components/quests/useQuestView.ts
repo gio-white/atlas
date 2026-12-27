@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 import { ApiError } from '@/lib/api'
 import { viewKey } from '@/lib/pageViews'
 import { useNewest } from '@/lib/useNewest'
+import { useBack } from '@/lib/useReturn'
 import { useRememberedView } from '@/lib/viewCache'
 
 export function errorMessage(caught: unknown, fallback: string): string {
@@ -40,6 +41,7 @@ export function useQuestView<T>(load: () => Promise<T>, fallbackError: string, c
       }
     }
   }, [fallbackError, setData, begin])
+  useBack(() => void reload())
 
   return { data, error, reload, setData }
 }

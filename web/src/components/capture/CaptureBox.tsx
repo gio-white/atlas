@@ -20,7 +20,7 @@ export function CaptureBox({ onCaptured }: { onCaptured: (capture: Capture) => v
     try {
       const capture = await createCapture(trimmed)
       setText('')
-      onCaptured(capture)
+      if (capture !== null) onCaptured(capture)
     } catch (caught) {
       setError(errorMessage(caught, "Couldn't capture that. Try again."))
     } finally {

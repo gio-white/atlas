@@ -12,9 +12,13 @@ export function resolveTheme(stored: string | null, prefersDark: boolean): Theme
   return isTheme(stored) ? stored : prefersDark ? 'dark' : 'light'
 }
 
+/** The page's own background (`--canvas`), for the phone's status bar over the installed app. */
+const BAR_COLOUR: Record<Theme, string> = { light: '#f9f9ff', dark: '#0b0d11' }
+
 function applyTheme(theme: Theme): void {
   if (typeof document === 'undefined') return
   document.documentElement.classList.toggle('dark', theme === 'dark')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOUR[theme])
 }
 
 function prefersDarkScheme(): boolean {

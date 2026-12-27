@@ -34,6 +34,15 @@ Requests take turns with the database, one transaction each: an answer is worked
 
 A `GET` must never change your data: it is not checked for where it comes from.
 
+## Done once
+
+A write may carry `x-atlas-once`, a name of up to 64 characters made up by the sender
+(`server/src/web/once.rs`). The first successful answer to a name, on the same method and path, is
+remembered and given again to a repeat, without doing the work twice; a repeat that arrives while the first is
+still under way waits for it. A refused write is not remembered. The last 256 names are kept in memory, so
+restarting Atlas forgets them. The web app sends one with every change it may have to
+[send again](offline.md#what-you-can-change).
+
 ## Endpoint index
 
 | Prefix | Doc |

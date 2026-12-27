@@ -61,6 +61,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/db/legacy_habits.rs` | `docs/domain/habits.md`, `docs/architecture/migrations.md` |
 | `server/src/db/*` | `docs/architecture/data-model.md`, `docs/architecture/migrations.md`, the feature's `docs/domain/*.md` (Data model) |
 | `server/src/web/guard.rs` | `docs/architecture/api-conventions.md`, `docs/decisions/0033-who-may-talk-to-atlas.md` |
+| `server/src/web/once.rs` | `docs/architecture/api-conventions.md`, `docs/architecture/offline.md` |
 | `server/src/web/spa.rs` | `docs/architecture/frontend.md` |
 | `server/src/web/*` | `docs/architecture/api-conventions.md` |
 | `server/src/base/error.rs` | `docs/architecture/api-conventions.md` |
@@ -69,7 +70,11 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/drift.rs` | `docs/development/testing.md` |
 | `server/src/*` | `docs/architecture/overview.md` |
 | `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |
-| `web/index.html` | `docs/architecture/performance.md` |
+| `web/index.html` | `docs/architecture/performance.md`, `docs/architecture/offline.md` |
+| `web/public/*` | `docs/architecture/offline.md` |
+| `web/src/service-worker.js` | `docs/architecture/offline.md` |
+| `web/src/lib/offline.ts`, `web/src/lib/waiting.ts` | `docs/architecture/offline.md`, `docs/decisions/0039-the-phone-keeps-a-copy.md` |
+| `web/src/components/shell/OfflineNote.tsx` | `docs/architecture/offline.md`, `docs/product/navigation.md` |
 | `web/src/App.tsx` | `docs/product/navigation.md` |
 | `web/src/components/Layout.tsx` | `docs/product/navigation.md` |
 | `web/src/lib/nav.ts` | `docs/product/navigation.md` |

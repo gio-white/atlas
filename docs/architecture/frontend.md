@@ -28,10 +28,16 @@ Package manager is pnpm (`web/pnpm-lock.yaml`, `packageManager` in `web/package.
 - `useNewest` (`web/src/lib/useNewest.ts`): when several reads overlap, only the newest one's
   answer is shown, so a slow read never puts back what a later change moved. Home, Habits, a
   habit's page, Plan, and the quest pages use it (Home per source).
-- `useReturn` (`useReturn.ts`): reads again when you come back to the tab. Home, Habits, a habit's
-  page, and Plan use it. On Home a source that fails then keeps what it showed.
+- `useReturn` (`useReturn.ts`): reads again when you come back to the tab, or when the computer
+  answers after being away. Home, Habits, a habit's page, and Plan use it. `useBack` is the second half alone, for the quest
+  pages and the Inbox. On Home a source that fails then keeps what it showed.
 - `useToday` (`useToday.ts`): today's date, turning over at midnight and when the tab comes back,
   so an open tab moves on to the new day (`Layout`'s *As of* without `?on=`).
+
+## Without the computer
+
+Every read in `lib/api.ts` is also saved on the device and used when the computer can't be reached,
+and a few changes wait to be sent: [without the computer](offline.md).
 
 ## Choices kept on the device
 

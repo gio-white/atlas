@@ -1,3 +1,7 @@
+import { shortDay } from '@/lib/dates'
+import { canSave, LATE_MS, reachable, readSaved, SAVED_MARK, save } from '@/lib/offline'
+import { asYouLeftIt, habitName, sendOrKeep, type Waiting } from '@/lib/waiting'
+
 export type ValueType = 'bool' | 'count' | 'quantity' | 'duration' | 'rating' | 'text'
 export type Aggregation = 'sum' | 'last' | 'mean' | 'max' | 'min'
 export type Direction = 'higher_is_better' | 'lower_is_better' | 'neutral'
@@ -541,7 +545,7 @@ export class ApiError extends Error {
   }
 }
 
-export const API_UNREACHABLE = 'API is not reachable. Start it with atlas serve.'
+export const API_UNREACHABLE = "Couldn't reach your computer. Is it on, with Atlas running?"
 
 export function queryString(
   params: Record<string, string | number | boolean | null | undefined>,
@@ -586,12 +590,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   ) {
     headers.set('content-type', 'application/json')
   }
+  const ask = () => fetch(path, { ...init, headers })
+  const reading = init?.method === undefined || init.method === 'GET'
   let response: Response
   try {
-    response = await fetch(path, { ...init, headers })
+    response = await (reading ? readSaved(path, ask) : ask())
   } catch {
     throw new ApiError(0, API_UNREACHABLE)
   }
+  if (!reading) return answerOf(response)
+  const fresh = !response.headers?.has(SAVED_MARK)
+  const answer = await answerOf<T>(response, fresh ? (text) => void save(path, text) : undefined)
+  return asYouLeftIt(path, answer)
+}
+
+/** What the server said, or an error for what it refused. `keep` gets the text as it came. */
+async function answerOf<T>(response: Response, keep?: (text: string) => void): Promise<T> {
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)
     throw new ApiError(response.status, errorDetail(payload, response.status, response.statusText))
@@ -599,7 +613,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (response.status === 204) {
     return undefined as T
   }
-  return (await response.json()) as T
+  if (keep === undefined || !canSave()) return (await response.json()) as T
+  const text = await response.text()
+  keep(text)
+  return JSON.parse(text) as T
+}
+
+/** A write that is kept on this device when the computer is away (`lib/waiting.ts`). */
+function sendLater<T>(what: Omit<Waiting, 'id'>, standIn: T): Promise<T> {
+  const { path, method, body } = what
+  const headers = body === null ? undefined : { 'content-type': 'application/json' }
+  return sendOrKeep<T>(what, standIn, answerOf, () => fetch(path, { method, body, headers })).catch(
+    (caught: unknown) => {
+      throw caught instanceof TypeError ? new ApiError(0, API_UNREACHABLE) : caught
+    },
+  )
 }
 
 export function listMetrics(includeArchived = false): Promise<Metric[]> {
@@ -637,10 +665,16 @@ export function getHabitDetail(slug: string, asOf?: string, days?: number): Prom
 
 /** Write the note for one day of a habit; blank text removes it. */
 export function setHabitNote(slug: string, day: string, text: string): Promise<HabitNote | null> {
-  return request(`/habits/${encodeURIComponent(slug)}/days/${day}/note`, {
-    method: 'PUT',
-    body: JSON.stringify({ text }),
-  })
+  return sendLater<HabitNote | null>(
+    {
+      path: `/habits/${encodeURIComponent(slug)}/days/${day}/note`,
+      method: 'PUT',
+      body: JSON.stringify({ text }),
+      label: `${habitName(slug)}, note for ${shortDay(day)}: ${text.trim() || 'removed'}`,
+      note: { slug, day, text },
+    },
+    null,
+  )
 }
 
 /** A rule as the API takes it: a habit you tick has no data fields. */
@@ -708,15 +742,30 @@ export function setHabitDay(
   day: string,
   result: 'done' | 'not_done',
 ): Promise<{ day: string; result: 'done' | 'not_done' | null }> {
-  return request(`/habits/${encodeURIComponent(slug)}/days/${day}`, {
-    method: 'PUT',
-    body: JSON.stringify({ result }),
-  })
+  return sendLater(
+    {
+      path: `/habits/${encodeURIComponent(slug)}/days/${day}`,
+      method: 'PUT',
+      body: JSON.stringify({ result }),
+      label: `${habitName(slug)}: ${result === 'done' ? 'done' : 'not done'}, ${shortDay(day)}`,
+      habit: { slug, day, result },
+    },
+    { day, result },
+  )
 }
 
 /** Remove the day's answer: untick a habit you tick, or use the data again. */
 export function clearHabitDay(slug: string, day: string): Promise<void> {
-  return request(`/habits/${encodeURIComponent(slug)}/days/${day}`, { method: 'DELETE' })
+  return sendLater<void>(
+    {
+      path: `/habits/${encodeURIComponent(slug)}/days/${day}`,
+      method: 'DELETE',
+      body: null,
+      label: `${habitName(slug)}: tick removed, ${shortDay(day)}`,
+      habit: { slug, day, result: null },
+    },
+    undefined,
+  )
 }
 
 export function listFreezes(habit?: string): Promise<HabitFreeze[]> {
@@ -1375,6 +1424,13 @@ export function listQuestTasks(filters?: TaskFilters): Promise<QuestTask[]> {
 export function createQuestTask(body: TaskCreate): Promise<QuestTaskDetail> {
   return send('/tasks', 'POST', body)
 }
+/** Adds a title to the Inbox, now or when the computer answers. */
+export async function addToInbox(title: string): Promise<void> {
+  await sendLater<unknown>(
+    { path: '/tasks', method: 'POST', body: JSON.stringify({ title }), label: `Task: ${title}` },
+    null,
+  )
+}
 export function getQuestTask(id: number): Promise<QuestTaskDetail> {
   return request(`/tasks/${id}`)
 }
@@ -1799,7 +1855,14 @@ export function earlyHome(asOf: string): Promise<HomeAnswer | null> {
     early = {
       path: started.path,
       home: started.answer
-        .then((response) => (response.ok ? (response.json() as Promise<HomeAnswer>) : null))
+        .then((response) => (response.ok ? response : null))
+        .catch(() => null)
+        .then(async (response) => {
+          if (response === null) return null
+          const text = await response.text()
+          void save(started.path, text)
+          return asYouLeftIt(started.path, JSON.parse(text) as HomeAnswer)
+        })
         .catch(() => null),
     }
   }
@@ -1810,7 +1873,11 @@ export function earlyHome(asOf: string): Promise<HomeAnswer | null> {
 export async function getHome(asOf: string): Promise<HomeAnswer> {
   const started = earlyHome(asOf)
   early = null
-  return (await started) ?? request(homePath(asOf))
+  // A sleeping computer says nothing at all; the read below knows how to give up on it.
+  const late = new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), LATE_MS))
+  let home = await Promise.race([started, late])
+  if (home === 'late') home = !canSave() || (await reachable()) ? await started : null
+  return home ?? request(homePath(asOf))
 }
 
 /** Join a catalog challenge. `use_habits` maps a catalog habit to one of yours, so it counts
@@ -1967,8 +2034,12 @@ export type CaptureItemUpdate = Partial<{
 export function listCaptures(includeDone = false): Promise<Capture[]> {
   return request(`/captures${queryString({ include_done: includeDone || undefined })}`)
 }
-export function createCapture(text: string): Promise<Capture> {
-  return send('/captures', 'POST', { text })
+/** Null when it is kept on this device for now: Atlas splits it once the computer has it. */
+export function createCapture(text: string): Promise<Capture | null> {
+  return sendLater<Capture | null>(
+    { path: '/captures', method: 'POST', body: JSON.stringify({ text }), label: `Note: ${text}` },
+    null,
+  )
 }
 /** Send a recording (16 kHz mono WAV); it is turned into text and split in the background. */
 export function createVoiceCapture(audio: Blob, seconds: number): Promise<Capture> {
