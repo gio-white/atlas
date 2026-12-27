@@ -32,6 +32,9 @@ export const RESULT_TONES: Record<'good' | 'warn' | 'bad', OrbTones> = {
   bad: ['#f87171', '#38bdf8'],
 }
 
+/** The dusk blue beside an area's colour, while its menu shows that area. */
+export const REST_COUNTER = '#6c7a96'
+
 /** The orb's state for what plays and what the header's Speak is doing. */
 export function orbState(playing: boolean, phase: VoicePhase): OrbState {
   if (phase !== 'idle') return 'voice'

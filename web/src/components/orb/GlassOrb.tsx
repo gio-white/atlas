@@ -110,9 +110,9 @@ export function GlassOrb({
 
     const resize = () => {
       const ratio = orbPixelRatio(window.devicePixelRatio)
-      const rect = canvas.getBoundingClientRect()
-      width = Math.max(1, Math.round(rect.width * ratio))
-      height = Math.max(1, Math.round(rect.height * ratio))
+      // Its size on the page, whatever it is scaled to now: in the bar it is drawn small.
+      width = Math.max(1, Math.round(canvas.offsetWidth * ratio))
+      height = Math.max(1, Math.round(canvas.offsetHeight * ratio))
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
     }

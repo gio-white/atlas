@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { GlassOrb, type OrbFrame } from '@/components/orb/GlassOrb'
 import { brandTones, useBrand } from '@/lib/brand'
-import { ORB_BANDS, orbState, orbTones } from '@/lib/glassOrb'
+import { ORB_BANDS, orbState, orbTones, REST_COUNTER } from '@/lib/glassOrb'
 import { readSound, useOrbPlayer } from '@/lib/orbPlayer'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useVoicePhase, voiceLevel, voiceSpectrum } from '@/lib/voiceSignal'
@@ -20,9 +20,18 @@ function useDocumentHidden(): boolean {
 /**
  * The orb, following what Atlas is doing: your colour, greyed, at rest; brighter and swelling with
  * a sound (green while it follows an input or a tab); cyan-blue with your voice while Speak listens,
- * violet while Atlas works, then green, amber or red.
+ * violet while Atlas works, then green, amber or red. While its menu shows an area it takes that
+ * area's colour (`tint`).
  */
-export function LiveOrb({ restFps, className }: { restFps?: number; className?: string }) {
+export function LiveOrb({
+  restFps,
+  tint = null,
+  className,
+}: {
+  restFps?: number
+  tint?: string | null
+  className?: string
+}) {
   const { playing, sourceName } = useOrbPlayer()
   const following = sourceName !== null
   const phase = useVoicePhase()
@@ -42,8 +51,12 @@ export function LiveOrb({ restFps, className }: { restFps?: number; className?: 
     } else {
       level = readSound(into)
     }
-    return { state, phase, tones: orbTones(state, phase, brand, following), level, bands: into }
-  }, [state, phase, brand, following])
+    const tones =
+      tint !== null && state !== 'voice'
+        ? ([tint, REST_COUNTER] as const)
+        : orbTones(state, phase, brand, following)
+    return { state, phase, tones, level, bands: into }
+  }, [state, phase, brand, following, tint])
 
   return (
     <GlassOrb read={read} paused={hidden} still={still} restFps={restFps} className={className} />

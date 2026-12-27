@@ -615,72 +615,107 @@ main[data-calm] .glass-panel {
   backdrop-filter: none;
 }
 
-/* The floating orb (`components/orb/FloatingOrb.tsx`): a soft shade under it keeps the glass
-   readable over any page, light or dark. */
-.floating-orb {
+/* The orb in the dock (`components/orb/DockOrb.tsx`): a dark body under it keeps the glass readable
+   over any page, light or dark. */
+.dock-orb {
   background: radial-gradient(
     closest-side,
     rgb(16 18 26 / 0.82) 72%,
     rgb(16 18 26 / 0.3) 92%,
     transparent
   );
-  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.28));
+  -webkit-tap-highlight-color: transparent;
 }
 
-.floating-orb:focus-visible {
-  box-shadow: 0 0 0 3px var(--accent);
+.dock-orb:focus-visible {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
-/* The orb's curved rail (`components/orb/OrbRail.tsx`). The page steps back from where it opens;
-   the rail is glass without a rim: its tint has a soft edge and both ends fade into the page. */
-.orb-shade {
-  background: radial-gradient(
-    34rem circle at var(--at-x) var(--at-y),
-    var(--orb-shade),
-    color-mix(in srgb, var(--orb-shade) 45%, transparent) 62%,
-    color-mix(in srgb, var(--orb-shade) 26%, transparent)
-  );
+/* What the orb shows in its middle: over the glass, so always light on dark. */
+.dock-orb-mark {
+  color: rgb(255 255 255);
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.6));
 }
 
+/* Its menu (`components/orb/OrbWheel.tsx`): the page steps back, blurred, and one pane of
+   glass opens round the orb, without a rim or a line between its sections. */
 :root {
-  --orb-shade: rgb(236 233 240 / 0.86);
-  --orb-band: rgb(255 255 255 / 0.72);
+  --orb-shade: rgb(236 233 240 / 0.7);
+  --orb-shade-far: rgb(236 233 240 / 0.92);
+  --orb-glass: rgb(255 255 255 / 0.9);
+  --orb-back: rgb(128 130 142 / 0.22);
+  --orb-close: rgb(244 104 96 / 0.3);
 }
 
 .dark {
-  --orb-shade: rgb(10 11 18 / 0.86);
-  --orb-band: rgb(120 128 168 / 0.2);
+  --orb-shade: rgb(18 16 32 / 0.46);
+  --orb-shade-far: rgb(10 10 18 / 0.84);
+  --orb-glass: rgb(169 174 224 / 0.24);
+  --orb-back: rgb(185 187 196 / 0.17);
+  --orb-close: rgb(255 127 120 / 0.24);
 }
 
-.orb-rail {
-  -webkit-mask-composite: source-in, source-over, source-over;
-  mask-composite: intersect, add, add;
-  -webkit-backdrop-filter: blur(24px) saturate(var(--glass-saturate));
-  backdrop-filter: blur(24px) saturate(var(--glass-saturate));
+.orb-shade {
+  background: radial-gradient(circle at 50% 62%, var(--orb-shade), var(--orb-shade-far));
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
 }
 
-.orb-rail-tint {
-  fill: var(--orb-band);
-  filter: blur(5px);
+.orb-glows {
+  filter: blur(17px);
 }
 
-.orb-tile {
-  color: var(--glass-ink-dim);
-  -webkit-tap-highlight-color: transparent;
+@media (min-width: 48rem) {
+  .orb-glows {
+    filter: blur(26px);
+  }
+}
+
+.orb-slice {
+  color: var(--ink);
   transition: color 200ms var(--ease-soft);
 }
 
-.orb-tile:is([data-picked], :focus-visible) {
-  z-index: 1;
+.dark .orb-slice[data-lit]:not([data-hot]) {
+  color: var(--tone);
+}
+
+.orb-slice[data-hot] .orb-slice-icon {
+  color: rgb(23 17 29);
+}
+
+/* The button a section's icon becomes under the pointer. */
+.orb-slice-bead {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 38% 28%,
+    color-mix(in srgb, var(--tone) 72%, white),
+    var(--tone) 62%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 0 26px color-mix(in srgb, var(--tone) 60%, transparent);
+}
+
+/* The hint over the orb until its menu has been opened once on this device. */
+.orb-hint {
   color: var(--ink);
+  animation: orb-hint 2.4s ease-in-out infinite;
 }
 
-.orb-tile[data-lit] {
-  color: var(--pill-ink);
+@keyframes orb-hint {
+  50% {
+    opacity: 0.35;
+    translate: 0 -5px;
+  }
 }
 
-.orb-light {
-  background: radial-gradient(closest-side, var(--glass-fill-active), transparent);
+@media (prefers-reduced-motion: reduce) {
+  .orb-hint {
+    animation: none;
+  }
 }
 
 .orb-name {
@@ -692,8 +727,8 @@ main[data-calm] .glass-panel {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .orb-rail {
-    background: var(--glass-solid);
+  .orb-shade {
+    background: var(--orb-shade-far);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

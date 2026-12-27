@@ -62,7 +62,7 @@ export function AppearancePage() {
       <SettingsGroup title="Home and navigation">
         <SettingsRow
           label="Orb"
-          hint="It moves with sound and your voice, and opens a menu to talk, play a sound or focus. Drag it anywhere."
+          hint="Press it to speak. Drag it up or hold it for the menu. Off, the dock shows every page instead."
         >
           <Segmented
             kind="choice"

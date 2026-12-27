@@ -66,6 +66,10 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
+**Areas in the orb's menu** — one fixed colour each (`TONES` in
+`web/src/components/orb/useOrbMenu.tsx`), always beside the area's name: the button under the pointer, a faint
+glow round it, and the orb while you are inside that area. Nowhere else.
+
 **The orb** — drawn on a canvas, so its tones are in `web/src/lib/glassOrb.ts` and
 `brandTones` (`brand.ts`): your colour, quieter beside a dusk blue, at rest, your colour with an
 Atlas sound, then fixed ones (green while it follows an input or a tab, cyan-blue #38BDF8 while
@@ -135,9 +139,9 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation is a floating glass rail at the bottom centre with the six destinations, a
-hair-thin divider (`.dock-divider`), and Settings, on every screen size
-(`web/src/components/shell/Dock.tsx`). It is a 22px rail, 6px of padding, and
+The shell's navigation is a floating glass rail at the bottom centre with the orb in its middle and three
+destinations on each side, two with their names on a phone (`web/src/components/shell/Dock.tsx`; with the orb off all
+six, a hair-thin divider, `.dock-divider`, and Settings). It is a 22px rail, 6px of padding, and
 44px tiles (52px wide from 768px) with 16px corners, whose label is the accessible name; with a
 mouse, the name slides out above the tile over the page. Icons rest dim (`--glass-ink-dim`); the page
 you're on has its icon in your colour on a soft highlight (`RailHighlight`,
@@ -150,7 +154,7 @@ glass handle until you reach for it ([navigation](navigation.md#shell) has the e
 [decision 0037](../decisions/0037-designs-start-in-the-playground.md); it replaces the rounded squares of
 decision 0021): on every page a button with words is a capsule and a button with only an icon is a
 circle, both `rounded-full`. What is not a button keeps the corners of its kind: a row, a menu item, a
-session or a tile that fills a grid, and the tiles inside a rail (the dock, the orb's rail, the picture
+session or a tile that fills a grid, and the tiles inside a rail (the dock, the picture
 tray), which follow the next rule.
 
 **Concentric corners** (the owner's rule, December 2026): when a surface holds tiles, buttons or

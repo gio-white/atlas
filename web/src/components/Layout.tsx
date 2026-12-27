@@ -6,7 +6,6 @@ import { AmbientLight } from '@/components/glass/AmbientLight'
 import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { useSpecularLight } from '@/components/glass/useSpecularLight'
 import { LogDialog } from '@/components/LogDialog'
-import { FloatingOrb } from '@/components/orb/FloatingOrb'
 import { PageLoading } from '@/components/PageState'
 import { Dock } from '@/components/shell/Dock'
 import { Header } from '@/components/shell/Header'
@@ -236,8 +235,14 @@ export function Layout() {
           </HeaderTitleContext.Provider>
         </HeaderAddContext.Provider>
       </main>
-      <Dock {...nav} />
-      <FloatingOrb search={search} onTask={() => setTaskOpen(true)} />
+      <Dock
+        {...nav}
+        adds={{
+          pageActions: pageAdds?.actions ?? [],
+          onTask: () => setTaskOpen(true),
+          onEntry: () => setLogOpen(true),
+        }}
+      />
       <CalendarDialog
         {...calendar}
         place={destinationLabel(active)}
