@@ -73,6 +73,11 @@ changes, change it here, in the UI, and in the API together.
 | The secret that lets the iPhone add data | Key | `PhoneKey`, `/phone/keys` | [phone](../domain/phone.md) |
 | The Health app's export of all your past | Health file | `POST /phone/history` | [phone](../domain/phone.md#the-health-file) |
 | A phone or computer | Device | `ScreenDevice` | [screen time](../domain/screen-time.md) |
+| A part of your life | Area | `Area` (table `life_area`), `/areas` | [Prism](../domain/prism.md) |
+| That something counts toward an area | Link | `AreaLink`, `/area-links` | [Prism](../domain/prism.md) |
+| Some months with their own priorities | Season | `Season`, `/seasons` | [Prism](../domain/prism.md#seasons) |
+| All areas as one number | Index | `index` in `/views/prism` | [Prism](../domain/prism.md#areas-and-the-index) |
+| How charged you are | Energy | `/views/energy` | [Prism](../domain/prism.md#energy) |
 | A work in the library | Title | `LibraryTitle` | [library](../domain/library.md) |
 | A label on a title | Tag | `LibraryTopic` | [library](../domain/library.md) |
 | Everything ever recorded | History | `GET /entries` | [history](../domain/history.md) |
@@ -93,6 +98,6 @@ are the same again. The old addresses redirect.
 
 History is shown as **All entries** (Settings → All entries); the API is `GET /entries` as before.
 
-**Area** is no longer a concept: metrics are not grouped, and there is no `/areas` in the API
-([decision 0008](../decisions/0008-areas-removed-metrics-carry-an-origin.md)). **Catalog** is gone
+**Area** no longer groups metrics ([decision 0008](../decisions/0008-areas-removed-metrics-carry-an-origin.md)); the word
+now means an area of life in [Prism](../domain/prism.md). **Catalog** is gone
 too; metrics are managed in Settings → Metrics and habits on the Habits pages.

@@ -26,6 +26,18 @@ struct Tracked {
     freezes: Vec<(Day, Day)>,
 }
 
+impl Tracked {
+    fn facts(&self, today: Today) -> Facts<'_> {
+        Facts {
+            first_day: self.habit.first_day,
+            rules: &self.rules,
+            marks: &self.marks,
+            freezes: &self.freezes,
+            today,
+        }
+    }
+}
+
 /// Some habits, read once; every figure of one answer comes from the same reading.
 pub struct Habits {
     tracked: Vec<Tracked>,
@@ -119,16 +131,16 @@ impl Habits {
         last: Day,
         since: Option<Day>,
     ) -> impl Iterator<Item = (&Tracked, Run<'_>)> {
-        self.tracked.iter().map(move |tracked| {
-            let facts = Facts {
-                first_day: tracked.habit.first_day,
-                rules: &tracked.rules,
-                marks: &tracked.marks,
-                freezes: &tracked.freezes,
-                today,
-            };
-            (tracked, Run::new(facts, last, since))
-        })
+        self.tracked
+            .iter()
+            .map(move |tracked| (tracked, Run::new(tracked.facts(today), last, since)))
+    }
+
+    /// Each habit with what its days are judged from, for the life areas.
+    pub fn facts(&self, today: Today) -> impl Iterator<Item = (&Habit, Facts<'_>)> {
+        self.tracked
+            .iter()
+            .map(move |tracked| (&tracked.habit, tracked.facts(today)))
     }
 
     /// Each habit with its run, for challenges.

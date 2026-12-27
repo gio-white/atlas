@@ -13,6 +13,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
 | `SleepSession`, `SleepSessionStage` | [sleep](../domain/sleep.md#data-model) |
 | `HealthDay`, `HealthWorkout`, `PhoneKey`, `PhoneDelivery` | [phone](../domain/phone.md#data-model) |
+| `Area`, `SubArea`, `AreaLink`, `Season`, `SeasonFocus` | [Prism](../domain/prism.md#data-model) |
 | The journal's metric (journal rows) | [journal](../domain/journal.md#data-model) |
 | `LibraryTopic`, `LibraryTitle`, `LibraryTitleTopic` | [library](../domain/library.md#data-model) |
 | `SchemaVersion` | [migrations](migrations.md) |
@@ -105,4 +106,18 @@ erDiagram
   CHALLENGE ||--o{ CHALLENGE_TOTAL : "adds up"
   CHALLENGE_TOTAL }o--o| METRIC : "metric sum"
   CHALLENGE_TOTAL }o--o| GOAL : "sessions under (or any one level)"
+```
+
+An area of life counts habits, goals, and readings through `area_link`, one row per thing and area;
+a season gives each area a focus ([Prism](../domain/prism.md#data-model)):
+
+```mermaid
+erDiagram
+  LIFE_AREA ||--o{ SUB_AREA : "split into"
+  LIFE_AREA ||--o{ AREA_LINK : counts
+  SUB_AREA |o--o{ AREA_LINK : groups
+  AREA_LINK }o--o| HABIT : "one of (or a reading)"
+  AREA_LINK }o--o| GOAL : "one of"
+  SEASON ||--o{ SEASON_FOCUS : sets
+  SEASON_FOCUS }o--|| LIFE_AREA : "for an area"
 ```

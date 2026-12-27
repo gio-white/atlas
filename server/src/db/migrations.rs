@@ -7,10 +7,10 @@ use rusqlite::OptionalExtension;
 
 use super::legacy_habits::{LegacyEntry, LegacyHabit, convert_legacy_habit};
 use super::names::*;
-use super::tables::{Chapter, HabitFreeze, HabitMark, HabitRule, Task};
+use super::tables::{Area, AreaLink, Chapter, HabitFreeze, HabitMark, HabitRule, Task};
 use crate::base::{Day, Error, Json, Result, Row, Store, sum};
 
-pub const SCHEMA_VERSION: i64 = 24;
+pub const SCHEMA_VERSION: i64 = 25;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -96,6 +96,9 @@ fn steps(store: &Store<'_>, found: Option<i64>) -> Result<()> {
     if before(20) {
         weights_to_percentages(store, |_, _| true)?;
     }
+    if found.is_none_or(|found| found < 25) {
+        first_areas(store)?;
+    }
     // Not tied to a version: a copy from before a merge can carry the number without the
     // column.
     add_column(store, "screen_device", "complete_through", "DATETIME")?;
@@ -108,6 +111,47 @@ fn steps(store: &Store<'_>, found: Option<i64>) -> Result<()> {
              ON CONFLICT (id) DO UPDATE SET version = ?1",
             [SCHEMA_VERSION],
         )?;
+    }
+    Ok(())
+}
+
+/// Schema 25: the areas everybody starts with, and what your devices send already counting toward
+/// them, so Prism has something to show before anything is set up.
+fn first_areas(store: &Store<'_>) -> Result<()> {
+    use AreaReading::*;
+    let names = ["Health", "Fitness", "Business", "Fun", "Relationships"];
+    for (position, name) in names.into_iter().enumerate() {
+        let slug = name.to_lowercase();
+        let readings: &[(AreaReading, i64)] = match name {
+            "Health" => &[(AsleepMinutes, 5), (BadAppMinutes, 2)],
+            "Fitness" => &[(WorkoutMinutes, 5), (Steps, 3)],
+            _ => &[],
+        };
+        if store.by_slug::<Area>(&slug)?.is_some() {
+            continue;
+        }
+        let area = store.add(Area {
+            id: 0,
+            slug,
+            name: name.to_owned(),
+            position: position as i64,
+            archived_at: None,
+            created_at: store.now(),
+        })?;
+        for (reading, importance) in readings {
+            store.add(AreaLink {
+                id: 0,
+                area_id: area.id,
+                sub_area_id: None,
+                habit_id: None,
+                goal_id: None,
+                reading: Some(*reading),
+                importance: *importance,
+                target: None,
+                every_days: None,
+                created_at: store.now(),
+            })?;
+        }
     }
     Ok(())
 }
