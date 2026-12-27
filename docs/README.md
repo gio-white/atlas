@@ -46,6 +46,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/library/*` | `docs/domain/library.md` |
 | `server/src/phone/read.rs` | `docs/data-sources/phone-format.md`, `docs/domain/phone.md` |
 | `server/src/phone/*` | `docs/domain/phone.md`, `docs/data-sources/iphone-shortcut.md` |
+| `server/src/prism/*` | `docs/domain/prism.md` |
 | `server/src/health.rs` | `docs/domain/phone.md` |
 | `server/src/internet.rs` | `docs/domain/library.md` |
 | `server/src/captures/*` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
@@ -55,6 +56,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/home.rs` | `docs/domain/home.md`, `docs/architecture/performance.md` |
 | `server/src/port.rs` | `docs/architecture/migrations.md` |
 | `server/src/demo.rs` | `docs/architecture/cli.md` |
+| `server/src/demo/*` | `docs/architecture/cli.md` |
 | `server/src/cli.rs` | `docs/architecture/cli.md` |
 | `server/src/settings.rs` | `docs/architecture/configuration.md` |
 | `server/src/db/migrations*` | `docs/architecture/migrations.md` |

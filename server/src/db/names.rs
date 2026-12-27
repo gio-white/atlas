@@ -97,6 +97,14 @@ names! {
         MetricSum = "metric_sum",
     }
 
+    /// A figure from your devices that can count toward an area of life.
+    AreaReading {
+        AsleepMinutes = "asleep_minutes",
+        BadAppMinutes = "bad_app_minutes",
+        Steps = "steps",
+        WorkoutMinutes = "workout_minutes",
+    }
+
     CaptureSource { Text = "text", Voice = "voice" }
     /// Where a capture is on its way. Whether it still needs you is computed from its items.
     CaptureStatus {

@@ -23,6 +23,7 @@ mod library;
 mod notes;
 mod phone;
 mod port;
+mod prism;
 mod quests;
 #[cfg(test)]
 mod scenarios;
@@ -47,6 +48,7 @@ fn routes() -> Vec<app::Route> {
         captures::routes(),
         notes::routes(),
         phone::routes(),
+        prism::routes(),
         port::routes(),
     ]
     .into_iter()

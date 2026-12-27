@@ -1,6 +1,15 @@
+area_link: id=1, area_id=1, reading=ASLEEP_MINUTES, importance=5, created_at=2026-12-24 12:00:00.000000
+area_link: id=2, area_id=1, reading=BAD_APP_MINUTES, importance=2, created_at=2026-12-24 12:00:00.000000
+area_link: id=3, area_id=2, reading=WORKOUT_MINUTES, importance=5, created_at=2026-12-24 12:00:00.000000
+area_link: id=4, area_id=2, reading=STEPS, importance=3, created_at=2026-12-24 12:00:00.000000
 entry: id=1, metric_id=1, occurred_on=2026-08-13, value_num=40, note=morning, source=CLI, created_at=2026-08-13 08:00:00
 habit: id=1, slug=meditate, name=Meditate, time_of_day=MORNING, first_day=2026-08-01, created_at=2026-12-24 12:00:00.000000
 habit_rule: id=1, habit_id=1, starts_on=2026-08-01, frequency=EVERY_DAY, check=MANUAL, created_at=2026-12-24 12:00:00.000000
+life_area: id=1, slug=health, name=Health, position=0, created_at=2026-12-24 12:00:00.000000
+life_area: id=2, slug=fitness, name=Fitness, position=1, created_at=2026-12-24 12:00:00.000000
+life_area: id=3, slug=business, name=Business, position=2, created_at=2026-12-24 12:00:00.000000
+life_area: id=4, slug=fun, name=Fun, position=3, created_at=2026-12-24 12:00:00.000000
+life_area: id=5, slug=relationships, name=Relationships, position=4, created_at=2026-12-24 12:00:00.000000
 metric: id=1, slug=pushups, name=Pushups, value_type=COUNT, unit=reps, aggregation=SUM, direction=HIGHER_IS_BETTER, origin=MANUAL
 metric: id=2, slug=meditate, name=Meditate, value_type=BOOL, aggregation=SUM, direction=HIGHER_IS_BETTER, origin=HABIT, archived_at=2026-12-24 12:00:00.000000
 metric: id=3, slug=instagram, name=Instagram, value_type=DURATION, unit=min, aggregation=SUM, direction=LOWER_IS_BETTER, origin=SCREEN

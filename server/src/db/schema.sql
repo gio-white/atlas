@@ -733,3 +733,80 @@ CREATE INDEX IF NOT EXISTS ix_note_goal_id ON note (goal_id);
 CREATE INDEX IF NOT EXISTS ix_note_habit_id ON note (habit_id);
 
 CREATE INDEX IF NOT EXISTS ix_note_chapter_id ON note (chapter_id);
+
+CREATE TABLE IF NOT EXISTS life_area (
+    id INTEGER NOT NULL,
+    slug VARCHAR NOT NULL,
+    name VARCHAR NOT NULL,
+    position INTEGER NOT NULL,
+    archived_at DATETIME,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_life_area_slug ON life_area (slug);
+
+CREATE TABLE IF NOT EXISTS sub_area (
+    id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    name VARCHAR NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ux_sub_area_area_name UNIQUE (area_id, name),
+    FOREIGN KEY(area_id) REFERENCES life_area (id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS area_link (
+    id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    sub_area_id INTEGER,
+    habit_id INTEGER,
+    goal_id INTEGER,
+    reading VARCHAR(15),
+    importance INTEGER NOT NULL,
+    target FLOAT,
+    every_days INTEGER,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_area_link_one_thing CHECK ((habit_id IS NOT NULL) + (goal_id IS NOT NULL) + (reading IS NOT NULL) = 1),
+    CONSTRAINT ck_area_link_importance CHECK (importance BETWEEN 1 AND 5),
+    CONSTRAINT ck_area_link_rhythm CHECK ((target IS NULL AND every_days IS NULL) OR (target > 0 AND every_days BETWEEN 1 AND 365)),
+    CONSTRAINT ux_area_link_habit UNIQUE (area_id, habit_id),
+    CONSTRAINT ux_area_link_goal UNIQUE (area_id, goal_id),
+    CONSTRAINT ux_area_link_reading UNIQUE (area_id, reading),
+    FOREIGN KEY(area_id) REFERENCES life_area (id) ON DELETE RESTRICT,
+    FOREIGN KEY(sub_area_id) REFERENCES sub_area (id) ON DELETE SET NULL,
+    FOREIGN KEY(habit_id) REFERENCES habit (id) ON DELETE CASCADE,
+    FOREIGN KEY(goal_id) REFERENCES goal (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS ix_area_link_sub_area_id ON area_link (sub_area_id);
+
+CREATE INDEX IF NOT EXISTS ix_area_link_habit_id ON area_link (habit_id);
+
+CREATE INDEX IF NOT EXISTS ix_area_link_goal_id ON area_link (goal_id);
+
+CREATE TABLE IF NOT EXISTS season (
+    id INTEGER NOT NULL,
+    preset VARCHAR,
+    name VARCHAR NOT NULL,
+    description VARCHAR,
+    starts_on DATE NOT NULL,
+    days INTEGER NOT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_season_days CHECK (days BETWEEN 7 AND 365),
+    CONSTRAINT ux_season_starts_on UNIQUE (starts_on)
+);
+
+CREATE TABLE IF NOT EXISTS season_focus (
+    id INTEGER NOT NULL,
+    season_id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    focus INTEGER NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_season_focus_focus CHECK (focus BETWEEN 0 AND 5),
+    CONSTRAINT ux_season_focus_season_area UNIQUE (season_id, area_id),
+    FOREIGN KEY(season_id) REFERENCES season (id) ON DELETE CASCADE,
+    FOREIGN KEY(area_id) REFERENCES life_area (id) ON DELETE RESTRICT
+);
