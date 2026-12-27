@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,18 +14,12 @@ vi.mock('@/lib/focusImageStore', () => ({
 }))
 
 import { longDateLabel } from '@/lib/dates'
-import { FOCUS_MODE_STORAGE_KEY } from '@/lib/focus'
-import {
-  HERO_BACKGROUND_STORAGE_KEY,
-  openHomeStyle,
-  quoteOfTheDay,
-  setFocusTools,
-} from '@/lib/homeHero'
+import { HERO_BACKGROUND_STORAGE_KEY, openHomeStyle, quoteOfTheDay } from '@/lib/homeHero'
 import { todayIso } from '@/lib/utils'
 
 import { HomeHero } from './HomeHero'
 
-function renderHero() {
+function renderHero(status?: ReactNode) {
   return render(
     <MemoryRouter initialEntries={['/?on=2026-12-01']}>
       <HomeHero
@@ -33,6 +28,7 @@ function renderHero() {
         asOf={todayIso()}
         onAsOfChange={() => {}}
         onOpenCalendar={() => {}}
+        status={status}
       />
     </MemoryRouter>,
   )
@@ -56,6 +52,20 @@ describe('HomeHero', () => {
     expect(screen.getByRole('region', { name: 'Your day' })).toHaveClass('hero-pane')
     expect(screen.getByRole('figure', { name: /\d{4}/ })).toHaveClass('hero-pane')
     expect(document.querySelector('time')).not.toBeNull()
+  })
+
+  it('puts the month first and the status last on a wide screen, your day first elsewhere', () => {
+    const order = () => {
+      const day = screen.getByRole('region', { name: 'Your day' })
+      return [...(day.parentElement?.children ?? [])].map(
+        (pane) => pane.getAttribute('aria-label') ?? pane.textContent,
+      )
+    }
+    renderHero(<p>Sleep</p>)
+    expect(order()).toEqual([expect.stringMatching(/\d{4}/), 'Your day', 'Sleep'])
+    cleanup()
+    renderHero()
+    expect(order()).toEqual(['Your day', expect.stringMatching(/\d{4}/)])
   })
 
   it('opens the large calendar on a day you press in the month', () => {
@@ -83,32 +93,6 @@ describe('HomeHero', () => {
     expect(screen.getByRole('button', { name: /View another date/ })).toBeInTheDocument()
   })
 
-  it('opens each focus tool from its tile on one glass rail, marking the one used last', () => {
-    window.localStorage.setItem(FOCUS_MODE_STORAGE_KEY, 'music')
-    renderHero()
-    const tools = screen.getByRole('navigation', { name: 'Focus tools' })
-    const links = within(tools).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Clock', 'Timer', 'Music', 'Image'])
-    expect(within(tools).getByRole('link', { name: 'Timer' })).toHaveAttribute(
-      'href',
-      '/focus?mode=timer',
-    )
-    const music = within(tools).getByRole('link', { name: 'Music' })
-    expect(tools).toHaveClass('glass')
-    expect(music.querySelector('svg')).toHaveClass('text-accent')
-    expect(within(tools).getByRole('link', { name: 'Clock' }).querySelector('svg')).not.toHaveClass(
-      'text-accent',
-    )
-  })
-
-  it('leaves the focus tools out once you hide them, and brings them back', () => {
-    renderHero()
-    act(() => setFocusTools('hidden'))
-    expect(screen.queryByRole('navigation', { name: 'Focus tools' })).toBeNull()
-    act(() => setFocusTools('shown'))
-    expect(screen.getByRole('navigation', { name: 'Focus tools' })).toBeInTheDocument()
-  })
-
   it('lets you pick the background from the header Style button, and remembers it', () => {
     renderHero()
     act(() => openHomeStyle())
@@ -125,35 +109,5 @@ describe('HomeHero', () => {
     )
     expect(window.localStorage.getItem(HERO_BACKGROUND_STORAGE_KEY)).toBe('plain')
     expect(within(dialog).getByText('Use your own photo')).toBeInTheDocument()
-  })
-})
-
-describe('HomeHero when scrolled down', () => {
-  it('shows the compact clock once the time scrolls off; the focus tools never move', () => {
-    let report: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {}
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {
-          report = callback
-        }
-        observe() {}
-        disconnect() {}
-      },
-    )
-    renderHero()
-    expect(screen.queryByRole('navigation', { name: 'Quick focus tools' })).toBeNull()
-    act(() =>
-      report([{ isIntersecting: false, boundingClientRect: { bottom: -10 } as DOMRectReadOnly }]),
-    )
-    const tools = screen.getByRole('navigation', { name: 'Focus tools' })
-    expect(within(tools).getAllByRole('link')).toHaveLength(4)
-    expect(screen.getByRole('navigation', { name: 'Quick focus tools' })).toBeInTheDocument()
-    act(() =>
-      report([{ isIntersecting: true, boundingClientRect: { bottom: 300 } as DOMRectReadOnly }]),
-    )
-    expect(screen.queryByRole('navigation', { name: 'Quick focus tools' })).toBeNull()
-    expect(screen.getByRole('navigation', { name: 'Focus tools' })).toBeInTheDocument()
-    vi.unstubAllGlobals()
   })
 })

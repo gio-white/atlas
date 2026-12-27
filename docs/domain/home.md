@@ -5,14 +5,16 @@
 The single daily entry point, at `/`: what to do today, and where you stand. It merged the old
 Home dashboard and the quest Today page ([redesign brief](../plans/redesign-brief.md) §5, phase 3),
 and since December 2026 is a hero with your day on a dial, then a grid of cards, each a doorway
-into its section ([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)).
+into its section ([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)). Its wide layout,
+square habit tiles and one-line quests are [decision 0037](../decisions/0037-designs-start-in-the-playground.md).
 
 ## Concepts
 
 - **Block** — one self-contained part of Home. Each reads its own source and fails on its own:
   a block whose request fails says "Couldn't load this right now." and the rest still show.
-- **Hero** — the top of Home: one quote a day, the day as a 24-hour dial with what comes next, the
-  month, and the focus tools, over a background you choose. Its settings stay on this device.
+- **Hero** — the top of Home: one quote a day, the day as a 24-hour dial with what comes next, and
+  the month, over a background you choose. On a wide screen Sleep and Screen time are in it too. Its
+  settings stay on this device.
 - **Dial** — the day as a ring, midnight at the top: daylight, sleep, and sessions.
 - **Orb** — a liquid glass orb that floats on every page (**Orb**, below) and moves with what it
   hears: a sound you pick, an input or a tab, or your voice while **Speak** listens. Sound is only
@@ -26,8 +28,7 @@ Home stores one thing on the server, which goals are pinned to it (`goal.pin_ran
 [quests](quests.md#containers-ambition-goal-milestone-side_quest)). On this device it keeps the hero background choice
 (`atlas-home-background`: `dusk`, `sea`, `night`, `own`, or `plain`; default `dusk`) and your own
 photo, shrunk to at most 2560px, in IndexedDB (database `atlas-focus`, store `images`, key
-`home`; `web/src/lib/focusImageStore.ts`), whether the focus tools show (`atlas-home-tools`: `shown`,
-the default, or `hidden`), the habits you chose for Home (`atlas-home-habits`, a JSON list of up to six
+`home`; `web/src/lib/focusImageStore.ts`), the habits you chose for Home (`atlas-home-habits`, a JSON list of up to eight
 slugs; `web/src/lib/homeHabits.ts`), and the orb's settings (`atlas-sphere`, the key kept from the point sphere it replaced, JSON:
 `show` `everywhere` (default) | `home` | `off` (an older `on: false` reads as `off`), `source` `atlas` | `input` |
 `share` (default atlas), and the last picked input's `deviceId`; `web/src/lib/homeSphere.ts`), and where the floating orb sits (`atlas-orb-place`, JSON `x` and `y`,
@@ -71,7 +72,10 @@ end of `as_of`, four of the numbers of Stats → This week (`week_numbers`,
   (`labelledStarts`).
 
 **Habits on Home** (`homeHabits`): the ones you chose, in the Habits page's order; until you choose,
-the first six, Priority first. A chosen habit that is archived is skipped.
+the first eight, Priority first. A chosen habit that is archived is skipped. `homeTiles` places them:
+eight places from 80rem, six below. Up to six tiles are three by two, more are four by two. When there
+are more habits than places (or you chose more than fit), the last place is a link that says how many
+are left out.
 
 ## API
 
@@ -98,16 +102,16 @@ come from `GET /views/plan` (the shown week).
 with its settings in `web/src/lib/homeHero.ts`. The background you pick fills the whole screen and
 stays put while you scroll; the hero and the cards float over it, and the header floats over the
 hero with no bar behind it. On Home the header holds only **Style**, **Speak** and **Add**: the
-date (*As of*) sits beside the dial, and the focus tools replace the header's **Focus**, so each
-appears once.
+date (*As of*) sits beside the dial, or in the month on a wide screen. The focus tools are on their
+own page, [Tools](focus.md#screens).
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
-- **Layout**: the quote on the picture itself, then two glass panes in one row from lg, 2 : 1, gap
-  16px: your day and the month. Below lg the month goes under the day, and a phone has no month.
-  Content fills the screen, 24px from its edges (16px on phones); from lg 96px stay free on the
-  right for the focus tools while they show, and go back to the cards when they are hidden. The
-  hero and the cards share those edges.
+- **Layout**: the quote on the picture itself, then glass panes. From lg (64rem) they are one row,
+  gap 20px, in the shares 0.98 : 1.72 : 1.12: the month, your day, and Sleep above Screen time
+  (`StatusStack`). Below lg your day comes first with the month under it, and Sleep and Screen time are
+  cards of their own; a phone has no month. Content fills the screen, 24px from its edges (16px on
+  phones).
 - **Quote** (`quoteOfTheDay` in `homeHero.ts`): one a day from a fixed list, with its author and the
   work it is from; only lines whose source is known. It has no pane, so it stays apart from the day,
   and keeps room for two lines so a longer one moves nothing. From md it sits beside the header's
@@ -123,7 +127,8 @@ appears once.
     session is; each session's start has a dot and its time outside the ring, as has your bedtime.
     The sun by day, the moon by night, sits at the time it is now, and the time stands in the middle
     (24-hour, turning over on the minute).
-  - *Beside it*: the date, which is the *As of* control (`AsOfControl` with `variant="hero"`): it
+  - *Beside it*: the date (from lg only on another day, in the pane's top right corner, since the month
+    beside it marks today), which is the *As of* control (`AsOfControl` with `variant="hero"`): it
     opens the [small calendar](calendar-view.md#screens), and on another day reads "As of 15 Dec
     2026" with **Back to today**. Then "Next, in 1h 45m" (or "Now, until 16:00"), the session, and
     **Start 1h**: it opens the [timer](focus.md#rules-and-calculations) for the session's length
@@ -144,22 +149,14 @@ appears once.
   A phone has no month pane; there the date's small calendar opens the same one. To show
   Home as of another day, use the date beside the dial, or **Show Home on this day** in the
   calendar.
-- **Scrolled down**: once the time has scrolled off the top of the screen, the time stays in
-  view without covering a card: from lg as a small glass tile above the focus tools at the right
-  edge; below lg in a compact glass bar at the top centre (28px), with the focus tools beside it
-  as icons. With the focus tools hidden, there is no tile from lg. The bar fades (and slides) in and out (`useScrolledPast`, an
-  IntersectionObserver on the hero's panes); hidden, it is inert.
-- **Focus tools** (`FocusTools.tsx`): one liquid glass rail with a tile per tool, **Clock**,
-  **Timer**, **Music**, **Image**. From lg it is centred in the 96px kept free at the right edge,
-  vertically centred, and fixed there: it never moves as you scroll. Below lg it is a row under the
-  hero. Corners are concentric: 16px tiles, 6px of padding, a 22px rail. With a mouse the tiles are
-  44px squares with only the icon; a soft highlight glides to the tile you point at or tab to and
-  its name slides out to the left, over the page, so the rail keeps its size. On touch and below lg
-  the name sits under the icon. A press sinks the tile. Each opens `/focus?mode=…` in that tool and
-  asks for full screen in the same tap, like the header's Focus button on other pages
-  ([focus](focus.md)). The tool used last has its icon in the accent. **Hide focus tools** among
-  the orb's tools on Home, or Settings → Appearance → **Focus tools** (Shown or Hidden), takes the rail
-  away and brings it back (`useFocusTools`).
+- **Sleep and Screen time** (`StatusStack.tsx`, from lg): two low cards, one above the other, as tall
+  as the row. Each has its heading (a link to its Stats page), the day's figure, one note and seven
+  small bars, each named by its weekday's first letter. Sleep's note is the change from the night
+  before and the goal ("↓ 32m, goal 7h"); Screen time's is the limit ("of 3h", the figure red once
+  over it) or the change from yesterday. Without data: "—" with "No data for last night" / "No data yet
+  today"; one that failed says "Couldn't load this right now." A press anywhere else on the card
+  opens the detail window described under **Cards**. There is no Day / Week switch here; the window has
+  the weeks.
 - Behind everything, the background, under a light veil of the canvas colour so text stays
   readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
@@ -193,7 +190,7 @@ corner until you move it. Home has no other orb.
   rail** (`OrbRail.tsx`, geometry in `lib/orbRail.ts`), while the page steps back behind a soft shade.
   The tools: **Talk to Atlas**, **Add to the Inbox**, **Focus timer**, **Sound**, **Sessions to
   answer** and **Habits left today** (each with how many, read for today whenever it opens:
-  `useWaiting.ts`), on Home **Hide focus tools** / **Show focus tools**, and **Back to the corner**
+  `useWaiting.ts`), and **Back to the corner**
   once you moved it. Focus timer and Sound put their choices on the same rail, with **Back**: 25, 45
   or 60 minutes, the clock, music and image, and first of all the session that is on or starts within
   the hour (`sessionTimerLink`). Sessions to answer goes to This week on Home.
@@ -237,8 +234,9 @@ corner until you move it. Home has no other orb.
   third of the growth); its ribbons keep folding at a third of the pace and it shows life by a slow
   opacity pulse of its glow. It never freezes (Giorgio's Windows PC has this on).
 
-**Cards**, in rows: **Sleep** and **Screen time** side by side from `md`; **This week** and **Habits**
-side by side from `lg` (1.12 : 1); the Challenge event card while one runs; and **Quests**. On a phone
+**Cards**, in rows: below `lg` **Sleep** and **Screen time**, side by side from `md` (from `lg` they are
+in the hero); **This week** and **Habits** side by side from `lg` (1.42 : 1, or 1.12 : 1 while Habits has
+four columns); the Challenge event card while one runs; and **Quests**. On a phone
 they are one column in that order. Each card is a pane of liquid glass over the background
 (`HomeBlock`, [design system](../product/design-system.md#liquid-glass)), with no drawn edge; solid
 surfaces inside it turn translucent and lose their outline. Every card has an icon and a title (one
@@ -313,7 +311,7 @@ fill the rest beside it. In reading order:
    Links to Stats → Screen time.
 3. **This week** (`WeekCard.tsx`) — the week's sessions as blocks. The chip reads "2 of 5 sessions
    kept" (Sessions kept, from This week so far) on the current week.
-   - *Days*: a column per day, Monday to Sunday, once the card is 34rem wide, each 18rem tall and
+   - *Days*: a column per day, Monday to Sunday, once the card is 30rem wide, each 18rem tall and
      scrolling inside; narrower, a row per day. The *As of* day is tinted.
    - *Blocks*: one per session with its start time and task (`blockState`): filled in your colour
      when done, outlined when planned, **striped when it needs an answer** (its time has passed and
@@ -330,7 +328,7 @@ fill the rest beside it. In reading order:
      its range ("16–22 Nov 2026"). **Plan a session** opens the session dialog. The *As of* day's
      sessions come from `GET /views/today`, other days from `GET /views/plan`. There is no separate
      To confirm card.
-4. **Habits** (`HabitsTodayBlock.tsx`, `HabitTiles.tsx`) — up to six habits as tiles, on
+4. **Habits** (`HabitsTodayBlock.tsx`, `HabitTiles.tsx`) — up to eight habits as square tiles, on
    `GET /views/habits/week` for the *As of* week. The chip "5 of 12 done" counts every habit of the
    day, not only the tiles.
    - *A tile*: a ring cut into one piece per day the habit's target asks for, filled as you do them,
@@ -342,35 +340,36 @@ fill the rest beside it. In reading order:
      day that asks nothing opens the habit. Right-click for the day's actions. *Pressing the name*
      opens the same detail as the Habits matrix in a window, or a bottom sheet on a phone
      (`HabitDetailDialog.tsx`, [habits](habits.md#screens)).
-   - **Choose** turns the tiles into a list of every active habit to tick, up to six; **Ready** goes
-     back. The choice stays on this device. **All habits** (from `sm`; the heading does the same)
-     opens the Habits page.
+   - *The grid* is three by two, or four by two from 80rem when there are more than six tiles
+     (`homeTiles`, above). The last tile is then "+4 / All habits" when some are left out, and opens the
+     Habits page, as the heading does.
+   - **Choose** turns the tiles into a list of every active habit to tick, up to eight; **Ready** goes
+     back. The choice stays on this device. The card keeps its width until you are done.
    - If the week cannot load, the card falls back to the day's scheduled habits by time of day as
      compact rows (`HabitDayList` with `compact`). After a change Home reloads the cards habits move;
      a failed write shows its message in the card. Empty: "No habits yet" with **New habit**; none
-     chosen: "No habits on Home. Press Choose to pick up to six."
+     chosen: "No habits on Home. Press Choose to pick up to eight."
 5. **Challenge** (event card) — only while a challenge runs or waits for data, and for 3 days
    after one ends (`homeChallenges`, `HOME_RESULT_DAYS`), full width with an accent ring
    (`ChallengeBlock.tsx`): each challenge with its badge (in the tier's metal once earned), title,
    day line, completion in percent with the pace or "Gold earned", the tier bar, "Bronze so far ·
    Silver at 90%", and the reward ("You earned it: …" once earned). The heading ("Challenge" or
    "Challenges") links to `/habits/challenges` ([challenges](challenges.md#screens)).
-6. **Quests** (`PinnedQuests.tsx`, words and places in `lib/pinnedQuests.ts`) — the goals you pinned,
+6. **Quests** (`PinnedQuests.tsx`, a line in `GoalLine.tsx`, words and places in `lib/pinnedQuests.ts`) — the goals you pinned,
    up to three, from `GET /views/pinned-goals` ([pinned goals](quests.md#pinned-goals)).
    With none pinned, the first three active goals show.
-   - *Streams*: this week's days with a session (done, planned, striped when they wait for an answer)
-     run into each goal, and the goals into their ambition. A stream is as thick as the hours of the
-     last three weeks (3 to 11px), and becomes cold blue dashes once a goal was quiet for more than a week.
-     A goal's card has its place, progress, and "Done by 15 Mar, 5 weeks early", or why there is no
-     forecast ("Going cold, 16 days"). Below 46rem of room the goals stack, their days above them and
-     their ambition inside.
-   - *The road* of the goal you press (the first until then): its title (a link to it on the map) and
-     what success looks like; a line from the day it began to its date with its milestones, **Today**
-     and **Your pace**. Dates sit in time; milestones have none of their own, so they are spread in order,
-     finished ones before today. Then four figures: the forecast, the progress since Monday, the hours
-     done of this week's planned ones, and the hours of the last six weeks as bars. Last its next step:
-     a round tick (`PATCH /tasks/{id}` with `completed`, then Quests and today's sessions reload; "Couldn’t
-     mark that done. Try again." when it fails), what finishing it adds, and **Start focus**.
+   - *A line per goal*, with everything at once and nothing to open: its progress in a ring; its title
+     (a link to it on the map) with "Done by 15 Mar, 5 weeks early", or why there is no forecast
+     ("Going cold, 16 days"); its road; the hours of finished sessions in the last six weeks as bars
+     (this week's done and planned hours on hover and for screen readers); and its next step.
+   - *The road* runs from the day it began to its date, with its milestones and a glass bead for today;
+     under it the milestone ahead and the date. Dates sit in time; milestones have none of their own, so
+     they are spread in order, finished ones before today.
+   - *The next step*: a tick (`PATCH /tasks/{id}` with `completed`, then Quests and today's sessions
+     reload; "Couldn’t mark that done. Try again." when it fails), its title (what finishing it adds on
+     hover), and **Start focus**. "No next step yet" without one.
+   - A goal quiet for more than a week turns cold blue. Below 38rem of room the parts of a line stand
+     under each other; the bars show from 46rem.
    - **Prioritise** lists the pins: drag them or use the arrows, **Unpin** (one always stays), **Pin**
      another. Each change is saved at once (`PUT /goals/pinned`) and is the same on every device.
      **Ready** goes back. **Open the map** (from `sm`) goes to `/quests`.
@@ -413,11 +412,13 @@ Scenarios are whole conversations with the server ([testing](../development/test
   dock, a smaller window, and an unreadable place.
 - `web/src/components/orb/FloatingOrb.test.tsx` — its tools and their own choices, what waits today,
   the session that is on, holding and sliding to a page, the keyboard, adding to the Inbox, closing,
-  sending while Atlas listens, moving it, hiding the focus tools on Home, and its setting.
+  sending while Atlas listens, moving it, and its setting.
 - `web/src/lib/orbRail.test.ts` — every tile on the screen from nine places on three screens, the
   widest bend, the tile nearest the pointer, how tiles and glass swell together, the outline and mask.
-- `web/src/components/home/PinnedQuests.test.tsx` — the days, streams, forecasts in words and the road's
-  places; opening a goal, ticking its next step, pinning and ordering, a failed save, empty.
+- `web/src/components/home/PinnedQuests.test.tsx` — forecasts in words and the road's
+  places; a goal's line, a quiet goal, ticking its next step, a failed tick, pinning and ordering, a failed save, empty.
+- `web/src/components/home/StatusStack.test.tsx` — the low cards: figure, note, bars, the limit, the
+  detail window, no data, a failed read
 - `web/src/lib/glassOrb.test.ts` — states and colours by sound and voice phase, RMS and the
   decibel scale, the level follower (fast rise, slow fall, any frame rate), breathing 1.0 → 1.03,
   1 + level × 0.18, voice lean, less motion (no breath, a third, never stopped, glow pulse),
@@ -426,8 +427,8 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `web/src/components/home/MiniMonth.test.tsx` — Monday-first six-week month, today an amber
   bead, the shown day's month and ring, opening the calendar from a day, the heading, and the pane.
 - `web/src/components/home/HomeHero.test.tsx` — the quote and its author outside the panes, the two
-  panes, no greeting, a day in the month opening the calendar, the date as the As of picker, the
-  focus tools' rail, hiding it, and picking and remembering the background
+  panes, no greeting, a day in the month opening the calendar, the order of the panes, the date as the As of
+  picker, and picking and remembering the background
 - `web/src/components/home/DayDial.test.tsx` — the time in the middle, Start for the next session
   and for what is left of one, a session picked from the list and from the ring, nothing planned,
   another day
@@ -435,10 +436,9 @@ Scenarios are whole conversations with the server ([testing](../development/test
   labels, the session now or next; sunrise and sunset against known times
 - `web/src/components/home/WeekCard.test.tsx` — a block's state, a block per session on its day,
   pressing one, asking about the oldest without an answer, moving a week at a time
-- `web/src/lib/homeHero.test.ts` — background choices and their storage, the quote of the day, the
-  focus tools' switch
+- `web/src/lib/homeHero.test.ts` — background choices and their storage, the quote of the day
 - `web/src/lib/homeHabits.test.ts`, `web/src/lib/habitIcon.test.ts` — which habits show, never more
-  than six, the stored choice; a habit's icon
+  than eight, the grid and the link to the rest, the stored choice; a habit's icon
 - `web/src/lib/homeWeeks.test.ts` — the five Mondays, days to load, week averages over days with
   data only, the span labels, and the remembered Day / Week choice
 - `web/src/components/home/HabitsTodayBlock.test.tsx` — the Habits card: what it loads, the
@@ -456,4 +456,8 @@ Implemented (redesign brief phase 3; Cadence layout December 2026; sphere Decemb
 review round 2, 16 December 2026: short hero, four cards across, goal and limit lines, compact
 To confirm, Quests tones, no note; Home rethink, 22 December 2026: the dial, one orb, the week of
 blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md); the orb's curved rail and pinned quests,
-24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md)).
+24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md); three wide rows, square
+habits, a line per goal, 27 December 2026, [decision 0037](../decisions/0037-designs-start-in-the-playground.md)).
+Not built: a balance figure beside Quests and an Energy card under Screen time, which wait for real
+scores, and a denser phone Home. Open notes for the next draft are in
+[design changes](../development/design-changes.md#open-notes).

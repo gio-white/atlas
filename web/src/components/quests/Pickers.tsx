@@ -43,7 +43,7 @@ const DATE_PRESETS: Record<'task' | 'goal', Preset[]> = {
 }
 
 const CHIP =
-  'inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+  'inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
 function chip(selected: boolean) {
   return cn(
@@ -128,7 +128,7 @@ export function DateField({
             <span className="text-ink">{questDateLabel(value)}</span>
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md px-1 text-xs hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-full px-1.5 text-xs hover:text-ink"
               onClick={() => {
                 onChange('')
                 setPicking(false)

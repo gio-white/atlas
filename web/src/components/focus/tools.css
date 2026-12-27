@@ -1,0 +1,65 @@
+/* The Tools page (`pages/ToolsPage.tsx`): a card per focus tool with a small picture of it. */
+.tools-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+.tool-picture {
+  display: grid;
+  place-items: center;
+  height: 7rem;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--glass-inset);
+}
+
+.tool-timer {
+  height: 5.6rem;
+}
+
+.tool-timer circle {
+  stroke: var(--quiet-fill);
+  stroke-width: 5;
+}
+
+.tool-timer circle[data-fill] {
+  stroke: var(--brand-soft);
+  stroke-linecap: round;
+}
+
+.tool-timer text {
+  font: 600 23px var(--font-display);
+  fill: var(--ink);
+}
+
+.tool-wave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 4.5rem;
+}
+
+.tool-wave i {
+  width: 6px;
+  border-radius: 6px;
+  background: linear-gradient(var(--brand-soft), var(--brand));
+}
+
+@media (min-width: 48rem) {
+  .tools-page {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .tool-picture {
+    height: 10.5rem;
+  }
+
+  .tool-timer {
+    height: 8rem;
+  }
+}

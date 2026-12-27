@@ -61,7 +61,7 @@ export function Moment({
       <button
         type="button"
         aria-label="Dismiss"
-        className="squircle inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink"
+        className="rounded-full inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink"
         onClick={onClose}
       >
         <X className="size-4" aria-hidden />

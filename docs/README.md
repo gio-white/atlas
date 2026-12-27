@@ -15,7 +15,7 @@ How to install and run Atlas is in the root [README](../README.md).
 | [architecture/](architecture/) | How it is built: layers, tables, schema versions, API rules, frontend, CLI, config | [overview](architecture/overview.md) |
 | [domain/](domain/) | One file per feature, all with the same headings | the feature you are changing |
 | [data-sources/](data-sources/) | Data that arrives from devices, not from typing | [overview](data-sources/overview.md) |
-| [development/](development/) | Setup, workflow, parallel branches, testing, the docs gate | [workflow](development/workflow.md) |
+| [development/](development/) | Setup, workflow, design changes, parallel branches, testing, the docs gate | [workflow](development/workflow.md) |
 | [decisions/](decisions/) | Short records of choices that should not be re-argued | [0001](decisions/0001-local-first-single-user.md) |
 | [changelog/](changelog/) | What landed, per cycle | [how fragments work](changelog/README.md) |
 | [plans/](plans/) | Active plans and discussion briefs | [redesign brief](plans/redesign-brief.md), [open points](plans/open-points.md) |
@@ -82,6 +82,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/home/WeekCard.tsx` | `docs/domain/home.md`, `docs/domain/time-blocks.md` |
 | `web/src/components/home/HabitTiles.tsx` | `docs/domain/home.md`, `docs/domain/habits.md` |
 | `web/src/components/home/PinnedQuests.tsx` | `docs/domain/home.md`, `docs/domain/quests.md` |
+| `web/src/components/home/GoalLine.tsx` | `docs/domain/home.md`, `docs/domain/quests.md` |
 | `web/src/components/home/ChallengeBlock.tsx` | `docs/domain/home.md`, `docs/domain/challenges.md` |
 | `web/src/components/home/*` | `docs/domain/home.md` |
 | `web/src/components/glass/*` | `docs/product/design-system.md` |
@@ -119,10 +120,11 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/habitMatrix.ts` | `docs/domain/habits.md` |
 | `web/src/components/habits/matrix/*` | `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0026-habits-glass-matrix.md` |
-| `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md` |
+| `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
 | `web/src/pages/HealthPage.tsx` | `docs/product/navigation.md` |
 | `web/src/pages/FocusPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
+| `web/src/pages/ToolsPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
 | `web/src/components/focus/*` | `docs/domain/focus.md` |
 | `web/src/components/shell/useFullscreen.ts`, `FullscreenButton.tsx` | `docs/product/navigation.md`, `docs/domain/focus.md` |
 | `web/src/lib/focus*.ts` | `docs/domain/focus.md` |

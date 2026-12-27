@@ -57,6 +57,7 @@ const EntriesPage = lazyPage(() => import('@/pages/EntriesPage'), 'EntriesPage')
 const ScreenPage = lazyPage(() => import('@/pages/ScreenPage'), 'ScreenPage')
 const ThisWeekPage = lazyPage(() => import('@/pages/ThisWeekPage'), 'ThisWeekPage')
 const SleepPage = lazyPage(() => import('@/pages/SleepPage'), 'SleepPage')
+const ToolsPage = lazyPage(() => import('@/pages/ToolsPage'), 'ToolsPage')
 const PlanPage = lazyPage(() => import('@/pages/quests/PlanPage'), 'PlanPage')
 const InboxPage = lazyPage(() => import('@/pages/quests/InboxPage'), 'InboxPage')
 const MainQuestsPage = lazyPage(() => import('@/pages/quests/MainQuestsPage'), 'MainQuestsPage')
@@ -111,6 +112,8 @@ export default function App() {
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/library/insights" element={<LibraryInsightsPage />} />
             <Route path="/library/:category" element={<LibraryCategoryPage />} />
+
+            <Route path="/tools" element={<ToolsPage />} />
 
             <Route path="/settings" element={<Redirect to="/settings/appearance" />} />
             <Route element={<SectionLayout section="settings" />}>

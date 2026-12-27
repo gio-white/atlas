@@ -4,10 +4,10 @@ import type { ReactNode } from 'react'
 import type { DestinationId } from '@/lib/nav'
 
 /**
- * The dock's six icons, drawn after Lucide's (House, Map, Repeat, ChartColumn, Library,
+ * The dock's seven icons, drawn after Lucide's (House, Map, Repeat, ChartColumn, Library, Timer,
  * Settings) but split into parts that move. Each part follows the variant of the tile around it
  * (`rest` or `play`): the roof lifts, the map unfolds, the arrows shift apart, the bars wave,
- * the leaning book stands up, the gear turns a quarter. With reduced motion the tile never plays.
+ * the leaning book stands up, the timer's hand sweeps, the gear turns a quarter. With reduced motion the tile never plays.
  */
 
 const SPRING: Transition = { type: 'spring', stiffness: 420, damping: 22, mass: 0.7 }
@@ -129,6 +129,22 @@ function BooksIcon() {
   )
 }
 
+const sweep: Variants = {
+  rest: { rotate: 0, transition: SPRING },
+  play: { rotate: 90, transition: SPRING },
+}
+
+function TimerIcon() {
+  return (
+    <Svg>
+      <path d="M10 2h4" />
+      <circle cx="12" cy="14" r="8" />
+      {/* Turns about the foot of the hand, the middle of the dial. */}
+      <motion.path variants={sweep} style={{ originX: 0, originY: 1 }} d="m12 14 3-3" />
+    </Svg>
+  )
+}
+
 const spin: Variants = {
   rest: { rotate: 0, transition: { type: 'spring', stiffness: 220, damping: 20 } },
   play: { rotate: 90, transition: { type: 'spring', stiffness: 220, damping: 20 } },
@@ -151,5 +167,6 @@ export const DOCK_ICONS: Record<DestinationId, () => ReactNode> = {
   habits: SwapIcon,
   stats: ChartIcon,
   library: BooksIcon,
+  tools: TimerIcon,
   settings: GearIcon,
 }

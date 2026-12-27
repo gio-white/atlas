@@ -10,7 +10,6 @@ import {
   Inbox,
   ListChecks,
   Mic,
-  PanelRight,
   Play,
   SquareStack,
   Timer,
@@ -48,7 +47,6 @@ import { enterFocusFullscreen } from '@/components/shell/useFullscreen'
 import { currentSession } from '@/lib/dayDial'
 import { FOCUS_PATH, type FocusEntryState, sessionTimerLink } from '@/lib/focus'
 import { AMBIENT_SOUNDS, type AmbientSound } from '@/lib/focusAudio'
-import { setFocusTools, useFocusTools } from '@/lib/homeHero'
 import { useSphereSettings } from '@/lib/homeSphere'
 import { FADE, SPRING_SOFT } from '@/lib/motion'
 import { activeDestination, DESTINATIONS, SETTINGS } from '@/lib/nav'
@@ -130,7 +128,7 @@ type Choice = RailItem & { stays?: boolean; run?: () => void }
  * The orb on every page: it floats over the page and shows what Atlas is doing (a sound playing,
  * listening, working). Press it and it grows, leans in from the edge and opens its tools on a
  * curved rail (`OrbRail`): talk, a task for the Inbox, a timer, sounds, the sessions to answer,
- * today's habits, and on Home whether the focus tools show. Hold it, or press the right button,
+ * today's habits. Hold it, or press the right button,
  * for the pages; still holding, slide to one and let go. Drag it anywhere (or Shift and the arrow
  * keys); it stays where you leave it, on this device. While Atlas listens, a press sends what you
  * said.
@@ -154,7 +152,6 @@ function Orb({ search, onTask }: { search: string; onTask: () => void }) {
   const touch = useMediaQuery('(pointer: coarse)')
   const phase = useVoicePhase()
   const { playing, sound, sourceName, problem } = useOrbPlayer()
-  const tools = useFocusTools()
   // The rail keeps its tiles while it folds away, so what it shows and whether it is open differ.
   const [mode, setMode] = useState<Mode | null>(null)
   const [open, setOpen] = useState(false)
@@ -338,17 +335,6 @@ function Orb({ search, onTask }: { search: string; onTask: () => void }) {
         count: waiting.habits,
         run: () => navigate({ pathname: '/habits', search }),
       },
-      ...(location.pathname === '/'
-        ? [
-            {
-              id: 'focus-tools',
-              label: tools === 'shown' ? 'Hide focus tools' : 'Show focus tools',
-              short: 'Tools',
-              icon: <PanelRight />,
-              run: () => setFocusTools(tools === 'shown' ? 'hidden' : 'shown'),
-            },
-          ]
-        : []),
       ...(moved
         ? [
             {

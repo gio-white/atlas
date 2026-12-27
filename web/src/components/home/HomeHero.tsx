@@ -1,13 +1,9 @@
 import { Check, ImagePlus, Trash2 } from 'lucide-react'
-import { type ChangeEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { type ChangeEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { ClockDigits } from '@/components/clock/ClockDigits'
-import { useMinute } from '@/components/focus/ClockMode'
 import { SCENES, Scene } from '@/components/focus/scenes'
-import { Glass } from '@/components/glass/Glass'
 import { DayDial } from '@/components/home/DayDial'
-import { FocusTools } from '@/components/home/FocusTools'
 import '@/components/home/heroBento.css'
 import { MiniMonth } from '@/components/home/MiniMonth'
 import { AsOfControl } from '@/components/shell/AsOfControl'
@@ -20,7 +16,6 @@ import {
 } from '@/components/ui/dialog'
 import type { ScheduledBlock, SleepNight } from '@/lib/api'
 import type { OpenCalendar } from '@/lib/asOf'
-import { clockFace, readStoredFocusMode, resolveFocusMode } from '@/lib/focus'
 import { clearOwnImage, loadOwnImage, prepareImage, saveOwnImage } from '@/lib/focusImageStore'
 import {
   type HeroBackground,
@@ -29,7 +24,6 @@ import {
   quoteOfTheDay,
   readHeroBackground,
   shownBackground,
-  useFocusTools,
 } from '@/lib/homeHero'
 import { cn, todayIso } from '@/lib/utils'
 
@@ -67,29 +61,11 @@ function BackgroundPicture({ shown, ownUrl }: { shown: HeroBackground; ownUrl: s
 }
 
 /**
- * True once the element has scrolled up past the top of the screen: Home then shows the compact
- * clock and docks the focus tools. Never true where the browser has no IntersectionObserver.
- */
-function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
-  const [past, setPast] = useState(false)
-  useEffect(() => {
-    const element = ref.current
-    if (element === null || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => {
-      setPast(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0)
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-  return past
-}
-
-/**
  * Home's hero, over a background you choose (a built-in scene, your own photo, or Plain) that fills
- * the whole screen behind Home: the quote of the day, on the picture itself; then two glass panes, your day
- * as a dial (`DayDial`) and the month, today an amber bead, which opens the large calendar. At the
- * right edge, a glass rail opens the focus space in one of its tools (`FocusTools`), unless you
- * hid it.
+ * the whole screen behind Home: the quote of the day, on the picture itself; then glass panes in one row on a
+ * wide screen: the month, today an amber bead, which opens the large calendar; your day as a dial
+ * (`DayDial`); and `status`. Narrower, your day comes first, with the month under it, and none on a
+ * phone.
  */
 export function HomeHero({
   sessions,
@@ -97,6 +73,7 @@ export function HomeHero({
   asOf,
   onAsOfChange,
   onOpenCalendar,
+  status = null,
 }: {
   /** The sessions of the day Home shows; null while they load. */
   sessions: ScheduledBlock[] | null
@@ -107,25 +84,17 @@ export function HomeHero({
   onAsOfChange: (value: string) => void
   /** Opens the large calendar, from the month or from the date's small one. */
   onOpenCalendar: OpenCalendar
+  /** Sleep and Screen time at the end of the row on a wide screen; null where they are cards of
+   * their own below. */
+  status?: ReactNode
 }) {
-  const face = clockFace(useMinute())
   const today = todayIso()
   const quote = quoteOfTheDay(today)
-  const tools = useFocusTools() === 'shown'
   const { pathname, search } = useLocation()
   const [choice, setChoice] = useState<HeroBackground>(readHeroBackground)
   const [picking, setPicking] = useState(false)
   const own = useOwnPhoto()
-  const lastMode = resolveFocusMode(null, readStoredFocusMode())
   const shown = shownBackground(choice, own.url !== null)
-  const from = `${pathname}${search}`
-  const clockRef = useRef<HTMLDivElement>(null)
-  const compact = useScrolledPast(clockRef)
-  const fade = cn(
-    'motion-safe:transition-[opacity,translate] motion-safe:duration-200 motion-safe:ease-soft',
-    compact ? 'opacity-100' : 'pointer-events-none opacity-0',
-  )
-  const docked = cn('fixed z-30', fade)
 
   // The header's Style button opens the picker.
   useEffect(() => {
@@ -139,6 +108,15 @@ export function HomeHero({
     persistHeroBackground(next)
   }
 
+  const month = (
+    <MiniMonth
+      today={today}
+      shown={asOf}
+      onOpen={onOpenCalendar}
+      className="hero-pane hidden justify-center p-6 md:flex md:px-7 lg:px-5.5 lg:py-5"
+    />
+  )
+
   return (
     <section aria-label="Today" className="relative">
       {/* The background fills the whole screen and stays put; Home's cards float over it. */}
@@ -149,7 +127,7 @@ export function HomeHero({
         className="fixed inset-0 -z-10 bg-gradient-to-b from-canvas/45 via-canvas/50 to-canvas/70"
         aria-hidden
       />
-      <div className={cn('w-full px-4 pt-16 pb-2 md:px-6 lg:pb-4', tools && 'lg:pr-24')}>
+      <div className="w-full px-4 pt-16 pb-2 md:px-6 lg:pb-0">
         <h1 className="sr-only">Home</h1>
         {/* The quote rests on the picture, beside the header's buttons from md: no pane, so it
             stays apart from the day. It keeps room for two lines, so a longer one moves nothing. */}
@@ -162,14 +140,19 @@ export function HomeHero({
           </figcaption>
         </figure>
         <div
-          ref={clockRef}
-          className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          className={cn(
+            'grid grid-cols-1 gap-4 lg:gap-5',
+            status === null
+              ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+              : 'lg:grid-cols-[minmax(0,.98fr)_minmax(0,1.72fr)_minmax(0,1.12fr)]',
+          )}
         >
+          {status !== null && month}
           <DayDial
             day={asOf}
             sessions={sessions}
             night={night}
-            from={from}
+            from={`${pathname}${search}`}
             date={
               <AsOfControl
                 asOf={asOf}
@@ -179,58 +162,10 @@ export function HomeHero({
               />
             }
           />
-          <MiniMonth
-            today={today}
-            shown={asOf}
-            onOpen={onOpenCalendar}
-            className="hero-pane hidden justify-center p-6 md:flex md:px-7"
-          />
+          {status ?? month}
         </div>
-        {/* The focus tools: a row under the time on narrower screens; from lg, one rail centred
-            in the 96px kept free at the right edge, where it stays put however far you scroll.
-            Once you scroll past the clock, a small clock joins it above. */}
-        {tools && (
-          <div className="mt-4 flex justify-center lg:pointer-events-none lg:fixed lg:top-1/2 lg:right-0 lg:z-30 lg:mt-0 lg:w-24 lg:-translate-y-1/2">
-            <div
-              aria-hidden={!compact}
-              className={cn(
-                'absolute inset-x-0 bottom-full mb-3 hidden justify-center lg:flex',
-                fade,
-              )}
-            >
-              <Glass
-                radius={22}
-                className="relative flex h-11 w-14 items-center justify-center rounded-[22px] font-display text-sm font-semibold text-ink tabular-nums"
-              >
-                <time>{face.time}</time>
-              </Glass>
-            </div>
-            <FocusTools label="Focus tools" last={lastMode} from={from} />
-          </div>
-        )}
       </div>
 
-      {/* Scrolled down to the cards: the time stays at the top in a compact glass bar, with the
-          focus tools beside it below lg (from lg they are already docked on the right). */}
-      <div
-        aria-hidden={!compact}
-        inert={!compact}
-        className={cn(
-          docked,
-          'inset-x-0 top-3 flex justify-center px-4 md:px-6 lg:hidden',
-          !compact && 'motion-safe:-translate-y-3',
-        )}
-      >
-        <Glass radius={20} className="relative flex items-center gap-2 rounded-[20px] p-1.5">
-          <ClockDigits value={face.time} className={'text-ink text-[28px]'} />
-          {tools && (
-            <>
-              <span className="h-6 w-px bg-line" aria-hidden />
-              <FocusTools compact label="Quick focus tools" last={lastMode} from={from} />
-            </>
-          )}
-        </Glass>
-      </div>
       <BackgroundDialog
         open={picking}
         onOpenChange={setPicking}
@@ -337,7 +272,7 @@ function BackgroundDialog({
         <div className="flex flex-wrap items-center gap-2">
           <label
             htmlFor={inputId}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-raised"
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-raised"
           >
             <ImagePlus className="size-4" aria-hidden />
             {ownUrl === null ? 'Use your own photo' : 'Replace your photo'}
@@ -353,7 +288,7 @@ function BackgroundDialog({
             <button
               type="button"
               onClick={() => void removeOwn()}
-              className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted hover:bg-raised hover:text-ink"
+              className="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-muted hover:bg-raised hover:text-ink"
             >
               <Trash2 className="size-4" aria-hidden />
               Remove your photo

@@ -288,16 +288,26 @@ describe('HabitsTodayBlock', () => {
       expect(within(first).queryByText(/^Streak/)).toBeNull()
     })
 
-    it('lets you choose which show, remembers it, and links to the full set', () => {
-      renderBlock({ ...LOADED, week: WEEK })
-      expect(screen.getByRole('link', { name: 'All habits' })).toHaveAttribute(
+    it('leads to the rest from the last tile when there are more than fit', () => {
+      const rows = Array.from({ length: 9 }, (_, index) => ({
+        ...WEEK.rows[0],
+        habit: { ...READ, slug: `habit-${index}`, name: `Habit ${index}` },
+      }))
+      renderBlock({ ...LOADED, week: { ...WEEK, rows } })
+      // Without a wide screen: three by two.
+      expect(tiles().getAllByRole('listitem')).toHaveLength(6)
+      expect(tiles().getByRole('link', { name: 'All habits, 4 more' })).toHaveAttribute(
         'href',
         '/habits?on=2026-11-14',
       )
+    })
+
+    it('lets you choose which show, remembers it, and keeps it', () => {
+      renderBlock({ ...LOADED, week: WEEK })
       fireEvent.click(screen.getByRole('button', { name: /Choose/ }))
       const chooser = within(screen.getByRole('list', { name: 'Choose habits' }))
       fireEvent.click(chooser.getByRole('button', { name: 'Read 30 minutes' }))
-      expect(screen.getByText('1 of 6 on Home')).toBeInTheDocument()
+      expect(screen.getByText('1 of 8 on Home')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: /Ready/ }))
       expect(tiles().getAllByRole('listitem')).toHaveLength(1)
       cleanup()

@@ -27,7 +27,7 @@ of circles, as a rule across the app.
   keyboard focus, or (touch) on scrolling up. **Always show** is a device setting in Settings →
   Appearance (`atlas-dock`).
 - Pages drop the left gutter and keep 112px at the bottom so their end scrolls clear of the dock.
-- Icons you press sit on `squircle` tiles (22.5% radius, continuous corners where
+- (Replaced by [0037](0037-designs-start-in-the-playground.md): an icon alone is a circle.) Icons you press sit on `squircle` tiles (22.5% radius, continuous corners where
   `corner-shape` is supported). Circles stay where the circle means something (a done check, a
   date, day letters, a badge).
 

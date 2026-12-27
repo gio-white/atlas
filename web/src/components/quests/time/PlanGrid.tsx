@@ -705,7 +705,7 @@ function SessionCard({
           className={cn(
             'absolute right-1 bottom-1 flex gap-1',
             !answersBelow &&
-              'rounded-lg bg-[var(--glass-solid)] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden',
+              'rounded-full bg-[var(--glass-solid)] opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden',
           )}
         >
           <AnswerButton
@@ -755,7 +755,7 @@ function AnswerButton({
       title={label.split(':')[0]}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={onClick}
-      className="inline-flex size-6 items-center justify-center rounded-lg bg-[var(--glass-fill-hover)] transition-colors hover:bg-[var(--glass-fill-active)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="inline-flex size-6 items-center justify-center rounded-full bg-[var(--glass-fill-hover)] transition-colors hover:bg-[var(--glass-fill-active)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {children}
     </button>
