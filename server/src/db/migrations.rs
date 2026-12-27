@@ -115,18 +115,29 @@ fn steps(store: &Store<'_>, found: Option<i64>) -> Result<()> {
     Ok(())
 }
 
-/// Schema 25: the areas everybody starts with, and what your devices send already counting toward
-/// them, so Prism has something to show before anything is set up.
+/// The areas everybody starts with, in order, and what your devices send already counting toward
+/// them with its importance, so Prism has something to show before anything is set up.
+pub const FIRST_AREAS: [(&str, &[(AreaReading, i64)]); 5] = [
+    (
+        "Health",
+        &[
+            (AreaReading::AsleepMinutes, 5),
+            (AreaReading::BadAppMinutes, 2),
+        ],
+    ),
+    (
+        "Fitness",
+        &[(AreaReading::WorkoutMinutes, 5), (AreaReading::Steps, 3)],
+    ),
+    ("Business", &[]),
+    ("Fun", &[]),
+    ("Relationships", &[]),
+];
+
+/// Schema 25.
 fn first_areas(store: &Store<'_>) -> Result<()> {
-    use AreaReading::*;
-    let names = ["Health", "Fitness", "Business", "Fun", "Relationships"];
-    for (position, name) in names.into_iter().enumerate() {
+    for (position, (name, readings)) in FIRST_AREAS.into_iter().enumerate() {
         let slug = name.to_lowercase();
-        let readings: &[(AreaReading, i64)] = match name {
-            "Health" => &[(AsleepMinutes, 5), (BadAppMinutes, 2)],
-            "Fitness" => &[(WorkoutMinutes, 5), (Steps, 3)],
-            _ => &[],
-        };
         if store.by_slug::<Area>(&slug)?.is_some() {
             continue;
         }
