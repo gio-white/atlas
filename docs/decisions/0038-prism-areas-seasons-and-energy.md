@@ -1,4 +1,4 @@
-# 0037 — Prism: areas of life, seasons, and energy
+# 0038 — Prism: areas of life, seasons, and energy
 
 Status: accepted (2026-12-27). Giorgio chose the name, the areas, seasons with presets, the links with
 an importance from 1 to 5, and that effects fade instead of ending. The numbers in the rules are

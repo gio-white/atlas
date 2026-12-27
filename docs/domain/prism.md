@@ -4,7 +4,7 @@
 
 One picture of how your life is going: a figure with a corner per area of life, one index for all of
 them, and how charged you are today. It joins what Atlas already collects; nothing is logged for it.
-Why it is built this way: [decision 0037](../decisions/0037-prism-areas-seasons-and-energy.md).
+Why it is built this way: [decision 0038](../decisions/0038-prism-areas-seasons-and-energy.md).
 
 ## Concepts
 
