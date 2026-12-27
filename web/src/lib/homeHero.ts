@@ -1,10 +1,10 @@
 /**
- * Home's hero: the background you pick for it, the quote of the day, and whether the focus tools
- * show beside it. The choices stay on this device; your own photo is kept in this browser (`focusImageStore`, slot `home`).
+ * Home's hero: the background you pick for it and the quote of the day. The choice stays on this
+ * device; your own photo is kept in this browser (`focusImageStore`, slot `home`).
  */
 
 import { SCENES, type SceneId } from '@/components/focus/scenes'
-import { devicePreference, readStored, writeStored } from '@/lib/devicePreference'
+import { readStored, writeStored } from '@/lib/devicePreference'
 
 /** A built-in scene, your own photo, or no picture at all (Plain). */
 export type HeroBackground = SceneId | 'own' | 'plain'
@@ -121,19 +121,3 @@ export const OPEN_HOME_STYLE_EVENT = 'atlas:open-home-style'
 export function openHomeStyle(): void {
   window.dispatchEvent(new Event(OPEN_HOME_STYLE_EVENT))
 }
-
-/** Settings > Appearance > Focus tools, also in the orb's menu on Home. */
-export const FOCUS_TOOLS_SHOWS = [
-  { id: 'shown', label: 'Shown' },
-  { id: 'hidden', label: 'Hidden' },
-] as const
-export type FocusToolsShow = (typeof FOCUS_TOOLS_SHOWS)[number]['id']
-
-const focusTools = devicePreference(
-  'atlas-home-tools',
-  (stored): FocusToolsShow => (stored === 'hidden' ? 'hidden' : 'shown'),
-)
-
-/** Shows or hides the focus tools on Home, on this device. */
-export const setFocusTools = focusTools.write
-export const useFocusTools = focusTools.use

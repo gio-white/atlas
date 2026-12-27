@@ -43,7 +43,7 @@ and a few changes wait to be sent: [without the computer](offline.md).
 
 `web/src/lib/devicePreference.ts` is the one way to `localStorage`: `readStored` / `writeStored` for a
 plain value, and `devicePreference(key, parse, format)` for one the app follows at once in every
-tab (your colour, cards, clock style, dock, orb, focus tools). Storage that is blocked or full
+tab (your colour, cards, clock style, dock, orb). Storage that is blocked or full
 falls back to the default.
 
 ## Dates

@@ -62,7 +62,7 @@ export function MapPane({
     <button
       type="button"
       aria-label="Close details"
-      className="squircle inline-flex size-9 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="rounded-full inline-flex size-9 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       onClick={onClose}
     >
       <X className="size-4" aria-hidden />

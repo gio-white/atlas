@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes } from 'react'
 
 import { cn } from '@/lib/utils'
 
+/** One rule for buttons in the whole app: words sit in a capsule, an icon in a circle. */
 const buttonVariants = cva(
   'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50',
   {
@@ -19,7 +20,7 @@ const buttonVariants = cva(
         default: 'h-9 px-4',
         sm: 'h-8 px-3 text-xs',
         lg: 'h-10 px-5',
-        icon: 'squircle h-9 w-9',
+        icon: 'h-9 w-9',
       },
     },
     defaultVariants: {

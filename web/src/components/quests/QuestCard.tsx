@@ -30,7 +30,7 @@ function NextAction({ task, href, done }: { task: QuestTask | null; href: string
     return (
       <Link
         to={href}
-        className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
+        className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm text-muted hover:bg-[var(--glass-fill-hover)] hover:text-ink"
       >
         <Plus className="size-4" aria-hidden />
         Add a task

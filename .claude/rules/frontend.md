@@ -59,11 +59,13 @@ A finding is work. If Biome marks it fixable, run `pnpm format` then `pnpm lint`
 
 ## Shape rules (owner's, December 2026)
 
-- Pressable icons inside a page sit on rounded squares (`squircle`), not circles. Circles only
-  where the circle means something (done check, date, day letters, badge). The shell is Liquid
-  Glass (decision 0024): capsules for the dock, pills, tabs and header buttons, pill-squircle
-  dock tiles (`rounded-tile`), cards `rounded-card` (32px). Tap feedback is the `press` utility
-  (0.94, rebound ~1.03); springs come from `motion/react`.
+- One rule for buttons on every page (decision 0037): words sit in a capsule, an icon alone in a circle,
+  both `rounded-full`. Rows, menu items, tiles and the tiles inside a rail are not buttons in this
+  sense. The shell is Liquid Glass (decision 0024): capsules for pills, tabs and header buttons, cards
+  `rounded-card` (32px). Tap feedback is the `press` utility (0.94, rebound ~1.03); springs come from
+  `motion/react`.
+- A new or changed design is drafted in the playground and agreed before it is built
+  (`docs/development/design-changes.md`).
 - Concentric corners: a surface that holds rounded elements has even padding on every side, and
-  its radius is the inner radius plus that padding. Use `squircle-shell` with `--tile` and `--pad`.
+  its radius is the inner radius plus that padding.
 - Details: `docs/product/design-system.md#shell`.

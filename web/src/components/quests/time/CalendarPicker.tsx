@@ -310,7 +310,7 @@ function SetupSteps({ redirectUri }: { redirectUri: string }) {
               () => undefined,
             )
           }}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:text-ink"
+          className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:text-ink"
           aria-label="Copy redirect URI"
         >
           {copied ? (

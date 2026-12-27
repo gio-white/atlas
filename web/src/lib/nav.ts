@@ -6,7 +6,14 @@ import { categoryFor, categoryFromPath } from './library'
  * `App.tsx`.
  */
 
-export type DestinationId = 'home' | 'quests' | 'habits' | 'stats' | 'library' | 'settings'
+export type DestinationId =
+  | 'home'
+  | 'quests'
+  | 'habits'
+  | 'stats'
+  | 'library'
+  | 'tools'
+  | 'settings'
 
 export type Destination = {
   id: DestinationId
@@ -16,7 +23,7 @@ export type Destination = {
   owns: readonly string[]
 }
 
-/** The five destinations, in rail order. Settings is separate: it sits apart on the rail. */
+/** The six destinations, in dock order. Settings is separate: it sits apart in the dock. */
 // Stats and Settings open their first tab directly: through the redirect the page would fade in
 // twice.
 export const DESTINATIONS: readonly Destination[] = [
@@ -26,6 +33,7 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: 'habits', label: 'Habits', to: '/habits', owns: ['/habits', '/habit'] },
   { id: 'stats', label: 'Stats', to: '/stats/week', owns: ['/stats'] },
   { id: 'library', label: 'Library', to: '/library', owns: ['/library'] },
+  { id: 'tools', label: 'Tools', to: '/tools', owns: ['/tools'] },
 ]
 
 export const SETTINGS: Destination = {

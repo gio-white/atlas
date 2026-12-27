@@ -419,7 +419,7 @@ export function TitleDialog({
             <Input
               id="title-image-file"
               type="file"
-              className="cursor-pointer py-1 pl-1 text-muted file:mr-3 file:h-full file:cursor-pointer file:rounded-md file:border-0 file:bg-[var(--quiet-fill)] file:px-3 file:text-xs file:font-medium file:text-ink"
+              className="cursor-pointer py-1 pl-1 text-muted file:mr-3 file:h-full file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--quiet-fill)] file:px-3 file:text-xs file:font-medium file:text-ink"
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(event) => setPosterFile(event.target.files?.[0] ?? null)}
             />

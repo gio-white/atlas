@@ -16,6 +16,7 @@ import {
   sleepDaysToLoad,
   sleepGoal,
 } from '@/components/home/StatusBlocks'
+import { StatusStack } from '@/components/home/StatusStack'
 import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
@@ -42,12 +43,11 @@ import {
 import { useShell } from '@/lib/asOf'
 import { homeChallenges } from '@/lib/challenges'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
-import { useFocusTools } from '@/lib/homeHero'
 import { recentWeeks } from '@/lib/homeWeeks'
 import { viewKey } from '@/lib/pageViews'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useMediaQuery, WIDE } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
-import { cn, todayIso } from '@/lib/utils'
+import { todayIso } from '@/lib/utils'
 import { keepOnDevice, keepView, peekView, useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
@@ -128,10 +128,11 @@ async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial
 }
 
 /**
- * Home: the single daily entry point. A hero with a quote, your day as a dial, the month and the
- * focus tools over a background you choose; then Sleep and Screen time, This week (which also asks
- * about sessions without an answer) beside your Habits, a running challenge, and your quests. Each card is a doorway into its
- * section. The header floats over the hero (see `Layout`).
+ * Home: the single daily entry point. A hero with a quote over a background you choose, then on a
+ * wide screen three rows: the month, your day as a dial, Sleep and Screen time; This week (which
+ * also asks about sessions without an answer) beside your Habits; your quests, after a running
+ * challenge. Narrower, your day comes first and Sleep and Screen time are larger cards under it.
+ * Each card is a doorway into its section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
   const { asOf, setAsOf, openCalendar } = useShell()
@@ -225,8 +226,19 @@ export function HomePage() {
     return () => clearTimeout(timer)
   }, [hash, weekShown, reduced])
 
-  // The cards leave room for the focus tools at the right edge, while they show.
-  const tools = useFocusTools() === 'shown'
+  const wide = useMediaQuery(WIDE)
+  const sleep = {
+    sleep: data?.sleep ?? null,
+    goal: sleepGoal(data?.habits ?? null),
+    asOf,
+    search,
+  }
+  const screen = {
+    days: data?.screenDays ?? null,
+    limit: screenLimit(data?.screen ?? null, data?.habits ?? null),
+    asOf,
+    search,
+  }
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
   const schedule = (task: DialogTask | null) => setScheduling({ task })
@@ -239,38 +251,34 @@ export function HomePage() {
         asOf={asOf}
         onAsOfChange={setAsOf}
         onOpenCalendar={openCalendar}
+        status={
+          wide ? (
+            <StatusStack
+              loading={data === null}
+              screen={data?.screen ?? null}
+              {...sleep}
+              {...screen}
+            />
+          ) : null
+        }
       />
       <div
-        className={cn(
-          'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
-          tools && 'lg:pr-24',
-        )}
+        className="mx-auto flex w-full flex-col gap-5 px-4 py-5 md:px-6"
         aria-busy={data === null}
       >
         <StatusToast message={status} />
         {error !== null && <PageError message={error} />}
 
-        {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
-            as the taller one. One column on a phone. */}
-        {data !== null && (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-            <SleepCard
-              sleep={data.sleep ?? null}
-              goal={sleepGoal(data.habits ?? null)}
-              asOf={asOf}
-              search={search}
-            />
-            <ScreenCard
-              today={data.screen ?? null}
-              days={data.screenDays ?? null}
-              limit={screenLimit(data.screen ?? null, data.habits ?? null)}
-              asOf={asOf}
-              search={search}
-            />
+        {data !== null && !wide && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <SleepCard {...sleep} />
+            <ScreenCard today={data.screen ?? null} {...screen} />
           </div>
         )}
+        {/* The week beside your habits, both as tall as the taller one; four columns of habits get
+            more of the row. */}
         {data !== null && (
-          <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] xl:has-[.habits-wide]:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <WeekCard
               today={data.today ?? null}
               week={data.week ?? null}

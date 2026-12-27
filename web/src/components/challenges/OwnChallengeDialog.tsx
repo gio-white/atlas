@@ -268,7 +268,7 @@ export function OwnChallengeDialog({
                   <label
                     key={name}
                     className={cn(
-                      'inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent',
+                      'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent',
                       badge === name
                         ? 'border-accent bg-accent/10 text-accent'
                         : 'border-line text-muted',

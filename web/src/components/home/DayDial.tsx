@@ -183,7 +183,7 @@ export function DayDial({
   night: Night | null
   /** The page to come back to from the timer. */
   from: string
-  /** The date, which is also the "As of" control. */
+  /** The date, which is also the "As of" control. From lg it shows only on another day. */
   date: ReactNode
   className?: string
 }) {
@@ -280,7 +280,7 @@ export function DayDial({
     <section
       aria-label="Your day"
       className={cn(
-        'hero-pane hero-pane-warm grid grid-cols-1 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-7 md:py-5 md:pr-6 md:pl-4',
+        'hero-pane hero-pane-warm grid grid-cols-1 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-7 md:py-5 md:pr-6 md:pl-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-5 lg:py-4 lg:pr-5 lg:pl-3',
         className,
       )}
     >
@@ -304,7 +304,7 @@ export function DayDial({
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="w-[38%] text-center" aria-live="polite">
             {shown === null ? (
-              <time className="font-display text-[clamp(2rem,9cqw,2.9rem)] leading-none font-semibold text-ink tabular-nums">
+              <time className="font-display text-[clamp(1.5rem,11cqw,2.9rem)] leading-none font-semibold text-ink tabular-nums">
                 {clockFace(now).time}
               </time>
             ) : (
@@ -321,10 +321,18 @@ export function DayDial({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col self-stretch">
-        <div className="flex min-h-9">{date}</div>
+      <div className="flex min-w-0 flex-col self-stretch lg:justify-center">
+        {/* From lg the month beside it has the date, so it is named only for another day. */}
+        <div
+          className={cn(
+            'flex min-h-9',
+            isToday ? 'lg:hidden' : 'lg:absolute lg:top-4 lg:right-5 lg:min-h-0',
+          )}
+        >
+          {date}
+        </div>
         {/* What comes next keeps one height, so the list under it never moves. */}
-        <div className="mt-4 flex min-h-[7.25rem] flex-col items-start">
+        <div className="mt-4 flex min-h-[7.25rem] flex-col items-start lg:mt-0">
           {isToday && blocks !== null && <Next current={current} now={now} from={from} />}
           {!isToday && (
             <p className="font-display text-xl font-semibold text-ink">
@@ -334,7 +342,7 @@ export function DayDial({
         </div>
         <ul
           aria-label="Sessions"
-          className="scroll-fade -mx-2 mt-2 max-h-56 min-h-0 flex-1 overflow-y-auto pb-4 sm:max-h-none sm:basis-0"
+          className="scroll-fade -mx-2 mt-2 max-h-56 min-h-0 flex-1 overflow-y-auto pb-4 sm:max-h-none sm:basis-0 lg:max-h-[9.5rem] lg:flex-none lg:pb-0"
         >
           {rows.map((row) => (
             <li key={row.id}>{row.node}</li>
@@ -381,7 +389,7 @@ function Next({
         {task.title}
       </p>
       <div className="flex items-center gap-3">
-        <Button asChild>
+        <Button asChild className="shrink-0 whitespace-nowrap">
           <Link
             to={sessionTimerLink(block.id, task.title, length)}
             state={{ from } satisfies FocusEntryState}
@@ -392,7 +400,7 @@ function Next({
             Start {formatMinutes(length)}
           </Link>
         </Button>
-        <span className="text-sm text-muted">
+        <span className="text-sm whitespace-nowrap text-muted">
           {current.running ? 'left' : `at ${formatTime(block.start_at)}`}
         </span>
       </div>

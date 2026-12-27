@@ -1,7 +1,8 @@
 # 0034 — The orb opens a curved rail, and Home shows the goals you pinned
 
 Status: accepted (2026-12-24, Giorgio's picks in the third round of Home drafts: "Curved rail" and
-"Streams on top"). Completes [0031](0031-home-is-the-day-on-a-dial.md).
+"Streams on top"). Completes [0031](0031-home-is-the-day-on-a-dial.md). The streams are replaced by a line
+per goal in [0037](0037-designs-start-in-the-playground.md); pinning and the rail stand.
 
 ## Context
 

@@ -138,34 +138,30 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation is a floating glass rail at the bottom centre with the five destinations, a
+The shell's navigation is a floating glass rail at the bottom centre with the six destinations, a
 hair-thin divider (`.dock-divider`), and Settings, on every screen size
-(`web/src/components/shell/Dock.tsx`). It follows Home's focus tools
-([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)): a 22px rail, 6px of padding, and
+(`web/src/components/shell/Dock.tsx`). It is a 22px rail, 6px of padding, and
 44px tiles (52px wide from 768px) with 16px corners, whose label is the accessible name; with a
 mouse, the name slides out above the tile over the page. Icons rest dim (`--glass-ink-dim`); the page
 you're on has its icon in your colour on a soft highlight (`RailHighlight`,
-`web/src/components/glass/RailHighlight.tsx`, `.dock-current`), which the focus tools use for the
+`web/src/components/glass/RailHighlight.tsx`, `.dock-current`), and a second one glides to the
 tile you point at. The icons are drawn in `DockIcons.tsx` after Lucide's, in
 parts that move. Unless Settings → Appearance → Dock is Always show, the dock hides to a small
 glass handle until you reach for it ([navigation](navigation.md#shell) has the exact rules).
 
-**Icon tiles** (the owner's rule, December 2026): an icon you can press inside a page, or a
-highlight behind one, sits on a square with rounded corners in the proportion of an Apple app
-icon, not in a circle; the shell's header buttons and pills are capsules instead (decision 0024).
-Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
-the side, and where the browser supports `corner-shape` it becomes a continuous (squircle)
-corner at 32%. A tile that is not square (an icon with a label) keeps a fixed radius of about 22% of its height
-(`rounded-lg` at 36px). Circles stay only where the circle carries meaning: a
-task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
+**One corner rule for buttons** (the owner's rule, 27 December 2026,
+[decision 0037](../decisions/0037-designs-start-in-the-playground.md); it replaces the rounded squares of
+decision 0021): on every page a button with words is a capsule and a button with only an icon is a
+circle, both `rounded-full`. What is not a button keeps the corners of its kind: a row, a menu item, a
+session or a tile that fills a grid, and the tiles inside a rail (the dock, the orb's rail, the picture
+tray), which follow the next rule.
 
 **Concentric corners** (the owner's rule, December 2026): when a surface holds tiles, buttons or
 any rounded inner element, the padding between them is the same on every side, and the outer
 radius equals the inner radius plus that padding (inner radius = outer radius − padding). The two
-curves then run parallel with an even gap all round. Home's focus
-tools rail is 22px around 16px tiles with 6px of padding, its compact clock bar 20px around 14px
-tiles, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
-pills) already satisfies the rule; the dock is 22px around 16px tiles, as the focus tools. Cards
+curves then run parallel with an even gap all round. The dock
+is 22px around 16px tiles with 6px of padding, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
+pills) already satisfies the rule. Cards
 are `rounded-card` (32px); a chip or tile inside a card with 16px padding is `rounded-2xl` (16px). Check new
 work against it: a container whose corners look tighter or looser than its contents is a defect.
 
@@ -251,7 +247,7 @@ header there is clear (no bar, only a light blur). Back to front:
   drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, sheen, and
   shadow; the background shows through sharp. Re-blurring what is behind every panel on each
   frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
-  test), so Solid is the smoother choice. Controls (navigation, focus tools) stay frosted. A
+  test), so Solid is the smoother choice. Controls (navigation) stay frosted. A
   device setting, `atlas-cards` (`web/src/lib/cardSurface.ts`), applied in `index.html` before
   paint as `data-cards` on `<html>`.
 
@@ -348,8 +344,7 @@ desktop and phone width and lists the elements that moved.
 
 - **Buttons** (`ui/button.tsx`) are capsules. A page has at most one filled button (the accent), its
   own main action, such as **New goal** or **New habit**. The rest, the header's **Add** included, are
-  quiet fills or text. An icon alone in a page keeps the
-  squircle tile ([Shell](#shell)).
+  quiet fills or text. An icon alone is a circle ([Shell](#shell)).
 - **Switch between a few options**: always `Segmented` (`web/src/components/glass/Segmented.tsx`), a
   glass capsule with the warm pill under the chosen option (Day / Week, Week / Month, theme, cards).
 - **Filter chips** stay chips: they add up, a switch does not.

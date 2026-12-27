@@ -931,7 +931,7 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
     <button
       type="button"
       onClick={onClick}
-      className="squircle inline-flex size-8 shrink-0 items-center justify-center text-muted hover:text-ink"
+      className="rounded-full inline-flex size-8 shrink-0 items-center justify-center text-muted hover:text-ink"
       aria-label={label}
     >
       <X className="size-4" aria-hidden />

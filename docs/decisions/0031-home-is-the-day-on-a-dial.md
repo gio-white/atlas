@@ -3,7 +3,8 @@
 Status: accepted (2026-12-22, Giorgio's picks over three rounds of drafts). Amends
 [0021](0021-bottom-dock-navigation.md) and [0024](0024-liquid-glass-design-system.md) on the dock's
 look, [0025](0025-canvas-glass-orb.md) on where the orb sits, and
-[0026](0026-habits-glass-matrix.md) on Habits on Home.
+[0026](0026-habits-glass-matrix.md) on Habits on Home. The wide layout, the focus tools on Home and the
+number of habits are changed by [0037](0037-designs-start-in-the-playground.md).
 
 ## Context
 
