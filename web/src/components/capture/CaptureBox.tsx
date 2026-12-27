@@ -54,7 +54,7 @@ export function CaptureBox({ onCaptured }: { onCaptured: (capture: Capture) => v
         onKeyDown={onKeyDown}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 text-xs text-muted">
+        <span className="inline-flex items-center gap-1 text-xs text-muted touch:invisible">
           <CornerDownLeft className="size-3" aria-hidden />
           Ctrl + Enter to capture
         </span>

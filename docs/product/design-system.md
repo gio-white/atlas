@@ -28,6 +28,9 @@ big figures (`font-display`; `h1`–`h3` use it by default) and **Ubuntu** for e
 | `text-xl` | 20px | page headings, section titles |
 | `text-3xl` | 32px | the one big figure of a card |
 
+On a touch screen every text box, date box and menu of choices is `text-base` size (16px), whatever
+its class: Safari on an iPhone zooms the page into anything smaller (`index.css`).
+
 Clocks and the Focus space's displays set their own size. Days read "Mon 21 Dec" (`shortDay` in
 `web/src/lib/dates.ts`) and times are 24-hour ("07:05"), whatever the device's locale.
 
@@ -184,7 +187,8 @@ work against it: a container whose corners look tighter or looser than its conte
   new count pops in with an overshoot while the old one collapses.
 - **Sliding**: the pane slides in on a decelerating curve (420ms,
   `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), as one
-  composited layer.
+  composited layer. It never fades: a parent with an opacity below 1, or `will-change: opacity`, cuts
+  the glass off from the page behind it and its blur stops.
 
 The header (`Header.tsx`) is the same compact row on every page but Home: the date in a frosted
 capsule (the As of control, which unfolds a small glass calendar; amber while another date is chosen), the page title (`TitleTrail`:

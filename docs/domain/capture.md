@@ -279,7 +279,7 @@ The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal
 point, one column of sections:
 
 - **Tell Atlas** (`components/capture/CaptureBox.tsx`): a three-line box, "Tell Atlas anything:
-  tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it.
+  tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it (the shortcut is not mentioned on a touch screen).
 - **Processing**: captures on their way ("Turning speech into text…", "Splitting into items…";
   the page looks again after 0.3 s, then every 0.75 s and 1.5 s as it takes longer
   (`watchDelay`)) with **Discard**, kept recordings (**Voice memo** and its length, a player,
