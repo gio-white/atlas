@@ -164,6 +164,14 @@ describe('CalendarDialog', () => {
     expect(onShow).toHaveBeenCalledWith('')
   })
 
+  it('marks the chosen day with the glass pill of the tabs', () => {
+    open()
+    expect(within(dayButton('2026-12-22')).getByTestId('morph-pill')).toBeInTheDocument()
+    fireEvent.click(dayButton('2026-12-10'))
+    expect(within(dayButton('2026-12-10')).getByTestId('morph-pill')).toBeInTheDocument()
+    expect(within(dayButton('2026-12-22')).queryByTestId('morph-pill')).toBeNull()
+  })
+
   it('moves the chosen day with the arrow keys, onto the month it is in', () => {
     const { dialog } = open('2026-12-02')
     fireEvent.keyDown(dayButton('2026-12-02'), { key: 'ArrowUp' })

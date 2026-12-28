@@ -37,7 +37,7 @@ function isoOf(year: number, month: number, day: number): string {
 
 /**
  * Home's month, in its own glass panel: the month of the day Home shows, Monday first. Today is
- * a glossy amber bead; the day Home shows, when it is not today, has a soft ring. Pressing it
+ * a glossy amber bead; the day Home shows, when it is not today, is on the warm glass pill of a chosen tab. Pressing it
  * opens the large calendar: on the day you press, or on the day Home shows anywhere else.
  */
 export function MiniMonth({
@@ -114,7 +114,7 @@ export function MiniMonth({
                       className={cn(
                         'hero-day inline-flex size-8 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
                         isToday ? 'bead hero-today' : 'text-ink/85 hover:bg-ink/10 hover:text-ink',
-                        iso === shown && !isToday && 'ring-1 ring-ink/40',
+                        iso === shown && !isToday && 'glass-pill cal-picked text-[var(--pill-ink)]',
                       )}
                     >
                       {cell.day}

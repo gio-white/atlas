@@ -143,7 +143,7 @@ own page, [Tools](focus.md#screens).
 - **Month pane** (`MiniMonth.tsx`): the month of the day Home shows, "DECEMBER 2026" in tracked
   capitals, then Monday-first weeks, always six rows so it keeps one height. Today is a glossy
   glass bead in your colour (the shared `.bead`, with a warm glow, `aria-current="date"`);
-  the day Home shows, when it is not today, has a thin ring. Pressing the pane opens the large
+  the day Home shows, when it is not today, is on the warm glass pill of a chosen tab. Pressing the pane opens the large
   [calendar](calendar-view.md): on the day you press, or on the day Home shows from the heading
   (which has an expand icon) and anywhere else. A day lifts a little on hover and dips on press.
   A phone has no month pane; there the date's small calendar opens the same one. To show
