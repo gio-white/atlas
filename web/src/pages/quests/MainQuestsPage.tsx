@@ -1,4 +1,4 @@
-import { Compass, Flag, Map as MapIcon, Plus, Table2 } from 'lucide-react'
+import { Compass, Flag, Map as MapIcon, Maximize, Minimize, Plus, Table2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -20,6 +20,7 @@ import { errorMessage, useQuestView } from '@/components/quests/useQuestView'
 import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import { getQuestMap, updateQuestTask } from '@/lib/api'
+import { devicePreference } from '@/lib/devicePreference'
 import {
   buildMap,
   type Detail,
@@ -46,6 +47,12 @@ const DOCKED = '(min-width: 1180px)'
 
 type View = 'map' | 'table'
 
+/** Whether the map fills the Quests tab, with the bar and the details over it. */
+const fillsTab = devicePreference('atlas.quest-map.fills-tab', (stored) => stored === 'true')
+/** What lies over a map that fills the tab: the bar, and the details when they are open. */
+const BAR_OVER = { top: 58, right: 0 }
+const BAR_AND_PANE_OVER = { top: 58, right: 388 }
+
 const VIEWS = [
   { id: 'map', label: 'Map', icon: <MapIcon className="size-4" />, iconOnly: true },
   { id: 'table', label: 'Table', icon: <Table2 className="size-4" />, iconOnly: true },
@@ -67,7 +74,9 @@ export function MainQuestsPage() {
   const [params] = useSearchParams()
   const view: View = params.get('view') === 'table' ? 'table' : 'map'
   const columns = useMediaQuery(COLUMNS)
-  const docked = useMediaQuery(DOCKED)
+  const roomy = useMediaQuery(DOCKED)
+  const filled = fillsTab.use() && columns
+  const docked = roomy && !filled
 
   const [rootKey, setRootKey] = useState<string | null>(null)
   const [detail, setDetail] = useState<Detail>({ level: 'next', branches: new Map() })
@@ -182,16 +191,18 @@ export function MainQuestsPage() {
   )
 
   useEffect(() => {
-    if (addressed === null && creating === null) return
+    const open = addressed !== null || creating !== null
+    if (!open && !filled) return
     const onKey = (event: KeyboardEvent) => {
       // A menu or a dialog over the pane closes first.
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null) return
-      choose(null)
+      if (open) choose(null)
+      else fillsTab.write(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [addressed, creating, choose])
+  }, [addressed, creating, choose, filled])
 
   // While a goal is being written, the map is the one it will grow on.
   const shownRoot = useMemo(() => {
@@ -244,7 +255,12 @@ export function MainQuestsPage() {
     ) : null
 
   return (
-    <div className="quest-map" data-view={view} data-columns={columns || undefined}>
+    <div
+      className="quest-map"
+      data-view={view}
+      data-columns={columns || undefined}
+      data-filled={filled || undefined}
+    >
       <PageHeader title="Main quests" />
       {root === null || shownRoot === null ? (
         <Glass
@@ -305,6 +321,26 @@ export function MainQuestsPage() {
                 navigate({ search: to.toString(), hash }, { replace: true })
               }}
             />
+            {columns && (
+              <button
+                type="button"
+                className="map-fill switch-well"
+                aria-pressed={filled}
+                aria-label="Fill the tab"
+                title={filled ? 'Back beside the details (Esc)' : 'Fill the tab'}
+                onClick={() => {
+                  // The details of the whole ambition would only cover the map that just grew.
+                  if (!filled && addressed !== null && addressed.parent === null) choose(null)
+                  fillsTab.write(!filled)
+                }}
+              >
+                {filled ? (
+                  <Minimize className="size-4" aria-hidden />
+                ) : (
+                  <Maximize className="size-4" aria-hidden />
+                )}
+              </button>
+            )}
           </div>
           {(problem !== null || missing) && (
             <p role={problem === null ? 'status' : 'alert'} className="map-notice text-sm text-ink">
@@ -340,6 +376,7 @@ export function MainQuestsPage() {
                 root={shownRoot}
                 news={news}
                 onSelect={choose}
+                over={!filled ? undefined : pane === null ? BAR_OVER : BAR_AND_PANE_OVER}
                 {...map}
               />
             ) : (

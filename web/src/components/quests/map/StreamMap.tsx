@@ -1,6 +1,7 @@
-import { Maximize, Minus, Plus } from 'lucide-react'
+import { LocateFixed, Minus, Plus } from 'lucide-react'
 import {
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
@@ -12,6 +13,7 @@ import {
 
 import {
   type Detail,
+  DRAFT_KEY,
   follow,
   goalInView,
   isDraft,
@@ -20,13 +22,16 @@ import {
   type MapNode,
   modeOf,
   type News,
+  nearestTo,
   type Place,
   type Shown,
   shownChildren,
+  spacingFor,
   streamPath,
   streamWidth,
   warmthOf,
   withUnder,
+  ZOOM,
 } from '@/lib/questMap'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -38,9 +43,13 @@ import { MapCard, nodeName, Pips, TickButton } from './MapParts'
 const GLIDE_MS = 420
 /** Room left of the map for the strip of goals, and right of it. */
 const SIDE = { left: 44, right: 20 }
-/** Room under the last branch, so it clears the zoom buttons. */
+/** Room over the first branch, and under the last one so it clears the zoom buttons. */
+const HEAD = 14
 const FOOT = 72
-const ZOOM = { min: 0.6, max: 2 }
+/** How far the pointer goes before a press becomes a drag. */
+const DRAG_PX = 5
+
+const clamp = (value: number, least: number, most: number) => Math.max(least, Math.min(most, value))
 
 type MapProps = {
   root: MapNode
@@ -48,17 +57,33 @@ type MapProps = {
   selected: MapNode | null
   /** What was just finished, to celebrate it once. */
   news: News | null
+  /** Height of what lies over the top of the map, and width of the details over its right side. */
+  over?: { top: number; right: number }
   onSelect: (node: MapNode | null) => void
   onToggle: (node: MapNode) => void
   onTick: (node: MapNode) => void
 }
 
+const NOTHING_OVER = { top: 0, right: 0 }
+
 /**
  * The ambition map on a computer: tasks run into milestones, those into goals, and all of them
  * into the ambition on the right. React draws the items; where they sit is set by hand once per
  * frame, so branches can glide when they open and cards can follow the scroll (`follow`).
+ *
+ * The map lies on a sheet with half a screen of room on every side, so it can be dragged whatever
+ * its size. `view.home` is the part of the sheet that scrolling needs to see all of the map.
  */
-export function StreamMap({ root, detail, selected, news, onSelect, onToggle, onTick }: MapProps) {
+export function StreamMap({
+  root,
+  detail,
+  selected,
+  news,
+  over = NOTHING_OVER,
+  onSelect,
+  onToggle,
+  onTick,
+}: MapProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
@@ -76,17 +101,35 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
   }, [])
 
   const room = size.width - SIDE.left - SIDE.right
-  const layout = useMemo(() => layoutMap(root, detail, room), [root, detail, room])
-  const scale = Math.max(0.84, Math.min(1.12, room / layout.width)) * zoom
-  const view = useMemo(
-    () => ({
-      scale,
-      x: SIDE.left + Math.max(0, (room - layout.width * scale) / 2),
-      y: Math.max(14, (size.height - layout.height * scale) / 2),
-    }),
-    [scale, room, layout, size.height],
+  const spacing = useMemo(
+    () => spacingFor(room, zoom, root.kind === 'own'),
+    [room, zoom, root.kind],
   )
-  const tall = layout.height * scale + FOOT > size.height
+  const layout = useMemo(() => layoutMap(root, detail, spacing), [root, detail, spacing])
+  const { scale } = spacing
+  const view = useMemo(() => {
+    const pad = { x: Math.round(size.width / 2), y: Math.round(size.height / 2) }
+    const width = SIDE.left + layout.width * scale + SIDE.right
+    const top = HEAD + over.top
+    const height = top + layout.height * scale + FOOT
+    return {
+      scale,
+      pad,
+      x: pad.x + SIDE.left + Math.max(0, (size.width - width) / 2),
+      y: pad.y + Math.max(top, (size.height + over.top - layout.height * scale) / 2),
+      sheet: {
+        width: 2 * pad.x + Math.max(size.width, width),
+        height: 2 * pad.y + Math.max(size.height, height),
+      },
+      home: {
+        left: pad.x,
+        right: pad.x + Math.max(0, width - size.width),
+        top: pad.y,
+        bottom: pad.y + Math.max(0, height - size.height),
+      },
+      tall: height > size.height,
+    }
+  }, [scale, layout, size, over.top])
 
   const boxes = useRef(new Map<string, HTMLElement>())
   const lines = useRef(new Map<string, SVGGElement>())
@@ -94,16 +137,31 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
   const drawn = useRef(new Map<string, { x: number; y: number }>())
   const from = useRef(new Map<string, { x: number; y: number }>())
   const goal = useRef(new Map<string, Place>())
-  const live = useRef({ layout, view, height: size.height, mix: 1 })
-  /** The branch just opened or folded: its card stays where it was on screen. */
-  const held = useRef<{ key: string; y: number } | null>(null)
+  const live = useRef({ layout, view, size, over, corner: { x: 0, y: 0 }, mix: 1 })
+  /** How far the sheet is scrolled. Kept here because the browser may cut it when the map shrinks. */
+  const spot = useRef({ x: 0, y: 0 })
+  /** The item that stays where it is on screen while the map changes around it. */
+  const held = useRef<{ key: string; x: number; y: number } | null>(null)
+  /** How the next change is shown: at once under a wheel or pinch, or back at the map's home. */
+  const change = useRef<'glide' | 'jump' | 'home'>('glide')
   const glide = useRef(0)
 
-  /** The part of the map on screen, in map units. */
+  const moveTo = useCallback((x: number, y: number) => {
+    const box = scroller.current
+    if (box === null) return
+    box.scrollTo({ left: x, top: y, behavior: 'instant' })
+    spot.current = { x: box.scrollLeft, y: box.scrollTop }
+  }, [])
+
+  /**
+   * The part of the map on screen, in map units. Dragged past its ends the map moves like paper,
+   * so this stops where scrolling would.
+   */
   const seen = useCallback(() => {
-    const { view, height } = live.current
-    const top = ((scroller.current?.scrollTop ?? 0) - view.y) / view.scale
-    return { top, bottom: top + (height - FOOT + 8) / view.scale }
+    const { view, size, over } = live.current
+    const at = clamp(spot.current.y, view.home.top, view.home.bottom)
+    const top = (at + over.top - view.y) / view.scale
+    return { top, bottom: top + (size.height - over.top - FOOT + 8) / view.scale }
   }, [])
 
   /** Moves the cards of long branches along with the scroll; everything else keeps its place. */
@@ -151,11 +209,9 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
   }, [])
 
   const readGoal = useCallback(() => {
-    const box = scroller.current
-    if (box === null) return
-    const { layout } = live.current
-    const end = Math.max(1, box.scrollHeight - box.clientHeight)
-    const current = goalInView(layout, seen(), box.scrollTop / end)
+    const { layout, view } = live.current
+    const { top, bottom } = view.home
+    const current = goalInView(layout, seen(), (spot.current.y - top) / Math.max(1, bottom - top))
     // Set by hand like the rest of what follows the scroll: drawing 400 tasks again would stutter.
     for (const piece of strip.current?.children ?? []) {
       if (piece.getAttribute('data-goal') === current) piece.setAttribute('aria-current', 'true')
@@ -167,42 +223,70 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
     const box = scroller.current
     if (box === null || size.width === 0) return
     const first = drawn.current.size === 0
-    const before = { view: live.current.view, scroll: box.scrollTop }
-    const zoomed = before.view.scale !== view.scale
-    live.current = { layout, view, height: size.height, mix: 1 }
+    const before = live.current
+    const was = spot.current
+    const rect = box.getBoundingClientRect()
+    const how = change.current
     const hold = held.current
+    change.current = 'glide'
     held.current = null
+    live.current = { layout, view, size, over, corner: { x: rect.left, y: rect.top }, mix: 1 }
     goal.current = new Map(layout.places)
-    aim()
+    // Within its ends the map stays within them; dragged past them it is left where you put it.
+    const old = before.view.home
+    const inside = {
+      x: first || how === 'home' || (was.x >= old.left - 1 && was.x <= old.right + 1),
+      y: first || how === 'home' || (was.y >= old.top - 1 && was.y <= old.bottom + 1),
+    }
+    const settle = (x: number, y: number) => {
+      const { left, right, top, bottom } = view.home
+      moveTo(inside.x ? clamp(x, left, right) : x, inside.y ? clamp(y, top, bottom) : y)
+      aim()
+    }
+    settle(
+      was.x - before.view.pad.x + view.pad.x,
+      first ? view.home.top : was.y - before.view.pad.y + view.pad.y,
+    )
     // The card follows the scroll that should keep it still, so this takes a few steps to settle.
     for (let turn = 0; hold !== null && turn < 8; turn++) {
       const place = goal.current.get(hold.key)
       if (place === undefined) break
-      const off = place.y * view.scale + view.y - box.scrollTop - hold.y
-      if (Math.abs(off) < 1) break
-      box.scrollTop += off
-      aim()
+      const x = place.x * view.scale + view.x - spot.current.x - hold.x
+      const y = place.y * view.scale + view.y - spot.current.y - hold.y
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) break
+      settle(spot.current.x + x, spot.current.y + y)
     }
-    // Everything starts from where it was on screen, however far the map has scrolled since.
-    const shift = (before.view.y - before.scroll - (view.y - box.scrollTop)) / view.scale
+    // Everything starts from where it was on screen, whatever the zoom and the window did since.
+    const onScreen = (at: { x: number; y: number }) => ({
+      x:
+        (at.x * before.view.scale +
+          (before.view.x - was.x + before.corner.x) -
+          (view.x - spot.current.x + rect.left)) /
+        view.scale,
+      y:
+        (at.y * before.view.scale +
+          (before.view.y - was.y + before.corner.y) -
+          (view.y - spot.current.y + rect.top)) /
+        view.scale,
+    })
     // What is new grows out of the branch it belongs to; what is gone is forgotten.
     const starts = new Map<string, { x: number; y: number }>()
     for (const node of layout.nodes) {
       const to = goal.current.get(node.key)
       if (to === undefined) continue
       const own = drawn.current.get(node.key)
-      const up = node.parent === null ? undefined : drawn.current.get(node.parent.key)
-      const at = own ?? (up === undefined ? to : { x: Math.min(up.x, to.x + 40), y: up.y })
-      starts.set(node.key, at === to ? to : { x: at.x, y: at.y + shift })
+      const parent = node.parent === null ? undefined : drawn.current.get(node.parent.key)
+      if (own !== undefined) starts.set(node.key, onScreen(own))
+      else if (parent !== undefined) {
+        const up = onScreen(parent)
+        starts.set(node.key, { x: Math.min(up.x, to.x + 40), y: up.y })
+      } else starts.set(node.key, to)
     }
-    for (const key of [...drawn.current.keys()])
-      if (!starts.has(key)) {
-        drawn.current.delete(key)
-      }
+    for (const key of [...drawn.current.keys()]) if (!starts.has(key)) drawn.current.delete(key)
     from.current = starts
     cancelAnimationFrame(glide.current)
     readGoal()
-    if (first || still || zoomed) {
+    if (first || still || how === 'jump') {
       from.current = new Map()
       frame()
       return
@@ -216,11 +300,13 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
       else from.current = new Map()
     }
     step(began)
-  }, [layout, view, size, still, aim, frame, readGoal])
+  }, [layout, view, size, over, still, moveTo, aim, frame, readGoal])
   useEffect(() => () => cancelAnimationFrame(glide.current), [])
 
   const waiting = useRef(false)
   function onScroll() {
+    const box = scroller.current
+    if (box !== null) spot.current = { x: box.scrollLeft, y: box.scrollTop }
     if (waiting.current) return
     waiting.current = true
     requestAnimationFrame(() => {
@@ -232,43 +318,57 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
   }
 
   const scrollTo = useCallback(
-    (top: number) => scroller.current?.scrollTo({ top, behavior: still ? 'auto' : 'smooth' }),
+    (left: number, top: number) =>
+      scroller.current?.scrollTo({ left, top, behavior: still ? 'auto' : 'smooth' }),
     [still],
   )
 
-  /** Brings a branch into view: all of it when it fits, else its start. */
-  const show = useCallback(
-    (key: string) => {
-      const { layout, view, height } = live.current
-      const branch = layout.branches.get(key)
-      const place = layout.places.get(key)
-      if (place === undefined) return
-      const room = height - FOOT
-      const [top, bottom] =
-        branch === undefined ? [place.y - 20, place.y + 20] : [branch.top, branch.bottom]
-      const fits = (bottom - top) * view.scale <= room
-      const middle = ((top + bottom) / 2) * view.scale + view.y - room / 2
-      scrollTo(fits ? middle : top * view.scale + view.y - 16)
-    },
-    [scrollTo],
-  )
+  /** Where to scroll to bring a branch into view: all of it when it fits, else its start. */
+  const scrollFor = useCallback((key: string): number => {
+    const { layout, view, size, over } = live.current
+    const branch = layout.branches.get(key)
+    const place = layout.places.get(key)
+    if (place === undefined) return spot.current.y
+    const room = size.height - over.top - FOOT
+    const [top, bottom] =
+      branch === undefined ? [place.y - 20, place.y + 20] : [branch.top, branch.bottom]
+    const fits = (bottom - top) * view.scale <= room
+    const at = fits
+      ? ((top + bottom) / 2) * view.scale + view.y - over.top - room / 2
+      : top * view.scale + view.y - over.top - 16
+    return clamp(at, view.home.top, view.home.bottom)
+  }, [])
 
-  // Choosing an item never moves the map, unless the item is off screen.
+  // Choosing an item never moves the map, unless the item is off screen or under the details.
   const chosen = selected?.key
+  const wanted = chosen ?? (layout.places.has(DRAFT_KEY) ? DRAFT_KEY : undefined)
+  const moved = useRef(false)
   useEffect(() => {
-    if (chosen === undefined || size.height === 0) return
-    const { layout, view, height } = live.current
-    const branch = layout.branches.get(chosen)
-    const place = layout.places.get(chosen)
-    const node = layout.nodes.find((item) => item.key === chosen)
-    if (place === undefined || node === undefined || node.parent === null) return
+    const { layout, view } = live.current
+    const place = wanted === undefined ? undefined : layout.places.get(wanted)
+    if (size.height === 0) return
+    if (wanted === undefined || place === undefined) {
+      // With the details closed, the map comes back from where it had to make room for them.
+      if (moved.current && spot.current.x > view.home.right)
+        scrollTo(view.home.right, spot.current.y)
+      moved.current = false
+      return
+    }
+    const branch = layout.branches.get(wanted)
+    const isRoot = layout.nodes[0]?.key === wanted && layout.nodes[0].parent === null
     const middle = branch === undefined ? place.y : (branch.top + branch.bottom) / 2
-    const top = scroller.current?.scrollTop ?? 0
     const half = branch === undefined ? 0 : ((branch.bottom - branch.top) * view.scale) / 2
-    const at = middle * view.scale + view.y - top
-    if (at + half > 60 && at - half < height - FOOT - 40) return
-    show(chosen)
-  }, [chosen, size.height, show])
+    const at = middle * view.scale + view.y - spot.current.y - over.top
+    const tall = size.height - over.top
+    const shown = isRoot || (at + half > 60 && at - half < tall - FOOT - 40)
+    const left = place.x * view.scale + view.x - spot.current.x
+    const right = left + place.w * view.scale
+    const end = size.width - over.right - SIDE.right
+    const aside = right > end ? right - end : left < 0 ? left - SIDE.right : 0
+    if (shown && aside === 0) return
+    if (aside > 0 && over.right > 0) moved.current = true
+    scrollTo(spot.current.x + aside, shown ? spot.current.y : scrollFor(wanted))
+  }, [wanted, size, over, scrollTo, scrollFor])
 
   const sky = useRef<SVGGElement>(null)
   useEffect(() => {
@@ -285,23 +385,49 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
   }, [news, still])
 
   function toggle(node: MapNode) {
-    const box = scroller.current
     const at = drawn.current.get(node.key)
-    if (box !== null && at !== undefined)
-      held.current = { key: node.key, y: at.y * view.scale + view.y - box.scrollTop }
+    if (at !== undefined) held.current = { key: node.key, ...toScreen(at) }
     onToggle(node)
   }
+  const toScreen = (at: { x: number; y: number }) => ({
+    x: at.x * view.scale + view.x - spot.current.x,
+    y: at.y * view.scale + view.y - spot.current.y,
+  })
 
+  /** Zooms around a point: the item nearest to it stays there. */
   function zoomBy(factor: number, at?: { x: number; y: number }) {
-    const box = scroller.current
-    if (box === null) return
-    const next = Math.max(ZOOM.min, Math.min(ZOOM.max, zoom * factor))
-    const point = at ?? { x: size.width / 2, y: size.height / 2 }
-    const ratio = next / zoom
-    const left = (box.scrollLeft + point.x - view.x) * ratio + view.x - point.x
-    const top = (box.scrollTop + point.y - view.y) * ratio + view.y - point.y
+    const next = clamp(zoom * factor, ZOOM.min, ZOOM.max)
+    if (next === zoom) return
+    const point = at ?? {
+      x: (size.width - over.right) / 2,
+      y: (size.height + over.top - FOOT) / 2,
+    }
+    const key = nearestTo(
+      goal.current,
+      (point.x + spot.current.x - view.x) / view.scale,
+      (point.y + spot.current.y - view.y) / view.scale,
+    )
+    const place = key === null ? undefined : drawn.current.get(key)
+    if (key !== null && place !== undefined) {
+      const from = toScreen(place)
+      const ratio = spacingFor(room, next, root.kind === 'own').scale / scale
+      held.current = {
+        key,
+        x: point.x + (from.x - point.x) * ratio,
+        y: point.y + (from.y - point.y) * ratio,
+      }
+    }
+    if (at !== undefined) change.current = 'jump'
     setZoom(next)
-    requestAnimationFrame(() => box.scrollTo({ left, top }))
+  }
+
+  function fit() {
+    const { left, right, top, bottom } = view.home
+    if (zoom === 1) scrollTo(clamp(spot.current.x, left, right), clamp(spot.current.y, top, bottom))
+    else {
+      change.current = 'home'
+      setZoom(1)
+    }
   }
 
   // Ctrl or a pinch zooms; the browser would zoom the page, so this listener can't be passive.
@@ -311,6 +437,7 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
     const box = scroller.current
     if (box === null) return
     const onWheel = (event: WheelEvent) => {
+      cancelAnimationFrame(coast.current)
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
       const rect = box.getBoundingClientRect()
@@ -323,37 +450,98 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
     return () => box.removeEventListener('wheel', onWheel)
   }, [])
 
-  // Dragging the empty map with a mouse moves it, like a sheet of paper.
-  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(
-    null,
-  )
+  // Dragging moves the map like a sheet of paper, from anywhere on it: a press that travels is a
+  // drag, also when it starts on an item. A finger scrolls the sheet by itself.
+  const drag = useRef<{
+    x: number
+    y: number
+    left: number
+    top: number
+    empty: boolean
+    moving: boolean
+    /** Speed now, in pixels a millisecond, and when it was read. */
+    speed: { x: number; y: number }
+    last: { x: number; y: number; at: number }
+  } | null>(null)
+  const dragged = useRef(false)
+  const coast = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(coast.current), [])
+
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || event.pointerType !== 'mouse') return
-    if (event.target instanceof Element && event.target.closest('button') !== null) return
-    const box = event.currentTarget
-    // On the scrollbar.
-    if (event.nativeEvent.offsetX > box.clientWidth && event.target === box) return
+    cancelAnimationFrame(coast.current)
+    dragged.current = false
+    if (event.button !== 0 || event.pointerType === 'touch') return
+    const { clientX: x, clientY: y, target } = event
     drag.current = {
-      x: event.clientX,
-      y: event.clientY,
-      left: box.scrollLeft,
-      top: box.scrollTop,
-      moved: false,
+      x,
+      y,
+      left: spot.current.x,
+      top: spot.current.y,
+      empty: !(target instanceof Element && target.closest('button') !== null),
+      moving: false,
+      speed: { x: 0, y: 0 },
+      last: { x, y, at: event.timeStamp },
     }
-    box.setPointerCapture(event.pointerId)
   }
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     const start = drag.current
     if (start === null) return
+    // The button was let go outside the map, before the drag began.
+    if (event.buttons === 0) {
+      drag.current = null
+      return
+    }
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
-    if (!start.moved && Math.hypot(dx, dy) < 5) return
-    start.moved = true
-    event.currentTarget.scrollTo(start.left - dx, start.top - dy)
+    if (!start.moving) {
+      if (Math.hypot(dx, dy) < DRAG_PX) return
+      start.moving = true
+      dragged.current = true
+      moved.current = false
+      event.currentTarget.setPointerCapture(event.pointerId)
+      event.currentTarget.dataset.dragging = ''
+    }
+    const time = Math.max(1, event.timeStamp - start.last.at)
+    start.speed = {
+      x: start.speed.x * 0.6 + ((event.clientX - start.last.x) / time) * 0.4,
+      y: start.speed.y * 0.6 + ((event.clientY - start.last.y) / time) * 0.4,
+    }
+    start.last = { x: event.clientX, y: event.clientY, at: event.timeStamp }
+    moveTo(start.left - dx, start.top - dy)
   }
-  function onPointerUp() {
-    if (drag.current?.moved === false) onSelect(null)
+  function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = drag.current
     drag.current = null
+    delete event.currentTarget.dataset.dragging
+    if (start === null || event.type === 'pointercancel') return
+    if (!start.moving) {
+      if (start.empty) onSelect(null)
+      return
+    }
+    // Let go while moving, the map runs on a little.
+    if (still || event.timeStamp - start.last.at > 60) return
+    let { x: vx, y: vy } = start.speed
+    let { x, y } = spot.current
+    let then = performance.now()
+    const run = (now: number) => {
+      const time = Math.min(32, Math.max(0, now - then))
+      then = now
+      x -= vx * time
+      y -= vy * time
+      const slower = Math.exp(-time / 140)
+      vx *= slower
+      vy *= slower
+      moveTo(x, y)
+      if (Math.hypot(vx, vy) > 0.02) coast.current = requestAnimationFrame(run)
+    }
+    coast.current = requestAnimationFrame(run)
+  }
+  /** A drag that began on an item must not press it. */
+  function onClickCapture(event: ReactMouseEvent) {
+    if (!dragged.current) return
+    dragged.current = false
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -384,28 +572,22 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
 
   return (
     <div className="map-area">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the buttons inside, and dragging the empty part only scrolls */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the buttons inside, and dragging only scrolls */}
       <div
         ref={scroller}
         className="map-scroll"
         onScroll={onScroll}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          drag.current = null
-        }}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={onClickCapture}
         onKeyDown={onKeyDown}
       >
-        <div
-          aria-hidden
-          style={{
-            width: view.x + layout.width * scale + SIDE.right,
-            height: Math.max(view.y + layout.height * scale + FOOT, 1),
-          }}
-        />
+        <div aria-hidden style={view.sheet} />
         <div
           className="map-stage"
+          data-compact={spacing.compact ? '' : undefined}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${scale})` }}
         >
           <svg className="map-lines" aria-hidden="true" width={layout.width} height={layout.height}>
@@ -414,7 +596,7 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
                 <Stream
                   key={node.key}
                   node={node}
-                  root={root}
+                  width={streamWidth(node, root) * spacing.line}
                   far={far(node.key)}
                   lines={lines.current}
                 />
@@ -454,7 +636,7 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
       </div>
       <nav
         ref={strip}
-        className={cn('map-strip', (!tall || goals.length < 2) && 'invisible')}
+        className={cn('map-strip', (!view.tall || goals.length < 2) && 'invisible')}
         aria-label="Goals on this map"
       >
         {goals.map((node) => {
@@ -466,7 +648,7 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
               aria-label={`Go to ${node.title}`}
               data-goal={node.key}
               style={{ flexGrow: branch === undefined ? 1 : branch.bottom - branch.top }}
-              onClick={() => show(node.key)}
+              onClick={() => scrollTo(spot.current.x, scrollFor(node.key))}
             >
               <i>
                 <i style={{ height: `${(node.progress ?? 0) * 100}%` }} />
@@ -484,8 +666,8 @@ export function StreamMap({ root, detail, selected, news, onSelect, onToggle, on
         <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
           <Plus className="size-4" aria-hidden />
         </button>
-        <button type="button" aria-label="Fit the map" onClick={() => setZoom(1)}>
-          <Maximize className="size-4" aria-hidden />
+        <button type="button" aria-label="Fit the map" onClick={fit}>
+          <LocateFixed className="size-4" aria-hidden />
         </button>
       </fieldset>
     </div>
@@ -508,16 +690,15 @@ function neighbour(node: MapNode, key: string, detail: Detail): MapNode | null {
 /** The line from an item to the one above it: a quiet bed, lit as far as the item has come. */
 function Stream({
   node,
-  root,
+  width,
   far,
   lines,
 }: {
   node: Shown
-  root: MapNode
+  width: number
   far: '' | undefined
   lines: Map<string, SVGGElement>
 }) {
-  const width = streamWidth(node, root)
   const value = node.kind === 'more' ? 0 : (node.progress ?? 0)
   return (
     <g

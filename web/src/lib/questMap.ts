@@ -212,7 +212,7 @@ export function withUnder(node: MapNode): MapNode[] {
 
 /** A goal being written, as a branch that is not there yet. */
 export type GoalDraft = { title: string; ambitionId: number | null; steps: FirstStep[] }
-const DRAFT_KEY = 'draft-goal'
+export const DRAFT_KEY = 'draft-goal'
 export const isDraft = (node: MapNode) => node.key.startsWith('draft-')
 
 /** `root` with the goal being written added after its goals. The original is left alone. */
@@ -400,26 +400,95 @@ export type Layout = {
   height: number
 }
 
-const COLUMN = { task: 262, milestone: 208, goal: 214, ambition: 136 }
-const GAP = { min: 46, max: 110 }
-const ROW = { task: 38, more: 30 }
-/** The least height a card's branch takes, so a card never touches the next one. */
-const LEAST = { milestone: 92, goal: 100, ambition: 220 }
+/** How far the map zooms out and in. At 1 its columns fill the room. */
+export const ZOOM = { min: 0.5, max: 2 }
+
+/** The sizes of the map at one zoom, before `scale`. */
+export type Spacing = {
+  /** How large everything is drawn. It changes less than the zoom, so words stay readable. */
+  scale: number
+  column: { task: number; milestone: number; goal: number; ambition: number }
+  gap: number
+  row: { task: number; more: number }
+  /** The least height a card's branch takes, so a card never touches the next one. */
+  least: { milestone: number; goal: number; ambition: number }
+  /** Room after a branch, before the next one. */
+  after: { milestone: number; goal: number }
+  /** How thick the lines are. */
+  line: number
+  /** Zoomed far out: cards carry their ring and name only. */
+  compact: boolean
+}
+
+/** Three looks the map moves between. Columns (task, milestone, goal, ambition) and the gap
+ * between them follow the room there is for them. */
+const ACROSS = [
+  [192, 172, 190, 110, 30],
+  [262, 214, 226, 136, 56],
+  [430, 276, 292, 160, 132],
+] as const
+/** Rows (task, more), the room after a milestone and a goal, and the lines follow the zoom. */
+const DOWN = [
+  [27, 23, 7, 16, 0.6],
+  [38, 32, 10, 28, 1],
+  [50, 42, 24, 60, 1.1],
+] as const
+const widthOf = ([task, milestone, goal, ambition, gap]: readonly number[], own: boolean) =>
+  task + milestone + goal + 2 * gap + (own ? 0 : ambition + gap)
+
+/** The look at `value`, when the three looks are those at `stops`. */
+function between(looks: typeof ACROSS | typeof DOWN, stops: readonly number[], value: number) {
+  const at = value < stops[1] ? 0 : 1
+  const part = Math.max(0, Math.min(1, (value - stops[at]) / (stops[at + 1] - stops[at])))
+  return looks[at].map((from, index) => from + (looks[at + 1][index] - from) * part)
+}
+/** Wider than this the columns would drift apart. */
+const WIDEST = 1320
+const LEAST_SCALE = 0.8
+const COMPACT_UNDER = 0.8
+
+/**
+ * The map's sizes in `room` pixels at `zoom`. The map gets as wide as the zoom says, but words
+ * grow and shrink less than that: zooming in turns into room for whole names and air between
+ * branches, and zooming out draws the branches together instead of making them too small to read.
+ */
+export function spacingFor(room: number, zoom: number, own = false): Spacing {
+  const widths = ACROSS.map((look) => widthOf(look, own))
+  const base = Math.max(0.84, Math.min(1.06, room / widths[1]))
+  const scale = Math.max(LEAST_SCALE, base * zoom ** (zoom < 1 ? 0.45 : 0.35))
+  const width = (Math.min(room, WIDEST) * zoom) / scale
+  const [task, milestone, goal, ambition, gap] = between(ACROSS, widths, width)
+  const [row, more, afterMilestone, afterGoal, line] = between(DOWN, [ZOOM.min, 1, ZOOM.max], zoom)
+  const compact = zoom < COMPACT_UNDER
+  return {
+    scale,
+    column: { task, milestone, goal, ambition },
+    gap,
+    row: { task: row, more },
+    least: compact
+      ? { milestone: 54, goal: 72, ambition: 170 }
+      : { milestone: 94, goal: 108, ambition: 220 },
+    after: { milestone: afterMilestone, goal: afterGoal },
+    line,
+    compact,
+  }
+}
+
+/** A task that belongs to no milestone has the columns before it to itself. */
+const LOOSE = 1.6
 
 /**
  * Tasks on the left run into milestones, those into goals, and all into the ambition on the
  * right. Each branch is as tall as what it shows; its card starts in the middle of it.
  */
-export function layoutMap(root: MapNode, detail: Detail, room: number): Layout {
+export function layoutMap(root: MapNode, detail: Detail, spacing: Spacing): Layout {
   const places = new Map<string, Place>()
   const branches = new Map<string, Branch>()
   const nodes: Shown[] = []
-  const last = root.kind === 'own' ? 0 : COLUMN.ambition
-  const fixed = COLUMN.task + COLUMN.milestone + COLUMN.goal + last
-  const gap = Math.max(GAP.min, Math.min(GAP.max, (room - fixed) / 3))
-  const milestoneX = COLUMN.task + gap
-  const goalX = milestoneX + COLUMN.milestone + gap
-  const x = { milestone: milestoneX, goal: goalX, ambition: goalX + COLUMN.goal + gap }
+  const { column, gap, row, after } = spacing
+  const milestoneX = column.task + gap
+  const goalX = milestoneX + column.milestone + gap
+  const x = { milestone: milestoneX, goal: goalX, ambition: goalX + column.goal + gap }
 
   let y = 10
   /** Puts `node` and all it shows at `y` and below; returns what it placed. */
@@ -430,19 +499,20 @@ export function layoutMap(root: MapNode, detail: Detail, room: number): Layout {
       // A row ends where the column before its parent does.
       const end =
         parent === 'milestone'
-          ? COLUMN.task
+          ? column.task
           : parent === 'goal'
-            ? x.milestone + COLUMN.milestone
-            : x.goal + COLUMN.goal
-      const h = node.kind === 'more' ? ROW.more : ROW.task
-      places.set(node.key, { x: end - COLUMN.task, y: y + h / 2, w: COLUMN.task })
+            ? x.milestone + column.milestone
+            : x.goal + column.goal
+      const h = node.kind === 'more' ? row.more : row.task
+      const w = Math.min(end, column.task * (parent === 'milestone' ? 1 : LOOSE))
+      places.set(node.key, { x: end - w, y: y + h / 2, w })
       y += h
       return [node]
     }
     const kind = node.kind === 'own' ? 'ambition' : node.kind
     const top = y
     const placed = shownChildren(node, detail).flatMap(put)
-    const least = LEAST[kind]
+    const least = spacing.least[kind]
     const used = y - top
     if (used < least) {
       const add = (least - used) / 2
@@ -458,9 +528,9 @@ export function layoutMap(root: MapNode, detail: Detail, room: number): Layout {
       y = top + least
     }
     branches.set(node.key, { top, bottom: y, card: least - 8 })
-    places.set(node.key, { x: x[kind], y: (top + y) / 2, w: COLUMN[kind] })
-    if (node.kind === 'goal') y += 18
-    else if (node.kind === 'milestone' && used > least) y += 8
+    places.set(node.key, { x: x[kind], y: (top + y) / 2, w: column[kind] })
+    if (node.kind === 'goal') y += after.goal
+    else if (node.kind === 'milestone') y += after.milestone
     return [node, ...placed]
   }
   if (root.kind === 'own') for (const child of root.children) put(child)
@@ -469,7 +539,7 @@ export function layoutMap(root: MapNode, detail: Detail, room: number): Layout {
     nodes,
     places,
     branches,
-    width: root.kind === 'own' ? x.goal + COLUMN.goal : x.ambition + COLUMN.ambition,
+    width: root.kind === 'own' ? x.goal + column.goal : x.ambition + column.ambition,
     height: y + 6,
   }
 }
@@ -487,6 +557,20 @@ export function follow(branch: Branch, top: number, bottom: number): number {
   const at = seen + ((top + bottom) / 2 - seen) * blend
   const half = branch.card / 2
   return Math.max(branch.top + half, Math.min(at, branch.bottom - half))
+}
+
+/** The item nearest to a point of the map, by the middle of its box. */
+export function nearestTo(places: ReadonlyMap<string, Place>, x: number, y: number): string | null {
+  let nearest: string | null = null
+  let least = Number.POSITIVE_INFINITY
+  for (const [key, place] of places) {
+    const far = Math.hypot(place.x + place.w / 2 - x, place.y - y)
+    if (far < least) {
+      least = far
+      nearest = key
+    }
+  }
+  return nearest
 }
 
 /** The curve from an item to the one above it. */

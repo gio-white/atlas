@@ -167,6 +167,42 @@ describe('MainQuestsPage', () => {
     expect(address()).toBe('/quests#milestone-2')
   })
 
+  it('moves when dragged, also from an item, without pressing it', async () => {
+    const scrollTo = vi.fn()
+    Object.assign(HTMLElement.prototype, { scrollTo, setPointerCapture: vi.fn() })
+    await open()
+    const card = screen.getByRole('button', { name: /^Milestone: Learn Rust/ })
+    const press = { button: 0, buttons: 1, pointerType: 'mouse', pointerId: 1 }
+    fireEvent.pointerDown(card, { ...press, clientX: 300, clientY: 200 })
+    fireEvent.pointerMove(card, { ...press, clientX: 302, clientY: 200 })
+    expect(scrollTo).not.toHaveBeenCalled()
+    fireEvent.pointerMove(card, { ...press, clientX: 240, clientY: 230 })
+    expect(scrollTo).toHaveBeenCalledWith({ left: 60, top: -30, behavior: 'instant' })
+    fireEvent.pointerUp(card, { ...press, buttons: 0 })
+    fireEvent.click(card)
+    expect(address()).toBe('/quests')
+    // The next press is a press again.
+    fireEvent.pointerDown(card, { ...press, clientX: 240, clientY: 230 })
+    fireEvent.pointerUp(card, { ...press, buttons: 0 })
+    fireEvent.click(card)
+    expect(address()).toBe('/quests#milestone-1')
+  })
+
+  it('fills the tab, with the details only when you choose something, until Escape', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Fill the tab' }))
+    expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Milestone: Learn Rust/ }))
+    expect(details()).toBeTruthy()
+    const fill = () => screen.getByRole('button', { name: 'Fill the tab' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(address()).toBe('/quests')
+    expect(fill().getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(fill().getAttribute('aria-pressed')).toBe('false')
+    expect(details()).toBeTruthy()
+  })
+
   it('shows the same items as a table, with a search over all of them', async () => {
     await open('/quests?view=table')
     expect(screen.getByRole('row', { name: /Land a job/ })).toBeTruthy()
