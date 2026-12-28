@@ -23,7 +23,7 @@ import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { InputDialog } from '@/components/orb/InputDialog'
 import { LiveOrb } from '@/components/orb/LiveOrb'
 import { type Choice, type Flow, OrbWheel } from '@/components/orb/OrbWheel'
-import { type OrbAdds, useOrbMenu } from '@/components/orb/useOrbMenu'
+import { MENU_TONES, type OrbAdds, useOrbMenu } from '@/components/orb/useOrbMenu'
 import { readStored, writeStored } from '@/lib/devicePreference'
 import { FADE } from '@/lib/motion'
 import { followSource, stopWithoutOrb } from '@/lib/orbPlayer'
@@ -449,6 +449,7 @@ export function DockOrb({
               size={size}
               grow={grow}
               flow={flow}
+              tones={MENU_TONES}
               byKeyboard={byKeyboard && open}
               onHot={point}
               onUse={use}
