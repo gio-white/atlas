@@ -488,9 +488,11 @@ html body[data-scroll-locked] {
   /* The specular rim: 1px of light along the top edge, a fainter one along the bottom. */
   --glass-rim-top: rgb(255 255 255 / 0.85);
   --glass-rim-bottom: rgb(255 255 255 / 0.3);
-  /* The highlight that follows the pointer (`useSpecularLight`), inside and on the rim. */
-  --glass-spec: rgb(255 255 255 / 0.22);
-  --glass-spec-rim: rgb(255 255 255 / 0.95);
+  /* The light that follows the pointer (`useSpecularLight`, and the Habits matrix's sheen),
+     inside the glass and on its rim. Kept faint on purpose (Giorgio, 2026-12-28: "really more
+     subtle"): a hint of where the pointer is, not a spotlight. */
+  --glass-spec: rgb(255 255 255 / 0.08);
+  --glass-spec-rim: rgb(255 255 255 / 0.4);
   /* Text and icons resting on glass, and the shade pressed glass takes. */
   --glass-ink-dim: rgb(25 28 34 / 0.62);
   --glass-press: rgb(25 28 34 / 0.22);
@@ -540,8 +542,8 @@ html body[data-scroll-locked] {
   --glass-brightness: 0.96;
   --glass-rim-top: rgb(255 255 255 / 0.18);
   --glass-rim-bottom: rgb(255 255 255 / 0.06);
-  --glass-spec: rgb(255 255 255 / 0.07);
-  --glass-spec-rim: rgb(255 255 255 / 0.55);
+  --glass-spec: rgb(255 255 255 / 0.025);
+  --glass-spec-rim: rgb(255 255 255 / 0.18);
   --glass-ink-dim: rgb(255 255 255 / 0.65);
   --glass-press: rgb(0 0 0 / 0.5);
   --pill-ink: var(--brand-soft);
@@ -555,9 +557,9 @@ html body[data-scroll-locked] {
   isolation: isolate;
   background:
     radial-gradient(
-      180px circle at var(--spec-x) var(--spec-y),
+      260px circle at var(--spec-x) var(--spec-y),
       color-mix(in srgb, var(--glass-spec) calc(var(--spec) * 100%), transparent),
-      transparent 70%
+      transparent 75%
     ),
     linear-gradient(180deg, var(--glass-tint), var(--glass-tint-low));
   -webkit-backdrop-filter: blur(28px) saturate(var(--glass-saturate))
@@ -571,7 +573,7 @@ html body[data-scroll-locked] {
     inset 0 -1px 0 var(--glass-rim-bottom),
     inset 0 -10px 20px -12px var(--glass-inner),
     var(--glass-shadow);
-  transition: --spec 260ms var(--ease-soft);
+  transition: --spec 400ms var(--ease-soft);
 }
 
 /* The rim catches the pointer's light: a 1px ring (masked to the border box minus its content
@@ -584,7 +586,7 @@ html body[data-scroll-locked] {
   padding: 1px;
   border-radius: inherit;
   background: radial-gradient(
-    140px circle at var(--spec-x) var(--spec-y),
+    120px circle at var(--spec-x) var(--spec-y),
     color-mix(in srgb, var(--glass-spec-rim) calc(var(--spec) * 100%), transparent),
     transparent 70%
   );
@@ -1474,7 +1476,7 @@ main[data-calm] .glass-panel {
   --hm-ring-rest: rgb(25 28 34 / 0.14);
   --hm-track: rgb(25 28 34 / 0.05);
   --hm-check: var(--brand-ink);
-  --hm-sheen: rgb(255 255 255 / 0.45);
+  --hm-sheen: var(--glass-spec);
 }
 
 .dark {
@@ -1488,7 +1490,6 @@ main[data-calm] .glass-panel {
   --hm-ahead: rgb(255 255 255 / 0.16);
   --hm-ring-rest: rgb(255 255 255 / 0.15);
   --hm-track: rgb(0 0 0 / 0.22);
-  --hm-sheen: rgb(255 255 255 / 0.09);
 }
 
 /* A glass slab: blurred, saturated backdrop, tinted fill, a bright top rim and a faint bottom

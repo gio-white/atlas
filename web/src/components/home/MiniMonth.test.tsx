@@ -32,12 +32,14 @@ describe('MiniMonth', () => {
     expect(screen.getByText('15')).not.toHaveAttribute('aria-current')
   })
 
-  it("draws the shown day's month, rings it, and opens the calendar on the day you press", () => {
+  it("draws the shown day's month, highlights it, and opens the calendar on the day you press", () => {
     const onOpen = vi.fn()
     render(<MiniMonth today="2026-12-16" shown="2026-11-03" onOpen={onOpen} />)
     const month = screen.getByRole('figure')
     expect(month).toHaveAccessibleName(/2026/)
-    expect(screen.getByRole('button', { name: longDateLabel('2026-11-03') })).toHaveClass('ring-1')
+    expect(screen.getByRole('button', { name: longDateLabel('2026-11-03') })).toHaveClass(
+      'glass-pill',
+    )
     expect(screen.queryByRole('button', { current: 'date' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: longDateLabel('2026-11-20') }))
     expect(onOpen).toHaveBeenCalledTimes(1)

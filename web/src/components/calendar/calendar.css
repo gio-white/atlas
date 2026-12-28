@@ -97,10 +97,27 @@
 .cal-day:active {
   scale: 0.95;
 }
+/* The chosen day wears the warm glass pill of the tabs and switches (`MorphPill`), its number in
+   your colour as a chosen tab's name is. */
 .cal-day[aria-pressed="true"] {
+  z-index: 1;
+  box-shadow: none;
+}
+.cal-day[aria-pressed="true"]:not([data-level], .cal-day-small[aria-current="date"]) {
+  color: var(--pill-ink);
+}
+/* A softer glow than a tab's, so a small number stays readable at its brightest point. */
+.dark .cal-picked {
+  --pill-glow: color-mix(in srgb, var(--brand-soft) 34%, transparent);
+}
+/* Over a day that already has a colour (the heat map, or today in the year) the pill lets it
+   through and shows as its lit edge. */
+.cal-day:is([data-level], .cal-day-small[aria-current="date"]) .cal-picked {
+  background: none;
   box-shadow:
     0 0 0 2px var(--surface),
-    0 0 0 4px var(--ink);
+    0 0 0 4px var(--pill-ink),
+    0 0 18px 2px var(--pill-glow);
 }
 .cal-day:focus-visible {
   outline: 2px solid var(--accent);
