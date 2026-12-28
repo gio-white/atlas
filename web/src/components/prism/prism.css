@@ -806,7 +806,7 @@
   font-weight: 500;
   color: var(--ink);
 }
-.own-areas button:hover:not(:disabled) {
+.own-areas button:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--quiet-fill-hover);
 }
 .own-areas button:disabled {
