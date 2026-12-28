@@ -159,6 +159,16 @@ CREATE TABLE IF NOT EXISTS phone_delivery (
     PRIMARY KEY (id)
 );
 
+CREATE TABLE IF NOT EXISTS claude_change (
+    id INTEGER NOT NULL,
+    made_at DATETIME NOT NULL,
+    tool VARCHAR NOT NULL,
+    words VARCHAR NOT NULL,
+    asked JSON NOT NULL,
+    answer JSON NOT NULL,
+    PRIMARY KEY (id)
+);
+
 CREATE TABLE IF NOT EXISTS ambition (
     id INTEGER NOT NULL,
     title VARCHAR NOT NULL,

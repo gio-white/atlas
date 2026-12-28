@@ -43,6 +43,7 @@ describe('destinations', () => {
       'Appearance',
       'Screen time setup',
       'Devices',
+      'Claude',
       'Metrics',
       'All entries',
     ])
