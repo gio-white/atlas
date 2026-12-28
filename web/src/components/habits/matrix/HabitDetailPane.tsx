@@ -33,12 +33,11 @@ import {
 } from '@/lib/habits'
 import { paceSentence, percent, targetPeriodWord } from '@/lib/habitsPage'
 import { FADE, SPRING_PRESS } from '@/lib/motion'
+import { HEATMAP_DAYS } from '@/lib/pageViews'
 import { cn } from '@/lib/utils'
 
 import { RollingNumber } from './RollingNumber'
 
-/** How far back the heatmap reaches: 13 weeks. */
-const HEATMAP_DAYS = 91
 const NOTE_SAVE_MS = 700
 
 const HEAT_TONE: Record<string, string> = {
@@ -531,7 +530,7 @@ function StepButton({
       onClick={onClick}
       whileTap={{ scale: 0.88 }}
       transition={SPRING_PRESS}
-      className="hm-node grid size-7 place-items-center rounded-[9px] text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:opacity-40"
+      className="hm-node grid size-7 place-items-center rounded-full text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--hm-peach)] focus-visible:outline-none disabled:opacity-40"
     >
       {children}
     </motion.button>

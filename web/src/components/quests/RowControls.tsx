@@ -31,7 +31,7 @@ export function RowMenu({
       <DropdownMenuTrigger
         aria-label={label}
         className={cn(
-          'squircle inline-flex size-9 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:opacity-100',
+          'rounded-full inline-flex size-9 shrink-0 items-center justify-center text-muted hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none data-[state=open]:opacity-100',
           className,
         )}
       >

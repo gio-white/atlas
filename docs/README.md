@@ -15,7 +15,7 @@ How to install and run Atlas is in the root [README](../README.md).
 | [architecture/](architecture/) | How it is built: layers, tables, schema versions, API rules, frontend, CLI, config | [overview](architecture/overview.md) |
 | [domain/](domain/) | One file per feature, all with the same headings | the feature you are changing |
 | [data-sources/](data-sources/) | Data that arrives from devices, not from typing | [overview](data-sources/overview.md) |
-| [development/](development/) | Setup, workflow, parallel branches, testing, the docs gate | [workflow](development/workflow.md) |
+| [development/](development/) | Setup, workflow, design changes, parallel branches, testing, the docs gate | [workflow](development/workflow.md) |
 | [decisions/](decisions/) | Short records of choices that should not be re-argued | [0001](decisions/0001-local-first-single-user.md) |
 | [changelog/](changelog/) | What landed, per cycle | [how fragments work](changelog/README.md) |
 | [plans/](plans/) | Active plans and discussion briefs | [redesign brief](plans/redesign-brief.md), [open points](plans/open-points.md) |
@@ -46,6 +46,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/library/*` | `docs/domain/library.md` |
 | `server/src/phone/read.rs` | `docs/data-sources/phone-format.md`, `docs/domain/phone.md` |
 | `server/src/phone/*` | `docs/domain/phone.md`, `docs/data-sources/iphone-shortcut.md` |
+| `server/src/prism/*` | `docs/domain/prism.md` |
 | `server/src/health.rs` | `docs/domain/phone.md` |
 | `server/src/internet.rs` | `docs/domain/library.md` |
 | `server/src/captures/*` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
@@ -55,12 +56,14 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/home.rs` | `docs/domain/home.md`, `docs/architecture/performance.md` |
 | `server/src/port.rs` | `docs/architecture/migrations.md` |
 | `server/src/demo.rs` | `docs/architecture/cli.md` |
+| `server/src/demo/*` | `docs/architecture/cli.md` |
 | `server/src/cli.rs` | `docs/architecture/cli.md` |
 | `server/src/settings.rs` | `docs/architecture/configuration.md` |
 | `server/src/db/migrations*` | `docs/architecture/migrations.md` |
 | `server/src/db/legacy_habits.rs` | `docs/domain/habits.md`, `docs/architecture/migrations.md` |
 | `server/src/db/*` | `docs/architecture/data-model.md`, `docs/architecture/migrations.md`, the feature's `docs/domain/*.md` (Data model) |
 | `server/src/web/guard.rs` | `docs/architecture/api-conventions.md`, `docs/decisions/0033-who-may-talk-to-atlas.md` |
+| `server/src/web/once.rs` | `docs/architecture/api-conventions.md`, `docs/architecture/offline.md` |
 | `server/src/web/spa.rs` | `docs/architecture/frontend.md` |
 | `server/src/web/*` | `docs/architecture/api-conventions.md` |
 | `server/src/base/error.rs` | `docs/architecture/api-conventions.md` |
@@ -69,7 +72,11 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/drift.rs` | `docs/development/testing.md` |
 | `server/src/*` | `docs/architecture/overview.md` |
 | `tools/speech_server.py`, `tools/bench_capture.py` | `docs/domain/capture.md` |
-| `web/index.html` | `docs/architecture/performance.md` |
+| `web/index.html` | `docs/architecture/performance.md`, `docs/architecture/offline.md` |
+| `web/public/*` | `docs/architecture/offline.md` |
+| `web/src/service-worker.js` | `docs/architecture/offline.md` |
+| `web/src/lib/offline.ts`, `web/src/lib/waiting.ts` | `docs/architecture/offline.md`, `docs/decisions/0039-the-phone-keeps-a-copy.md` |
+| `web/src/components/shell/OfflineNote.tsx` | `docs/architecture/offline.md`, `docs/product/navigation.md` |
 | `web/src/App.tsx` | `docs/product/navigation.md` |
 | `web/src/components/Layout.tsx` | `docs/product/navigation.md` |
 | `web/src/lib/nav.ts` | `docs/product/navigation.md` |
@@ -82,8 +89,13 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/home/WeekCard.tsx` | `docs/domain/home.md`, `docs/domain/time-blocks.md` |
 | `web/src/components/home/HabitTiles.tsx` | `docs/domain/home.md`, `docs/domain/habits.md` |
 | `web/src/components/home/PinnedQuests.tsx` | `docs/domain/home.md`, `docs/domain/quests.md` |
+| `web/src/components/home/GoalLine.tsx` | `docs/domain/home.md`, `docs/domain/quests.md` |
 | `web/src/components/home/ChallengeBlock.tsx` | `docs/domain/home.md`, `docs/domain/challenges.md` |
+| `web/src/components/home/BalanceCard.tsx`, `web/src/components/home/EnergyLine.tsx` | `docs/domain/home.md`, `docs/domain/prism.md` |
 | `web/src/components/home/*` | `docs/domain/home.md` |
+| `web/src/components/prism/*` | `docs/domain/prism.md`, `docs/product/design-system.md` |
+| `web/src/pages/prism/*` | `docs/domain/prism.md`, `docs/product/navigation.md` |
+| `web/src/lib/prism.ts` | `docs/domain/prism.md` |
 | `web/src/components/glass/*` | `docs/product/design-system.md` |
 | `web/src/lib/glassMap.ts` | `docs/product/design-system.md` |
 | `web/src/pages/habits/ChallengesPage.tsx` | `docs/domain/challenges.md`, `docs/product/navigation.md` |
@@ -119,10 +131,11 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/habitMatrix.ts` | `docs/domain/habits.md` |
 | `web/src/components/habits/matrix/*` | `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0026-habits-glass-matrix.md` |
-| `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md` |
+| `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
 | `web/src/pages/HealthPage.tsx` | `docs/product/navigation.md` |
 | `web/src/pages/FocusPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
+| `web/src/pages/ToolsPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
 | `web/src/components/focus/*` | `docs/domain/focus.md` |
 | `web/src/components/shell/useFullscreen.ts`, `FullscreenButton.tsx` | `docs/product/navigation.md`, `docs/domain/focus.md` |
 | `web/src/lib/focus*.ts` | `docs/domain/focus.md` |
@@ -134,8 +147,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/homeSphere.ts` | `docs/domain/home.md` |
 | `web/src/lib/spectrum.ts` | `docs/domain/home.md` |
 | `web/src/lib/glassOrb.ts` | `docs/domain/home.md` |
-| `web/src/lib/orbPlace.ts` | `docs/domain/home.md` |
-| `web/src/lib/orbRail.ts` | `docs/domain/home.md` |
+| `web/src/lib/orbWheel.ts` | `docs/domain/home.md` |
 | `web/src/lib/pinnedQuests.ts` | `docs/domain/home.md`, `docs/domain/quests.md` |
 | `web/src/lib/orbPlayer.ts` | `docs/domain/home.md`, `docs/domain/focus.md` |
 | `web/src/components/orb/*` | `docs/domain/home.md` |

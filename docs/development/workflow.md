@@ -4,6 +4,9 @@ One topic per branch, one PR per branch, checks green before every commit. When 
 branches run at once, follow [parallel work](parallel-work.md). Docs change in the same commit
 as the code ([docs-sync](docs-sync.md)).
 
+A new or changed design is agreed in the playground before it is built
+([design changes](design-changes.md)).
+
 ## Rust tooling
 
 The server is built, tested, and checked with `cargo`: `cargo atlas serve` to run it, `cargo test`, `cargo clippy --all-targets`, and `cargo fmt`. While you work on it, `cargo run -- serve` builds faster and runs slower.

@@ -2,6 +2,8 @@
 
 Personal life tracker for one person, on your own computer. It records what you did, layers habits on top of that record, plans what you want to achieve as quests, and works out all progress when you look.
 
+On a phone, open Atlas's `https` address and add it to the Home Screen; it then also [opens without the computer](docs/architecture/offline.md).
+
 This README is how to install and run it. How it is built, every feature, the API, and configuration live in the docs: start at [docs/README.md](docs/README.md).
 
 ## Requirements

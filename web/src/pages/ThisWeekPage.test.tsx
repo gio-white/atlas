@@ -108,7 +108,7 @@ describe('ThisWeekPage', () => {
   it('shows the five blocks with the change from last week', async () => {
     api.getThisWeek.mockResolvedValue(WEEK)
     render(
-      <MemoryRouter initialEntries={['/stats/week?on=2026-11-08']}>
+      <MemoryRouter initialEntries={['/prism/week?on=2026-11-08']}>
         <ThisWeekPage />
       </MemoryRouter>,
     )

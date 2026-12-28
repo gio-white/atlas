@@ -13,13 +13,14 @@ import {
 } from './nav'
 
 describe('destinations', () => {
-  it('lists the five rail destinations in order, with Settings apart', () => {
+  it('lists the six destinations in dock order, with Settings apart', () => {
     expect(DESTINATIONS.map((destination) => destination.label)).toEqual([
       'Home',
       'Quests',
       'Habits',
-      'Stats',
+      'Prism',
       'Library',
+      'Tools',
     ])
     expect(SETTINGS.label).toBe('Settings')
   })
@@ -31,7 +32,8 @@ describe('destinations', () => {
       'Inbox',
       'Plan',
     ])
-    expect(SECTIONS.stats.tabs.map((tab) => tab.label)).toEqual([
+    expect(SECTIONS.prism.tabs.map((tab) => tab.label)).toEqual([
+      'Overview',
       'This week',
       'Sleep',
       'Screen time',
@@ -81,7 +83,7 @@ describe('activeDestination', () => {
     expect(activeDestination('/quests/goals/4')).toBe('quests')
     expect(activeDestination('/quests/side-quests/2/')).toBe('quests')
     expect(activeDestination('/habit/meditate')).toBe('habits')
-    expect(activeDestination('/stats/screen-time')).toBe('stats')
+    expect(activeDestination('/prism/screen-time')).toBe('prism')
     expect(activeDestination('/library/books')).toBe('library')
   })
 
@@ -99,7 +101,8 @@ describe('sectionFor', () => {
   it('finds the section a tab belongs to, and none for detail pages', () => {
     expect(sectionFor('/quests')).toBe('quests')
     expect(sectionFor('/quests/plan/')).toBe('quests')
-    expect(sectionFor('/stats/sleep')).toBe('stats')
+    expect(sectionFor('/prism/sleep')).toBe('prism')
+    expect(sectionFor('/prism/balance')).toBeNull()
     expect(sectionFor('/settings/devices')).toBe('settings')
     expect(sectionFor('/quests/goals/4')).toBeNull()
     expect(sectionFor('/habits/challenges')).toBe('habits')
@@ -124,6 +127,10 @@ describe('pageTitle', () => {
     expect(pageTitle('/library/all')).toEqual({
       title: 'Everything',
       parent: { label: 'Library', to: '/library' },
+    })
+    expect(pageTitle('/prism/balance')).toEqual({
+      title: 'Balance',
+      parent: { label: 'Prism', to: '/prism' },
     })
     expect(pageTitle('/journal').parent?.label).toBe('Home')
   })

@@ -51,8 +51,10 @@ fn begin(demo: bool) -> (Arc<App>, Router) {
     let app = Arc::new(App::new(db, settings));
     if demo {
         let day = Day::parse("2026-12-24").unwrap();
-        app.store(clock, |store| demo::load(store, day, false))
-            .unwrap();
+        app.store(clock, |store| {
+            demo::load(store, day, demo::Demo::Weeks, false)
+        })
+        .unwrap();
     }
     let router = web::router(app.clone(), routes(), None);
     (app, router)
@@ -171,6 +173,7 @@ scenarios! {
     demo_data = "demo",
     habits = "habits",
     library = "library",
+    prism = "prism",
     quests = "quests",
     screen_and_sleep = "screen-and-sleep",
     sessions = "sessions",

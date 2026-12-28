@@ -224,7 +224,7 @@ function Parts({ day, detail, ahead }: { day: string; detail: DayDetail; ahead: 
           icon={BedDouble}
           tone="text-blue"
           title="Sleep"
-          to="/stats/sleep"
+          to="/prism/sleep"
           day={day}
           figure={formatMinutes(figures.sleep_minutes)}
         >
@@ -238,7 +238,7 @@ function Parts({ day, detail, ahead }: { day: string; detail: DayDetail; ahead: 
           icon={Smartphone}
           tone="text-cyan"
           title="Screen time"
-          to="/stats/screen-time"
+          to="/prism/screen-time"
           day={day}
           figure={formatMinutes(screen)}
         >

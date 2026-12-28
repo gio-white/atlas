@@ -70,7 +70,7 @@ describe('Sleep details', () => {
     expect(within(dialog).getByText('Steady', { exact: false })).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Open Sleep' })).toHaveAttribute(
       'href',
-      '/stats/sleep?on=2026-11-12',
+      '/prism/sleep?on=2026-11-12',
     )
   })
 })
@@ -127,7 +127,7 @@ describe('Screen time details', () => {
     expect(within(dialog).getByText('Most use after 22:00.')).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Open Screen time' })).toHaveAttribute(
       'href',
-      '/stats/screen-time',
+      '/prism/screen-time',
     )
   })
 })

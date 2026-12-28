@@ -36,7 +36,7 @@ const PREVIOUS: Record<Period, string> = {
   month: 'last month',
 }
 
-/** Stats → Screen time: the score and each day first, then where the time went, in the colours
+/** Prism → Screen time: the score and each day first, then where the time went, in the colours
  * of Good, Neutral and Bad, then devices, hours and the trend. */
 export function ScreenPage() {
   const asOf = useAsOf()

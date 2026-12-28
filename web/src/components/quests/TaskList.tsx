@@ -341,7 +341,7 @@ function AddTask({ home, label, onAdded }: { home: TaskHome; label: string; onAd
     return (
       <button
         type="button"
-        className="inline-flex min-h-10 items-center gap-2 self-start rounded-lg px-2 text-sm text-muted hover:bg-raised hover:text-ink"
+        className="inline-flex min-h-10 items-center gap-2 self-start rounded-full px-3 text-sm text-muted hover:bg-raised hover:text-ink"
         onClick={() => setOpen(true)}
       >
         <Plus className="size-4" aria-hidden />

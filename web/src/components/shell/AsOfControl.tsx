@@ -42,12 +42,12 @@ export function AsOfControl({
               : `${longDateLabel(asOf)}. View another date`
           }
           className={cn(
-            'inline-flex min-h-9 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+            'inline-flex min-h-9 min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-medium motion-safe:transition-colors motion-safe:duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
             elsewhere
-              ? 'rounded-full border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
+              ? 'border border-warn/40 bg-warn/10 text-ink hover:bg-warn/20'
               : hero
-                ? 'hero-pill rounded-full px-3 font-normal text-ink/85 hover:text-ink data-[state=open]:text-ink'
-                : 'glass press relative rounded-full px-3 text-[var(--glass-ink-dim)] hover:text-ink data-[state=open]:text-ink',
+                ? 'hero-pill font-normal text-ink/85 hover:text-ink data-[state=open]:text-ink'
+                : 'glass press relative text-[var(--glass-ink-dim)] hover:text-ink data-[state=open]:text-ink',
           )}
         >
           {(!hero || !elsewhere) && <CalendarDays className="size-4 shrink-0" aria-hidden />}

@@ -197,3 +197,211 @@
 .habit-extra {
   stroke: var(--tier-gold);
 }
+
+/* Sleep and Screen time as low cards (`StatusStack`): the figure beside seven small bars. */
+.status-line {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+}
+
+.mini-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.mini-bars li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  color: var(--muted);
+}
+
+.mini-bars li[data-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mini-slot {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--glass-inset);
+}
+
+.mini-slot > span {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.mini-slot i {
+  display: block;
+}
+
+/* Quests (`GoalLine`): a line per pinned goal in your colour, in cold blue once it went quiet. The
+   parts stand under each other until the card is wide enough for one line. */
+.goal-line {
+  --goal: var(--brand);
+  --goal-soft: var(--brand-soft);
+  display: grid;
+  grid-template-areas: "ring name" "road road" "next next";
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.8rem;
+  border-radius: 20px;
+  background: var(--glass-inset);
+}
+
+.goal-line[data-cold] {
+  --goal: var(--blue-strong);
+  --goal-soft: var(--blue);
+}
+
+.goal-ring {
+  position: relative;
+  display: grid;
+  grid-area: ring;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.goal-ring svg {
+  position: absolute;
+  inset: 0;
+  stroke-width: 4.5;
+}
+
+.goal-ring circle {
+  stroke: var(--quiet-fill);
+}
+
+.goal-ring circle[data-fill] {
+  stroke: var(--goal);
+  stroke-linecap: round;
+}
+
+.goal-name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.goal-road {
+  grid-area: road;
+  min-width: 0;
+  padding: 0.5rem 0.3rem 0;
+}
+
+.goal-way {
+  position: relative;
+  height: 4px;
+  margin: 6px 6px 10px;
+  border-radius: 4px;
+  background: var(--quiet-fill-hover);
+}
+
+.goal-way > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--goal) 35%, transparent), var(--goal));
+}
+
+.goal-way > span {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 2px var(--muted);
+}
+
+.goal-way > span[data-done] {
+  background: var(--goal);
+  box-shadow: none;
+}
+
+.goal-way > span[data-kind="today"] {
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  background: radial-gradient(circle at 35% 28%, #fff, var(--goal-soft) 40%, var(--goal));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--goal) 70%, transparent);
+}
+
+.goal-way > span[data-kind="target"] {
+  width: 4px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.goal-effort {
+  display: none;
+}
+
+.goal-effort i {
+  flex: 1;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--goal) 45%, transparent);
+}
+
+.goal-effort i:last-of-type {
+  background: var(--goal);
+}
+
+.goal-effort i[data-empty] {
+  background: var(--quiet-fill);
+}
+
+.goal-next {
+  display: flex;
+  grid-area: next;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  margin-top: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--quiet-fill);
+}
+
+@container (min-width: 38rem) {
+  .goal-line {
+    grid-template-areas: "ring name road next";
+    grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1.05fr);
+    padding: 0.6rem 0.7rem 0.6rem 0.8rem;
+  }
+
+  .goal-road {
+    padding: 0.4rem 0 0;
+  }
+
+  .goal-next {
+    margin: 0;
+  }
+}
+
+@container (min-width: 46rem) {
+  .goal-line {
+    grid-template-areas: "ring name road effort next";
+    grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1.15fr) 3.6rem minmax(0, 1.05fr);
+  }
+
+  .goal-effort {
+    display: flex;
+    grid-area: effort;
+    align-items: flex-end;
+    gap: 3px;
+    height: 2.1rem;
+  }
+}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
+import { BalanceCard } from '@/components/home/BalanceCard'
 import { ChallengeBlock } from '@/components/home/ChallengeBlock'
+import { EnergyLine } from '@/components/home/EnergyLine'
 import {
   type HabitsToday,
   HabitsTodayBlock,
@@ -16,6 +18,7 @@ import {
   sleepDaysToLoad,
   sleepGoal,
 } from '@/components/home/StatusBlocks'
+import { StatusStack } from '@/components/home/StatusStack'
 import { WeekCard } from '@/components/home/WeekCard'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type DialogTask, TimeBlockDialog } from '@/components/quests/time/TimeBlockDialog'
@@ -23,10 +26,13 @@ import { useSessionActions } from '@/components/quests/time/useSessionActions'
 import { StatusToast } from '@/components/ui/status-toast'
 import {
   type ChallengesView,
+  type EnergyView,
   earlyHome,
   getChallenges,
+  getEnergy,
   getHome,
   getPinnedGoals,
+  getPrism,
   getScreenDaily,
   getScreenDashboard,
   getSleepView,
@@ -34,20 +40,21 @@ import {
   getWeekSoFar,
   type HomeAnswer,
   type PinnedGoals,
+  type PrismView,
   type ScreenDashboard,
   type SleepView,
   type TodayQuests,
   type WeekSoFar,
 } from '@/lib/api'
-import { useShell } from '@/lib/asOf'
+import { useDaySearch, useShell } from '@/lib/asOf'
 import { homeChallenges } from '@/lib/challenges'
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
-import { useFocusTools } from '@/lib/homeHero'
 import { recentWeeks } from '@/lib/homeWeeks'
+import { isOffline } from '@/lib/offline'
 import { viewKey } from '@/lib/pageViews'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useMediaQuery, WIDE } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
-import { cn, todayIso } from '@/lib/utils'
+import { todayIso } from '@/lib/utils'
 import { keepOnDevice, keepView, peekView, useRememberedView } from '@/lib/viewCache'
 
 /** Every source Home reads. A source that fails is null, and only its blocks say so. */
@@ -62,7 +69,14 @@ export type HomeData = {
   screenDays: ScreenDashboard['daily'] | null
   /** Your challenges, for the event card. */
   challenges: ChallengesView | null
+  /** Your balance, for the card beside Quests. */
+  prism: PrismView | null
+  /** Today's energy and the last seven days'. */
+  energy: EnergyView | null
 }
+
+/** The days of trend Prism's two cards ask for: Energy draws them. */
+const PRISM_DAYS = 7
 
 /** Daily screen time bars from the Week view's first Monday to the As of day, which also hold
  * the Day view's last seven days: one request. */
@@ -81,6 +95,8 @@ const homeSources: { [K in keyof HomeData]: (asOf: string) => Promise<NonNullabl
     week: getWeekSoFar,
     challenges: getChallenges,
     quests: getPinnedGoals,
+    prism: (asOf) => getPrism(asOf, PRISM_DAYS),
+    energy: (asOf) => getEnergy(asOf, PRISM_DAYS),
   }
 
 const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
@@ -88,9 +104,9 @@ const ALL_SOURCES = Object.keys(homeSources) as (keyof HomeData)[]
 /** Writing Home down waits for a quiet moment after the last change. */
 const KEEP_AFTER_MS = 500
 
-/** What a habit change can move: the Habits block, Habits kept in This week so far, and the
- * challenges, which are windows over habits. */
-const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges']
+/** What a habit change can move: the Habits block, Habits kept in This week so far, the
+ * challenges, which are windows over habits, and your balance, which counts them. */
+const HABIT_SOURCES: (keyof HomeData)[] = ['habits', 'week', 'challenges', 'prism']
 
 function homeData(asOf: string, home: HomeAnswer): HomeData {
   return {
@@ -102,6 +118,8 @@ function homeData(asOf: string, home: HomeAnswer): HomeData {
     week: home.week,
     challenges: home.challenges,
     quests: home.quests,
+    prism: home.prism,
+    energy: home.energy,
   }
 }
 
@@ -117,28 +135,37 @@ export async function rememberEarlyHome(): Promise<void> {
 }
 
 /** Loads `keys`, a source that fails as null. The whole of Home is one request; if that fails, each
- * source is asked for on its own, so one that is broken does not take the others with it. */
-async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial<HomeData>> {
+ * source is asked for on its own, so one that is broken does not take the others with it. Without
+ * the computer only the whole is saved on the device, so any part is taken from there. */
+export async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<Partial<HomeData>> {
   if (keys === ALL_SOURCES) {
     const home = await getHome(asOf).catch(() => null)
     if (home !== null) return homeData(asOf, home)
+  } else if (isOffline()) {
+    const home = await getHome(asOf).catch(() => null)
+    if (home !== null) {
+      const all = homeData(asOf, home)
+      return Object.fromEntries(keys.map((key) => [key, all[key]]))
+    }
   }
   const values = await Promise.all(keys.map((key) => homeSources[key](asOf).catch(() => null)))
   return Object.fromEntries(keys.map((key, index) => [key, values[index]]))
 }
 
 /**
- * Home: the single daily entry point. A hero with a quote, your day as a dial, the month and the
- * focus tools over a background you choose; then Sleep and Screen time, This week (which also asks
- * about sessions without an answer) beside your Habits, a running challenge, and your quests. Each card is a doorway into its
- * section. The header floats over the hero (see `Layout`).
+ * Home: the single daily entry point. A hero with a quote over a background you choose, then on a
+ * wide screen three rows: the month, your day as a dial, Sleep, Screen time and Energy; This week
+ * (which also asks about sessions without an answer) beside your Habits; your quests beside your
+ * balance, after a running challenge. Narrower, your day comes first and Sleep and Screen time are
+ * larger cards under it.
+ * Each card is a doorway into its section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
   const { asOf, setAsOf, openCalendar } = useShell()
   const [params] = useSearchParams()
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const on = params.get('on')
-  const search = on === null ? '' : new URLSearchParams({ on }).toString()
+  const search = useDaySearch()
   const [data, setData] = useRememberedView<Partial<HomeData>>(viewKey.home(asOf))
   // The next time the app opens today, it starts from here while it reads again. Kept only once
   // everything loaded, and from the day's own answer: `data` can still be the day you came from.
@@ -163,7 +190,12 @@ export function HomePage() {
         return turn
       })
       const all = await loadHome(asOf, keys)
-      const newest = keys.filter((key, index) => turns.current[key] === mine[index])
+      const newest = keys.filter(
+        (key, index) =>
+          turns.current[key] === mine[index] &&
+          // With the computer away and nothing saved, a card keeps what it shows.
+          !(all[key] === null && isOffline()),
+      )
       return Object.fromEntries(newest.map((key) => [key, all[key]])) as Partial<HomeData>
     },
     [asOf],
@@ -225,8 +257,19 @@ export function HomePage() {
     return () => clearTimeout(timer)
   }, [hash, weekShown, reduced])
 
-  // The cards leave room for the focus tools at the right edge, while they show.
-  const tools = useFocusTools() === 'shown'
+  const wide = useMediaQuery(WIDE)
+  const sleep = {
+    sleep: data?.sleep ?? null,
+    goal: sleepGoal(data?.habits ?? null),
+    asOf,
+    search,
+  }
+  const screen = {
+    days: data?.screenDays ?? null,
+    limit: screenLimit(data?.screen ?? null, data?.habits ?? null),
+    asOf,
+    search,
+  }
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
   const schedule = (task: DialogTask | null) => setScheduling({ task })
@@ -239,38 +282,41 @@ export function HomePage() {
         asOf={asOf}
         onAsOfChange={setAsOf}
         onOpenCalendar={openCalendar}
+        status={
+          wide ? (
+            <StatusStack
+              loading={data === null}
+              screen={data?.screen ?? null}
+              energy={data?.energy ?? null}
+              {...sleep}
+              {...screen}
+            />
+          ) : null
+        }
       />
       <div
-        className={cn(
-          'mx-auto flex w-full flex-col gap-5 px-4 py-5 md:gap-6 md:px-6 md:py-6',
-          tools && 'lg:pr-24',
-        )}
+        className="mx-auto flex w-full flex-col gap-5 px-4 py-5 md:px-6"
         aria-busy={data === null}
       >
         <StatusToast message={status} />
         {error !== null && <PageError message={error} />}
 
-        {/* Sleep and Screen time in one low row, then the week beside your habits, both as tall
-            as the taller one. One column on a phone. */}
-        {data !== null && (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-            <SleepCard
-              sleep={data.sleep ?? null}
-              goal={sleepGoal(data.habits ?? null)}
-              asOf={asOf}
-              search={search}
-            />
-            <ScreenCard
-              today={data.screen ?? null}
-              days={data.screenDays ?? null}
-              limit={screenLimit(data.screen ?? null, data.habits ?? null)}
+        {data !== null && !wide && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <SleepCard {...sleep} />
+            <ScreenCard today={data.screen ?? null} {...screen} />
+            <EnergyLine
+              className="md:col-span-2"
+              energy={data.energy ?? null}
               asOf={asOf}
               search={search}
             />
           </div>
         )}
+        {/* The week beside your habits, both as tall as the taller one; four columns of habits get
+            more of the row. */}
         {data !== null && (
-          <div className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)] xl:has-[.habits-wide]:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
             <WeekCard
               today={data.today ?? null}
               week={data.week ?? null}
@@ -290,12 +336,15 @@ export function HomePage() {
           <ChallengeBlock challenges={homeChallenges(data.challenges)} search={search} />
         )}
         {data !== null && (
-          <PinnedQuests
-            quests={data.quests ?? null}
-            asOf={asOf}
-            search={search}
-            onChanged={refreshQuests}
-          />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.95fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.42fr)_minmax(0,1fr)]">
+            <PinnedQuests
+              quests={data.quests ?? null}
+              asOf={asOf}
+              search={search}
+              onChanged={refreshQuests}
+            />
+            <BalanceCard prism={data.prism ?? null} search={search} />
+          </div>
         )}
         {data === null && <PageLoading />}
       </div>

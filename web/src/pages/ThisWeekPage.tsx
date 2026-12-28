@@ -26,7 +26,7 @@ import { cn, todayIso } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
 /**
- * Stats → This week: one Monday–Sunday week in five cards, each with one figure, its change from
+ * Prism → This week: one Monday–Sunday week in five cards, each with one figure, its change from
  * the same days of the week before, its seven days, and the rest folded below. The week is the one holding the shell's `?on=` date, counted up to that day.
  */
 export function ThisWeekPage() {
@@ -193,7 +193,7 @@ export function ThisWeekPage() {
 
         <WeekFigure
           title="Sleep"
-          to="/stats/sleep"
+          to="/prism/sleep"
           search={search}
           className="xl:col-span-2"
           empty={now.sleep_nights === 0 ? 'No sleep data this week.' : undefined}
@@ -225,7 +225,7 @@ export function ThisWeekPage() {
 
         <WeekFigure
           title="Screen time"
-          to="/stats/screen-time"
+          to="/prism/screen-time"
           search={search}
           className="xl:col-span-2"
           empty={now.screen_total === null ? 'No screen time data this week.' : undefined}

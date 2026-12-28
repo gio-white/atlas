@@ -19,12 +19,13 @@ use crate::library;
 type Fields = Map<String, Value>;
 
 /// Links written as a slug: the column, its name in the file, and the table it points at.
-const BY_SLUG: [(&str, &str, &str); 5] = [
+const BY_SLUG: [(&str, &str, &str); 6] = [
     ("metric_id", "metric", Metric::NAME),
     ("habit_id", "habit", Habit::NAME),
     ("category_id", "category", ScreenCategory::NAME),
     ("app_id", "app", ScreenApp::NAME),
     ("device_id", "device", ScreenDevice::NAME),
+    ("area_id", "area", Area::NAME),
 ];
 
 /// Quest items, each with its section of the file. A row links to one by `<kind>_id`.
@@ -75,6 +76,16 @@ const CLEARED: [&str; 33] = [
     "metric",
 ];
 
+/// Your areas and seasons. A file from before version 25 knows nothing of them, so replacing
+/// with it leaves them, without the links to what it replaces.
+const CLEARED_AREAS: [&str; 5] = [
+    "season_focus",
+    "season",
+    "area_link",
+    "sub_area",
+    "life_area",
+];
+
 pub fn routes() -> Vec<Route> {
     vec![
         get("/export", |store, _| json(export(store)?)),
@@ -102,6 +113,16 @@ pub fn export(store: &Store<'_>) -> Result<Value> {
     let mut stages = out.children::<SleepSessionStage>("session_id", "started_at")?;
     let mut challenge_habits = out.children::<ChallengeHabit>("challenge_id", "position, id")?;
     let mut totals = out.children::<ChallengeTotal>("challenge_id", "position, id")?;
+    let mut focus = out.children::<SeasonFocus>("season_id", "id")?;
+    let mut sub_areas: HashMap<i64, Vec<String>> = HashMap::new();
+    let mut sub_area_names = HashMap::new();
+    for sub_area in store.rows::<SubArea>("ORDER BY id", [])? {
+        sub_area_names.insert(sub_area.id, sub_area.name.clone());
+        sub_areas
+            .entry(sub_area.area_id)
+            .or_default()
+            .push(sub_area.name);
+    }
     let mut topics: HashMap<i64, Vec<String>> = HashMap::new();
     for (title, topic) in store.query(
         "SELECT title_id, slug FROM library_title_topic
@@ -166,6 +187,17 @@ pub fn export(store: &Store<'_>) -> Result<Value> {
             }
             row.insert("totals".into(), totals.into());
         })?,
+        "areas": out.rows::<Area>("position, id", |area, row| {
+            row.insert("sub_areas".into(), sub_areas.remove(&area.id).into());
+        })?,
+        "area_links": out.rows::<AreaLink>("id", |link, row| {
+            row.shift_remove("sub_area_id");
+            let name = link.sub_area_id.and_then(|id| sub_area_names.get(&id));
+            row.insert("sub_area".into(), name.cloned().into());
+        })?,
+        "seasons": out.rows::<Season>("starts_on", |season, row| {
+            row.insert("focus".into(), focus.remove(&season.id).into());
+        })?,
         "notes": out.rows::<Note>("occurred_on, id", |_, row| {
             row.shift_remove("capture_item_id");
             let habit = row.shift_remove("habit").filter(|slug| !slug.is_null());
@@ -177,7 +209,16 @@ pub fn export(store: &Store<'_>) -> Result<Value> {
         "entries": out.rows::<Entry>("occurred_on, id", |_, _| {})?,
     });
     // A list nothing was put in is an empty one.
-    let lists = ["rules", "marks", "notes", "topics", "stages", "habits"];
+    let lists = [
+        "rules",
+        "marks",
+        "notes",
+        "topics",
+        "stages",
+        "habits",
+        "sub_areas",
+        "focus",
+    ];
     for rows in file.as_object_mut().into_iter().flat_map(Map::values_mut) {
         for row in rows.as_array_mut().into_iter().flatten() {
             for list in lists {
@@ -324,6 +365,11 @@ struct Import<'a> {
 impl Import<'_> {
     fn run(&mut self, replace: bool) -> Result<Imported> {
         let (ignored_sections, notes) = self.drop_old_sections();
+        if self.version >= 25 && (replace || self.has_first_areas_only()?) {
+            for table in CLEARED_AREAS {
+                self.store.run(&format!("DELETE FROM {table}"), [])?;
+            }
+        }
         if replace {
             for table in CLEARED {
                 self.store.run(&format!("DELETE FROM {table}"), [])?;
@@ -337,12 +383,41 @@ impl Import<'_> {
         self.health()?;
         self.quests()?;
         self.challenges()?;
+        self.areas()?;
         self.notes()?;
         Ok(Imported {
             schema_version: self.version,
             ignored_sections,
             notes,
         })
+    }
+
+    /// Whether the areas and what counts toward them are still what a new database starts with: a
+    /// backup loaded into one brings its own. Anything you changed is yours and stays.
+    fn has_first_areas_only(&self) -> Result<bool> {
+        let used = "SELECT EXISTS (SELECT 1 FROM habit) OR EXISTS (SELECT 1 FROM goal)
+                 OR EXISTS (SELECT 1 FROM season) OR EXISTS (SELECT 1 FROM sub_area)";
+        let used = self.store.query(used, [], |row| row.get::<_, bool>(0))?;
+        let areas: Vec<Area> = self.store.rows("ORDER BY position, id", [])?;
+        let links: Vec<AreaLink> = self.store.rows("ORDER BY id", [])?;
+        if used.contains(&true) || areas.len() != FIRST_AREAS.len() {
+            return Ok(false);
+        }
+        let mut each = areas.iter().zip(FIRST_AREAS).enumerate();
+        Ok(each.all(|(position, (area, (name, readings)))| {
+            let own = links.iter().filter(|link| link.area_id == area.id);
+            let counted: Vec<_> = own
+                .map(|link| (link.reading, link.importance, link.target))
+                .collect();
+            let first = readings.iter();
+            let first: Vec<_> = first
+                .map(|(reading, importance)| (Some(*reading), *importance, None))
+                .collect();
+            area.name == name
+                && area.position == position as i64
+                && area.archived_at.is_none()
+                && counted == first
+        }))
     }
 
     /// Takes out what older versions had and Atlas no longer does, and says so.
@@ -857,6 +932,69 @@ impl Import<'_> {
         Ok(())
     }
 
+    /// Areas are brought up to date by slug, and a link by what it links. A season that starts
+    /// on the day of one that is there already is left out.
+    fn areas(&mut self) -> Result<()> {
+        if self.version < 25 {
+            return Ok(());
+        }
+        for mut raw in self.section("areas")? {
+            let names = column_of::<Option<Vec<String>>>(&raw, "sub_areas")?.unwrap_or_default();
+            raw.shift_remove("sub_areas");
+            let area: Area = self.merge(raw, object!({"position": 0}))?;
+            for name in names {
+                if self.sub_area(area.id, &name)?.is_none() {
+                    self.store.add(SubArea {
+                        id: 0,
+                        area_id: area.id,
+                        name,
+                    })?;
+                }
+            }
+        }
+        for mut raw in self.section("area_links")? {
+            let name: Option<String> = column_of(&raw, "sub_area")?;
+            raw.shift_remove("sub_area");
+            let mut link: AreaLink = self.read(raw, object!({"importance": 3}))?;
+            if let Some(name) = name {
+                let found = self.sub_area(link.area_id, &name)?;
+                let found = found.ok_or_else(|| Error::no_slug("sub-area", &name))?;
+                link.sub_area_id = Some(found.id);
+            }
+            let same: Option<AreaLink> = self.store.first(
+                "WHERE area_id = ? AND habit_id IS ? AND goal_id IS ? AND reading IS ?",
+                rusqlite::params![link.area_id, link.habit_id, link.goal_id, link.reading],
+            )?;
+            match same {
+                Some(same) => {
+                    link.id = same.id;
+                    self.store.save(&link)?;
+                }
+                None => self.store.insert(&mut link)?,
+            }
+        }
+        for mut raw in self.section("seasons")? {
+            let focus = rows_in(&mut raw, "focus")?;
+            let season: Season = self.read(raw, object!({"days": 90}))?;
+            let same: Option<Season> = self
+                .store
+                .first("WHERE starts_on = ?", [season.starts_on])?;
+            if same.is_some() {
+                continue;
+            }
+            let season = self.store.add(season)?;
+            for row in focus {
+                self.add::<SeasonFocus>(row, object!({"season_id": season.id}))?;
+            }
+        }
+        Ok(())
+    }
+
+    fn sub_area(&self, area: i64, name: &str) -> Result<Option<SubArea>> {
+        let params = rusqlite::params![area, name];
+        self.store.first("WHERE area_id = ? AND name = ?", params)
+    }
+
     fn notes(&mut self) -> Result<()> {
         for mut raw in self.section("notes")? {
             let link = raw.shift_remove("link").filter(|link| !link.is_null());
@@ -932,6 +1070,65 @@ mod tests {
     }
 
     #[test]
+    fn a_file_added_to_your_own_areas_leaves_them() {
+        let zone = jiff::tz::TimeZone::get("Europe/Rome").unwrap();
+        let clock = Clock(Instant::parse("2026-12-24T10:00:00Z"));
+        let database = || crate::db::open_in_memory(&zone, clock).unwrap();
+        let demo = database();
+        let demo = Store {
+            db: &demo,
+            zone: &zone,
+            clock,
+        };
+        crate::demo::load(&demo, demo.today(), crate::demo::Demo::Weeks, false).unwrap();
+        // The file says nothing of a sixth area, nor of a sleep link.
+        let mut file = export(&demo).unwrap();
+        let links = file["area_links"].as_array_mut().unwrap();
+        links.retain(|link| link["reading"] != "asleep_minutes");
+
+        let sleeps = "SELECT count(*) FROM area_link WHERE reading = 'ASLEEP_MINUTES'";
+        let areas = "SELECT count(*) FROM life_area";
+        let learning = "INSERT INTO life_area (slug, name, position, created_at)
+                        VALUES ('learning', 'Learning', 5, '2026-12-24 10:00:00.000000')";
+        for (change, kept_sleep, kept_areas) in [
+            ("", 0, 5),
+            (learning, 1, 6),
+            (
+                "UPDATE life_area SET name = 'Play' WHERE slug = 'fun'",
+                1,
+                5,
+            ),
+            ("UPDATE life_area SET position = 9 WHERE slug = 'fun'", 1, 5),
+            (
+                "UPDATE life_area SET archived_at = created_at WHERE slug = 'fun'",
+                1,
+                5,
+            ),
+            ("UPDATE area_link SET importance = 4 WHERE id = 1", 1, 5),
+            (
+                "UPDATE area_link SET target = 450, every_days = 1 WHERE id = 1",
+                1,
+                5,
+            ),
+            ("DELETE FROM area_link WHERE id = 2", 1, 5),
+        ] {
+            let db = database();
+            let store = Store {
+                db: &db,
+                zone: &zone,
+                clock,
+            };
+            if !change.is_empty() {
+                store.run(change, []).unwrap();
+            }
+            import(&store, serde_json::from_value(file.clone()).unwrap(), false).unwrap();
+            let count = |sql| store.query(sql, [], |row| row.get::<_, i64>(0)).unwrap();
+            assert_eq!(count(sleeps), [kept_sleep], "{change}");
+            assert_eq!(count(areas), [kept_areas], "{change}");
+        }
+    }
+
+    #[test]
     fn a_file_brings_everything_back() {
         let zone = jiff::tz::TimeZone::get("Europe/Rome").unwrap();
         let clock = Clock(Instant::parse("2026-12-24T10:00:00Z"));
@@ -942,7 +1139,7 @@ mod tests {
             zone: &zone,
             clock,
         });
-        crate::demo::load(&here, here.today(), false).unwrap();
+        crate::demo::load(&here, here.today(), crate::demo::Demo::Weeks, false).unwrap();
         let file = export(&here).unwrap();
         let fields = || serde_json::from_value::<Fields>(file.clone()).unwrap();
         import(&there, fields(), false).unwrap();

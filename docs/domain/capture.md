@@ -266,20 +266,21 @@ Enter sends, Esc cancels, and it sends by itself after five minutes. Then the pa
 "Sending…", "Turning speech into text…", "Splitting into items…" with what was heard beside it, and how it ended ("Got it: 2
 to review · 1 filed.", "Recording kept to turn into text later.", the error) with **Review in
 Inbox** (not on the Inbox) for six seconds. How it ended shows as a coloured icon beside plain words. The bar floats, so nothing on the page moves.
-Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
+Typed text is kept on the phone while the computer is away and sent when it answers
+([without the computer](../architecture/offline.md)); a recording is not. Under half a second is "too short". The microphone needs a secure address (localhost, or HTTPS
 through `tailscale serve`); elsewhere the panel says so (`lib/voice.ts`).
 
 The button tells the rest of the page what it is doing (`web/src/lib/voiceSignal.ts`): a phase,
 `listening` (starting or recording), `thinking` (sending or working), then the result's tone
 `good` / `warn` / `bad` while it shows, else `idle` (`signalFor`), and the live input level and spectrum
 (`voiceSpectrum`, from `VoiceRecording.spectrum`) while it listens. Anything may start or send a recording by dispatching `atlas:voice-toggle`
-(`toggleVoice`); Home's orb does this when pressed, and the floating orb from its tools ([home](home.md)).
+(`toggleVoice`); the orb in the dock does this when pressed ([home](home.md)).
 
 **Inbox** (`/quests/inbox`, `InboxPage.tsx`; [quests](quests.md#screens)) is the capture
 point, one column of sections:
 
 - **Tell Atlas** (`components/capture/CaptureBox.tsx`): a three-line box, "Tell Atlas anything:
-  tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it.
+  tasks, ideas, what you did today. It splits it for you." **Capture** or Ctrl + Enter sends it (the shortcut is not mentioned on a touch screen).
 - **Processing**: captures on their way ("Turning speech into text…", "Splitting into items…";
   the page looks again after 0.3 s, then every 0.75 s and 1.5 s as it takes longer
   (`watchDelay`)) with **Discard**, kept recordings (**Voice memo** and its length, a player,

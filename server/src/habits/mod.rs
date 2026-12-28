@@ -14,7 +14,7 @@ use std::rc::Rc;
 use rusqlite::params;
 use serde::Serialize;
 
-pub use judge::{DayStatus, Pace, Today};
+pub use judge::{DayReason, DayStatus, Pace, Today};
 pub use views::{Habits, HabitsDay, HabitsSpan, Kept, habits_day, habits_span};
 
 use crate::app::{Route, delete, get, patch, post, put};

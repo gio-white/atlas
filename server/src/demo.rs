@@ -1,6 +1,8 @@
 //! Made-up data for `atlas seed`: four weeks of a life that touches every feature, dated
 //! relative to today. It is written as an export file and loaded by the import.
 
+mod year;
+
 use serde_json::{Map, json as object};
 
 use crate::base::*;
@@ -12,8 +14,17 @@ const WORK_DAYS: [i64; 5] = [1, 2, 3, 4, 5];
 /// How many days ago doomscrolling won.
 const SLIPS: [(i32, &str); 2] = [(23, "Late night feed"), (9, "Couldn't sleep")];
 
+/// Which made-up life to load.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Demo {
+    /// Four weeks that touch every feature.
+    Weeks,
+    /// A whole year, for Prism.
+    Year,
+}
+
 /// Loads the demo data and says what it holds. Refuses to mix it into yours.
-pub fn load(store: &Store<'_>, today: Day, replace: bool) -> Result<String> {
+pub fn load(store: &Store<'_>, today: Day, demo: Demo, replace: bool) -> Result<String> {
     // Every kind of data hangs off one of these, so when they are empty the database is.
     let used = [
         "metric",
@@ -37,7 +48,10 @@ pub fn load(store: &Store<'_>, today: Day, replace: bool) -> Result<String> {
             ));
         }
     }
-    let file = file(store, today);
+    let file = match demo {
+        Demo::Weeks => file(store, today),
+        Demo::Year => year::file(store, today),
+    };
     let counts: Vec<_> = [
         "metrics",
         "habits",
@@ -56,10 +70,13 @@ pub fn load(store: &Store<'_>, today: Day, replace: bool) -> Result<String> {
         "chapters",
         "tasks",
         "time_blocks",
+        "area_links",
+        "seasons",
     ]
     .iter()
     .map(|section| {
-        let rows = file[*section].as_array().map_or(0, Vec::len);
+        let rows = file.get(*section).and_then(Value::as_array);
+        let rows = rows.map_or(0, Vec::len);
         format!("{rows} {}", section.replace('_', " "))
     })
     .collect();
@@ -113,6 +130,9 @@ fn file(store: &Store<'_>, today: Day) -> Map<String, Value> {
         "library_titles": library_titles(today),
         "sleep_sessions": sleep_sessions(&days),
         "entries": entries(&days),
+        "areas": year::areas(),
+        "area_links": area_links(),
+        "seasons": [year::season("winter-arc", today - 20)],
         // Habits that support quest items, at several levels.
         "habit_supports": [
             {"habit": "meditated-daily", "kind": "ambition", "id": "Live a calmer life"},
@@ -138,8 +158,34 @@ fn file(store: &Store<'_>, today: Day) -> Map<String, Value> {
         let section = format!("{}s", support["kind"].as_str().unwrap_or_default());
         support["id"] = quests.id(&section, support["id"].as_str().unwrap_or_default());
     }
+    for link in file["area_links"].as_array_mut().into_iter().flatten() {
+        if let Some(title) = link.get("goal_id").and_then(Value::as_str) {
+            link["goal_id"] = quests.id("goals", title);
+        }
+    }
     file.append(&mut quests.sections);
     file
+}
+
+/// What the demo person counts toward each area. "Plan the day" and "Furnish the new flat" are
+/// left for the suggestions.
+fn area_links() -> Vec<Value> {
+    let habit = |area: &str, slug: &str, importance: i64| object!({"area": area, "habit": slug, "importance": importance});
+    vec![
+        object!({"area": "health", "reading": "asleep_minutes", "importance": 5}),
+        object!({"area": "health", "reading": "bad_app_minutes", "importance": 2}),
+        habit("health", "meditated-daily", 3),
+        habit("health", "wake-early", 2),
+        habit("health", "coffee-daily", 1),
+        habit("fitness", "runs-weekly", 5),
+        habit("fitness", "pushups-daily", 3),
+        object!({"area": "business", "goal_id": "Land a data engineering job in Copenhagen",
+            "importance": 5, "target": 300, "every_days": 7}),
+        habit("business", "deep-work-weekdays", 4),
+        habit("fun", "read-before-bed", 3),
+        habit("fun", "runs-weekly", 1),
+        habit("relationships", "family-monthly", 4),
+    ]
 }
 
 struct Days {
@@ -848,14 +894,22 @@ mod tests {
             zone: &zone,
             clock,
         };
-        let said = load(&store, store.today(), false).unwrap();
+        let said = load(&store, store.today(), Demo::Weeks, false).unwrap();
         assert!(
             said.starts_with("seeded demo as of 2026-12-24: 18 metrics, 12 habits, "),
             "{said}"
         );
-        assert!(load(&store, store.today(), false).is_err());
+        assert!(load(&store, store.today(), Demo::Weeks, false).is_err());
         let first = port::export(&store).unwrap();
-        assert_eq!(load(&store, store.today(), true).unwrap(), said);
+        assert_eq!(
+            load(&store, store.today(), Demo::Weeks, true).unwrap(),
+            said
+        );
         assert_eq!(port::export(&store).unwrap(), first);
+        let year = || {
+            let said = load(&store, store.today(), Demo::Year, true).unwrap();
+            (said, port::export(&store).unwrap())
+        };
+        assert_eq!(year(), year());
     }
 }

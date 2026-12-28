@@ -15,7 +15,9 @@ Usage: atlas <command>
 
   serve                       serve the API and the web app on localhost
   init                        create the database
-  seed [--replace] [--on DAY] load demo data, dated relative to today or DAY
+  seed [--year] [--replace] [--on DAY]
+                              load four weeks of demo data, or a whole year for Prism, dated
+                              relative to today or DAY
   export                      write everything you recorded to stdout, as JSON
   import FILE [--replace]     load an export into what is there, or in its place
 ";
@@ -43,9 +45,11 @@ fn run(words: &[&str]) -> Result<(), String> {
         }
         ["seed", options @ ..] => {
             let (mut replace, mut day, mut left) = (false, None, options.iter());
+            let mut which = demo::Demo::Weeks;
             while let Some(option) = left.next() {
                 match *option {
                     "--replace" => replace = true,
+                    "--year" => which = demo::Demo::Year,
                     "--on" => {
                         let text = left.next().copied().unwrap_or_default();
                         let found = Day::parse(text);
@@ -55,7 +59,7 @@ fn run(words: &[&str]) -> Result<(), String> {
                 }
             }
             let done = with_store(|store| {
-                demo::load(store, day.unwrap_or_else(|| store.today()), replace)
+                demo::load(store, day.unwrap_or_else(|| store.today()), which, replace)
             })?;
             println!("{done}");
             Ok(())

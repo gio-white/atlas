@@ -37,11 +37,12 @@ something works, open the file with its name.
 | `challenges/` | Challenges, and the catalog they are joined from |
 | `sleep.rs`, `screen/` | Nights; apps, sessions, caps, and the dashboard |
 | `phone/`, `health.rs` | What your iPhone sends, and your past from a Health file; daily figures and workouts |
+| `prism/` | Areas of life, what counts toward them, seasons, scores, and energy |
 | `library/` | Titles and topics, and reading a pasted link |
 | `captures/`, `notes.rs` | From speech or text to items: rules, the local models, the Inbox; notes |
 | `calendars/` | Google Calendar: signing in, reading events, sending sessions |
 | `days.rs`, `home.rs` | This week, the calendar's days, and Home: they put the features' figures together |
-| `port.rs`, `demo.rs` | Export and import; the demo data |
+| `port.rs`, `demo.rs`, `demo/` | Export and import; the demo data, and a year of it |
 | `db/` | The tables (`schema.sql`, `tables.rs`, `names.rs`) and [upgrades](migrations.md) |
 | `base/` | What every feature is written with: days and instants, rows, reading a request, errors, JSON |
 | `web/` | HTTP: finding the route, [who may call](api-conventions.md#who-may-call), the web app's files |
@@ -92,5 +93,6 @@ The definitions live with each feature:
 - Library dashboard: [library](../domain/library.md#rules-and-calculations)
 - Sleep week: [sleep](../domain/sleep.md#rules-and-calculations)
 - Screen dashboard: [screen time](../domain/screen-time.md#rules-and-calculations)
+- Area scores, the index, and energy: [Prism](../domain/prism.md#rules-and-calculations)
 
 Computed on read does not mean read everything: a view loads only the facts a result can depend on (the days of a window, the periods a budget judges) and must answer exactly as over every stored fact. A year of history should cost a view no more than a month does. Examples: [screen time](../domain/screen-time.md#reading-only-what-counts), [sleep](../domain/sleep.md#rules-and-calculations).

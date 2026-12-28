@@ -1,0 +1,169 @@
+/* The figure with a corner per area (`Figure`), the Energy tones and its detail window, and Balance on
+   Home. The pages add prism.css. */
+/* Prism's own tones (docs/product/design-system.md): energy is a warm yellow, and gold is what an area does
+   past 100, as a habit past its target. `--figure-edge` is the line of the figure, in your colour. */
+:root {
+  --energy: #a66f00;
+  --energy-fill: #e0a92a;
+  --figure-over: #b98500;
+  --figure-edge: var(--brand);
+}
+.dark {
+  --energy: #f2c14e;
+  --energy-fill: #f2c14e;
+  --figure-over: #f5c84c;
+  --figure-edge: var(--brand-soft);
+}
+.energy-ink {
+  color: var(--energy);
+}
+.energy-now {
+  background: var(--energy-fill);
+}
+.energy-bar {
+  background: color-mix(in srgb, var(--energy-fill) 42%, transparent);
+}
+/* The parts of the energy level (`EnergyDetails`). */
+.energy-parts {
+  display: grid;
+  gap: 0.9rem;
+}
+.energy-parts div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.energy-parts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.energy-parts div > [aria-hidden] {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--quiet-fill);
+  overflow: hidden;
+}
+.energy-parts i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--energy-fill);
+}
+.energy-parts small {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+/* The figure. */
+.prism-figure {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.prism-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+  stroke-linejoin: round;
+}
+.prism-ring[data-edge] {
+  stroke: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.prism-shape {
+  stroke: var(--figure-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--brand) 45%, transparent));
+}
+.prism-over {
+  fill: color-mix(in srgb, var(--figure-over) 45%, transparent);
+  stroke: var(--figure-over);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.prism-dot {
+  fill: var(--figure-edge);
+}
+.prism-halo {
+  fill: transparent;
+}
+.prism-name {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.prism-score {
+  font-weight: 600;
+  fill: var(--ink);
+}
+[data-over] > .prism-dot {
+  fill: var(--figure-over);
+}
+[data-low] > .prism-name {
+  fill: var(--ink);
+}
+[data-none] > .prism-dot {
+  fill: var(--glass-solid, var(--surface));
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+[data-none] .prism-score {
+  font-weight: 400;
+  fill: var(--muted);
+}
+.prism-figure [role="button"] {
+  cursor: pointer;
+  outline: none;
+}
+.prism-figure [role="button"]:hover .prism-name,
+.prism-figure [data-picked] .prism-name {
+  fill: var(--ink);
+}
+.prism-figure [data-picked] > .prism-halo,
+.prism-figure [role="button"]:focus-visible > .prism-halo {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+/* Balance on Home (`BalanceCard`). */
+.balance-body {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+}
+.balance-body .prism-figure {
+  max-width: 27rem;
+}
+.balance-index {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.balance-index strong {
+  font: 700 2.5rem / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.balance-index span,
+.balance-low {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.balance-low {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+/* A narrow card: the words above and below the figure, not beside it. */
+@media (max-width: 48rem), (min-width: 64rem) and (max-width: 90rem) {
+  .balance-body {
+    padding-top: 2.75rem;
+    padding-bottom: 1.5rem;
+  }
+}

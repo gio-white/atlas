@@ -4,7 +4,8 @@ Status: proposed (2026-12-16, asked for by Giorgio; awaiting his review of the P
 Replaces the navigation part of [decision 0012](0012-liquid-glass-navigation-and-home.md).
 Its hover magnification is replaced by [decision 0024](0024-liquid-glass-design-system.md) (2026-12-21).
 (0020 is taken by the Home sphere on its own branch.)
-Amended by [0031](0031-home-is-the-day-on-a-dial.md) on the dock's look.
+Amended by [0031](0031-home-is-the-day-on-a-dial.md) on the dock's look, and by
+[0040](0040-the-orb-is-the-middle-of-the-dock.md) on what it holds.
 
 ## Context
 
@@ -27,7 +28,7 @@ of circles, as a rule across the app.
   keyboard focus, or (touch) on scrolling up. **Always show** is a device setting in Settings →
   Appearance (`atlas-dock`).
 - Pages drop the left gutter and keep 112px at the bottom so their end scrolls clear of the dock.
-- Icons you press sit on `squircle` tiles (22.5% radius, continuous corners where
+- (Replaced by [0037](0037-designs-start-in-the-playground.md): an icon alone is a circle.) Icons you press sit on `squircle` tiles (22.5% radius, continuous corners where
   `corner-shape` is supported). Circles stay where the circle means something (a done check, a
   date, day letters, a badge).
 

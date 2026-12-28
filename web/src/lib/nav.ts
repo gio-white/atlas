@@ -6,7 +6,14 @@ import { categoryFor, categoryFromPath } from './library'
  * `App.tsx`.
  */
 
-export type DestinationId = 'home' | 'quests' | 'habits' | 'stats' | 'library' | 'settings'
+export type DestinationId =
+  | 'home'
+  | 'quests'
+  | 'habits'
+  | 'prism'
+  | 'library'
+  | 'tools'
+  | 'settings'
 
 export type Destination = {
   id: DestinationId
@@ -16,16 +23,16 @@ export type Destination = {
   owns: readonly string[]
 }
 
-/** The five destinations, in rail order. Settings is separate: it sits apart on the rail. */
-// Stats and Settings open their first tab directly: through the redirect the page would fade in
-// twice.
+/** The six destinations, in dock order. Settings is separate: it sits apart in the dock. */
+// Settings opens its first tab directly: through the redirect the page would fade in twice.
 export const DESTINATIONS: readonly Destination[] = [
   // Earlier notes (`/journal`) is reached from Home's note, so it lights Home up.
   { id: 'home', label: 'Home', to: '/', owns: ['/journal'] },
   { id: 'quests', label: 'Quests', to: '/quests', owns: ['/quests'] },
   { id: 'habits', label: 'Habits', to: '/habits', owns: ['/habits', '/habit'] },
-  { id: 'stats', label: 'Stats', to: '/stats/week', owns: ['/stats'] },
+  { id: 'prism', label: 'Prism', to: '/prism', owns: ['/prism'] },
   { id: 'library', label: 'Library', to: '/library', owns: ['/library'] },
+  { id: 'tools', label: 'Tools', to: '/tools', owns: ['/tools'] },
 ]
 
 export const SETTINGS: Destination = {
@@ -35,7 +42,7 @@ export const SETTINGS: Destination = {
   owns: ['/settings'],
 }
 
-export type SectionId = 'quests' | 'habits' | 'library' | 'stats' | 'settings'
+export type SectionId = 'quests' | 'habits' | 'library' | 'prism' | 'settings'
 
 type Tab = { label: string; to: string }
 
@@ -69,13 +76,14 @@ export const SECTIONS: Record<SectionId, Section> = {
       { label: 'Insights', to: '/library/insights' },
     ],
   },
-  stats: {
-    title: 'Stats',
+  prism: {
+    title: 'Prism',
     tabs: [
-      { label: 'This week', to: '/stats/week' },
-      { label: 'Sleep', to: '/stats/sleep' },
-      { label: 'Screen time', to: '/stats/screen-time' },
-      { label: 'Health', to: '/stats/health' },
+      { label: 'Overview', to: '/prism' },
+      { label: 'This week', to: '/prism/week' },
+      { label: 'Sleep', to: '/prism/sleep' },
+      { label: 'Screen time', to: '/prism/screen-time' },
+      { label: 'Health', to: '/prism/health' },
     ],
   },
   settings: {
@@ -143,10 +151,13 @@ export function pageTitle(pathname: string): PageTitle {
   const quests = { label: 'Quests', to: '/quests' }
   const habits = { label: 'Habits', to: '/habits' }
   const library = { label: 'Library', to: '/library' }
+  const prism = { label: 'Prism', to: '/prism' }
   // A side quest's page holds its own name, large, so the header only leads back up.
   if (path.startsWith('/quests/side-quests/'))
     return { title: 'Side quests', parent: quests, to: '/quests/side-quests' }
   if (path.startsWith('/habit/')) return { title: 'Habit', parent: habits }
+  if (path === '/prism/balance') return { title: 'Balance', parent: prism }
+  if (path === '/prism/season') return { title: 'Season', parent: prism }
   if (path === '/journal') return { title: 'Earlier notes', parent: { label: 'Home', to: '/' } }
   if (path.startsWith('/library/')) {
     const category = categoryFromPath(path.slice('/library/'.length))

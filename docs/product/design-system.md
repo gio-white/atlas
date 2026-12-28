@@ -28,6 +28,9 @@ big figures (`font-display`; `h1`–`h3` use it by default) and **Ubuntu** for e
 | `text-xl` | 20px | page headings, section titles |
 | `text-3xl` | 32px | the one big figure of a card |
 
+On a touch screen every text box, date box and menu of choices is `text-base` size (16px), whatever
+its class: Safari on an iPhone zooms the page into anything smaller (`index.css`).
+
 Clocks and the Focus space's displays set their own size. Days read "Mon 21 Dec" (`shortDay` in
 `web/src/lib/dates.ts`) and times are 24-hour ("07:05"), whatever the device's locale.
 
@@ -66,6 +69,15 @@ dark) for sleep, and `cyan` / `cyan-strong` (`#006875` / `#00a9bd` light, `#bdf4
 dark) for screen time. Used for that section's heading icon and, for sleep, its bars on Home;
 always beside the section's name, never for meaning.
 
+**Prism** (`web/src/components/prism/figure.css`) — `energy` / `energy-fill` (`#a66f00` / `#e0a92a` light,
+`#f2c14e` dark), a warm yellow for the energy level's icon and bars, always beside the word Energy; and
+`figure-over`, the gold of what an area does past 100, as a habit past its target. Areas have no colour of their
+own: the figure is in your colour, and in a chart the one you look at is, with the others grey.
+
+**Areas in the orb's menu** — one fixed colour each (`TONES` in
+`web/src/components/orb/useOrbMenu.tsx`), always beside the area's name: the button under the pointer, a faint
+glow round it, and the orb while you are inside that area. Nowhere else.
+
 **The orb** — drawn on a canvas, so its tones are in `web/src/lib/glassOrb.ts` and
 `brandTones` (`brand.ts`): your colour, quieter beside a dusk blue, at rest, your colour with an
 Atlas sound, then fixed ones (green while it follows an input or a tab, cyan-blue #38BDF8 while
@@ -95,14 +107,14 @@ or a label that says the same thing.
 
 | Token | Light | Dark | Use |
 | ----- | ----- | ---- | --- |
-| `series-1` | `#2a78d6` | `#3987e5` | time asleep on Stats → Sleep |
+| `series-1` | `#2a78d6` | `#3987e5` | time asleep on Prism → Sleep |
 | `data-good` / `data-neutral` / `data-bad` | `#1baf7a` / `#a8a29e` / `#e34948` | `#199e70` / `#64748b` / `#e66767` | Good / Neutral / Bad screen time |
 | `stage-deep` / `stage-light` / `stage-rem` / `stage-awake` | `#6250d6` / `#1baf7a` / `#2a78d6` / `#eda100` | `#9085e9` / `#199e70` / `#3987e5` / `#c98500` | sleep stages |
 
 Rules for charts:
 
 - Bars, not donuts: shares of a whole are named bars, longest first (`ShareBars`), and a week is
-  seven small bars on one scale (`DayBars`), both in `web/src/components/stats/Bars.tsx`.
+  seven small bars on one scale (`DayBars`), both in `web/src/components/prism/Bars.tsx`.
 - Screen time is always coloured by its judgment, Good, Neutral, or Bad, on every page.
 - What was done or kept is drawn in `done`, sleep in the blue tone, devices in the cyan tone.
 - Every chart with two or more colours has a legend, and text stays in `ink` / `muted`, never in
@@ -135,34 +147,30 @@ outlined in `accent-strong`. A change redraws every clock on screen at once, als
 
 ## Shell
 
-The shell's navigation is a floating glass rail at the bottom centre with the five destinations, a
-hair-thin divider (`.dock-divider`), and Settings, on every screen size
-(`web/src/components/shell/Dock.tsx`). It follows Home's focus tools
-([decision 0031](../decisions/0031-home-is-the-day-on-a-dial.md)): a 22px rail, 6px of padding, and
+The shell's navigation is a floating glass rail at the bottom centre with the orb in its middle and three
+destinations on each side, two with their names on a phone (`web/src/components/shell/Dock.tsx`; with the orb off all
+six, a hair-thin divider, `.dock-divider`, and Settings). It is a 22px rail, 6px of padding, and
 44px tiles (52px wide from 768px) with 16px corners, whose label is the accessible name; with a
 mouse, the name slides out above the tile over the page. Icons rest dim (`--glass-ink-dim`); the page
 you're on has its icon in your colour on a soft highlight (`RailHighlight`,
-`web/src/components/glass/RailHighlight.tsx`, `.dock-current`), which the focus tools use for the
+`web/src/components/glass/RailHighlight.tsx`, `.dock-current`), and a second one glides to the
 tile you point at. The icons are drawn in `DockIcons.tsx` after Lucide's, in
 parts that move. Unless Settings → Appearance → Dock is Always show, the dock hides to a small
 glass handle until you reach for it ([navigation](navigation.md#shell) has the exact rules).
 
-**Icon tiles** (the owner's rule, December 2026): an icon you can press inside a page, or a
-highlight behind one, sits on a square with rounded corners in the proportion of an Apple app
-icon, not in a circle; the shell's header buttons and pills are capsules instead (decision 0024).
-Use the `squircle` utility (`index.css`) on square elements: the radius is 22.5% of
-the side, and where the browser supports `corner-shape` it becomes a continuous (squircle)
-corner at 32%. A tile that is not square (an icon with a label) keeps a fixed radius of about 22% of its height
-(`rounded-lg` at 36px). Circles stay only where the circle carries meaning: a
-task's done check, a habit's day letters, a calendar's date number, a timeline node, a badge.
+**One corner rule for buttons** (the owner's rule, 27 December 2026,
+[decision 0037](../decisions/0037-designs-start-in-the-playground.md); it replaces the rounded squares of
+decision 0021): on every page a button with words is a capsule and a button with only an icon is a
+circle, both `rounded-full`. What is not a button keeps the corners of its kind: a row, a menu item, a
+session or a tile that fills a grid, and the tiles inside a rail (the dock, the picture
+tray), which follow the next rule.
 
 **Concentric corners** (the owner's rule, December 2026): when a surface holds tiles, buttons or
 any rounded inner element, the padding between them is the same on every side, and the outer
 radius equals the inner radius plus that padding (inner radius = outer radius − padding). The two
-curves then run parallel with an even gap all round. Home's focus
-tools rail is 22px around 16px tiles with 6px of padding, its compact clock bar 20px around 14px
-tiles, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
-pills) already satisfies the rule; the dock is 22px around 16px tiles, as the focus tools. Cards
+curves then run parallel with an even gap all round. The dock
+is 22px around 16px tiles with 6px of padding, and the picture tray in Focus 24px around 16px tiles with 8px. A capsule holding capsules (the glass segmented controls, the header's
+pills) already satisfies the rule. Cards
 are `rounded-card` (32px); a chip or tile inside a card with 16px padding is `rounded-2xl` (16px). Check new
 work against it: a container whose corners look tighter or looser than its contents is a defect.
 
@@ -175,7 +183,7 @@ work against it: a container whose corners look tighter or looser than its conte
   speed, read once per frame, stretches it along the path (up to 18%) and squeezes it a little
   across; on landing the stretch springs back to round.
 - **Icon motions** (on hover, and once when a page opens): Home's roof lifts, the map unfolds,
-  the swap arrows shift apart, the chart's bars wave one after another, the leaning book stands
+  the swap arrows shift apart, the small prism inside the larger turns and grows, the leaning book stands
   up, the gear turns 90°.
 - **Press detent**: a tile sinks to 0.94 with a deeper inner shade and springs back past 1
   (about 1.03) on release. Elsewhere the `press` utility does the same in CSS (the `scale`
@@ -184,7 +192,8 @@ work against it: a container whose corners look tighter or looser than its conte
   new count pops in with an overshoot while the old one collapses.
 - **Sliding**: the pane slides in on a decelerating curve (420ms,
   `cubic-bezier(0.32, 0.72, 0, 1)`) and out faster on an accelerating one (280ms), as one
-  composited layer.
+  composited layer. It never fades: a parent with an opacity below 1, or `will-change: opacity`, cuts
+  the glass off from the page behind it and its blur stops.
 
 The header (`Header.tsx`) is the same compact row on every page but Home: the date in a frosted
 capsule (the As of control, which unfolds a small glass calendar; amber while another date is chosen), the page title (`TitleTrail`:
@@ -247,7 +256,7 @@ header there is clear (no bar, only a light blur). Back to front:
   drops the backdrop blur from panels (`.glass-panel`) only, keeping their tint, sheen, and
   shadow; the background shows through sharp. Re-blurring what is behind every panel on each
   frame is the heaviest work while scrolling (about 3× the frame time on Home in a software-drawn
-  test), so Solid is the smoother choice. Controls (navigation, focus tools) stay frosted. A
+  test), so Solid is the smoother choice. Controls (navigation) stay frosted. A
   device setting, `atlas-cards` (`web/src/lib/cardSurface.ts`), applied in `index.html` before
   paint as `data-cards` on `<html>`.
 
@@ -288,7 +297,7 @@ focus from a 6px blur over 340ms, while the old one fades out over 160ms where i
 the window returns to the top); once in
 place the page keeps no transform or filter. Behind every page two ambient light pools drift
 over about a minute (`AmbientLight`, `.ambient`): your colour for focus and progress,
-cool slate-blue (#6C7A96) for reflection, balanced by the page (Stats leans blue, Settings dims
+cool slate-blue (#6C7A96) for reflection, balanced by the page (Prism leans blue, Settings dims
 both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain
 cross-fade, the pills jump, icons do not play or sink, and the pools hold still.
 
@@ -316,7 +325,7 @@ a badge, or text that changes length never moves the elements around it. The too
   laid out but invisible, inert, and hidden from screen readers, and the chosen one fades in
   (150ms). Use it for any toggle whose views differ in height.
 - **Reserved slots.** Something that comes and goes keeps its space: a line shown only sometimes
-  is `invisible` rather than removed (Stats → This week's "Compared with the same days last
+  is `invisible` rather than removed (Prism → This week's "Compared with the same days last
   week."), a row of actions keeps one button's height, a count badge keeps a
   two-digit slot while it loads or reads 0 (the Quests tabs' Inbox count), and a header that
   can gain a small button has that button's height (`min-h-7`, Habits' **Show all**).
@@ -344,8 +353,7 @@ desktop and phone width and lists the elements that moved.
 
 - **Buttons** (`ui/button.tsx`) are capsules. A page has at most one filled button (the accent), its
   own main action, such as **New goal** or **New habit**. The rest, the header's **Add** included, are
-  quiet fills or text. An icon alone in a page keeps the
-  squircle tile ([Shell](#shell)).
+  quiet fills or text. An icon alone is a circle ([Shell](#shell)).
 - **Switch between a few options**: always `Segmented` (`web/src/components/glass/Segmented.tsx`), a
   glass capsule with the warm pill under the chosen option (Day / Week, Week / Month, theme, cards).
 - **Filter chips** stay chips: they add up, a switch does not.

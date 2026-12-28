@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { createQuestTask } from '@/lib/api'
+import { addToInbox } from '@/lib/api'
 import { notifyInboxChanged } from '@/lib/quests'
 
 /** Add → Task: capture a title into the Inbox from any page, the same way the Inbox does. */
@@ -39,7 +39,7 @@ export function QuickTaskDialog({
     setBusy(true)
     setError(null)
     try {
-      await createQuestTask({ title: trimmed })
+      await addToInbox(trimmed)
       notifyInboxChanged()
       onOpenChange(false)
     } catch (caught) {

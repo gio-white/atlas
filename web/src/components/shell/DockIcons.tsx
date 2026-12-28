@@ -4,10 +4,10 @@ import type { ReactNode } from 'react'
 import type { DestinationId } from '@/lib/nav'
 
 /**
- * The dock's six icons, drawn after Lucide's (House, Map, Repeat, ChartColumn, Library,
+ * The dock's seven icons, drawn after Lucide's (House, Map, Repeat, Hexagon, Library, Timer,
  * Settings) but split into parts that move. Each part follows the variant of the tile around it
- * (`rest` or `play`): the roof lifts, the map unfolds, the arrows shift apart, the bars wave,
- * the leaning book stands up, the gear turns a quarter. With reduced motion the tile never plays.
+ * (`rest` or `play`): the roof lifts, the map unfolds, the arrows shift apart, the inner prism turns,
+ * the leaning book stands up, the timer's hand sweeps, the gear turns a quarter. With reduced motion the tile never plays.
  */
 
 const SPRING: Transition = { type: 'spring', stiffness: 420, damping: 22, mass: 0.7 }
@@ -89,25 +89,20 @@ function SwapIcon() {
   )
 }
 
-/** One bar of the chart: dips and rises once, a little after the bar before it. */
-function wave(index: number): Variants {
-  return {
-    rest: { scaleY: 1, transition: { duration: 0.2 } },
-    play: {
-      scaleY: [1, 0.45, 1.08, 1],
-      transition: { duration: 0.55, delay: index * 0.07, ease: [0.22, 1, 0.36, 1] },
-    },
-  }
+const refract: Variants = {
+  rest: { scale: 1, rotate: 0, transition: SPRING },
+  play: { scale: 1.22, rotate: 60, transition: SPRING },
 }
 
-function ChartIcon() {
-  const bottom = { originY: 1 }
+function PrismIcon() {
   return (
     <Svg>
-      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-      <motion.path variants={wave(0)} style={bottom} d="M8 17v-3" />
-      <motion.path variants={wave(1)} style={bottom} d="M13 17V5" />
-      <motion.path variants={wave(2)} style={bottom} d="M18 17V9" />
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      <motion.path
+        variants={refract}
+        style={{ originX: 0.5, originY: 0.5 }}
+        d="M12 8.2 15.3 10.1v3.8L12 15.8 8.7 13.9v-3.8z"
+      />
     </Svg>
   )
 }
@@ -125,6 +120,22 @@ function BooksIcon() {
       <path d="M12 6v14" />
       {/* Turns about its foot (the bottom right of its box) until it stands nearly upright. */}
       <motion.path variants={standUp} style={{ originX: 1, originY: 1 }} d="m16 6 4 14" />
+    </Svg>
+  )
+}
+
+const sweep: Variants = {
+  rest: { rotate: 0, transition: SPRING },
+  play: { rotate: 90, transition: SPRING },
+}
+
+function TimerIcon() {
+  return (
+    <Svg>
+      <path d="M10 2h4" />
+      <circle cx="12" cy="14" r="8" />
+      {/* Turns about the foot of the hand, the middle of the dial. */}
+      <motion.path variants={sweep} style={{ originX: 0, originY: 1 }} d="m12 14 3-3" />
     </Svg>
   )
 }
@@ -149,7 +160,8 @@ export const DOCK_ICONS: Record<DestinationId, () => ReactNode> = {
   home: HomeIcon,
   quests: MapIcon,
   habits: SwapIcon,
-  stats: ChartIcon,
+  prism: PrismIcon,
   library: BooksIcon,
+  tools: TimerIcon,
   settings: GearIcon,
 }

@@ -1,6 +1,7 @@
 //! HTTP: from a request to the route that answers it, and the web app's files for the rest.
 
 mod guard;
+mod once;
 mod spa;
 
 use std::collections::HashMap;
@@ -44,7 +45,12 @@ pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Rout
             async move { spa.file(&request) }
         }),
     };
+    let once = Arc::new(once::Once::default());
     router
+        .layer(from_fn(move |request: HttpRequest, next: Next| {
+            let once = once.clone();
+            async move { once.answer(request, next).await }
+        }))
         .method_not_allowed_fallback(|| async { failure(405, "Method Not Allowed") })
         // Text shrinks to about a quarter, which matters over Tailscale on a phone.
         .layer(

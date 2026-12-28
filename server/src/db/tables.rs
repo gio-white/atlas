@@ -383,6 +383,58 @@ table! {
         created_at: Instant,
     }
 
+    /// A part of life: one corner of the Prism figure. An archived one keeps its past. (`area` was
+    /// another table until schema 12, which old files still have.)
+    Area = "life_area" {
+        slug: String,
+        name: String,
+        position: i64,
+        archived_at: Option<Instant>,
+        created_at: Instant,
+    }
+
+    /// An optional group inside an area, for detail only. It never changes a score.
+    SubArea = "sub_area" {
+        area_id: i64,
+        name: String,
+    }
+
+    /// What counts toward an area, and how much. Exactly one of `habit_id`, `goal_id`, and
+    /// `reading` is set; one thing may count toward several areas.
+    AreaLink = "area_link" {
+        area_id: i64,
+        sub_area_id: Option<i64>,
+        habit_id: Option<i64>,
+        goal_id: Option<i64>,
+        reading: Option<AreaReading>,
+        /// 1 to 5, against the other things in the same area.
+        importance: i64,
+        /// This much in `every_days` days; both empty to follow the habit's own rule, or what
+        /// is usual for a goal or a reading.
+        target: Option<f64>,
+        every_days: Option<i64>,
+        created_at: Instant,
+    }
+
+    /// A stretch of days with its own focus. The next season cuts it short.
+    Season = "season" {
+        /// The preset it was started from; empty for your own.
+        preset: Option<String>,
+        name: String,
+        description: Option<String>,
+        starts_on: Day,
+        days: i64,
+        created_at: Instant,
+        updated_at: Instant,
+    }
+
+    /// How much an area matters in a season: 5 is a main focus, 0 is paused.
+    SeasonFocus = "season_focus" {
+        season_id: i64,
+        area_id: i64,
+        focus: i64,
+    }
+
     /// A Google account connected for Calendar. Its tokens are secrets: no answer carries them
     /// and export leaves this table out.
     GoogleAccount = "google_account" {

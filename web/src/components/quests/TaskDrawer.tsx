@@ -130,7 +130,7 @@ function DrawerBody({
           {task?.title ?? 'Task'}
         </DialogPrimitive.Title>
         <DialogPrimitive.Close
-          className="-mt-2 -mr-2 inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink"
+          className="-mt-2 -mr-2 inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
           aria-label="Close"
         >
           <X className="size-4" aria-hidden />
