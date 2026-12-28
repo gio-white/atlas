@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
-
+import { type CSSProperties, useId } from 'react'
+import { MorphPill } from '@/components/glass/MorphPill'
 import type { DayFigures } from '@/lib/api'
 import {
   type HeatMeasure,
@@ -36,6 +36,14 @@ function dayName(day: string, measure: HeatMeasure | null, figures: DayFigures |
 }
 
 /**
+ * The chosen day's highlight: the warm glass pill of the section tabs and switches, gliding to the
+ * next day you choose. One per month drawn, so it never flies from a page that is sliding away.
+ */
+function PickedPill({ grid, month }: { grid: string; month: string }) {
+  return <MorphPill layoutId={`picked-day-${grid}-${month}`} className="cal-picked" />
+}
+
+/**
  * One month, large: six weeks of glass wells, the days of the months beside it faded at the ends.
  * With a heat map on, each day takes its step of the colour and shows its number. A day with
  * sessions still to come has a small dot. `compact` is the same month in miniature, for the date's
@@ -51,6 +59,7 @@ export function MonthGrid({
   onPoint,
   compact = false,
 }: GridProps & { month: string; compact?: boolean }) {
+  const id = useId()
   const days = monthDays(month)
   // Tab reaches one day: the chosen one, or the 1st when that is in another month.
   const stop = days.includes(picked) ? picked : `${month}-01`
@@ -90,9 +99,10 @@ export function MonthGrid({
                 !compact && 'md:rounded-2xl',
               )}
             >
+              {day === picked && <PickedPill grid={id} month={month} />}
               <span
                 className={cn(
-                  'inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
+                  'relative inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
                   !compact && 'md:text-base',
                   day === today && 'bead text-white',
                 )}
@@ -101,7 +111,7 @@ export function MonthGrid({
               </span>
               {/* The figure's line is always there on wide screens, so numbers never move. */}
               {!compact && (
-                <span className="hidden h-4 text-2xs whitespace-nowrap tabular-nums md:block">
+                <span className="relative hidden h-4 text-2xs whitespace-nowrap tabular-nums md:block">
                   {measure !== null && level !== null && figure !== undefined
                     ? MEASURES[measure].short(figure)
                     : ''}
@@ -137,6 +147,7 @@ export function YearGrid({
   onPoint,
   onMonth,
 }: GridProps & { year: string; onMonth: (month: string) => void }) {
+  const id = useId()
   const stop = picked.startsWith(year) ? picked : `${year}-01-01`
   return (
     <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3 lg:h-full lg:grid-cols-4 lg:content-between">
@@ -175,9 +186,10 @@ export function YearGrid({
                   onClick={() => onPick(day)}
                   onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint(day)}
                   onPointerLeave={() => onPoint(null)}
-                  className="cal-day cal-day-small flex aspect-square min-w-0 items-center justify-center rounded-md text-2xs leading-none tabular-nums focus-visible:z-10 aria-pressed:z-10"
+                  className="cal-day cal-day-small relative flex aspect-square min-w-0 items-center justify-center rounded-md text-2xs leading-none tabular-nums focus-visible:z-10 aria-pressed:z-10"
                 >
-                  {Number(day.slice(8))}
+                  {day === picked && <PickedPill grid={id} month={year} />}
+                  <span className="relative">{Number(day.slice(8))}</span>
                 </button>
               )
             })}
