@@ -1,6 +1,6 @@
 /**
  * The orb's menu as sections round it (`components/orb/OrbWheel.tsx`): how large it is, where
- * each section lies, the outline of its glow, and which one a point is on. No section has an edge you
+ * each section lies, and which one a point is on. No section has an edge you
  * can see; these are the places that answer. Angles run clockwise from the right,
  * in radians. **Back** and **Close** share a fixed place at the bottom; the level's own slices
  * fill the rest, clockwise from the lower left.
@@ -27,14 +27,14 @@ const PHONE: WheelSize = {
   big: 57,
   inner: 69,
   outer: 184,
-  lift: 96,
+  lift: 60,
 }
 const DESKTOP: WheelSize = {
   rest: 34,
   big: 90,
   inner: 109,
   outer: 276,
-  lift: 120,
+  lift: 70,
 }
 /** The least room between the circle and the edge of the screen. */
 const MARGIN = 11
@@ -104,14 +104,4 @@ export function sliceAt(
   const past = (Math.atan2(y, x) - (DOWN - HALF) + 2 * turn) % turn
   if (past < 2 * HALF) return inside && past >= HALF ? 'back' : 'close'
   return Math.min(count - 1, Math.floor(((past - 2 * HALF) / AROUND) * count))
-}
-
-/** The outline of a slice's glow around 0,0, from `r0` to `r1`; it is drawn blurred. Empty while the
- * slice is too narrow to draw. */
-export function sliceOutline(r0: number, r1: number, [from, to]: Span): string {
-  if (to - from < 0.05) return ''
-  const at = (radius: number, angle: number) =>
-    `${(Math.cos(angle) * radius).toFixed(2)} ${(Math.sin(angle) * radius).toFixed(2)}`
-  const large = to - from > Math.PI ? 1 : 0
-  return `M${at(r0, from)}L${at(r1, from)}A${r1} ${r1} 0 ${large} 1 ${at(r1, to)}L${at(r0, to)}A${r0} ${r0} 0 ${large} 0 ${at(r0, from)}Z`
 }

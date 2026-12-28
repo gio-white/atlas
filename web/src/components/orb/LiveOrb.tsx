@@ -24,10 +24,13 @@ function useDocumentHidden(): boolean {
  * area's colour (`tint`).
  */
 export function LiveOrb({
+  paused = false,
   restFps,
   tint = null,
   className,
 }: {
+  /** Out of sight, so it need not be drawn. */
+  paused?: boolean
   restFps?: number
   tint?: string | null
   className?: string
@@ -59,6 +62,12 @@ export function LiveOrb({
   }, [state, phase, brand, following, tint])
 
   return (
-    <GlassOrb read={read} paused={hidden} still={still} restFps={restFps} className={className} />
+    <GlassOrb
+      read={read}
+      paused={paused || hidden}
+      still={still}
+      restFps={restFps}
+      className={className}
+    />
   )
 }

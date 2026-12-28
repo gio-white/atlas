@@ -1,7 +1,9 @@
 import type {
   AreaFocus,
+  AreaLink,
   AreaLinkScore,
   AreaReading,
+  AreaThing,
   Energy,
   EnergyPart,
   EnergyPartKind,
@@ -25,9 +27,18 @@ export function thingName(thing: { name: string | null; reading: AreaReading | n
   return thing.name ?? (thing.reading === null ? 'Something' : READING_NAMES[thing.reading])
 }
 
+/** One habit, goal, or reading, whatever area it is in. */
+export function thingKey({ habit, goal, reading }: Omit<AreaThing, 'name'>): string {
+  return `${habit}/${goal}/${reading}`
+}
+
+export function sameThing(a: Omit<AreaThing, 'name'>, b: Omit<AreaThing, 'name'>): boolean {
+  return thingKey(a) === thingKey(b)
+}
+
 /** A score as it is written: whole, and a dash without one. */
 export function scoreText(score: number | null): string {
-  return score === null ? '–' : String(Math.round(score))
+  return score === null ? '—' : String(Math.round(score))
 }
 
 /** "+7", "−3", "0". */
@@ -48,6 +59,20 @@ function every(days: number): string {
   return days === 7 ? 'a week' : `every ${days} days`
 }
 
+/** "Every day", "Every week", "Every 90 days", for a choice. */
+export function everyLabel(days: number): string {
+  if (days === 1) return 'Every day'
+  return days === 7 ? 'Every week' : `Every ${days} days`
+}
+
+/** An amount a thing can be asked for, with its unit. */
+export function amountText(thing: Pick<AreaLink, 'habit' | 'reading'>, amount: number): string {
+  if (thing.habit !== null) return amount === 1 ? 'Once' : `${amount} times`
+  return thing.reading === 'steps'
+    ? `${amount.toLocaleString('en-GB')} steps`
+    : formatMinutes(amount)
+}
+
 /** What a thing is asked for, in a few words, under its name. */
 export function linkNote(link: AreaLinkScore): string {
   if (link.fading) return 'Ended, fades with time'
@@ -64,10 +89,7 @@ export function linkNote(link: AreaLinkScore): string {
   }
   const kind = link.goal !== null ? 'Goal, ' : ''
   if (asked === null) return link.goal !== null ? 'Goal' : 'From your devices'
-  const amount =
-    link.reading === 'steps'
-      ? `${asked.target.toLocaleString('en-GB')} steps`
-      : formatMinutes(asked.target)
+  const amount = amountText(link, asked.target)
   const limit = link.reading === 'bad_app_minutes' ? 'at most ' : ''
   const text = `${kind}${limit}${amount} ${every(asked.every_days)}`
   return text[0].toUpperCase() + text.slice(1)
@@ -142,7 +164,8 @@ export function dayAfter(season: Season): string {
 }
 
 export const MOST_MAIN = 3
-const MAIN_FOCUS = 5
+export const MOST_FOCUS = 5
+const MAIN_FOCUS = MOST_FOCUS
 const REST_FOCUS = 2
 const NORMAL_FOCUS = 3
 

@@ -30,8 +30,3 @@ For the next draft of Home:
 - The dial could then drop its list, which gives the ring more room.
 - Phone: denser without clutter, and its own arrangement rather than the desktop's cards in a column.
   It must stay fast: one request, and only the arrangement in use is drawn.
-
-For the next draft of Prism:
-
-- Taking a thing out of an area, and adding, renaming, or archiving an area: the API has all of it, the
-  agreed draft had no place for it.

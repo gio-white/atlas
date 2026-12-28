@@ -641,66 +641,117 @@ main[data-calm] .glass-panel {
   filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.6));
 }
 
-/* Its menu (`components/orb/OrbWheel.tsx`): the page steps back, blurred, and one pane of
-   glass opens round the orb, without a rim or a line between its sections. */
+/* Its menu (`components/orb/OrbWheel.tsx`): the page fades into its soft background, and one
+   pane of glass opens round the orb, without a rim or a line between its sections. Every part is
+   drawn once and then only moves and fades, so none of this may blur what is behind it. */
 :root {
-  --orb-shade: rgb(236 233 240 / 0.7);
-  --orb-shade-far: rgb(236 233 240 / 0.92);
-  --orb-glass: rgb(255 255 255 / 0.9);
-  --orb-back: rgb(128 130 142 / 0.22);
-  --orb-close: rgb(244 104 96 / 0.3);
+  --orb-shade: rgb(236 233 240 / 0.6);
+  --orb-shade-far: rgb(236 233 240 / 0.88);
+  --orb-glass: rgb(255 255 255);
+  --orb-glass-strength: 90%;
 }
 
 .dark {
-  --orb-shade: rgb(18 16 32 / 0.46);
-  --orb-shade-far: rgb(10 10 18 / 0.84);
-  --orb-glass: rgb(169 174 224 / 0.24);
-  --orb-back: rgb(185 187 196 / 0.17);
-  --orb-close: rgb(255 127 120 / 0.24);
+  --orb-shade: rgb(18 16 32 / 0.42);
+  --orb-shade-far: rgb(10 10 18 / 0.82);
+  --orb-glass: rgb(169 174 224);
+  --orb-glass-strength: 24%;
 }
 
 .orb-shade {
   background: radial-gradient(circle at 50% 62%, var(--orb-shade), var(--orb-shade-far));
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
+  will-change: opacity;
 }
 
-.orb-glows {
-  filter: blur(17px);
+/* The page gives way to the soft picture behind it (`ChosenBackdrop`), which looks blurred and costs
+   nothing. Glass keeps its tint but stops blurring: it would do so again for every frame that moves
+   above it. */
+.orb-yields {
+  transition: opacity 160ms ease-out;
 }
 
-@media (min-width: 48rem) {
-  .orb-glows {
-    filter: blur(26px);
-  }
+:root[data-orb="open"] .orb-yields {
+  opacity: 0;
+}
+
+:root[data-orb] :is(.glass, .glass-panel) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.orb-glass {
+  position: absolute;
+  opacity: var(--orb-glass-strength);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb-glass) 40%, transparent) 10%,
+    var(--orb-glass) 30%,
+    color-mix(in srgb, var(--orb-glass) 84%, transparent) 48%,
+    color-mix(in srgb, var(--orb-glass) 42%, transparent) 66%,
+    color-mix(in srgb, var(--orb-glass) 12%, transparent) 84%,
+    transparent
+  );
+}
+
+.orb-slice,
+.orb-glow {
+  will-change: transform;
+  transition:
+    transform 190ms var(--ease-soft),
+    opacity 130ms ease-out;
+}
+
+/* The glow that fills the section you point at: strongest behind its icon, with no edge. */
+.orb-glow {
+  position: absolute;
+  opacity: 0;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tone) 66%, transparent),
+    color-mix(in srgb, var(--tone) 52%, transparent) 18%,
+    color-mix(in srgb, var(--tone) 26%, transparent) 42%,
+    color-mix(in srgb, var(--tone) 8%, transparent) 70%,
+    transparent
+  );
+}
+
+.orb-glow[data-rest="back"] {
+  opacity: 0.36;
+}
+
+.orb-glow[data-rest="close"] {
+  opacity: 0.45;
+}
+
+.orb-glow[data-lit] {
+  opacity: 0.6;
+}
+
+.orb-glow[data-hot] {
+  opacity: 1;
 }
 
 .orb-slice {
   color: var(--ink);
-  transition: color 200ms var(--ease-soft);
 }
 
-.dark .orb-slice[data-lit]:not([data-hot]) {
-  color: var(--tone);
+.orb-slice-icon {
+  transition: scale 190ms var(--ease-soft);
 }
 
 .orb-slice[data-hot] .orb-slice-icon {
-  color: rgb(23 17 29);
+  scale: 1.14;
 }
 
-/* The button a section's icon becomes under the pointer. */
-.orb-slice-bead {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at 38% 28%,
-    color-mix(in srgb, var(--tone) 72%, white),
-    var(--tone) 62%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 0 26px color-mix(in srgb, var(--tone) 60%, transparent);
+@media (prefers-reduced-motion: reduce) {
+  .orb-slice,
+  .orb-glow {
+    transition: opacity 130ms ease-out;
+  }
+
+  .orb-slice[data-hot] .orb-slice-icon {
+    scale: 1;
+  }
 }
 
 /* The hint over the orb until its menu has been opened once on this device. */
@@ -733,8 +784,6 @@ main[data-calm] .glass-panel {
 @media (prefers-reduced-transparency: reduce) {
   .orb-shade {
     background: var(--orb-shade-far);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 

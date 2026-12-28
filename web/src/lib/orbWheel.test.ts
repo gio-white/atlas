@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  fixedSpans,
-  levelSpans,
-  type SliceAt,
-  sliceAt,
-  sliceOutline,
-  wheelCentre,
-  wheelSize,
-} from './orbWheel'
+import { fixedSpans, levelSpans, type SliceAt, sliceAt, wheelCentre, wheelSize } from './orbWheel'
 
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
@@ -80,13 +72,5 @@ describe('slices', () => {
       }
     expect(sliceAt({ x: 0, y: 10 }, size, 8, false)).toBeNull()
     expect(sliceAt({ x: 0, y: size.outer + 40 }, size, 8, false)).toBeNull()
-  })
-
-  it('draw nothing while too narrow, and a closed outline otherwise', () => {
-    const size = wheelSize(DESKTOP)
-    expect(sliceOutline(size.inner, size.outer, [1, 1])).toBe('')
-    expect(sliceOutline(size.inner, size.outer, [1, 2])).toMatch(/^M.*Z$/)
-    // A slice alone on its level is over half a turn.
-    expect(sliceOutline(size.inner, size.outer, [0, 4])).toContain(' 0 1 1 ')
   })
 })

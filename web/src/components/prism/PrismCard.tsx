@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 export function PrismCard({
   title,
   icon: Icon,
+  tone = 'text-accent',
   to,
   aside,
   className,
@@ -17,6 +18,8 @@ export function PrismCard({
 }: {
   title: string
   icon?: LucideIcon
+  /** The icon's colour, for a section with one of its own. */
+  tone?: string
   to?: To
   aside?: ReactNode
   className?: string
@@ -25,7 +28,7 @@ export function PrismCard({
   const heading = useId()
   const name = (
     <>
-      {Icon !== undefined && <Icon className="size-5 shrink-0 text-accent" aria-hidden />}
+      {Icon !== undefined && <Icon className={cn('size-5 shrink-0', tone)} aria-hidden />}
       {title}
     </>
   )
