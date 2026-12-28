@@ -2,6 +2,7 @@ import { BedDouble, Smartphone } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Segmented } from '@/components/glass/Segmented'
 import type { HabitsToday } from '@/components/home/HabitsTodayBlock'
+import { Leaving } from '@/components/ui/leaving'
 import { StableSwap } from '@/components/ui/stable-swap'
 import type { ScreenDashboard, SleepView } from '@/lib/api'
 import { formatMinutes } from '@/lib/format'
@@ -235,16 +236,18 @@ export function SleepCard({
         <StableSwap active={view} views={{ day: render('day'), week: render('week') }} />
       </HomeBlock>
       {/* Built only while open: it reads more of the data than the card does. */}
-      {open && (
-        <SleepDetails
-          open={open}
-          onOpenChange={setOpen}
-          sleep={sleep}
-          goal={goal}
-          asOf={asOf}
-          search={search}
-        />
-      )}
+      <Leaving>
+        {open && (
+          <SleepDetails
+            open={open}
+            onOpenChange={setOpen}
+            sleep={sleep}
+            goal={goal}
+            asOf={asOf}
+            search={search}
+          />
+        )}
+      </Leaving>
     </>
   )
 }
@@ -354,17 +357,19 @@ export function ScreenCard({
       >
         <StableSwap active={view} views={{ day: render('day'), week: render('week') }} />
       </HomeBlock>
-      {open && (
-        <ScreenDetails
-          open={open}
-          onOpenChange={setOpen}
-          today={today}
-          days={days}
-          limit={limit}
-          asOf={asOf}
-          search={search}
-        />
-      )}
+      <Leaving>
+        {open && (
+          <ScreenDetails
+            open={open}
+            onOpenChange={setOpen}
+            today={today}
+            days={days}
+            limit={limit}
+            asOf={asOf}
+            search={search}
+          />
+        )}
+      </Leaving>
     </>
   )
 }

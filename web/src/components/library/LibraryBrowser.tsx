@@ -314,7 +314,7 @@ export function LibraryBrowser({
               {rows.map((title) => (
                 <tr
                   key={title.slug}
-                  className="border-b border-line/60 last:border-0 hover:bg-raised/60"
+                  className="border-b border-line/60 last:border-0 motion-safe:transition-colors hover:bg-raised/60"
                 >
                   <td className="px-3 py-2">
                     <NameCell title={title} onOpen={() => onOpen(title)} />

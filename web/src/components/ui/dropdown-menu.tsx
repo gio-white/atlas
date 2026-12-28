@@ -1,6 +1,7 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import type { ComponentProps } from 'react'
 
+import { ignoreWhileClosing, leaveWindowFocused } from '@/components/ui/leaving'
 import { cn } from '@/lib/utils'
 
 function DropdownMenu({ ...props }: ComponentProps<typeof DropdownMenuPrimitive.Root>) {
@@ -21,8 +22,9 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        onCloseAutoFocus={leaveWindowFocused}
         className={cn(
-          'z-50 min-w-40 rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+          'menu-pop z-50 min-w-40 rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
           className,
         )}
         {...props}
@@ -38,8 +40,9 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
+      onPointerLeave={ignoreWhileClosing}
       className={cn(
-        'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm text-ink outline-none select-none data-[highlighted]:bg-raised',
+        'flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm text-ink outline-none select-none motion-safe:transition-colors data-[highlighted]:bg-raised',
         className,
       )}
       {...props}

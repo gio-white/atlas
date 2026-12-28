@@ -57,7 +57,10 @@ function Part({
           >
             <Icon className={cn('size-4 shrink-0', tone)} aria-hidden />
             {title}
-            <ArrowUpRight className="size-3.5 text-muted group-hover:text-accent" aria-hidden />
+            <ArrowUpRight
+              className="size-3.5 text-muted motion-safe:transition-colors group-hover:text-accent"
+              aria-hidden
+            />
           </Link>
         </h3>
         {figure !== undefined && (

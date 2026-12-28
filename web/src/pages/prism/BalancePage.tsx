@@ -1,6 +1,7 @@
 import { ChevronRight, Minus, Plus } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/prism/prism.css'
 import { PageError, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
@@ -106,7 +107,9 @@ export function BalancePage() {
       )}
       <TrendCard prism={prism} picked={picked} asOf={asOf} />
       <Seasons compared={compared} />
-      {editing && <AreasDialog onClose={() => setEditing(false)} onChanged={reload} />}
+      <Leaving>
+        {editing && <AreasDialog onClose={() => setEditing(false)} onChanged={reload} />}
+      </Leaving>
     </div>
   )
 }
@@ -251,23 +254,27 @@ function OpenArea({
           </ul>
         </>
       )}
-      {adding && (
-        <AddThingDialog
-          view={view}
-          areas={areas}
-          onClose={() => setAdding(false)}
-          onChanged={onChanged}
-        />
-      )}
-      {thing !== undefined && (
-        <ThingDialog
-          link={thing}
-          view={view}
-          areas={areas}
-          onClose={() => setOpened(null)}
-          onChanged={onChanged}
-        />
-      )}
+      <Leaving>
+        {adding && (
+          <AddThingDialog
+            view={view}
+            areas={areas}
+            onClose={() => setAdding(false)}
+            onChanged={onChanged}
+          />
+        )}
+      </Leaving>
+      <Leaving>
+        {thing !== undefined && (
+          <ThingDialog
+            link={thing}
+            view={view}
+            areas={areas}
+            onClose={() => setOpened(null)}
+            onChanged={onChanged}
+          />
+        )}
+      </Leaving>
     </PrismCard>
   )
 }

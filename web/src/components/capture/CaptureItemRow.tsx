@@ -1,11 +1,11 @@
 import { Check, MapPin, Undo2, X } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-
 import { OrganizePicker } from '@/components/quests/OrganizePicker'
 import { errorMessage } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Leaving } from '@/components/ui/leaving'
 import { Select } from '@/components/ui/select'
 import { WhenInput } from '@/components/ui/when-input'
 import {
@@ -330,18 +330,20 @@ export function CaptureItemRow({
         </p>
       )}
 
-      {picking && (
-        <OrganizePicker
-          open={picking}
-          onOpenChange={setPicking}
-          title="Where does it go?"
-          kinds={questKinds}
-          onPick={async (target) => {
-            setPicking(false)
-            await patch({ place_kind: target.kind, place_key: String(target.id) })
-          }}
-        />
-      )}
+      <Leaving>
+        {picking && (
+          <OrganizePicker
+            open={picking}
+            onOpenChange={setPicking}
+            title="Where does it go?"
+            kinds={questKinds}
+            onPick={async (target) => {
+              setPicking(false)
+              await patch({ place_kind: target.kind, place_key: String(target.id) })
+            }}
+          />
+        )}
+      </Leaving>
     </li>
   )
 }

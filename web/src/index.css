@@ -243,6 +243,16 @@ input[type="date"] {
   cursor: pointer;
 }
 
+/* What answers the pointer eases into its colour everywhere. In the base layer, so a control that
+   sets a transition of its own keeps it. */
+@layer base {
+  :where(button, a, summary, label) {
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-soft);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -1297,16 +1307,53 @@ main[data-calm] .glass-panel {
   }
 }
 
-/* A menu (the Habits right-click menu) grows out of where it was opened and fades away when it
-   closes, instead of popping. */
+/* ── Coming and going ────────────────────────────────────────────────────────────────────────
+   What opens over the page arrives softly and leaves faster than it came, so it never pops and
+   never keeps you waiting. Only opacity and transforms move. Radix keeps a closing part on
+   screen until its animation ends. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes window-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes window-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes drawer-out {
+  to {
+    translate: 100% 0;
+  }
+}
+
+/* A menu grows out of the button or the point it was opened from. */
 @keyframes menu-in {
   from {
     opacity: 0;
     transform: scale(0.96) translateY(-2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -1317,19 +1364,96 @@ main[data-calm] .glass-panel {
   }
 }
 
+/* The header's title and tabs when the page changes, and small notes over the page. */
+.appear {
+  animation: appear 240ms var(--ease-soft);
+}
+
+/* Loading shows itself only when there is something to wait for. */
+.page-loading {
+  animation: appear 240ms 120ms var(--ease-soft) both;
+}
+
+.window-shade {
+  animation: appear 240ms var(--ease-soft);
+}
+
+.window-pop {
+  animation: window-in 240ms var(--ease-soft);
+}
+
+/* A panel from the side follows the curve of the dock and of iOS sheets. */
+.drawer-pop {
+  animation: drawer-in 340ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 .menu-pop {
-  transform-origin: var(--radix-context-menu-content-transform-origin, top left);
-  animation: menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: var(
+    --radix-context-menu-content-transform-origin,
+    var(--radix-dropdown-menu-content-transform-origin, top left)
+  );
+  animation: menu-in 160ms var(--ease-soft);
+}
+
+:is(.window-shade, .window-pop, .drawer-pop, .menu-pop)[data-state="closed"] {
+  pointer-events: none;
+}
+
+.window-shade[data-state="closed"] {
+  animation: vanish 160ms ease-out forwards;
+}
+
+.window-pop[data-state="closed"] {
+  animation: window-out 160ms ease-out forwards;
+}
+
+.drawer-pop[data-state="closed"] {
+  animation: drawer-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .menu-pop[data-state="closed"] {
-  animation: menu-out 160ms ease-in both;
+  animation: menu-out 120ms ease-out forwards;
+}
+
+/* Leaving Home, the header's bar comes in with the page. */
+.shell-header {
+  transition:
+    opacity 160ms ease-out,
+    background-color 300ms var(--ease-soft);
+}
+
+/* A `<details>` opens and closes to the height of what it holds, where the browser can. */
+@supports (interpolate-size: allow-keywords) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-soft),
+      content-visibility 220ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .appear,
+  .page-loading,
+  .window-shade,
+  .window-pop,
+  .drawer-pop,
   .menu-pop,
-  .menu-pop[data-state="closed"] {
+  :is(.window-shade, .window-pop, .drawer-pop, .menu-pop)[data-state="closed"] {
     animation: none;
+  }
+
+  details::details-content {
+    transition: none;
   }
 }
 

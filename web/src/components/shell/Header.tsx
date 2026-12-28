@@ -101,7 +101,7 @@ function TitleTrail({
       initial={false}
       animate="rest"
       whileHover="play"
-      className={cn('flex min-w-0 items-center gap-2.5', className)}
+      className={cn('appear flex min-w-0 items-center gap-2.5', className)}
     >
       <span
         aria-hidden
@@ -167,7 +167,7 @@ export function Header({
   return (
     <header
       className={cn(
-        'orb-yields z-20 px-4 py-3 md:px-6',
+        'orb-yields shell-header z-20 px-4 py-3 md:px-6',
         hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >
@@ -182,6 +182,7 @@ export function Header({
           )}
           {!hero && (
             <TitleTrail
+              key={`${destination} ${title.title}`}
               destination={destination}
               title={title}
               search={search}
@@ -195,10 +196,11 @@ export function Header({
         </div>
         {section !== null && (
           <SectionTabs
+            key={section}
             section={section}
             search={search}
             inboxCount={inboxCount}
-            className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1"
+            className="appear col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1"
           />
         )}
         <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 justify-self-end md:gap-2 md:col-start-3">

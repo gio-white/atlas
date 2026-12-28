@@ -2,6 +2,7 @@ import * as ContextMenuPrimitive from '@radix-ui/react-context-menu'
 import { Check } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
+import { ignoreWhileClosing, leaveWindowFocused } from '@/components/ui/leaving'
 import { cn } from '@/lib/utils'
 
 /**
@@ -23,6 +24,7 @@ function ContextMenuContent({
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
         collisionPadding={12}
+        onCloseAutoFocus={leaveWindowFocused}
         className={cn(
           'glass glass-panel menu-pop relative z-50 flex min-w-60 flex-col rounded-2xl p-1.5 text-ink outline-none',
           className,
@@ -43,6 +45,7 @@ function ContextMenuItem({
   return (
     <ContextMenuPrimitive.Item
       data-slot="context-menu-item"
+      onPointerLeave={ignoreWhileClosing}
       className={cn(ITEM, className)}
       {...props}
     />
@@ -57,6 +60,7 @@ function ContextMenuRadioItem({
   return (
     <ContextMenuPrimitive.RadioItem
       data-slot="context-menu-radio-item"
+      onPointerLeave={ignoreWhileClosing}
       className={cn(ITEM, 'pr-8', className)}
       {...props}
     >

@@ -152,7 +152,7 @@ export function ImageMode({ active, controlsVisible }: FocusModeProps) {
                   'press relative h-14 w-[4.75rem] overflow-hidden rounded-2xl focus-visible:outline-none',
                   showing === id
                     ? 'ring-2 ring-accent ring-inset'
-                    : 'opacity-75 hover:opacity-100 focus-visible:opacity-100',
+                    : 'opacity-75 transition-opacity hover:opacity-100 focus-visible:opacity-100',
                 )}
               >
                 <span aria-hidden className="absolute inset-0 -z-10">

@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-
 import { PageError } from '@/components/PageState'
 import { FocusShape, FocusSplit } from '@/components/prism/Focus'
 import { PrismCard } from '@/components/prism/PrismCard'
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Leaving } from '@/components/ui/leaving'
 import { changeSeason, deleteSeason, type Season } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
 import { dayAfter, MOST_FOCUS, ownFocus } from '@/lib/prism'
@@ -71,8 +71,8 @@ export function SeasonNow({
           </Button>
         </span>
       </div>
-      {open === 'change' && <ChangeSeason {...window} />}
-      {open === 'end' && <EndSeason {...window} />}
+      <Leaving>{open === 'change' && <ChangeSeason {...window} />}</Leaving>
+      <Leaving>{open === 'end' && <EndSeason {...window} />}</Leaving>
     </PrismCard>
   )
 }

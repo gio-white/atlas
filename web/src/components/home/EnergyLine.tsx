@@ -1,5 +1,6 @@
 import { Zap } from 'lucide-react'
 import { useState } from 'react'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/prism/figure.css'
 import { EnergyDetails } from '@/components/prism/EnergyDetails'
@@ -59,7 +60,11 @@ export function EnergyLine({
         onOpen={() => setOpen(energy !== null)}
         className={className}
       />
-      {open && energy !== null && <EnergyDetails energy={energy} onClose={() => setOpen(false)} />}
+      <Leaving>
+        {open && energy !== null && (
+          <EnergyDetails energy={energy} onClose={() => setOpen(false)} />
+        )}
+      </Leaving>
     </>
   )
 }

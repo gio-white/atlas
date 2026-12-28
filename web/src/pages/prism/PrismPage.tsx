@@ -1,6 +1,7 @@
 import { Hexagon, Library, Sparkles, TrendingUp, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/prism/prism.css'
 import { screenLimit, sleepGoal } from '@/components/home/StatusBlocks'
@@ -127,14 +128,16 @@ function Uncounted({
           </Button>
         )}
       </p>
-      {choosing && (
-        <CountDialog
-          things={things}
-          areas={areas}
-          onClose={() => setChoosing(false)}
-          onDone={onDone}
-        />
-      )}
+      <Leaving>
+        {choosing && (
+          <CountDialog
+            things={things}
+            areas={areas}
+            onClose={() => setChoosing(false)}
+            onDone={onDone}
+          />
+        )}
+      </Leaving>
     </>
   )
 }
@@ -234,7 +237,7 @@ function EnergyDays({ energy }: { energy: EnergyView }) {
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       />
-      {open && <EnergyDetails energy={energy} onClose={() => setOpen(false)} />}
+      <Leaving>{open && <EnergyDetails energy={energy} onClose={() => setOpen(false)} />}</Leaving>
     </PrismCard>
   )
 }

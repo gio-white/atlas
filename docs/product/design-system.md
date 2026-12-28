@@ -283,20 +283,40 @@ transition with no duration of its own takes **150ms** on a long ease-out,
 same curve. The answer to a tap takes at most **200ms**: a switch's sliding thumb, colour and
 fill changes, a chevron turning, a folding branch (`.fold`, rows 220ms and fade 180ms), the
 outline on a quest picked on the map (its branches glide to a new place over 420ms). Bars, rings, and charts that grow to a new value take **300ms**. A menu grows out of
-where it was opened over 160ms and fades away over 160ms (`.menu-pop`). Layout changes ease too
+where it was opened over 160ms and fades away over 120ms (`.menu-pop`). Layout changes ease too
 where the browser can (the Habits page's panel width and chart columns,
 `transition-[grid-template-columns]`). Kept longer on purpose: the flip clock's
 flap (280ms) and the Focus screen's controls fading in and out (500ms), which follow time or the
 pointer resting rather than a tap. With *reduce motion* the entrance is off and `motion-safe:`
 transitions do not run.
 
+**Coming and going.** What opens over the page arrives softly and leaves faster than it came, following
+Apple's guidance to keep such motion brief and never make people wait for it. Only opacity and
+transforms move. The classes are in `web/src/index.css`:
+
+| What | Arrives | Leaves |
+| ---- | ------- | ------ |
+| A window (`Dialog`, `.window-pop`) and its shade (`.window-shade`) | 240ms, growing from 96% | 160ms, to 98% |
+| The task drawer (`.drawer-pop`) | 340ms from the right, on the dock's curve | 220ms, back to the right |
+| A menu (`.menu-pop`) | 160ms, out of its button | 120ms |
+| A floating message (`StatusToast`) | 200ms, down 4px | 200ms |
+| The loading placeholder (`.page-loading`) | 240ms after a wait of 120ms, so a quick answer never flashes it | with the page |
+
+A closing window keeps what it showed until it is gone (`useKept`). One that is rendered only while it is
+open (`{thing && <ThingDialog />}`) sits in `<Leaving>`, or it would vanish; both are in
+`web/src/components/ui/leaving.tsx`. A menu that is fading away leaves the focus in the window its item
+opened. Buttons, links and labels ease their colours over 150ms by default, from the base layer. A
+`<details>` opens and closes to its height over 220ms where the browser can.
+
 **Liquid Glass motion** ([decision 0024](../decisions/0024-liquid-glass-design-system.md)):
 springs from Motion (`motion/react`) for the dock and tabs (see [Shell](#shell)). A page opened from
 a link starts at its top; Back and Forward return to where you were. Changing page
-shifts a pane of glass (`PageTransition`): the new page fades in, rising 8px and coming into
-focus from a 6px blur over 340ms, while the old one fades out over 160ms where it was (at once when it was scrolled, since
-the window returns to the top); once in
-place the page keeps no transform or filter. Behind every page two ambient light pools drift
+shifts a pane of glass (`PageTransition`): the old one fades out over 120ms where it was (at once when
+it was scrolled, since the window returns to the top), and 50ms after it starts the new page fades in,
+rising 8px, over 260ms. Nothing blurs while it moves, since that would draw the whole page again for
+every frame; once in
+place the page keeps no transform. The header's title and tabs fade in with it (`.appear`), and
+the picture behind the pages stays drawn while you are on Home, so it fades in and out too. Behind every page two ambient light pools drift
 over about a minute (`AmbientLight`, `.ambient`): your colour for focus and progress,
 cool slate-blue (#6C7A96) for reflection, balanced by the page (Prism leans blue, Settings dims
 both). With *reduce motion* (`MotionConfig reducedMotion="user"`), page changes are a plain

@@ -67,7 +67,7 @@ export function OfflineNote() {
           type="button"
           radius={999}
           onClick={() => setOpen(true)}
-          className="offline-note fixed left-1/2 z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-xs font-medium whitespace-nowrap text-ink"
+          className="offline-note appear fixed left-1/2 z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full px-4 text-xs font-medium whitespace-nowrap text-ink"
         >
           <CloudOff className="size-4 text-accent" aria-hidden />
           <span>

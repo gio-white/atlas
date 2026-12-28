@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/prism/prism.css'
 import { Glass } from '@/components/glass/Glass'
@@ -66,16 +67,18 @@ export function SeasonPage() {
         ))}
       </ul>
       <OwnSeason areas={areas} order={order} onChoose={setChoice} />
-      {choice !== null && (
-        <SeasonDialog
-          choice={choice}
-          seasons={seasons}
-          today={today}
-          order={order}
-          onClose={() => setChoice(null)}
-          onFailed={reload}
-        />
-      )}
+      <Leaving>
+        {choice !== null && (
+          <SeasonDialog
+            choice={choice}
+            seasons={seasons}
+            today={today}
+            order={order}
+            onClose={() => setChoice(null)}
+            onFailed={reload}
+          />
+        )}
+      </Leaving>
     </div>
   )
 }
