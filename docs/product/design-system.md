@@ -241,9 +241,12 @@ header there is clear (no bar, only a light blur). Back to front:
   fainter one along the bottom (6%), drawn as inset shadows inside the shape, never an outline.
   Rows, chips and tiles inside a glass panel still lose their `border-line` outline.
 - **Pointer light** (`useSpecularLight`, one listener for the app): the glass under the pointer
-  or finger gets a soft radial highlight at that point and a brighter stretch of its rim
-  (`.glass::before`, a 1px masked ring), fading in and out over 260ms (`--spec`, a registered
-  property).
+  or finger gets a faint, wide radial light at that point (260px, white at 2.5% in dark, 8% in
+  light, `--glass-spec`) and a slightly brighter stretch of its rim (`.glass::before`, a 1px
+  masked ring, white at 18% in dark, 40% in light, `--glass-spec-rim`), fading in and out over
+  400ms (`--spec`, a registered property). It is a hint of where the pointer is, never a
+  spotlight (Giorgio, 2026-12-28). The Habits matrix's card sheen (`.hm-sheen`) uses the same
+  strength (`--hm-sheen` is `--glass-spec`).
 - **Sheen**: a soft radial highlight across the upper part (`::after`).
 - **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
