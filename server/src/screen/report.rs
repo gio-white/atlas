@@ -552,8 +552,8 @@ fn insights(
     {
         found.push(Insight::new(
             InsightKind::WeekendSpike,
-            "Weekend daily average is more than 25% above weekdays.",
-            "Set a weekend cap so Saturday and Sunday do not outrun the weekday pace.",
+            "You use your screens over 25% more a day at the weekend.",
+            "A weekend cap can keep Saturday and Sunday close to your weekdays.",
         ));
     }
     if let (Some(waste), Some(total)) = (minutes.waste, minutes.total)
@@ -562,8 +562,8 @@ fn insights(
     {
         found.push(Insight::new(
             InsightKind::WasteShare,
-            "Waste apps are more than 40% of this period.",
-            "Cap the waste category before it becomes the default evening loop.",
+            "Bad apps took more than 40% of your screen time.",
+            "A cap on Bad apps makes it easier to stop in time.",
         ));
     }
     let (mut timed, mut late) = (0.0, 0.0);
@@ -578,22 +578,22 @@ fn insights(
     if timed > 0.0 && late / timed > 0.2 {
         found.push(Insight::new(
             InsightKind::LateNight,
-            "More than 20% of timed minutes fall between 22:00 and 05:00.",
-            "Wind down earlier; move late-night sessions before 22:00.",
+            "More than 20% of your screen time was between 22:00 and 05:00.",
+            "Put the screens away earlier to sleep better.",
         ));
     }
     if delta_fraction.is_some_and(|change| change <= -0.1) {
         found.push(Insight::new(
             InsightKind::Improving,
-            "This period is at least 10% below the last one.",
-            "Keep the current pace — the cut is holding versus last period.",
+            "You used your screens at least 10% less than before.",
+            "Keep going at this pace.",
         ));
     }
     if let Some((from, to)) = usual_handoff(spells, start, end) {
         found.push(Insight::new(
             InsightKind::Sequence,
-            format!("The most common handoff is {from} → {to}."),
-            format!("Break the {from} → {to} chain; insert a pause before opening {to}."),
+            format!("You often open {to} right after {from}."),
+            format!("Take a short break before you open {to}."),
         ));
     }
     found
@@ -639,8 +639,8 @@ fn cap_insight(caps: &[CapStatus]) -> Option<Insight> {
     if on_waste.is_empty() {
         return Some(Insight::new(
             InsightKind::Budget,
-            "No waste cap is set.",
-            "Add a waste cap so the dashboard can flag when the ceiling breaks.",
+            "You have no cap on Bad apps.",
+            "Set one, and Atlas tells you when you go over it.",
         ));
     }
     let over: Vec<&str> = on_waste
@@ -652,7 +652,7 @@ fn cap_insight(caps: &[CapStatus]) -> Option<Insight> {
         Insight::new(
             InsightKind::Budget,
             format!("{} is over its cap.", over.join(", ")),
-            "Lower tonight's waste minutes or raise the cap if it is no longer the right ceiling.",
+            "Use Bad apps less tonight, or raise the cap if it no longer fits.",
         )
     })
 }

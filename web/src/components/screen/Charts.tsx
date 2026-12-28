@@ -95,13 +95,20 @@ function barLabel(date: string, index: number, count: number): string | null {
   return (count - 1 - index) % 5 === 0 ? String(Number(date.slice(8))) : null
 }
 
-export function StackedJudgmentBars({ days }: { days: ScreenDayBar[] }) {
+export function StackedJudgmentBars({
+  days,
+  now,
+}: {
+  days: ScreenDayBar[] /** The day shown, whose name stands out. */
+  now: string
+}) {
   const ticks = minuteTicks(Math.max(...days.map((day) => day.total), 1))
   const max = ticks.at(-1) ?? 60
   // Drawn at about the size it shows at, so its labels keep their size on a phone.
   const wide = useMediaQuery('(min-width: 768px)')
-  const width = wide ? 640 : 320
-  const height = 180
+  const wider = useMediaQuery('(min-width: 1024px)')
+  const width = wider ? 860 : wide ? 640 : 320
+  const height = wider ? 230 : 180
   const plot = height - BAR_FOOT - BAR_TOP
   const column = (width - BAR_AXIS) / Math.max(1, days.length)
   const barWidth = Math.min(40, column * 0.7)
@@ -170,7 +177,7 @@ export function StackedJudgmentBars({ days }: { days: ScreenDayBar[] }) {
                 x={cx}
                 y={height - 2}
                 textAnchor="middle"
-                className={cn('text-2xs', index === days.length - 1 ? 'fill-ink' : 'fill-muted')}
+                className={cn('text-2xs', day.date === now ? 'fill-ink' : 'fill-muted')}
               >
                 {label}
               </text>

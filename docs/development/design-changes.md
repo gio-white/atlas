@@ -33,5 +33,5 @@ For the next draft of Home:
 
 For the next draft of Prism:
 
-- Taking a thing out of an area, and adding, renaming, or archiving an area: the API has all of it, the
-  agreed draft had no place for it.
+- Setting up areas and what counts in them, changing or ending the running season, and the longer trend are drafted
+  (28 December 2026) and wait for Giorgio's word ([Prism](../domain/prism.md#screens)).

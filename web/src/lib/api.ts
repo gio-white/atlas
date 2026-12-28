@@ -1919,12 +1919,19 @@ export type PrismView = {
 
 export type AreaReading = 'asleep_minutes' | 'bad_app_minutes' | 'steps' | 'workout_minutes'
 
-type AreaThing = {
+export type AreaThing = {
   habit: string | null
   goal: number | null
   reading: AreaReading | null
   /** The habit's or goal's; a reading is worded here (`lib/prism.ts`). */
   name: string | null
+}
+
+export type LinkChange = {
+  importance?: number
+  sub_area?: number | null
+  target?: number | null
+  every_days?: number | null
 }
 
 export type AreaLink = AreaThing & {
@@ -1952,6 +1959,15 @@ export type AreaView = {
   links: AreaLinkScore[]
   sub_areas: { id: number; name: string; score: number | null }[]
   trend: { day: string; score: number | null }[]
+}
+
+/** An area as you set it up. An archived one keeps its past and leaves the figure. */
+export type Area = {
+  slug: string
+  name: string
+  position: number
+  archived_at: string | null
+  sub_areas: { id: number; name: string }[]
 }
 
 /** Something that counts nowhere yet; `area` is null when its name gives no hint. */
@@ -2001,6 +2017,13 @@ export function createSeason(body: SeasonCreate): Promise<Season> {
   return send('/seasons', 'POST', body)
 }
 
+export function changeSeason(
+  id: number,
+  change: Pick<SeasonCreate, 'name' | 'focus' | 'starts_on' | 'days'>,
+): Promise<Season> {
+  return send(`/seasons/${id}`, 'PATCH', change)
+}
+
 export function deleteSeason(id: number): Promise<void> {
   return send(`/seasons/${id}`, 'DELETE')
 }
@@ -2009,14 +2032,45 @@ export function listAreaSuggestions(): Promise<AreaSuggestion[]> {
   return request('/area-links/suggestions')
 }
 
-/** Counts a suggested thing toward `area`. */
-export function countIn(area: string, thing: AreaSuggestion): Promise<AreaLink> {
+/** Counts a thing toward `area`, with the usual importance. */
+export function countIn(area: string, thing: Omit<AreaThing, 'name'>): Promise<AreaLink> {
   const { habit, goal, reading } = thing
   return send('/area-links', 'POST', { area, habit, goal, reading })
 }
 
-export function setImportance(link: number, importance: number): Promise<AreaLink> {
-  return send(`/area-links/${link}`, 'PATCH', { importance })
+export function changeLink(link: number, change: LinkChange): Promise<AreaLink> {
+  return send(`/area-links/${link}`, 'PATCH', change)
+}
+
+export function removeLink(link: number): Promise<void> {
+  return send(`/area-links/${link}`, 'DELETE')
+}
+
+export function listAreas(): Promise<Area[]> {
+  return request('/areas')
+}
+
+export function addArea(name: string): Promise<Area> {
+  return send('/areas', 'POST', { name })
+}
+
+export function changeArea(
+  slug: string,
+  change: { name?: string; position?: number; archived?: boolean },
+): Promise<Area> {
+  return send(`/areas/${encodeURIComponent(slug)}`, 'PATCH', change)
+}
+
+export function addSubArea(area: string, name: string): Promise<Area> {
+  return send(`/areas/${encodeURIComponent(area)}/sub-areas`, 'POST', { name })
+}
+
+export function renameSubArea(id: number, name: string): Promise<Area> {
+  return send(`/sub-areas/${id}`, 'PATCH', { name })
+}
+
+export function deleteSubArea(id: number): Promise<void> {
+  return send(`/sub-areas/${id}`, 'DELETE')
 }
 
 /** Everything Home shows, in one answer: each field is what the route it is named after gives. */

@@ -92,7 +92,7 @@ export function ThisWeekPage() {
         </header>
         <nav aria-label="Week" className="flex items-center gap-1">
           <Button
-            variant="outline"
+            variant="secondary"
             size="icon"
             aria-label="Previous week"
             onClick={() => goTo(steps.previous)}
@@ -100,7 +100,7 @@ export function ThisWeekPage() {
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="icon"
             aria-label="Next week"
             disabled={steps.next === undefined}
@@ -118,7 +118,7 @@ export function ThisWeekPage() {
         Compared with the same days last week.
       </p>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-6">
         <WeekFigure
           title="Quests"
           to="/quests"

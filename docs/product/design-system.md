@@ -12,7 +12,8 @@ deep obsidian-slate canvas (#0B0D11 at the top to #12151C at the bottom) with sl
 pools, frosted glass cards with a specular rim, 32px card corners (`rounded-card`), capsule
 buttons and tabs, glossy amber glass beads for counts (`.bead`), tabular numerals in headings,
 one accent in your colour (peach unless you pick another), and two section tones (blue for sleep, cyan for screen time).
-Every page in the shell sits over the background chosen for Home, on the same calm cards
+Every page in the shell uses the whole width inside the same margins, with 1.25rem between cards on Home and Prism.
+It sits over the background chosen for Home, on the same calm cards
 ([decision 0027](../decisions/0027-one-colour-one-look.md)).
 
 Type is two self-hosted faces (`@fontsource`, no font CDN): **Space Grotesk** for headings and

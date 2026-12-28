@@ -22,6 +22,7 @@ import { shortDay } from '@/lib/dates'
 import { formatDeltaFraction, formatMinutes } from '@/lib/format'
 import { lastUpdatedLabel } from '@/lib/freshness'
 import { viewKey } from '@/lib/pageViews'
+import { addDays } from '@/lib/timeBlocks'
 import { cn } from '@/lib/utils'
 import { useRememberedView } from '@/lib/viewCache'
 
@@ -90,10 +91,21 @@ export function ScreenPage() {
   )
 }
 
+/** A week always has its seven places, so a day keeps its own as the week fills. */
+function wholePeriod({ daily, range_start: start }: ScreenDashboard, period: Period) {
+  if (period !== 'week') return daily
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(start, index)
+    return (
+      daily.find((day) => day.date === date) ?? { date, total: 0, useful: 0, neutral: 0, waste: 0 }
+    )
+  })
+}
+
 function ScreenDisplay({ dash, period }: { dash: ScreenDashboard; period: Period }) {
   const delta = formatDeltaFraction(dash.delta_fraction)
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-6">
       <Card className="flex flex-col gap-5 md:col-span-2 lg:col-span-2">
         <CardTitle>Score</CardTitle>
         <div className="flex items-center gap-4">
@@ -132,7 +144,7 @@ function ScreenDisplay({ dash, period }: { dash: ScreenDashboard; period: Period
             ))}
           </ul>
         </CardHeader>
-        <StackedJudgmentBars days={dash.daily} />
+        <StackedJudgmentBars days={wholePeriod(dash, period)} now={dash.as_of} />
       </Card>
 
       <Card className="lg:col-span-3">
@@ -222,7 +234,7 @@ function ScreenDisplay({ dash, period }: { dash: ScreenDashboard; period: Period
         ) : (
           <ul className="flex flex-col gap-3">
             {dash.insights.map((insight) => (
-              <li key={insight.kind} className="rounded-xl bg-[var(--quiet-fill)] p-3">
+              <li key={insight.kind} className="rounded-2xl bg-[var(--quiet-fill)] p-3">
                 <p className="text-sm font-medium">{insight.summary}</p>
                 <p className="mt-1 text-sm text-muted">{insight.prescription}</p>
               </li>

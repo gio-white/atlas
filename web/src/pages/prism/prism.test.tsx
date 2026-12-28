@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AreaFocus, AreaScore, AreaSuggestion, PrismView, Season } from '@/lib/api'
+import type { Area, AreaFocus, AreaScore, AreaSuggestion, PrismView, Season } from '@/lib/api'
 import { todayIso } from '@/lib/utils'
 import { forgetViews } from '@/lib/viewCache'
 
@@ -75,6 +75,7 @@ const steps: AreaSuggestion = {
 let seasons: Season[]
 let suggestions: AreaSuggestion[]
 let importance: number
+let areas: Area[]
 let sent: { method: string; path: string; body: unknown }[]
 
 function answer(path: string): unknown {
@@ -111,6 +112,7 @@ function answer(path: string): unknown {
   }
   if (path.startsWith('/views/prism/seasons')) return []
   if (path.startsWith('/views/prism')) return prism
+  if (path === '/areas') return areas
   if (path.startsWith('/views/energy')) return { ...prism.energy, trend: [] }
   if (path.startsWith('/seasons')) return seasons
   if (path.startsWith('/area-links/suggestions')) return suggestions
@@ -140,6 +142,13 @@ beforeEach(() => {
   seasons = [running]
   suggestions = []
   importance = 3
+  areas = prism.areas.map(({ slug, name }, position) => ({
+    slug,
+    name,
+    position,
+    archived_at: null,
+    sub_areas: [],
+  }))
   sent = []
   vi.stubGlobal(
     'fetch',
@@ -149,7 +158,7 @@ beforeEach(() => {
         const body = init?.body === undefined ? null : JSON.parse(String(init.body))
         sent.push({ method, path, body })
         if (path === '/area-links') suggestions = []
-        if (method === 'PATCH') importance = body.importance
+        if (method === 'PATCH') importance = body.importance ?? importance
         return new Response(method === 'DELETE' ? null : '{}', {
           status: method === 'DELETE' ? 204 : 200,
         })
@@ -265,7 +274,122 @@ describe('Balance', () => {
   })
 })
 
+describe('Setting up what counts', () => {
+  const last = () => sent.at(-1)
+
+  it('adds, renames, and moves areas, and keeps the last three', async () => {
+    open('/prism/balance')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    const window = within(await screen.findByRole('dialog', { name: 'Your areas' }))
+    fireEvent.click(await window.findByRole('button', { name: 'Move Fun up' }))
+    await waitFor(() =>
+      expect(last()).toEqual({ method: 'PATCH', path: '/areas/fun', body: { position: 1 } }),
+    )
+    fireEvent.click(window.getByRole('button', { name: 'Fun' }))
+    expect(window.getByRole('button', { name: 'Archive' })).toBeDisabled()
+    const name = window.getByLabelText('Name')
+    fireEvent.change(name, { target: { value: 'Play' } })
+    fireEvent.blur(name)
+    await waitFor(() => expect(last()?.body).toEqual({ name: 'Play' }))
+    fireEvent.change(window.getByLabelText('New area'), { target: { value: 'Learning' } })
+    await waitFor(() => expect(window.getAllByRole('button', { name: 'Add' })[1]).toBeEnabled())
+    fireEvent.click(window.getAllByRole('button', { name: 'Add' })[1])
+    await waitFor(() =>
+      expect(last()).toEqual({ method: 'POST', path: '/areas', body: { name: 'Learning' } }),
+    )
+  })
+
+  it('brings an archived area back', async () => {
+    areas.push({
+      slug: 'garden',
+      name: 'Garden',
+      position: 3,
+      archived_at: '2026-12-01T10:00:00Z',
+      sub_areas: [],
+    })
+    open('/prism/balance')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring back' }))
+    await waitFor(() =>
+      expect(last()).toMatchObject({ path: '/areas/garden', body: { archived: false } }),
+    )
+  })
+
+  it('counts something that already counts elsewhere in the open area too', async () => {
+    suggestions = [steps]
+    open('/prism/balance?area=health')
+    fireEvent.click(await screen.findByRole('button', { name: 'Count something in Health' }))
+    expect(await screen.findByText('Counts nowhere yet')).toBeInTheDocument()
+    expect(screen.getByText('Counts in Fun')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Count Play the guitar in Health' }))
+    await waitFor(() =>
+      expect(last()).toMatchObject({
+        method: 'POST',
+        path: '/area-links',
+        body: { area: 'health', habit: 'guitar' },
+      }),
+    )
+  })
+
+  it('sets what a thing is asked for, and where else it counts', async () => {
+    open('/prism/balance')
+    fireEvent.click(await screen.findByRole('button', { name: /^Play the guitar/ }))
+    const window = within(screen.getByRole('dialog', { name: 'Play the guitar' }))
+    fireEvent.click(window.getByRole('button', { name: 'My own' }))
+    fireEvent.click(window.getByRole('button', { name: 'More' }))
+    expect(window.getByText('2 times')).toBeInTheDocument()
+    fireEvent.change(window.getByLabelText('How often'), { target: { value: '90' } })
+    fireEvent.click(window.getByRole('button', { name: 'Health' }))
+    fireEvent.click(window.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent).toMatchObject([
+      { path: '/area-links/9', body: { sub_area: null, target: 2, every_days: 90 } },
+      { path: '/area-links', body: { area: 'health', habit: 'guitar' } },
+    ])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('takes a thing out of an area', async () => {
+    open('/prism/balance')
+    fireEvent.click(await screen.findByRole('button', { name: /^Play the guitar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop counting in Fun' }))
+    await waitFor(() => expect(last()).toMatchObject({ method: 'DELETE', path: '/area-links/9' }))
+  })
+})
+
 describe('Season', () => {
+  it('changes the running season, and moves the one right behind it along', async () => {
+    seasons = [queued, running]
+    open('/prism/season')
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
+    const window = within(screen.getByRole('dialog', { name: 'Change Winter Arc' }))
+    fireEvent.click(window.getAllByRole('button', { name: 'More' })[0])
+    expect(window.getByText('Glow Up then starts on 4 Jan.')).toBeInTheDocument()
+    fireEvent.click(window.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent).toMatchObject([
+      { path: '/seasons/4', body: { days: 95, focus: { fitness: 5, health: 3, fun: 2 } } },
+      { path: '/seasons/5', body: { starts_on: '2027-01-04' } },
+    ])
+  })
+
+  it('ends the running season yesterday, and removes one in its first week', async () => {
+    open('/prism/season')
+    fireEvent.click(await screen.findByRole('button', { name: 'End it' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End it' }))
+    await waitFor(() =>
+      expect(sent).toEqual([{ method: 'PATCH', path: '/seasons/4', body: { days: 87 } }]),
+    )
+    cleanup()
+    forgetViews()
+    sent = []
+    seasons = [{ ...running, day: 3, days_left: 87 }]
+    open('/prism/season')
+    fireEvent.click(await screen.findByRole('button', { name: 'End it' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End it' }))
+    await waitFor(() => expect(sent).toMatchObject([{ method: 'DELETE', path: '/seasons/4' }]))
+  })
+
   it('puts a preset behind the running season, in place of the one that was next', async () => {
     seasons = [queued, running]
     open('/prism/season')

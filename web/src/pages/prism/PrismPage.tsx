@@ -211,7 +211,7 @@ function SeasonCard({ seasons, search }: { seasons: Season[]; search: string }) 
 function EnergyDays({ energy }: { energy: EnergyView }) {
   const [open, setOpen] = useState(false)
   return (
-    <PrismCard title="Energy" icon={Zap} className="prism-energy">
+    <PrismCard title="Energy" icon={Zap} tone="energy-ink" className="prism-energy">
       <div className="energy-line">
         <strong>{scoreText(energy.level)}</strong>
         <p>{energyNote(energy)}</p>
