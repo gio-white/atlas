@@ -51,7 +51,7 @@ export function SegmentedNav({
     >
       <div
         ref={listRef}
-        className="relative flex items-center overflow-x-auto [scrollbar-width:none]"
+        className="relative flex items-center overflow-x-auto touch:-my-1 touch:py-1 [scrollbar-width:none]"
       >
         {segments.map((segment) => (
           <div key={segment.to} className="flex shrink-0 items-center">

@@ -124,7 +124,7 @@ export function PlanGrid(props: GridProps) {
     <div className="glass glass-panel relative min-h-0 flex-1 overflow-hidden rounded-card">
       <div
         ref={scroller}
-        className="relative h-full overflow-auto overscroll-contain [scrollbar-width:thin]"
+        className="relative h-full overflow-auto overscroll-contain [--tap:0px] [scrollbar-width:thin]"
         data-testid="plan-grid"
         data-plan-scroller
       >

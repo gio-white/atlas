@@ -1536,6 +1536,37 @@ main[data-calm] .glass-panel {
   }
 }
 
+/* A finger needs 44px. On a touch screen every control reacts that far round its middle, while it
+   is drawn at its own size: a clear box behind it, never smaller than the control. Controls packed
+   side by side (the days of a calendar, the hours of the plan) take `[--tap:0px]` on their group: each
+   keeps its own place. A row that scrolls sideways would cut the area off, so it has room above and
+   below (`touch:-my-1 touch:py-1`). In the base layer, so a control placed by a class of its own stays there. A link
+   stretched over its card (`after:absolute`) already is one large area. */
+@layer base {
+  @media (hover: none) {
+    :where(button, a, summary):not(:where([class*="after:absolute"], p a)) {
+      position: relative;
+    }
+    :where(button, a, summary):not(:where([class*="after:absolute"], p a))::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, (100% - var(--tap, 2.75rem)) / 2);
+    }
+  }
+}
+
+/* Glass has both of its boxes in use: its rim of light follows a pointer, which a finger isn't. */
+@media (hover: none) {
+  :is(button, a).glass::before {
+    inset: min(0px, (100% - var(--tap, 2.75rem)) / 2);
+    padding: 0;
+    background: none;
+    -webkit-mask: none;
+    mask: none;
+    pointer-events: auto;
+  }
+}
+
 /* Safari on an iPhone zooms the page into a field whose text is under 16px. Outside the layers, so
    it wins over a field's own size class. */
 @media (hover: none) {

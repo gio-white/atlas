@@ -35,7 +35,7 @@ export function CalendarPicker({
   return (
     <fieldset
       aria-label="Calendars shown"
-      className="relative -mx-1 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] lg:flex-wrap"
+      className="relative -mx-1 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto px-1 py-1 touch:-my-0.5 touch:py-1.5 [scrollbar-width:none] lg:flex-wrap"
     >
       <ToggleChip
         label="Atlas sessions"
