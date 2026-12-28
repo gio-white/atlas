@@ -75,8 +75,8 @@ always beside the section's name, never for meaning.
 own: the figure is in your colour, and in a chart the one you look at is, with the others grey.
 
 **Areas in the orb's menu** — one fixed colour each (`TONES` in
-`web/src/components/orb/useOrbMenu.tsx`), always beside the area's name: the button under the pointer, a faint
-glow round it, and the orb while you are inside that area. Nowhere else.
+`web/src/components/orb/useOrbMenu.tsx`), always beside the area's name: the soft glow under the pointer
+and the orb while you are inside that area. Nowhere else.
 
 **The orb** — drawn on a canvas, so its tones are in `web/src/lib/glassOrb.ts` and
 `brandTones` (`brand.ts`): your colour, quieter beside a dusk blue, at rest, your colour with an

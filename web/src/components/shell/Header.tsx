@@ -167,7 +167,7 @@ export function Header({
   return (
     <header
       className={cn(
-        'z-20 px-4 py-3 md:px-6',
+        'orb-yields z-20 px-4 py-3 md:px-6',
         hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >

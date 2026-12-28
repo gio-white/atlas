@@ -243,7 +243,7 @@ export function Layout() {
       {/* Home's header floats, so this holds its place: the page starts at the same height on every
           page, and Home pulls its hero up under the header. */}
       {overHero && <div className={HEADER_SPACE} aria-hidden />}
-      <main className="relative flow-root pb-28" data-calm={!overHero || undefined}>
+      <main className="orb-yields relative flow-root pb-28" data-calm={!overHero || undefined}>
         <HeaderAddContext.Provider value={setHeaderAdd}>
           <HeaderTitleContext.Provider value={setHeaderTitle}>
             <PageTransition

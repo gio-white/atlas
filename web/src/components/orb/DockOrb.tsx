@@ -19,10 +19,11 @@ import {
 } from 'react'
 import { useLocation } from 'react-router-dom'
 
+import { ChosenBackdrop } from '@/components/glass/ChosenBackdrop'
 import { InputDialog } from '@/components/orb/InputDialog'
 import { LiveOrb } from '@/components/orb/LiveOrb'
 import { type Choice, type Flow, OrbWheel } from '@/components/orb/OrbWheel'
-import { MENU_TONES, type OrbAdds, useOrbMenu } from '@/components/orb/useOrbMenu'
+import { type OrbAdds, useOrbMenu } from '@/components/orb/useOrbMenu'
 import { readStored, writeStored } from '@/lib/devicePreference'
 import { FADE } from '@/lib/motion'
 import { followSource, stopWithoutOrb } from '@/lib/orbPlayer'
@@ -33,7 +34,7 @@ import { toggleVoice, useVoicePhase } from '@/lib/voiceSignal'
 /** Past this many pixels a press is a drag, not a tap. */
 const DRAG_START = 6
 /** Held this long without moving, a press opens the menu. */
-const HOLD_MS = 380
+const HOLD_MS = 260
 /** Once it has opened, the finger has to move this far before it chooses. */
 const CHOOSE_START = 26
 /** Dragged this far down from the middle, the orb goes one step back. */
@@ -48,7 +49,7 @@ const HALO = 0.74
 /** Set once the menu has been opened on this device: the hint over the orb has done its job. */
 const FOUND_KEY = 'atlas-orb-found'
 
-const MOVE: Transition = { type: 'spring', stiffness: 250, damping: 26, restDelta: 0.001 }
+const MOVE: Transition = { type: 'spring', stiffness: 480, damping: 38, restDelta: 0.001 }
 
 const viewSize = () => ({
   width: document.documentElement.clientWidth,
@@ -227,6 +228,16 @@ export function DockOrb({
     return () => window.removeEventListener('resize', onResize)
   }, [centre, radius])
 
+  // The page behind stops blurring once the menu shows, and fades away while it is open
+  // (`data-orb` in `index.css`).
+  useEffect(() => {
+    if (!drawn) return
+    document.documentElement.dataset.orb = open ? 'open' : 'near'
+    return () => {
+      delete document.documentElement.dataset.orb
+    }
+  }, [drawn, open])
+
   // The menu belongs to the page it opened on.
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes on every change of page
   useEffect(() => close(), [pathname, close])
@@ -343,7 +354,7 @@ export function DockOrb({
       show()
       return
     }
-    if (up > 0) {
+    if (up > 0 && !drawn) {
       flow.current = { from: 1, to: 1, chosen: null }
       setPath([])
       setDrawn(true)
@@ -382,6 +393,8 @@ export function DockOrb({
   const name = level?.short ?? level?.label
   return (
     <>
+      {/* Other pages have it behind them already (`components/Layout.tsx`). */}
+      {drawn && pathname === '/' && <ChosenBackdrop />}
       {drawn && (
         <motion.div
           aria-hidden
@@ -426,7 +439,7 @@ export function DockOrb({
             style={{ bottom: size.rest + 6 }}
           />
         )}
-        <motion.div className="absolute top-0 left-0" style={{ x, y }}>
+        <motion.div className="absolute top-0 left-0" style={{ x, y, willChange: 'transform' }}>
           {drawn && (
             <OrbWheel
               name={level?.label ?? 'Atlas'}
@@ -436,7 +449,6 @@ export function DockOrb({
               size={size}
               grow={grow}
               flow={flow}
-              tones={MENU_TONES}
               byKeyboard={byKeyboard && open}
               onHot={point}
               onUse={use}
@@ -459,7 +471,13 @@ export function DockOrb({
             }
             aria-keyshortcuts={open ? undefined : 'ArrowUp'}
             title={open || listening ? undefined : 'Press to speak, drag up for the menu'}
-            style={{ scale, width: size.big * 2, height: size.big * 2, margin: -size.big }}
+            style={{
+              scale,
+              willChange: 'transform',
+              width: size.big * 2,
+              height: size.big * 2,
+              margin: -size.big,
+            }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerEnd}
@@ -479,7 +497,12 @@ export function DockOrb({
               className="pointer-events-none absolute"
               style={{ inset: `${((1 - 1 / HALO) / 2) * 100}%` }}
             >
-              <LiveOrb restFps={REST_FPS} tint={level?.tone ?? null} className="size-full" />
+              <LiveOrb
+                paused={!shown}
+                restFps={REST_FPS}
+                tint={level?.tone ?? null}
+                className="size-full"
+              />
             </span>
             <AnimatePresence initial={false}>
               {open && (

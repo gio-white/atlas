@@ -70,8 +70,6 @@ const TONES = {
   settings: '#b6b9cc',
 } as const
 
-export const MENU_TONES: readonly string[] = [...Object.values(TONES), '#c9cad1', '#ff9d96']
-
 /** A section's tabs, by their address in `lib/nav.ts`. */
 const TAB_ICONS: Record<string, ReactNode> = {
   '/quests': <Flag />,
