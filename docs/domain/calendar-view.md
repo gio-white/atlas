@@ -78,7 +78,7 @@ Going to another page or day from it closes it.
 
 - **Small calendar** (`CalendarPreview.tsx`, `MonthGrid` with `compact`): pressing the date
   (`AsOfControl.tsx`) unfolds it under the date. Same days as the large one: today a bead, the
-  day the page shows ringed, a dot for sessions to come, and the heat map you last picked, with its
+  day the page shows on the chosen day's pill, a dot for sessions to come, and the heat map you last picked, with its
   line under the month ("62% of habits done, over 19 days", or the day you point at). With the heat
   map off the line reads "Press a day to show it on this page." Pressing a day sets *As of* and
   closes it; **Today** goes back to today; the arrows step a month; the arrow keys move over the
@@ -93,9 +93,13 @@ Going to another page or day from it closes it.
   sideways swipe turns the page. The page slides the way you move. The arrow keys move the chosen
   day, Page Up and Page Down a month. A month is always six weeks, so nothing changes height.
 - **Month** / **Year** (`CalendarGrids.tsx`): Month draws large days, the neighbouring months'
-  days faded (press one to go there), today as a bead, the chosen day ringed, and a dot on a day
+  days faded (press one to go there), today as a bead, the chosen day highlighted (below), and a dot on a day
   with sessions still to come. Year draws twelve small months; a month's name opens it. Below lg a
   day pressed in the year opens its month, so the day's contents are in view.
+- **Chosen day's highlight**: the warm glass pill of the tabs and switches (`MorphPill`), its number
+  in your colour; it glides to the next day you choose in the same month or year. Over a day that
+  already has a colour (the heat map, or today in Year) the colour stays and the pill shows as a
+  lit edge in your colour, so the heat map still reads right.
 - **Heat map**: Off, Habits, Sleep, Screen time, Sessions, Tasks. The colour is yours for habits,
   sessions and tasks, blue for sleep and cyan for screen time, as on their cards. In Month each day also shows its number ("6/11",
   "7h 12m"; not on a phone). The line under the calendar sums up the month or year ("7h 32m

@@ -179,7 +179,7 @@ work against it: a container whose corners look tighter or looser than its conte
 
 - **Highlight**: the dock's `RailHighlight` has one `layoutId`, so it glides from the old item to the
   new on a spring (stiffness 420, damping 34), on the press, before the next page has loaded.
-- **Pill morph** (the section tabs): every active tab renders a `MorphPill` with one `layoutId`, so
+- **Pill morph** (the section tabs, the switches, and the calendar's chosen day): every active tab renders a `MorphPill` with one `layoutId`, so
   the pill glides on `PILL_SPRING` (stiffness 380, damping 28, mass 0.9). While it glides, its
   speed, read once per frame, stretches it along the path (up to 18%) and squeezes it a little
   across; on landing the stretch springs back to round.
@@ -258,9 +258,12 @@ header there is clear (no bar, only a light blur). Back to front:
   fainter one along the bottom (6%), drawn as inset shadows inside the shape, never an outline.
   Rows, chips and tiles inside a glass panel still lose their `border-line` outline.
 - **Pointer light** (`useSpecularLight`, one listener for the app): the glass under the pointer
-  or finger gets a soft radial highlight at that point and a brighter stretch of its rim
-  (`.glass::before`, a 1px masked ring), fading in and out over 260ms (`--spec`, a registered
-  property).
+  or finger gets a faint, wide radial light at that point (260px, white at 2.5% in dark, 8% in
+  light, `--glass-spec`) and a slightly brighter stretch of its rim (`.glass::before`, a 1px
+  masked ring, white at 18% in dark, 40% in light, `--glass-spec-rim`), fading in and out over
+  400ms (`--spec`, a registered property). It is a hint of where the pointer is, never a
+  spotlight (Giorgio, 2026-12-28). The Habits matrix's card sheen (`.hm-sheen`) uses the same
+  strength (`--hm-sheen` is `--glass-spec`).
 - **Sheen**: a soft radial highlight across the upper part (`::after`).
 - **Depth**: an inner shadow at the bottom edge and a soft drop shadow.
 - **Fallbacks**: without `backdrop-filter`, or with *Reduce transparency* on, the glass is a
