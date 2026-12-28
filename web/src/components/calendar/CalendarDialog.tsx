@@ -288,7 +288,7 @@ function Calendar({
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="text-sm text-muted">Heat map</span>
-          <div className="-mx-4 min-w-0 max-w-[100vw] overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+          <div className="-mx-4 min-w-0 max-w-[100vw] overflow-x-auto px-4 touch:-my-1.5 touch:py-1.5 [scrollbar-width:none] md:mx-0 md:px-0">
             <Segmented
               label="Heat map"
               kind="choice"

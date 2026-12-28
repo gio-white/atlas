@@ -22,6 +22,16 @@ describe('stylesheet', () => {
     )
   })
 
+  it('reaches 44px round every button and link on a touch screen, unless a group says otherwise', () => {
+    const area = 'inset: min(0px, (100% - var(--tap, 2.75rem)) / 2);'
+    // Buttons and links, and those of glass, which use another of their two boxes.
+    expect(css.split(area)).toHaveLength(3)
+    const start = css.indexOf(':where(button, a, summary)')
+    expect(css.slice(start - 60, start)).toContain('@media (hover: none)')
+    // A card's stretched link must stay the size of its card.
+    expect(css.slice(start, css.indexOf('}', start))).toContain('[class*="after:absolute"]')
+  })
+
   it('writes every field at 16px on a touch screen, so an iPhone does not zoom into it', () => {
     expect(css).toMatch(
       /@media \(hover: none\) \{\s*input,\s*select,\s*textarea,\s*\.date-field-text \{\s*font-size: 16px;/,

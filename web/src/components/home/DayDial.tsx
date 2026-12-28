@@ -235,7 +235,7 @@ export function DayDial({
           aria-pressed={index === picked}
           onClick={() => pick(index)}
           className={cn(
-            'dial-row w-full rounded-xl text-left hover:bg-[var(--quiet-fill)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+            'dial-row w-full rounded-xl text-left [--tap:0px] hover:bg-[var(--quiet-fill)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
             index === picked && 'bg-[var(--quiet-fill)]',
           )}
         >
