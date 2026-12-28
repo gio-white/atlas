@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Calendars, Plan, QuestTask, TimeBlock } from '@/lib/api'
+import { onPhone } from '@/test/phone'
 
 const api = vi.hoisted(() => ({
   getPlan: vi.fn(),
@@ -425,5 +426,38 @@ describe('Plan: calendars', () => {
     await waitFor(() =>
       expect(screen.queryByText('The Atlas calendar was deleted')).not.toBeInTheDocument(),
     )
+  })
+})
+
+describe('Plan on a phone', () => {
+  beforeEach(onPhone)
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the day, and places a task from the bar under it', async () => {
+    api.getPlan.mockResolvedValue(plan({ not_scheduled: [task({})] }))
+    renderPage()
+    expect(await screen.findByTestId('day-2026-11-12')).toBeInTheDocument()
+    expect(screen.queryByTestId('day-2026-11-11')).not.toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1 task to plan' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Write the parser/ }))
+    expect(await screen.findByText(/^Press a time for/)).toHaveTextContent('Write the parser')
+    fireEvent.click(screen.getByRole('button', { name: /10:00/ }))
+    await waitFor(() => expect(api.createTimeBlock).toHaveBeenCalled())
+  })
+
+  it('asks about a session that is over before its task needs a new time', async () => {
+    const old = block({ id: 41, unconfirmed: true })
+    api.getPlan.mockResolvedValue(
+      plan({
+        to_reschedule: [{ task: task({}), reason: 'unconfirmed', block: old }],
+        unconfirmed: [{ task: task({}), block: old }],
+      }),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /1 to answer/ }))
+    expect(screen.queryByRole('list', { name: 'Needs a new time' })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Didn’t happen: Write the parser' }))
+    await waitFor(() => expect(api.missTimeBlock).toHaveBeenCalledWith(41))
   })
 })

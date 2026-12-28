@@ -8,6 +8,7 @@ import { useChange } from '@/components/prism/useChange'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -145,21 +146,20 @@ function ChangeSeason({ season, next, onClose, onChanged }: WindowProps) {
           </div>
           <FocusSplit focus={focus} />
         </div>
-        <div className="flex flex-col gap-3">
-          {error !== null && <PageError message={error} />}
-          {follows && days !== season.days && (
-            <p className="prism-line">
-              {next.name} then starts on {shortDateLabel(dayAfter({ ...season, days }))}.
-            </p>
-          )}
+        {error !== null && <PageError message={error} />}
+        {follows && days !== season.days && (
+          <p className="prism-line">
+            {next.name} then starts on {shortDateLabel(dayAfter({ ...season, days }))}.
+          </p>
+        )}
+        <DialogActions className="justify-start">
           <Button
-            className="self-start"
             disabled={saving || name.trim() === '' || focus.every((one) => one.focus === 0)}
             onClick={() => void save()}
           >
             Save
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )
@@ -190,14 +190,14 @@ function EndSeason({ season, next, onClose, onChanged }: WindowProps) {
           </DialogDescription>
         </DialogHeader>
         {error !== null && <PageError message={error} />}
-        <div className="season-buttons">
-          <Button disabled={saving} onClick={() => void end()}>
-            End it
-          </Button>
+        <DialogActions className="md:flex-row-reverse md:justify-end">
           <Button variant="secondary" disabled={saving} onClick={onClose}>
             Keep it
           </Button>
-        </div>
+          <Button disabled={saving} onClick={() => void end()}>
+            End it
+          </Button>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

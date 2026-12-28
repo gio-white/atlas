@@ -215,6 +215,22 @@ outside the shell, over the same softened background, with the same glass panels
 bead ([focus](../domain/focus.md)). Behaviour and
 wording: [navigation](navigation.md#shell).
 
+On a phone the header is one row of 68px (`PhoneHeader.tsx`): the tabs with short names, or the date on Home, and a round
+44px Add.
+
+## Phone
+
+A phone (under 48rem, `usePhone`) has its own Home, Habits, Plan and header
+([decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md)). They share `web/src/components/phone/`:
+
+- **Card** (`PhoneCard`): a glass pane with 28px corners, 16px of padding and 12px between cards, closer than the
+  desktop's 32 / 20 / 20. A title leads to its page; a figure can stand beside it. No icon.
+- **Week strip** (`WeekStrip`): seven days to press, each with a bar for what it holds, filled as far as it is done.
+- **Windows**: every dialog slides up from the bottom, as wide as the screen, with a handle and 28px corners at the top
+  (`[data-slot="dialog-content"]` in `index.css`). Its buttons go in `DialogActions`, the main one last: they stay in view
+  at the foot while the rest scrolls. With less motion it appears in place. `PhoneSheet` is a dialog for these pages.
+- What you press often is 44px or more. Seven days in a row are each as wide as they can be (`[--tap:0px]`).
+
 Menus use `web/src/components/ui/dropdown-menu.tsx` (Radix dropdown menu). A menu whose items
 open a dialog is not modal, so the page stays clickable after the dialog closes.
 

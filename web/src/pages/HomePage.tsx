@@ -10,6 +10,7 @@ import {
   loadHabitsToday,
 } from '@/components/home/HabitsTodayBlock'
 import { HomeHero } from '@/components/home/HomeHero'
+import { PhoneHome } from '@/components/home/PhoneHome'
 import { PinnedQuests } from '@/components/home/PinnedQuests'
 import {
   ScreenCard,
@@ -52,7 +53,7 @@ import { HABITS_CHANGED_EVENT } from '@/lib/habits'
 import { recentWeeks } from '@/lib/homeWeeks'
 import { isOffline } from '@/lib/offline'
 import { viewKey } from '@/lib/pageViews'
-import { useMediaQuery, WIDE } from '@/lib/useMediaQuery'
+import { useMediaQuery, usePhone, WIDE } from '@/lib/useMediaQuery'
 import { useReturn } from '@/lib/useReturn'
 import { todayIso } from '@/lib/utils'
 import { keepOnDevice, keepView, peekView, useRememberedView } from '@/lib/viewCache'
@@ -157,7 +158,7 @@ export async function loadHome(asOf: string, keys: (keyof HomeData)[]): Promise<
  * wide screen three rows: the month, your day as a dial, Sleep, Screen time and Energy; This week
  * (which also asks about sessions without an answer) beside your Habits; your quests beside your
  * balance, after a running challenge. Narrower, your day comes first and Sleep and Screen time are
- * larger cards under it.
+ * larger cards under it. A phone has an arrangement of its own (`PhoneHome`).
  * Each card is a doorway into its section. The header floats over the hero (see `Layout`).
  */
 export function HomePage() {
@@ -258,6 +259,7 @@ export function HomePage() {
   }, [hash, weekShown, reduced])
 
   const wide = useMediaQuery(WIDE)
+  const phone = usePhone()
   const sleep = {
     sleep: data?.sleep ?? null,
     goal: sleepGoal(data?.habits ?? null),
@@ -273,6 +275,35 @@ export function HomePage() {
   const { actions, status, error, dialogs } = useSessionActions(refresh)
 
   const schedule = (task: DialogTask | null) => setScheduling({ task })
+  const windows = (
+    <>
+      {dialogs}
+      <TimeBlockDialog
+        open={scheduling !== null}
+        onOpenChange={(open) => !open && setScheduling(null)}
+        task={scheduling?.task}
+        onSaved={refresh}
+      />
+    </>
+  )
+
+  if (phone)
+    return (
+      <>
+        <PhoneHome
+          data={data}
+          error={error}
+          asOf={asOf}
+          search={search}
+          actions={actions}
+          onPlan={() => schedule(null)}
+          onHabitsChanged={refreshHabits}
+          onQuestsChanged={refreshQuests}
+        />
+        <StatusToast message={status} />
+        {windows}
+      </>
+    )
 
   return (
     <div className="relative isolate flex flex-col">
@@ -349,13 +380,7 @@ export function HomePage() {
         {data === null && <PageLoading />}
       </div>
 
-      {dialogs}
-      <TimeBlockDialog
-        open={scheduling !== null}
-        onOpenChange={(open) => !open && setScheduling(null)}
-        task={scheduling?.task}
-        onSaved={refresh}
-      />
+      {windows}
     </div>
   )
 }

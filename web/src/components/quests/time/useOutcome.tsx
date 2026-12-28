@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -61,7 +62,7 @@ export function useOutcomeAchieved(onDone: () => void | Promise<void>): {
             open.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           <Button variant="ghost" onClick={() => setAsking(null)}>
             Not yet
           </Button>
@@ -76,7 +77,7 @@ export function useOutcomeAchieved(onDone: () => void | Promise<void>): {
           >
             Complete task
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

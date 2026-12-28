@@ -171,7 +171,7 @@ sessions are the dial and the This week card
 **Plan** (`/quests/plan`: `PlanPage.tsx` + `components/quests/time/PlanGrid.tsx`,
 `PlanShelf.tsx`, `usePlanPointer.ts`) reads `GET /views/plan` for the local Monday 00:00 to the next
 Monday 00:00, converted to UTC. The tasks to place sit beside the calendar and both fit the window
-from 1024 px; below that the tasks are a row above it.
+from 1024 px; below that the tasks are a row above it. A phone has its own arrangement (below).
 
 - **Days shown.** The days follow the shell date (`?on=`): its **Week**, or that **Day** alone. The
   choice is kept on the device (`atlas.plan.span`); a phone starts on Day. The arrows move by a week
@@ -194,6 +194,12 @@ from 1024 px; below that the tasks are a row above it.
   - Didn't happen and Cancelled: dashed and grey; cancelled ones struck through and shown only
     with **Show cancelled sessions** (in Calendars).
   - Overlapping (`overlaps`): a warning outline and a layers icon, side by side in lanes.
+- **Phone** (under 48rem, `PhonePlan.tsx`, [decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md)): the page is as tall as the
+  screen and only the day scrolls. On top the week, a bar per day, with ‹ › for other weeks. Then the grid for the day, with its
+  date and planned time, and a button that opens **View and calendars**: Day or Week, the calendars shown, **Go to
+  today**. Under it a bar: "9 tasks to plan", "1 to answer". It opens them in a window: sessions to answer (**Yes**, **No**), then
+  *Needs a new time*, *Next up* and *Later*. Press a task and then a time on the day (the bar says which task you hold and
+  offers **Choose a time…**), or press the next free time beside it. **Session** in the header's Add plans one for any task.
 - **Shelf** (`PlanShelf.tsx`), two lists:
   - **To plan**: **Next up** (`not_scheduled`), then **Later** (the rest of `unscheduled`), with a
     search field from eight tasks on a wide screen.
@@ -273,7 +279,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
   - Plan grid: a block in the right day column at the right hour; cancelled hidden by the toggle; overlaps marked; an empty slot opens with its date and hour.
   - Dialog: validation; create and edit in UTC; the picker leaves out Inbox and completed tasks.
   - Task sessions: planned versus estimate, Session done, no scheduling for a completed task.
-- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the shelf's lists; answering a past session, and planning it again with an Undo that restores it; drag a task onto a day (snapped, estimate length, Undo), Escape, tap then a time; move a session (length kept, overlap named), resize it, Alt and arrows; due tasks; Google events drawn and hidden with their calendar; the setup steps
+- `web/src/pages/quests/PlanPage.test.tsx` (jsdom) — the shelf's lists; answering a past session, and planning it again with an Undo that restores it; drag a task onto a day (snapped, estimate length, Undo), Escape, tap then a time; move a session (length kept, overlap named), resize it, Alt and arrows; due tasks; on a phone the bar, its tasks and its answers; Google events drawn and hidden with their calendar; the setup steps
 - `web/src/lib/freeTime.test.ts` — gaps within the planning hours, none in the past, the next one long enough
 - `web/src/lib/planDrag.test.ts` — session length, placing, moving, and resizing inside a day
 

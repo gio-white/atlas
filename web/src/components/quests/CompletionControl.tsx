@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -134,14 +135,14 @@ export function useCompletion(kind: CompletableKind, item: CompletableItem, onCh
             {error}
           </p>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
             Keep working
           </Button>
           <Button type="button" disabled={busy} onClick={() => complete(true)}>
             Complete anyway
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

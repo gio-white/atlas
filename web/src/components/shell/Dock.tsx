@@ -25,7 +25,7 @@ import { DOCK_ICONS } from '@/components/shell/DockIcons'
 import { nearDock, nextDockIndex, useDockMode } from '@/lib/dock'
 import { useSphereSettings } from '@/lib/homeSphere'
 import { DESTINATIONS, type Destination, type DestinationId, SETTINGS } from '@/lib/nav'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+import { PHONE, useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useVoicePhase } from '@/lib/voiceSignal'
 
@@ -168,7 +168,6 @@ const SIDES = {
   phone: [find(['home', 'quests']), find(['habits', 'prism'])],
   desktop: [find(['home', 'quests', 'habits']), find(['prism', 'library', 'tools'])],
 } as const
-const PHONE = '(max-width: 47.99rem)'
 const MotionLink = motion.create(Link)
 
 /**

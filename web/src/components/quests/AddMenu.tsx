@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -141,14 +142,14 @@ function NewTaskForm({
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
           Add task
         </Button>
-      </div>
+      </DialogActions>
     </form>
   )
 }
