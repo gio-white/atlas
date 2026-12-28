@@ -189,17 +189,22 @@ and comes back with the dock, which stays while its menu is open and while Atlas
   works; then green, amber or red with the result. Colours cross-fade over about half a second.
 - **Pressing it** speaks to Atlas, as **Speak** in the header does ([capture](capture.md#screens)): it rises
   a little and grows while Atlas listens, and another press sends what you said.
-- **Dragging it up** (120px, 96px on a phone), holding it (380 ms) or pressing the right button opens its
+- **Dragging it up** (70px, 60px on a phone), holding it (260 ms) or pressing the right button opens its
   **menu**. On the way up it follows the finger and grows, and the menu starts to open round it; let go
   sooner and it returns to the dock. It opens straight above the dock: on a phone at the bottom of the
-  screen, near the thumb, otherwise a little below the middle (`wheelCentre`). The page steps back,
-  blurred. Still holding, slide to a section and let go, all in one movement; or let go and press.
+  screen, near the thumb, otherwise a little below the middle (`wheelCentre`). The page fades
+  away and leaves the soft background picture. Still holding, slide to a section and let go, all in one movement; or let go and press.
 - **The menu** (`OrbWheel.tsx`, places in `lib/orbWheel.ts`, contents in `useOrbMenu.tsx`): sections round the
   orb, clockwise from the lower left. They are one pane of glass with no rim and no lines, which runs far past
   them and fades into the page. A section answers over its whole face. Under the pointer or the focus
-  its icon becomes a round button in its area's colour, a faint glow of that colour fills the section, and
-  the others make room. A phone that can gives a tick from section to section. Everything runs on
-  springs, so it can be turned around at any moment.
+  a soft glow in its area's colour fills the section, strongest behind the icon and without an edge, the icon
+  grows a little, and the others make room. A phone that can gives a tick from section to section. It can be
+  turned around at any moment.
+- **It has to keep up with a finger** on any computer: every part of the menu is drawn once and then only moves,
+  scales and fades (`transform` and `opacity`). It uses no `filter`, `backdrop-filter` or shape that changes.
+  While it shows, glass on the page stops blurring, and while it is open the page itself is not drawn
+  (`data-orb` in `index.css`); Home gets the soft picture the other pages have behind them
+  (`ChosenBackdrop`). With the dock hidden the orb is not drawn either.
 - **First level**: Quests (what waits in the Inbox and the sessions to answer), Habits (those left
   today), Prism, Library, Tools, Sound, Add, and Settings. The counts are read for today whenever it
   opens (`useWaiting.ts`). Settings goes to its page; the others open their own sections:
