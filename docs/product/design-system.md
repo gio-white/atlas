@@ -178,7 +178,7 @@ work against it: a container whose corners look tighter or looser than its conte
 
 - **Highlight**: the dock's `RailHighlight` has one `layoutId`, so it glides from the old item to the
   new on a spring (stiffness 420, damping 34), on the press, before the next page has loaded.
-- **Pill morph** (the section tabs): every active tab renders a `MorphPill` with one `layoutId`, so
+- **Pill morph** (the section tabs, the switches, and the calendar's chosen day): every active tab renders a `MorphPill` with one `layoutId`, so
   the pill glides on `PILL_SPRING` (stiffness 380, damping 28, mass 0.9). While it glides, its
   speed, read once per frame, stretches it along the path (up to 18%) and squeezes it a little
   across; on landing the stretch springs back to round.
