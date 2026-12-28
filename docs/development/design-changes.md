@@ -30,8 +30,3 @@ For the next draft of Home:
 - The dial could then drop its list, which gives the ring more room.
 - Phone: denser without clutter, and its own arrangement rather than the desktop's cards in a column.
   It must stay fast: one request, and only the arrangement in use is drawn.
-
-For the next draft of Prism:
-
-- Setting up areas and what counts in them, changing or ending the running season, and the longer trend are drafted
-  (28 December 2026) and wait for Giorgio's word ([Prism](../domain/prism.md#screens)).

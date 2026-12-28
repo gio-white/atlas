@@ -266,7 +266,6 @@ On Home: [Energy and Balance](home.md#screens). On a phone the same cards stand 
 
 ## Status
 
-The server part and the screens are implemented. The windows that set up areas, what counts in them,
-and the running season are a draft until Giorgio agrees to them. To come: importances suggested from your data; setting
+The server part and the screens are implemented. To come: importances suggested from your data; setting
 the energy level yourself. A habit's own rule can't be rarer than monthly, so a rarer rhythm is set on
 its link.
