@@ -82,12 +82,50 @@ Make **Atlas sleep**:
 Sending seven days each time is on purpose: a night missed yesterday arrives today, and repeats
 change nothing.
 
-## 4. Every day by itself
+## 4. Steps, heart, and the rest
+
+For the [Health page](../domain/health.md). The Health file below already brings their past, so add this once
+sleep works. Make **Atlas health**:
+
+1. **Date**: Current Date. **Adjust Date**: subtract 7 days. **Adjust Date** again: Get Start of Day. Without
+   the start of the day, the oldest day would arrive half counted.
+2. For each row below, **Find Health Samples** of that type where Start Date is after the adjusted date,
+   grouped by **Day**. Then **Repeat with Each**, with one **Text** inside:
+
+   ```
+   {"kind": "KIND FROM THE TABLE", "day": "START DATE", "value": "VALUE", "unit": "UNIT"}
+   ```
+
+   START DATE, VALUE, and UNIT are details of **Repeat Item**; the date in **ISO 8601** with the time, as for
+   sleep. After each repeat, **Add to Variable** `days`.
+
+   | Type in Shortcuts | `kind` |
+   | ----------------- | ------ |
+   | Steps | `steps` |
+   | Exercise Minutes | `active_minutes` |
+   | Resting Heart Rate | `resting_heart_rate` |
+   | Heart Rate Variability | `heart_rate_variability` |
+   | Respiratory Rate | `breathing_rate` |
+   | Blood Oxygen | `blood_oxygen` |
+   | Sleeping Wrist Temperature | `skin_temperature` |
+   | Weight | `weight` |
+
+   For Sleeping Wrist Temperature don't group, and use **End Date** as the day: the reading starts before
+   midnight and belongs to the morning after.
+3. **Combine Text** on `days`, separator **Custom**: `,`
+4. **Text**: `{"format": 1, "sender": "Shortcut", "days": [COMBINED TEXT]}`
+5. **Get Contents of URL**, as before.
+
+Leave out the types your watch or band doesn't measure. A type with a different name, or a unit Atlas doesn't know, is named in
+Settings → Devices, and the rest still arrives.
+
+## 5. Every day by itself
 
 Health can be read only while the iPhone is unlocked, so tie it to something you do with the phone
 in hand. In Shortcuts → **Automation** → New:
 
 - **App** → pick one you open every morning → Is Opened → **Run Immediately** → Atlas sleep.
+- The same for Atlas health.
 - The same for Atlas screen time. It sends yesterday, which is finished by then.
 
 If the laptop is asleep at that moment the run fails. The next sleep run catches up. Screen Time
@@ -98,8 +136,3 @@ sends one day only, so for a missed day run it by hand with a larger number in s
 Shortcuts are too slow for years of data. In the Health app, tap your picture, then **Export All
 Health Data**, and choose the zip in Settings → Devices → **Your past**. Atlas says what it found
 before adding anything. The file has no Screen Time.
-
-## Steps, heart rate, and weight
-
-They use the same document (`days`, see [the format](phone-format.md)), and the Health file above
-already brings their past. Add them once sleep works.

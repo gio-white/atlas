@@ -1,0 +1,432 @@
+/* Prism → Health. One colour a card: sleep, heart, movement; what else is measured stays in ink. */
+.health-page,
+.health-window {
+  --heart: #c9375f;
+}
+.dark .health-page,
+.dark .health-window {
+  --heart: #f0718f;
+}
+[data-colour="sleep"] {
+  --plot: var(--series-1);
+}
+[data-colour="heart"] {
+  --plot: var(--heart);
+}
+[data-colour="steps"] {
+  --plot: var(--brand);
+}
+[data-colour="rest"] {
+  --plot: var(--ink);
+}
+.health-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+}
+.health-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-inline: 0.4rem;
+}
+.health-top p {
+  font: 600 1.25rem / 1.3 var(--font-display);
+  color: var(--ink);
+}
+.health-top small {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 1.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.health-top small button {
+  position: relative;
+  font-weight: 500;
+  color: var(--accent);
+}
+/* Room for a finger without moving the line. */
+.health-top small button::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.6rem;
+}
+.health-figure {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.health-figure p {
+  white-space: nowrap;
+}
+.health-figure strong {
+  font: 600 2.25rem / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.health-figure strong small,
+.health-small strong small {
+  margin-left: 0.3rem;
+  font: 400 0.875rem / 1 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.health-sleep-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+.health-sleep .health-figure strong {
+  font-size: 3.25rem;
+  font-weight: 700;
+}
+/* The night */
+.night dl {
+  min-height: calc(4 * 1.75rem + 9px);
+  align-content: center;
+  display: grid;
+  gap: 3px;
+}
+.night dl > div {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr) 3.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.night dd:not(.night-long) {
+  position: relative;
+  height: 1.75rem;
+  border-radius: 8px;
+  background: var(--glass-inset);
+}
+.night dd i {
+  position: absolute;
+  inset-block: 0;
+  min-width: 3px;
+  border-radius: 5px;
+}
+.night-long {
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.night > p {
+  display: flex;
+  justify-content: space-between;
+  height: 1rem;
+  margin: 0.5rem 4.2rem 0 3.7rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.health-nights {
+  display: grid;
+  gap: 0.75rem;
+  align-content: end;
+}
+.health-nights > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+/* A figure over its days */
+.day-plot-area {
+  position: relative;
+  display: flex;
+  height: 6rem;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.day-plot-area:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.day-plot-area > span {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.day-plot-area > span i {
+  width: calc(100% - clamp(1px, 22%, 6px));
+  max-width: 2.75rem;
+  border-radius: clamp(1px, 20cqw, 4px);
+  background: color-mix(in srgb, var(--plot) 45%, transparent);
+  transition: background-color 150ms;
+}
+.day-plot-area > span[data-on] i {
+  background: var(--plot);
+}
+.day-plot-area > span[data-none] i {
+  height: 3px;
+  background: var(--quiet-fill-hover);
+}
+.day-plot-area em {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+  pointer-events: none;
+}
+.day-plot-area > b {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--plot) 11%, transparent);
+}
+.day-plot-area svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.day-plot-area path {
+  fill: none;
+  stroke: var(--plot);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.day-plot-area u {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.day-plot-area s {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--plot);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.day-plot-days {
+  display: flex;
+  justify-content: space-between;
+  height: 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.day-plot-days:has(span:nth-child(7)) span {
+  flex: 1;
+  text-align: center;
+}
+.day-plot-days [data-on] {
+  color: var(--ink);
+}
+.health-readings {
+  display: grid;
+  gap: 1.5rem;
+}
+.health-reading {
+  display: grid;
+  gap: 0.9rem;
+}
+/* What else is measured */
+.health-rest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.health-tile {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 1rem;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.health-tile:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.health-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.health-small strong {
+  font: 600 1.5rem / 1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.health-gauge {
+  position: relative;
+  height: 6px;
+  margin-block: 0.25rem;
+  border-radius: 6px;
+  background: var(--quiet-fill);
+}
+.health-gauge b {
+  position: absolute;
+  inset-block: 0;
+  left: 25%;
+  right: 25%;
+  border-radius: inherit;
+  background: var(--quiet-fill-hover);
+}
+.health-gauge-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: left 320ms var(--ease-soft);
+}
+.health-gauge[data-out] .health-gauge-dot {
+  background: var(--accent);
+}
+.health-gauge[data-out] + span {
+  color: var(--accent);
+}
+.health-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0.4rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.health-nothing {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1.5rem;
+  text-align: center;
+  color: var(--muted);
+}
+.health-nothing svg:first-child {
+  width: 2rem;
+  height: 2rem;
+  color: var(--accent);
+}
+.health-nothing h3 {
+  font: 600 1.25rem / 1.3 var(--font-display);
+  color: var(--ink);
+}
+.health-nothing p {
+  max-width: 28rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+/* On a phone a reading is one row, number beside plot, so the page stays short. */
+@media (max-width: 47.99rem) {
+  .health-top p {
+    font-size: 1.0625rem;
+    white-space: nowrap;
+  }
+  .health-top [role="tablist"] {
+    display: flex;
+    width: 100%;
+  }
+  .health-top [role="tab"] {
+    flex: 1;
+  }
+  .health-reading {
+    grid-template-columns: 8.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .health-reading .health-figure {
+    font-size: 0.8125rem;
+  }
+  .health-reading .health-figure strong {
+    font-size: 1.75rem;
+  }
+  .health-reading .day-plot-area {
+    height: 4.5rem;
+  }
+  .health-readings .day-plot-days {
+    font-size: 0.6875rem;
+  }
+  .health-sleep .health-figure strong {
+    font-size: 3rem;
+  }
+}
+@media (min-width: 48rem) {
+  .health-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .health-top,
+  .health-sleep,
+  .health-rest,
+  .health-hint,
+  .health-nothing {
+    grid-column: 1 / -1;
+  }
+  /* Heart or Movement without the other. */
+  .health-half:not(:has(+ .health-half), .health-half + .health-half) {
+    grid-column: 1 / -1;
+  }
+  .health-rest {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .health-tile {
+    padding: 1.1rem 1.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  .health-sleep-grid {
+    grid-template-columns: 12.5rem minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2.25rem;
+  }
+  .health-reading {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+@media (pointer: coarse) {
+  .health-hint a,
+  .health-nothing a {
+    min-height: 2.75rem;
+  }
+  .health-top [role="tab"] {
+    min-height: 2.75rem;
+  }
+  .health-sleep h3 a {
+    position: relative;
+  }
+  .health-sleep h3 a::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -1rem -0.75rem -0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .health-gauge-dot,
+  .day-plot-area > span i {
+    transition: none;
+  }
+}
+@media (max-width: 24rem) {
+  .health-top p {
+    font-size: 0.9375rem;
+  }
+}

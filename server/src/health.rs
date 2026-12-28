@@ -1,11 +1,18 @@
 //! Daily figures and workouts from Apple Health. They arrive from your iPhone (`phone`) or in
-//! an import. docs/domain/phone.md
+//! an import. docs/domain/phone.md, and docs/domain/health.md for the page that shows them.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
 
+use crate::app::Route;
 use crate::base::*;
 use crate::db::*;
+
+mod view;
+
+pub fn routes() -> Vec<Route> {
+    view::routes()
+}
 
 #[derive(Clone, Debug)]
 pub struct Figure {
@@ -41,6 +48,17 @@ impl HealthKind {
                 ("lb", 0.453_592_37),
                 ("st", 6.350_293_18),
             ],
+            Self::ActiveMinutes => &[("min", 1.0), ("s", 1.0 / 60.0), ("h", 60.0), ("hr", 60.0)],
+            Self::BreathingRate => &[("count/min", 1.0), ("bpm", 1.0)],
+            Self::BloodOxygen => &[("%", 1.0)],
+            Self::SkinTemperature => &[
+                ("°c", 1.0),
+                ("degc", 1.0),
+                ("c", 1.0),
+                ("°f", 5.0 / 9.0),
+                ("degf", 5.0 / 9.0),
+                ("f", 5.0 / 9.0),
+            ],
         }
     }
 
@@ -52,10 +70,26 @@ impl HealthKind {
             let unit = quoted(unit.unwrap_or_default());
             return Err(format!("unknown unit {unit} for {self}"));
         };
-        if !value.is_finite() || value < 0.0 || (value == 0.0 && self != Self::Steps) {
+        let converted = match self {
+            // Apple writes 97% as 0.97 beside the unit "%".
+            Self::BloodOxygen if value <= 1.0 => value * 100.0,
+            Self::SkinTemperature if name.ends_with('f') => (value - 32.0) * factor,
+            _ => value * factor,
+        };
+        let possible = match self {
+            Self::BloodOxygen => converted > 0.0 && converted <= 100.0,
+            Self::ActiveMinutes => (0.0..=MINUTES_A_DAY).contains(&converted),
+            _ => converted > 0.0 || (converted == 0.0 && self == Self::Steps),
+        };
+        if !converted.is_finite() || !possible {
             return Err(format!("{value:?} is not a possible value for {self}"));
         }
-        Ok(value * factor)
+        Ok(converted)
+    }
+
+    /// Counted through the day, so today's is not finished; the others are read once.
+    pub fn is_counted(self) -> bool {
+        matches!(self, Self::Steps | Self::ActiveMinutes)
     }
 }
 
@@ -73,6 +107,20 @@ pub fn last_of_each<K: Clone + Eq + Hash, V>(items: impl IntoIterator<Item = (K,
         }
     }
     kept
+}
+
+/// A figure's value on each day it has one.
+pub fn by_day(
+    store: &Store<'_>,
+    kind: HealthKind,
+    first: Day,
+    last: Day,
+) -> Result<BTreeMap<Day, f64>> {
+    let rows: Vec<HealthDay> = store.rows(
+        "WHERE kind = ? AND day BETWEEN ? AND ?",
+        rusqlite::params![kind, first, last],
+    )?;
+    Ok(rows.into_iter().map(|row| (row.day, row.value)).collect())
 }
 
 /// Keeps one value per kind and day: the newest to arrive, or the one already there unless
@@ -166,9 +214,29 @@ mod tests {
             (HealthKind::Weight, 70.0, Some("bananas")),
             (HealthKind::Steps, f64::NAN, None),
             (HealthKind::Steps, -1.0, None),
+            (HealthKind::BloodOxygen, 104.0, Some("%")),
+            (HealthKind::ActiveMinutes, 1441.0, None),
+            (HealthKind::SkinTemperature, 20.0, Some("degF")),
         ] {
             assert!(kind.convert(value, unit).is_err(), "{kind} {value}");
         }
+    }
+
+    #[test]
+    fn a_nights_readings_in_the_ways_they_are_written() {
+        let close = |kind: HealthKind, value, unit, wanted: f64| {
+            let found = kind.convert(value, Some(unit)).unwrap();
+            assert!(
+                (found - wanted).abs() < 1e-9,
+                "{kind} {value} {unit}: {found}"
+            );
+        };
+        close(HealthKind::BloodOxygen, 0.97, "%", 97.0);
+        close(HealthKind::BloodOxygen, 97.0, "%", 97.0);
+        close(HealthKind::SkinTemperature, 95.0, "degF", 35.0);
+        close(HealthKind::SkinTemperature, 35.2, "°C", 35.2);
+        close(HealthKind::ActiveMinutes, 0.0, "min", 0.0);
+        close(HealthKind::BreathingRate, 14.5, "count/min", 14.5);
     }
 
     #[test]

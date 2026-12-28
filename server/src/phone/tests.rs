@@ -391,6 +391,8 @@ fn health_document() -> String {
         let value = format!("HKCategoryValueSleepAnalysis{name}");
         record(SLEEP, &value, "", "Watch &amp; co", times)
     };
+    let exercise = "HKQuantityTypeIdentifierAppleExerciseTime";
+    let oxygen = "HKQuantityTypeIdentifierOxygenSaturation";
     let records = [
         stage("AsleepCore", ["00:30", "04:00"]),
         stage("AsleepREM", ["04:00", "06:00"]),
@@ -412,6 +414,23 @@ fn health_document() -> String {
             "",
             ["08:00", "08:00"],
         ),
+        record(exercise, "20", "min", "Watch", ["18:00", "18:20"]),
+        record(exercise, "15", "min", "Watch", ["19:00", "19:15"]),
+        record(exercise, "30", "min", "iPhone", ["18:00", "18:30"]),
+        record(oxygen, "0.95", "%", "Watch", ["01:00", "01:00"]),
+        record(oxygen, "0.97", "%", "Watch", ["02:00", "02:00"]),
+        record(
+            "HKQuantityTypeIdentifierRespiratoryRate",
+            "14.5",
+            "count/min",
+            "Watch",
+            ["01:00", "01:00"],
+        ),
+        // From before midnight: it belongs to the day it ends on.
+        "<Record type=\"HKQuantityTypeIdentifierAppleSleepingWristTemperature\" \
+         sourceName=\"Watch\" unit=\"degC\" value=\"35.25\" \
+         startDate=\"2024-03-01 23:30:00 +0100\" endDate=\"2024-03-02 06:00:00 +0100\"/>"
+            .to_owned(),
         "<Correlation><Record type=\"HKQuantityTypeIdentifierStepCount\" value=\"x\"/>\
          </Correlation>"
             .to_owned(),
@@ -454,7 +473,7 @@ fn the_past_is_previewed_then_saved_once() {
     let phone = Phone::new();
     let (status, preview) = phone.ask("POST /phone/history", health_file());
     assert_eq!(status, 200, "{preview}");
-    let counts = object!({"nights": 1, "figures": 2, "workouts": 1});
+    let counts = object!({"nights": 1, "figures": 6, "workouts": 1});
     assert_eq!(
         preview,
         object!({"saved": false, "counts": counts, "first_day": "2024-03-02",
@@ -465,7 +484,22 @@ fn the_past_is_previewed_then_saved_once() {
     let save = || phone.ask("POST /phone/history?save=true", health_file()).1;
     assert_eq!(save()["counts"], counts);
     let figures: Vec<HealthDay> = phone.all();
-    assert_eq!([figures[0].value, figures[1].value], [700.0, 72.0]);
+    let figures: Vec<_> = figures.iter().map(|row| (row.kind, row.value)).collect();
+    let expected = [
+        (HealthKind::Steps, 700.0),
+        (HealthKind::ActiveMinutes, 35.0),
+        (HealthKind::Weight, 72.0),
+        (HealthKind::BreathingRate, 14.5),
+        (HealthKind::BloodOxygen, 96.0),
+        (HealthKind::SkinTemperature, 35.25),
+    ];
+    assert_eq!(figures, expected);
+    assert!(
+        phone
+            .all::<HealthDay>()
+            .iter()
+            .all(|row| row.day.to_string() == "2024-03-02")
+    );
     let workouts: Vec<HealthWorkout> = phone.all();
     assert_eq!(workouts[0].activity, "Core training");
     assert_eq!(workouts[0].energy_kcal, Some(120.0));
@@ -503,4 +537,48 @@ fn another_file_is_not_the_past() {
         );
     }
     assert!(phone.all::<HealthDay>().is_empty());
+}
+
+// --- What the Health page shows of it --------------------------------------------------------
+
+#[test]
+fn the_health_page_reads_what_the_phone_sent() {
+    let phone = Phone::new();
+    assert_eq!(phone.get("/health/view")["figures"], object!([]));
+
+    let mut days = Vec::new();
+    for day in 10..=23 {
+        let day = format!("2026-12-{day}");
+        days.push(object!({"kind": "steps", "day": day, "value": 8000}));
+        days.push(object!({"kind": "skin_temperature", "day": day, "value": "95.0", "unit": "°F"}));
+    }
+    days.push(object!({"kind": "steps", "day": "2026-12-23", "value": 120}));
+    days.push(object!({"kind": "blood_oxygen", "day": "2026-10-01", "value": 0.97, "unit": "%"}));
+    assert_eq!(phone.send("days", days.into())["problems"], object!([]));
+    phone.send(
+        "sleep",
+        object!([core("2026-12-23T00:00", "2026-12-23T07:00")]),
+    );
+
+    let view = phone.get("/health/view?days=3");
+    assert_eq!(
+        view["days"],
+        object!(["2026-12-21", "2026-12-22", "2026-12-23"])
+    );
+    assert_eq!(view["nights"][0], Value::Null);
+    assert_eq!(view["nights"][2]["asleep_minutes"], 420.0);
+    assert_eq!(view["average_asleep"], 420.0);
+    assert_eq!(view["usual_asleep"], Value::Null);
+    assert_eq!(
+        view["figures"],
+        object!([
+            // Today's steps are still being counted, so they are not in the average.
+            {"kind": "steps", "values": [8000.0, 8000.0, 120.0], "average": 8000.0,
+                "usual": {"low": 7999.0, "high": 8001.0}},
+            // It arrived once, long ago: it keeps its place on the page.
+            {"kind": "blood_oxygen", "values": [null, null, null], "average": null, "usual": null},
+            {"kind": "skin_temperature", "values": [0.0, 0.0, 0.0], "average": 0.0,
+                "usual": {"low": -0.1, "high": 0.1}},
+        ])
+    );
 }

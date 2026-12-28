@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::life::figures;
 use crate::base::*;
 use crate::db::*;
+use crate::health::by_day;
 use crate::sleep::nights;
 
 /// Asleep this long is a full night.
@@ -89,7 +89,7 @@ impl Body {
     pub fn load(store: &Store<'_>, first: Day, last: Day) -> Result<Self> {
         let from = first - USUAL_DAYS;
         let nights = nights(store, from, last)?;
-        let read = |kind| figures(store, kind, from, last);
+        let read = |kind| by_day(store, kind, from, last);
         Ok(Self {
             asleep: (nights
                 .iter()

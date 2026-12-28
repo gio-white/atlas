@@ -3,8 +3,6 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use rusqlite::params;
-
 use super::score::{
     Ended, Fact, Facts, NORMAL_FOCUS, REACH, Rhythm, Score, Stretch, Thing, focus_on, index,
     stretches, together,
@@ -12,6 +10,7 @@ use super::score::{
 use crate::base::*;
 use crate::db::*;
 use crate::habits::{DayReason, DayStatus, Habits, Today};
+use crate::health::by_day;
 use crate::quests::{Key, Kind, Quests};
 use crate::screen::spells;
 use crate::sleep::nights;
@@ -336,7 +335,7 @@ impl Reader<'_> {
                     .map(|(day, night)| (day, night.asleep_minutes))
                     .collect());
             }
-            AreaReading::Steps => figures(self.store, HealthKind::Steps, first, last)?,
+            AreaReading::Steps => by_day(self.store, HealthKind::Steps, first, last)?,
             AreaReading::WorkoutMinutes => {
                 let workouts: Vec<HealthWorkout> = self.store.rows(
                     "WHERE occurred_on BETWEEN ? AND ? ORDER BY started_at, id",
@@ -344,7 +343,7 @@ impl Reader<'_> {
                 )?;
                 // From the first workout on, a day with steps and no workout had none.
                 let since = workouts.first().map_or(last + 1, |first| first.occurred_on);
-                let steps = figures(self.store, HealthKind::Steps, since, last)?;
+                let steps = by_day(self.store, HealthKind::Steps, since, last)?;
                 let mut known: BTreeMap<Day, f64> =
                     steps.into_keys().map(|day| (day, 0.0)).collect();
                 for workout in workouts {
@@ -375,18 +374,4 @@ impl Reader<'_> {
 fn asked(link: &AreaLink) -> Option<Rhythm> {
     let (target, every) = link.target.zip(link.every_days)?;
     Some(Rhythm::new(target, every as i32))
-}
-
-/// A figure's value on each day it has one.
-pub fn figures(
-    store: &Store<'_>,
-    kind: HealthKind,
-    first: Day,
-    last: Day,
-) -> Result<BTreeMap<Day, f64>> {
-    let rows: Vec<HealthDay> = store.rows(
-        "WHERE kind = ? AND day BETWEEN ? AND ?",
-        params![kind, first, last],
-    )?;
-    Ok(rows.into_iter().map(|row| (row.day, row.value)).collect())
 }

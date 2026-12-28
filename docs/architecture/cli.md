@@ -28,6 +28,6 @@ The HTTP side of backup and restore:
 ### A made-up year
 
 `atlas seed --year` (`server/src/demo/year.rs`) loads 365 days that make Prism worth looking at: nights,
-steps, heart figures, workouts, screen time, habits, goals with sessions, and four seasons. The year has a
+steps, heart and other [health figures](../domain/health.md), workouts, screen time, habits, goals with sessions, and four seasons. The year has a
 work crunch, a holiday, an illness, and a fitter last stretch, so scores and energy have something to show. The
 numbers come from a fixed sequence: the same day always gives the same year. All of it is invented.

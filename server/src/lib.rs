@@ -37,6 +37,7 @@ fn routes() -> Vec<app::Route> {
     [
         trackers::routes(),
         sleep::routes(),
+        health::routes(),
         screen::routes(),
         library::routes(),
         habits::routes(),
