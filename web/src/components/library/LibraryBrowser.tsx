@@ -162,7 +162,7 @@ export function LibraryBrowser({
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* On a phone the switch scrolls sideways in its own row. */}
-        <div className="-mx-4 max-w-[100vw] overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
+        <div className="-mx-4 max-w-[100vw] overflow-x-auto px-4 touch:-my-1.5 touch:py-1.5 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
           <Segmented
             label="Status"
             size="md"

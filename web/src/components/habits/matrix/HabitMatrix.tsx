@@ -725,7 +725,7 @@ function MatrixRowGroup({
             ref={track}
             className={cn(
               'hm-track relative flex items-center rounded-full p-1 sm:contents',
-              month && 'overflow-x-auto',
+              month && 'overflow-x-auto [--tap:0px]',
             )}
           >
             {days.map((result, col) => {

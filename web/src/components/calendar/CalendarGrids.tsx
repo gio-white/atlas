@@ -64,7 +64,7 @@ export function MonthGrid({
           </span>
         ))}
       </div>
-      <div className={cn('grid min-h-0 flex-1 grid-cols-7 grid-rows-6', gap)}>
+      <div className={cn('grid min-h-0 flex-1 grid-cols-7 grid-rows-6 [--tap:0px]', gap)}>
         {days.map((day, index) => {
           const outside = monthOf(day) !== month
           const figure = figures.get(day)
@@ -156,7 +156,7 @@ export function YearGrid({
           >
             {monthName(month)}
           </button>
-          <div className="grid grid-cols-7 gap-[3px]">
+          <div className="grid grid-cols-7 gap-[3px] [--tap:0px]">
             {monthDays(month).map((day) => {
               if (monthOf(day) !== month)
                 return <span key={day} className="aspect-square" aria-hidden />

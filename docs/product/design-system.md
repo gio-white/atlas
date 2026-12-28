@@ -359,6 +359,20 @@ desktop and phone width and lists the elements that moved.
   glass capsule with the warm pill under the chosen option (Day / Week, Week / Month, theme, cards).
 - **Filter chips** stay chips: they add up, a switch does not.
 
+### Touch areas
+
+On a touch screen (`hover: none`) every button and link reacts 44px round its middle, whatever size it is
+drawn (Giorgio's pick 8 A in the phone review, 2026-12-27: larger areas, same look). One rule in
+`web/src/index.css` gives each a clear box behind it, so a new button needs nothing. Three things to know:
+
+- **Packed controls** (calendar days, a habit's month, the hours of the plan) put `[--tap:0px]` on their
+  group: with no room between them, a larger area would take the neighbour's press.
+- **A row that scrolls sideways** cuts the area off, so it gets room above and below that it takes back
+  in margin: `touch:-my-1 touch:py-1`. A name cut short with an ellipsis (`truncate`) does the same.
+- **Menus of choices** (`select`) can't have one and stay as tall as they are drawn.
+
+A card's stretched link (`after:absolute after:inset-0`) is left alone: it is already one large area.
+
 ## Settings pages
 
 `web/src/components/settings/SettingsList.tsx`: `SettingsPage` is one centred column, 760px wide;

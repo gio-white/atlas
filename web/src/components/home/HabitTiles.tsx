@@ -181,7 +181,7 @@ function Tile({
         type="button"
         onClick={onOpen}
         title={habit.name}
-        className="max-w-full truncate rounded-lg px-1 text-xs font-medium text-ink hover:text-accent md:text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="max-w-full truncate rounded-lg px-1 text-xs touch:-my-1.5 touch:py-1.5 font-medium text-ink hover:text-accent md:text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         {habit.name}
       </button>

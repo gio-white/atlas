@@ -248,7 +248,7 @@ function Heatmap({
         </p>
       </div>
       <div
-        className="flex min-h-[7.75rem] gap-[3px] overflow-x-auto pb-1"
+        className="flex min-h-[7.75rem] gap-[3px] [--tap:0px] overflow-x-auto pb-1"
         onPointerLeave={() => setHover(null)}
       >
         {detail === null ? (
