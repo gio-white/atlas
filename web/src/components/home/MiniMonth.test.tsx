@@ -37,7 +37,9 @@ describe('MiniMonth', () => {
     render(<MiniMonth today="2026-12-16" shown="2026-11-03" onOpen={onOpen} />)
     const month = screen.getByRole('figure')
     expect(month).toHaveAccessibleName(/2026/)
-    expect(screen.getByRole('button', { name: longDateLabel('2026-11-03') })).toHaveClass('glass-pill')
+    expect(screen.getByRole('button', { name: longDateLabel('2026-11-03') })).toHaveClass(
+      'glass-pill',
+    )
     expect(screen.queryByRole('button', { current: 'date' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: longDateLabel('2026-11-20') }))
     expect(onOpen).toHaveBeenCalledTimes(1)
