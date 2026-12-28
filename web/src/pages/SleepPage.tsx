@@ -71,7 +71,7 @@ export function SleepPage() {
   const hasData = view.last_recorded_at !== null
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <PageHeader title="Sleep" description="Rest and recovery, as recorded by your devices." />
@@ -103,7 +103,7 @@ function SleepDisplay({ view }: { view: SleepView }) {
   const total = view.days.length
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           title="Average asleep"
           value={formatMinutes(view.average_asleep)}
@@ -133,11 +133,11 @@ function SleepDisplay({ view }: { view: SleepView }) {
         />
       ) : (
         <>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <div>
-                  <CardTitle className="text-base">Time asleep</CardTitle>
+                  <CardTitle>Time asleep</CardTitle>
                   <CardDescription>Each night, with the average as a dashed line</CardDescription>
                 </div>
               </CardHeader>
@@ -153,24 +153,24 @@ function SleepDisplay({ view }: { view: SleepView }) {
             <Card>
               <CardHeader>
                 <div>
-                  <CardTitle className="text-base">Bedtime and wake</CardTitle>
+                  <CardTitle>Bedtime and wake</CardTitle>
                   <CardDescription>
                     Dashed lines are your average bedtime and wake time
                   </CardDescription>
                 </div>
               </CardHeader>
               <NightsChart view={view} width={640} height={200} showAverages />
-              <div className="mt-2">
-                <StageLegend withGap />
+              <div className="mt-2 text-2xs text-muted">
+                {view.average_stages === null ? <GapLegend /> : <StageLegend withGap />}
               </div>
             </Card>
           </div>
 
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <Card>
               <CardHeader>
                 <div>
-                  <CardTitle className="text-base">Average stage split</CardTitle>
+                  <CardTitle>Average stage split</CardTitle>
                   <CardDescription>Per night, over nights with stages</CardDescription>
                 </div>
               </CardHeader>
@@ -198,7 +198,7 @@ function Stat({ title, value, hint }: { title: string; value: string; hint: stri
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <p className="font-display text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
       <p className="mt-1 text-sm text-muted">{hint}</p>
@@ -208,25 +208,23 @@ function Stat({ title, value, hint }: { title: string; value: string; hint: stri
 
 function NightsList({ view }: { view: SleepView }) {
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="sleep-nights">
-      <h2 id="sleep-nights" className="text-xl font-semibold text-ink">
-        Nights
-      </h2>
+    <Card>
+      <CardTitle className="mb-1">Nights</CardTitle>
       <ul
         aria-label="Nights"
-        className="flex max-h-[32rem] flex-col divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface"
+        className="flex max-h-[32rem] flex-col divide-y divide-line overflow-y-auto"
       >
         {daysNewestFirst(view).map((day) => (
           <NightRow key={day.date} date={day.date} night={day.night} />
         ))}
       </ul>
-    </section>
+    </Card>
   )
 }
 
 function NightRow({ date, night }: { date: string; night: SleepNight | null }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
       <div className="min-w-0 flex-1">
         <p className={cn('font-medium', night === null ? 'text-muted' : 'text-ink')}>
           {longDateLabel(date)}

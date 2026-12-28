@@ -213,7 +213,7 @@ rules, `life.rs` what they are worked out from, `energy.rs`, `views.rs`.
 
 The section is called Prism (Stats until 27 December 2026). Its first tab is the overview; This week, Sleep, Screen time,
 and Health are the others ([navigation](../product/navigation.md)). Everything shown comes from the server; the wording is
-in `web/src/lib/prism.ts`. A score is written whole; without one it is "–".
+in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
 
 - **The figure** (`Figure.tsx`): a corner per area, in their order, with rings at 25, 50, 75 and 100. What an area does past
   100 is gold. An area without a score has a dashed point and the shape goes past it.
@@ -228,12 +228,21 @@ in `web/src/lib/prism.ts`. A score is written whole; without one it is "–".
   - *Index over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Library* (finished this month, in
     progress, wishlist).
 - **Balance** (`/prism/balance`, `BalancePage.tsx`): the figure with corners to press; the areas as bars to 150 with a mark at
-  100, "Main focus" on the season's main ones; the open area (`?area=`, the lowest at first); the last 90 days with that
-  area in your colour and the index in ink; and the last seasons from their first day's index to their last.
+  100, "Main focus" on the season's main ones; the open area (`?area=`, the lowest at first); the last 30 days, 90 days, or
+  year (`TrendCard.tsx`) with that area in your colour and the index in ink; and the last seasons from their first day's index to their last.
   - *The open area*: its share of the index, how many points are extra effort, and what counts in it with
     importance, share, and score. Minus and plus change the importance at once; scores follow after the last press,
-    for past days too. A row keeps its place while you change it.
+    for past days too. A row keeps its place while you change it. Its parts (sub-areas) with their scores stand above.
+  - *Edit*, on the areas (`AreasDialog.tsx`): add an area, move it in the order, and open one to rename it, change its
+    parts, or archive it. The archived ones can be brought back. Each change is saved as you make it; the last three
+    areas can't be archived, and a ninth can't be added.
+  - *Add*, on the open area (`AddThingDialog.tsx`): everything that doesn't count there, what counts nowhere first.
+  - *A thing's name* (`ThingDialog.tsx`): what it is asked for there (the usual, or your own amount and rhythm), its
+    part of the area, the other areas it counts in, and **Stop counting in Fun**.
 - **Season** (`/prism/season`, `SeasonPage.tsx`): always from today on, whatever day is chosen.
+  - *The running one* (`SeasonNow.tsx`): its day, focus, and last day. **Change** sets its name, length (from today's day
+    on), and focus; the one waiting right behind it moves along. **End it** makes yesterday its last day; before
+    it has a week, it is deleted.
   - *Six presets*, each with the shape of its focus. The running one and the next one say so.
   - *Make your own*: a name and up to three main areas (5, the others 2). **Full control** sets each area from 0 to 5 and the
     length from 30 to 180 days. What is shown is what is sent, as `focus`.
@@ -257,7 +266,6 @@ On Home: [Energy and Balance](home.md#screens). On a phone the same cards stand 
 
 ## Status
 
-The server part and the screens are implemented. To come: adding, renaming, and archiving areas, sub-areas, taking a thing
-out of an area, and targets on a link, which only the API has; importances suggested from your data; setting
+The server part and the screens are implemented. To come: importances suggested from your data; setting
 the energy level yourself. A habit's own rule can't be rarer than monthly, so a rarer rhythm is set on
 its link.

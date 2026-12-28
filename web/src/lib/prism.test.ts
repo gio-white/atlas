@@ -49,7 +49,7 @@ const energy = (level: number | null, parts: EnergyPart[] = []): Energy => ({
 describe('scores in words', () => {
   it('writes whole points, with a sign on a change and a dash without a score', () => {
     expect(scoreText(97.7)).toBe('98')
-    expect(scoreText(null)).toBe('–')
+    expect(scoreText(null)).toBe('—')
     expect(signed(-5.9)).toBe('−6')
     expect(changeLine(6.9)).toBe('+7 in 30 days')
     expect(changeLine(-0.3)).toBe('Same as 30 days ago')

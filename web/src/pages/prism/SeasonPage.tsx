@@ -1,4 +1,3 @@
-import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import '@/components/prism/prism.css'
@@ -7,18 +6,19 @@ import { PageError, PageHeader, PageLoading, PageUnavailable } from '@/component
 import { FocusShape, FocusSplit } from '@/components/prism/Focus'
 import { PrismCard } from '@/components/prism/PrismCard'
 import { type SeasonChoice, SeasonDialog } from '@/components/prism/SeasonDialog'
+import { SeasonNow } from '@/components/prism/SeasonNow'
+import { Stepper } from '@/components/prism/Stepper'
 import { useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import type { Season } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
 import { loadSeasonPage, viewKey } from '@/lib/pageViews'
-import { MOST_MAIN, mainAreas, ownFocus } from '@/lib/prism'
+import { MOST_FOCUS, MOST_MAIN, mainAreas, ownFocus } from '@/lib/prism'
 import { useToday } from '@/lib/useToday'
 
 /** The preset that counts every area the same: its areas are in the figure's order. */
 const EVEN = 'in-balance'
 const DAYS = { usual: 90, least: 30, most: 180, step: 15 }
-const MOST_FOCUS = 5
 
 /** Prism → Season: six ready ones, or your own from its main areas. Seasons are chosen from today
  * on, whatever day the rest of the app shows. */
@@ -40,6 +40,7 @@ export function SeasonPage() {
         A season gives some areas more weight for a while, usually 90 days. Your scores carry over,
         and the new focus arrives over the first 30 days.
       </p>
+      <SeasonNow seasons={seasons} order={order} onChanged={reload} />
       <ul className="season-cards">
         {presets.map((preset) => (
           <li key={preset.key}>
@@ -196,46 +197,5 @@ function OwnSeason({
         </div>
       </div>
     </PrismCard>
-  )
-}
-
-function Stepper({
-  label,
-  value,
-  least,
-  most,
-  step = 1,
-  onChange,
-}: {
-  label: string
-  value: number
-  least: number
-  most: number
-  step?: number
-  onChange: (value: number) => void
-}) {
-  return (
-    <div>
-      <span>{label}</span>
-      <fieldset className="link-weight" aria-label={label}>
-        <button
-          type="button"
-          aria-label="Less"
-          disabled={value <= least}
-          onClick={() => onChange(value - step)}
-        >
-          <Minus aria-hidden />
-        </button>
-        <b aria-live="polite">{value}</b>
-        <button
-          type="button"
-          aria-label="More"
-          disabled={value >= most}
-          onClick={() => onChange(value + step)}
-        >
-          <Plus aria-hidden />
-        </button>
-      </fieldset>
-    </div>
   )
 }

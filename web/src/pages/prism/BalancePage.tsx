@@ -1,20 +1,23 @@
-import { Minus, Plus } from 'lucide-react'
+import { ChevronRight, Minus, Plus } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import '@/components/prism/prism.css'
 import { PageError, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
+import { AddThingDialog } from '@/components/prism/AddThingDialog'
+import { AreasDialog } from '@/components/prism/AreasDialog'
 import { Figure } from '@/components/prism/Figure'
-import { Lines } from '@/components/prism/Lines'
 import { PrismCard } from '@/components/prism/PrismCard'
+import { ThingDialog } from '@/components/prism/ThingDialog'
+import { TrendCard } from '@/components/prism/TrendCard'
 import { errorText, useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   type AreaLinkScore,
   type AreaScore,
   type AreaView,
+  changeLink,
   type SeasonScores,
-  setImportance,
 } from '@/lib/api'
 import { useAsOf, useDaySearch } from '@/lib/asOf'
 import { loadBalancePage, viewKey } from '@/lib/pageViews'
@@ -31,6 +34,7 @@ export function BalancePage() {
   const search = useDaySearch()
   const [params, setParams] = useSearchParams()
   const { view, error, reload } = useLoaded(viewKey.balance(asOf), () => loadBalancePage(asOf))
+  const [editing, setEditing] = useState(false)
 
   if (view === null)
     return error === null ? <PageLoading /> : <PageUnavailable title="Balance" message={error} />
@@ -76,7 +80,14 @@ export function BalancePage() {
       <PrismCard
         title="Areas"
         className="balance-areas"
-        aside={<span className="prism-chip">The mark is 100</span>}
+        aside={
+          <span className="flex items-center gap-2">
+            <span className="prism-chip">The mark is 100</span>
+            <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          </span>
+        }
       >
         <ul className="area-rows">
           {prism.areas.map((area) => (
@@ -91,30 +102,11 @@ export function BalancePage() {
         </ul>
       </PrismCard>
       {areas[picked.slug] !== undefined && (
-        <OpenArea key={picked.slug} view={areas[picked.slug]} onChanged={reload} />
+        <OpenArea key={picked.slug} view={areas[picked.slug]} areas={areas} onChanged={reload} />
       )}
-      <PrismCard title="Last 90 days" className="balance-trend">
-        <Lines
-          days={prism.trend.map((one) => one.day)}
-          series={[
-            {
-              key: 'index',
-              name: 'Index',
-              values: prism.trend.map((one) => one.index),
-              look: 'index',
-            },
-            ...prism.areas.map((area) => ({
-              key: area.slug,
-              name: area.name,
-              values: prism.trend.map((one) => one.areas[area.slug] ?? null),
-              look: area.slug === picked.slug ? ('main' as const) : ('quiet' as const),
-            })),
-          ]}
-          height={240}
-          label={`The index and each area over the last 90 days, ${picked.name} in front`}
-        />
-      </PrismCard>
+      <TrendCard prism={prism} picked={picked} asOf={asOf} />
       <Seasons compared={compared} />
+      {editing && <AreasDialog onClose={() => setEditing(false)} onChanged={reload} />}
     </div>
   )
 }
@@ -162,7 +154,15 @@ function extraLine({ score, extra }: AreaScore): string {
 
 /** What counts in the open area. Its importance shows at once; the scores follow when the last
  * press has been answered, since they change for past days too. */
-function OpenArea({ view, onChanged }: { view: AreaView; onChanged: () => Promise<void> }) {
+function OpenArea({
+  view,
+  areas,
+  onChanged,
+}: {
+  view: AreaView
+  areas: Record<string, AreaView>
+  onChanged: () => Promise<void>
+}) {
   const { area, sub_areas: subAreas } = view
   // The most important come first, but a row stays where it is while you change it.
   const [places] = useState(() => new Map(view.links.map((link, place) => [link.id, place])))
@@ -172,6 +172,10 @@ function OpenArea({ view, onChanged }: { view: AreaView; onChanged: () => Promis
   const [error, setError] = useState<string | null>(null)
   const waiting = useRef(0)
   const line = useRef(Promise.resolve())
+  const [adding, setAdding] = useState(false)
+  const [opened, setOpened] = useState<number | null>(null)
+  const thing = links.find((link) => link.id === opened)
+  const parts = subAreas.filter((one) => one.score !== null)
 
   const change = useCallback(
     (link: number, importance: number) => {
@@ -180,7 +184,7 @@ function OpenArea({ view, onChanged }: { view: AreaView; onChanged: () => Promis
       // One after another, so the last press is the one that stays.
       line.current = line.current.then(async () => {
         let failed: string | null = null
-        await setImportance(link, importance).catch((caught: unknown) => {
+        await changeLink(link, { importance }).catch((caught: unknown) => {
           failed = errorText(caught)
         })
         waiting.current -= 1
@@ -197,13 +201,34 @@ function OpenArea({ view, onChanged }: { view: AreaView; onChanged: () => Promis
     <PrismCard
       title={area.name}
       className="balance-open"
-      aside={<span className="prism-chip">{Math.round(area.share * 100)}% of the index</span>}
+      aside={
+        <span className="flex items-center gap-2">
+          <span className="prism-chip">{Math.round(area.share * 100)}% of the index</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Count something in ${area.name}`}
+            onClick={() => setAdding(true)}
+          >
+            Add
+          </Button>
+        </span>
+      }
     >
       <p className="prism-line">{extraLine(area)}</p>
+      {parts.length > 0 && (
+        <ul className="area-parts" aria-label={`Parts of ${area.name}`}>
+          {parts.map((one) => (
+            <li key={one.id}>
+              {one.name} <b>{scoreText(one.score)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
       {error !== null && <PageError message={error} />}
       {links.length === 0 ? (
         <p className="prism-line">
-          Nothing counts here yet. New habits and goals are offered on Prism’s overview.
+          Nothing counts here yet. Add a habit, a goal, or something your devices send.
         </p>
       ) : (
         <>
@@ -220,10 +245,28 @@ function OpenArea({ view, onChanged }: { view: AreaView; onChanged: () => Promis
                 importance={set[link.id] ?? link.importance}
                 subArea={subAreas.find((one) => one.id === link.sub_area)?.name}
                 onChange={(importance) => change(link.id, importance)}
+                onOpen={() => setOpened(link.id)}
               />
             ))}
           </ul>
         </>
+      )}
+      {adding && (
+        <AddThingDialog
+          view={view}
+          areas={areas}
+          onClose={() => setAdding(false)}
+          onChanged={onChanged}
+        />
+      )}
+      {thing !== undefined && (
+        <ThingDialog
+          link={thing}
+          view={view}
+          areas={areas}
+          onClose={() => setOpened(null)}
+          onChanged={onChanged}
+        />
       )}
     </PrismCard>
   )
@@ -234,22 +277,27 @@ function LinkRow({
   importance,
   subArea,
   onChange,
+  onOpen,
 }: {
   link: AreaLinkScore
   importance: number
   subArea: string | undefined
   onChange: (importance: number) => void
+  onOpen: () => void
 }) {
   const name = thingName(link)
   const note = linkNote(link)
   return (
     <li data-fading={link.fading || undefined}>
-      <span className="link-name">
-        {name}
+      <button type="button" className="link-name" aria-haspopup="dialog" onClick={onOpen}>
+        <span>
+          {name}
+          <ChevronRight aria-hidden />
+        </span>
         <small>
           {subArea === undefined ? note : `${subArea}, ${note[0].toLowerCase()}${note.slice(1)}`}
         </small>
-      </span>
+      </button>
       <fieldset className="link-weight" aria-label={`Importance of ${name}`}>
         <button
           type="button"
@@ -278,7 +326,7 @@ function LinkRow({
       </fieldset>
       <span className="link-share">
         <span className="sr-only">Share </span>
-        {link.score === null ? '–' : `${Math.round(link.share * 100)}%`}
+        {link.score === null ? '—' : `${Math.round(link.share * 100)}%`}
       </span>
       <span className="link-score">
         <span className="sr-only">Score </span>

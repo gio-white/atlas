@@ -62,6 +62,7 @@ export const viewKey = {
   prism: (asOf: string) => `prism:${asOf}`,
   prismNights: (asOf: string) => `prism-nights:${asOf}`,
   balance: (asOf: string) => `balance:${asOf}`,
+  trend: (days: number, asOf: string) => `prism-trend:${days}:${asOf}`,
   seasons: (today: string) => `seasons:${today}`,
   days: (start: string, end: string) => `days:${start}:${end}`,
   day: (day: string) => `day:${day}`,

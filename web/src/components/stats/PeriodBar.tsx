@@ -49,10 +49,10 @@ export function PeriodBar({ note }: { note?: string | null }) {
           onChange={(next) => change('period', next === 'week' ? null : next)}
           className="mr-1"
         />
-        <Button size="icon" variant="ghost" onClick={() => shift(-1)} aria-label="Previous">
+        <Button size="icon" variant="secondary" onClick={() => shift(-1)} aria-label="Previous">
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <Button size="icon" variant="ghost" onClick={() => shift(1)} aria-label="Next">
+        <Button size="icon" variant="secondary" onClick={() => shift(1)} aria-label="Next">
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>
