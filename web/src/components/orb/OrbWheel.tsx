@@ -6,6 +6,7 @@ import {
   type Transition,
   useIsPresent,
   useReducedMotion,
+  useSpring,
   useTransform,
 } from 'motion/react'
 import {
@@ -14,11 +15,20 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react'
 
+import { parseHex, rgba } from '@/lib/glassOrb'
 import { FADE } from '@/lib/motion'
-import { fixedSpans, levelSpans, type SliceAt, type Span, type WheelSize } from '@/lib/orbWheel'
+import {
+  fixedSpans,
+  levelSpans,
+  nearestTurn,
+  type SliceAt,
+  type Span,
+  type WheelSize,
+} from '@/lib/orbWheel'
 
 /** A slice and what it does: `items` opens a level inside it; `run` does it and closes the menu,
  * unless it `stays`. */
@@ -51,14 +61,22 @@ const CLOSE: Choice = { id: 'close', label: 'Close', icon: <X />, tone: '#f8766e
 
 /** The glass runs this far past the place that answers, and fades to nothing on the way. */
 const GLASS_REACH = 1.75
-/** A section's glow, across, against the circle's radius. */
-const GLOW_ACROSS = 1.15
+/** The light reaches this far from the orb's middle, against the circle's radius. */
+const LIGHT_REACH = 1.4
+/** The light turning to another section: no overshoot, and it keeps its speed when you change your
+ * mind on the way. */
+const TURN = { stiffness: 210, damping: 29 }
+type Stops = readonly (readonly [offset: number, strength: number])[]
+
+/** Back within this long, the light turns from where it was; later it comes up in its new place. */
+const STILL_LIT_MS = 220
 
 /**
  * The orb's menu: one pane of glass around it with no rim and no lines, which fades into the page
- * (docs/domain/home.md). Every section of it can be pressed anywhere; under the pointer a soft
- * glow in its colour fills it, and the others make room. Which section a pointer is on, and what a
- * press does, is decided by `DockOrb`; the keyboard and screen readers use the buttons.
+ * (docs/domain/home.md). Every section of it can be pressed anywhere; light shines out of the orb
+ * onto the one under the pointer, in its colour, and the others make room. Which section a pointer
+ * is on, and what a press does, is decided by `DockOrb`; the keyboard and screen readers use the
+ * buttons.
  *
  * It has to keep up with a finger on any computer, so nothing here is drawn again while it moves:
  * every part is a picture the graphics card slides, scales and fades (`transform` and `opacity`
@@ -72,6 +90,7 @@ export function OrbWheel({
   size,
   grow,
   flow,
+  tones,
   byKeyboard,
   onHot,
   onUse,
@@ -88,6 +107,8 @@ export function OrbWheel({
   /** 0 inside the orb … 1 open. */
   grow: MotionValue<number>
   flow: RefObject<Flow>
+  /** Every colour a section can have. */
+  tones: readonly string[]
   /** Opened with the keyboard, so each level's first slice takes the focus. */
   byKeyboard: boolean
   onHot: (slice: SliceAt | null) => void
@@ -102,6 +123,15 @@ export function OrbWheel({
   const scale = useTransform(grow, (value) => Math.max(0.05, value))
   const opacity = useTransform(grow, (value) => Math.min(1, Math.max(0, value * value)))
   const reach = size.outer * GLASS_REACH
+  const aim =
+    hot === null
+      ? null
+      : typeof hot === 'number'
+        ? choices[hot] && {
+            angle: middle(levelSpans(choices.length, hot)[hot]),
+            tone: choices[hot].tone,
+          }
+        : { angle: middle(fixed[hot]), tone: (hot === 'close' ? CLOSE : BACK).tone }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     // A level that is folding away is still there for a moment, but out of reach.
@@ -148,6 +178,7 @@ export function OrbWheel({
           onUse={() => onUse(id)}
         />
       ))}
+      <Light aim={aim} tones={tones} size={size} />
       <AnimatePresence initial={false}>
         <Level
           key={path.join('/')}
@@ -162,6 +193,110 @@ export function OrbWheel({
       </AnimatePresence>
     </motion.div>
   )
+}
+
+const middle = ([from, to]: Span) => (from + to) / 2
+
+/** The light on the section you point at: one beam from the orb that turns to it, the short way
+ * round, while its colour changes on the way. */
+function Light({
+  aim,
+  tones,
+  size,
+}: {
+  aim: { angle: number; tone: string } | null | undefined
+  tones: readonly string[]
+  size: WheelSize
+}) {
+  const reduced = useReducedMotion() === true
+  const angle = useSpring(0, TURN)
+  const transform = useTransform(angle, (value) => `rotate(${value.toFixed(4)}rad)`)
+  const target = useRef(0)
+  const leftAt = useRef(Number.NEGATIVE_INFINITY)
+  const to = aim?.angle
+  // Before the paint, so it never shows in its old place first.
+  useLayoutEffect(() => {
+    if (to === undefined) return
+    target.current = nearestTurn(target.current, to)
+    if (reduced || performance.now() - leftAt.current > STILL_LIT_MS) angle.jump(target.current)
+    else angle.set(target.current)
+    leftAt.current = Number.POSITIVE_INFINITY
+    return () => {
+      leftAt.current = performance.now()
+    }
+  }, [to, angle, reduced])
+  return (
+    <motion.div aria-hidden className="orb-beam" style={{ transform }}>
+      {[...tones, BACK.tone, CLOSE.tone].map((tone) => (
+        <span key={tone} className="orb-light" data-on={aim?.tone === tone || undefined}>
+          <Ray tone={tone} size={size} />
+        </span>
+      ))}
+    </motion.div>
+  )
+}
+
+/** The beam itself, pointing right: widest and faintest far from the orb, with no edge. It is a
+ * small picture drawn once and stretched: light has no detail to lose, and there is one for every
+ * colour. */
+function Ray({ tone, size }: { tone: string; size: WheelSize }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    if (canvas.current !== null) drawRay(canvas.current, tone)
+  }, [tone])
+  const reach = size.outer * LIGHT_REACH
+  const height = reach * RAY_HEIGHT
+  return (
+    <canvas
+      ref={canvas}
+      width={RAY_PIXELS}
+      height={Math.round(RAY_PIXELS * RAY_HEIGHT)}
+      className="orb-ray"
+      style={{ width: reach, height, marginTop: -height / 2 }}
+    />
+  )
+}
+
+const RAY_PIXELS = 160
+/** Against its length. */
+const RAY_HEIGHT = 1.15
+/** From its middle to its side: how far (1 is `RAY_HALF`) and how strong. */
+const RAY_ACROSS: Stops = [
+  [0, 0.56],
+  [0.22, 0.48],
+  [0.44, 0.28],
+  [0.66, 0.11],
+  [0.84, 0.03],
+  [1, 0],
+]
+const RAY_HALF = (50 / 180) * Math.PI
+/** From the orb's middle outward. */
+const RAY_ALONG: Stops = [
+  [0.3, 1],
+  [0.44, 0.86],
+  [0.62, 0.5],
+  [0.8, 0.18],
+  [1, 0],
+]
+
+function drawRay(canvas: HTMLCanvasElement, tone: string) {
+  const context = canvas.getContext('2d')
+  if (context === null) return
+  const { width, height } = canvas
+  const colour = parseHex(tone)
+  context.clearRect(0, 0, width, height)
+  context.globalCompositeOperation = 'source-over'
+  const across = context.createConicGradient(-RAY_HALF, 0, height / 2)
+  for (const [offset, strength] of RAY_ACROSS)
+    for (const side of [1 - offset, 1 + offset])
+      across.addColorStop((side * RAY_HALF) / (2 * Math.PI), rgba(colour, strength))
+  context.fillStyle = across
+  context.fillRect(0, 0, width, height)
+  context.globalCompositeOperation = 'destination-in'
+  const along = context.createRadialGradient(0, height / 2, 0, 0, height / 2, width)
+  for (const [offset, strength] of RAY_ALONG) along.addColorStop(offset, rgba([0, 0, 0], strength))
+  context.fillStyle = along
+  context.fillRect(0, 0, width, height)
 }
 
 /** One level's slices. It comes from the orb, or back in from outside, and leaves the other way. */
@@ -232,12 +367,12 @@ function Level({
   )
 }
 
-/** A section: its glow, and its icon and name over it. The stylesheet moves both when they change
- * place (`.orb-slice`). */
+/** A section: its icon and name, and its own faint light if it keeps one. The stylesheet moves them
+ * when they change place (`.orb-slice`, `.orb-beam`). */
 function Slice({
   choice,
   fixed,
-  span: [from, to],
+  span,
   hot,
   into = false,
   size,
@@ -246,7 +381,7 @@ function Slice({
   onUse,
 }: {
   choice: Choice
-  /** Back and Close: they keep a little of their colour while nothing points at them. */
+  /** Back and Close: they keep a little light in their colour while nothing points at them. */
   fixed?: 'back' | 'close'
   span: Span
   hot: boolean
@@ -257,35 +392,29 @@ function Slice({
   onFocus: () => void
   onUse: () => void
 }) {
-  const angle = (from + to) / 2
+  const angle = middle(span)
   const away = (size.inner + (size.outer - size.inner) * 0.54) * (into ? 0.1 : 1)
   const place = `translate(${(Math.cos(angle) * away).toFixed(1)}px, ${(Math.sin(angle) * away).toFixed(1)}px)`
-  const glow = size.outer * GLOW_ACROSS
-  const state = { 'data-hot': hot || undefined, 'data-lit': choice.lit || undefined }
   return (
     <>
-      <span
-        aria-hidden
-        {...state}
-        data-rest={hidden ? undefined : fixed}
-        className="orb-glow"
-        style={
-          {
-            width: glow,
-            height: glow,
-            margin: -glow / 2,
-            transform: place,
-            '--tone': choice.tone,
-          } as CSSProperties
-        }
-      />
+      {(fixed !== undefined || choice.lit === true) && (
+        <span
+          aria-hidden
+          data-rest={hidden ? 'none' : (fixed ?? 'lit')}
+          className="orb-beam"
+          style={{ transform: `rotate(${angle.toFixed(3)}rad)` }}
+        >
+          <Ray tone={choice.tone} size={size} />
+        </span>
+      )}
       <button
         type="button"
         role="menuitem"
         tabIndex={-1}
         aria-label={choice.count ? `${choice.label}, ${choice.count}` : choice.label}
         aria-haspopup={choice.items === undefined ? undefined : 'menu'}
-        {...state}
+        data-hot={hot || undefined}
+        data-lit={choice.lit || undefined}
         data-fixed={hidden ? undefined : fixed}
         onFocus={onFocus}
         onClick={(event) => event.detail === 0 && onUse()}

@@ -196,8 +196,9 @@ and comes back with the dock, which stays while its menu is open and while Atlas
 - **The menu** (`OrbWheel.tsx`, places in `lib/orbWheel.ts`, contents in `useOrbMenu.tsx`): sections round the
   orb, clockwise from the lower left. They are one pane of glass with no rim and no lines, which runs far past
   them and fades into the page. A section answers over its whole face. Under the pointer or the focus
-  a soft glow in its area's colour fills the section, strongest behind the icon and without an edge, the icon
-  grows a little, and the others make room. A phone that can gives a tick from section to section. It can be
+  light in its area's colour shines out of the orb onto the section, without an edge, the icon grows a
+  little, and the others make room. It is one beam: from section to section it turns the short way round
+  on a spring (`nearestTurn`) while its colour changes, and fades out when you point at nothing. A phone that can gives a tick from section to section. It can be
   turned around at any moment.
 - **It has to keep up with a finger** on any computer: every part of the menu is drawn once and then only moves,
   scales and fades (`transform` and `opacity`). It uses no `filter`, `backdrop-filter` or shape that changes.
@@ -223,7 +224,7 @@ and comes back with the dock, which stays while its menu is open and while Atlas
 - **With the keyboard**: on the orb, Enter or Space speaks and Arrow up opens the menu; the arrows, Home and
   End move round it, Escape goes one level up, Tab closes it.
 - **Sounds**: the four Atlas sounds (Rain, Waves, Deep noise, White noise, the same as Focus →
-  Music, at its volume; press the playing one to stop it; it keeps a faint glow, as does Sound), **Follow an input** and **Follow a tab**. The
+  Music, at its volume; press the playing one to stop it; it keeps a faint light, as does Sound), **Follow an input** and **Follow a tab**. The
   menu stays open while you try them. An input opens **Follow an input** (`InputDialog.tsx`), the list of
   audio inputs (names show once one is allowed), with a note to pick a loopback (Stereo Mix on Windows,
   "Monitor of …" on Linux, a virtual cable on a Mac) to follow what the computer plays. A tab asks the
@@ -435,7 +436,8 @@ Scenarios are whole conversations with the server ([testing](../development/test
   sleep goal and screen limit sources, the top app, the goal line and a missing night's dash
 - `web/src/lib/homeSphere.test.ts` — the orb's settings and their defaults, and older ones.
 - `web/src/lib/orbWheel.test.ts` — the menu fits four screens and opens low on a phone, sections fill it without
-  a gap also while one is wider, Close keeps its place, and every section answers over its whole face.
+  a gap also while one is wider, Close keeps its place, every section answers over its whole face, and the
+  light turns the short way round.
 - `web/src/components/orb/DockOrb.test.tsx` — speaking and sending with a press, dragging up and sliding to an
   area, letting go too soon, holding, Back and Close, the keyboard, what waits today, the session that is
   on, and adding.

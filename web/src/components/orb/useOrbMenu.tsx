@@ -70,6 +70,9 @@ const TONES = {
   settings: '#b6b9cc',
 } as const
 
+/** Every colour the light can take. */
+export const MENU_TONES: readonly string[] = Object.values(TONES)
+
 /** A section's tabs, by their address in `lib/nav.ts`. */
 const TAB_ICONS: Record<string, ReactNode> = {
   '/quests': <Flag />,

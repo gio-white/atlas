@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { fixedSpans, levelSpans, type SliceAt, sliceAt, wheelCentre, wheelSize } from './orbWheel'
+import {
+  fixedSpans,
+  levelSpans,
+  nearestTurn,
+  type SliceAt,
+  sliceAt,
+  wheelCentre,
+  wheelSize,
+} from './orbWheel'
 
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
@@ -72,5 +80,12 @@ describe('slices', () => {
       }
     expect(sliceAt({ x: 0, y: 10 }, size, 8, false)).toBeNull()
     expect(sliceAt({ x: 0, y: size.outer + 40 }, size, 8, false)).toBeNull()
+  })
+
+  it('take the light the short way round', () => {
+    // From the last section to the first, past the bottom.
+    expect(nearestTurn(7, 1)).toBeCloseTo(1 + 2 * Math.PI)
+    expect(nearestTurn(1, 7)).toBeCloseTo(7 - 2 * Math.PI)
+    expect(nearestTurn(2, 3)).toBe(3)
   })
 })

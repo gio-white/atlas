@@ -105,3 +105,9 @@ export function sliceAt(
   if (past < 2 * HALF) return inside && past >= HALF ? 'back' : 'close'
   return Math.min(count - 1, Math.floor(((past - 2 * HALF) / AROUND) * count))
 }
+
+/** The same direction as `to`, counted so that turning there from `from` goes the short way round. */
+export function nearestTurn(from: number, to: number): number {
+  const turn = 2 * Math.PI
+  return to + Math.round((from - to) / turn) * turn
+}
