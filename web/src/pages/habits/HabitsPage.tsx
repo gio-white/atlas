@@ -12,8 +12,8 @@ import { PhoneHabits, PhoneHabitsBar } from '@/components/habits/PhoneHabits'
 import { useDayActions } from '@/components/habits/useDayActions'
 import { PageError, PageLoading } from '@/components/PageState'
 import {
-  ApiError,
   archiveHabit,
+  errorText,
   type HabitDayResult,
   type HabitFlag,
   type HabitsSpanView,
@@ -76,7 +76,7 @@ export function HabitsPage() {
     let cancelled = false
     reload().catch((caught: unknown) => {
       if (!cancelled) {
-        setError(caught instanceof ApiError ? caught.message : 'Couldn’t load your habits.')
+        setError(errorText(caught, 'Couldn’t load your habits.'))
       }
     })
     return () => {
@@ -116,7 +116,7 @@ export function HabitsPage() {
     try {
       await setHabitFlag(slug, flag)
     } catch (caught: unknown) {
-      setMenuError(caught instanceof ApiError ? caught.message : 'Couldn’t save that flag.')
+      setMenuError(errorText(caught, 'Couldn’t save that flag.'))
       await reload().catch(() => undefined)
     }
   }
@@ -128,7 +128,7 @@ export function HabitsPage() {
       if (params.get(HABIT_FILTER_PARAM) === slug) setParam(HABIT_FILTER_PARAM, null)
       await reload()
     } catch (caught: unknown) {
-      setMenuError(caught instanceof ApiError ? caught.message : 'Couldn’t archive that habit.')
+      setMenuError(errorText(caught, 'Couldn’t archive that habit.'))
     }
   }
 

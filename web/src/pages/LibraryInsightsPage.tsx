@@ -7,7 +7,7 @@ import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/componen
 import { ShareBars } from '@/components/stats/Bars'
 import { PeriodBar, usePeriod } from '@/components/stats/PeriodBar'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { ApiError, getLibraryDashboard, type LibraryDashboard, type Period } from '@/lib/api'
+import { errorText, getLibraryDashboard, type LibraryDashboard, type Period } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { KIND_LABEL, STATUS_LABEL } from '@/lib/library'
 import { viewKey } from '@/lib/pageViews'
@@ -39,8 +39,7 @@ export function LibraryInsightsPage() {
         if (!cancelled) setDash(next)
       })
       .catch((caught: unknown) => {
-        if (!cancelled)
-          setError(caught instanceof ApiError ? caught.message : "Couldn't load insights.")
+        if (!cancelled) setError(errorText(caught, "Couldn't load insights."))
       })
     return () => {
       cancelled = true

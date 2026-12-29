@@ -14,11 +14,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import {
-  ApiError,
   type Challenge,
   type ChallengeDifficulty,
   type ChallengeTotalInput,
   createChallenge,
+  errorText,
   type Habit,
   listHabits,
   listMetrics,
@@ -227,7 +227,7 @@ export function OwnChallengeDialog({
       onSaved()
       onOpenChange(false)
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save. Try again.')
+      setError(errorText(caught, 'Couldn’t save. Try again.'))
     } finally {
       setSaving(false)
     }
@@ -661,7 +661,7 @@ export function EditChallengeDialog({
       onSaved()
       onOpenChange(false)
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save. Try again.')
+      setError(errorText(caught, 'Couldn’t save. Try again.'))
     } finally {
       setSaving(false)
     }

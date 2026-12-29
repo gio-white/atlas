@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ApiError, createFreeze, type Habit } from '@/lib/api'
+import { createFreeze, errorText, type Habit } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 /**
@@ -69,7 +69,7 @@ export function FreezeSheet({
       onSaved()
       onOpenChange(false)
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save the freeze. Try again.')
+      setError(errorText(caught, 'Couldn’t save the freeze. Try again.'))
     } finally {
       setSaving(false)
     }

@@ -23,6 +23,14 @@ const HEADERS: [(&str, &str); 5] = [
     ("cross-origin-opener-policy", "same-origin"),
 ];
 
+/// What a program that passes requests on adds to them.
+const PASSED_ON: [&str; 4] = [
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "tailscale-user-login",
+];
+
 pub fn protect(headers: &mut HeaderMap) {
     for (name, text) in HEADERS {
         headers
@@ -51,6 +59,17 @@ pub fn refusal(method: &Method, headers: &HeaderMap, allowed: &[String]) -> Opti
         }),
     };
     from_elsewhere.then_some("Only Atlas's own page can change your data.")
+}
+
+/// Whether a request was made on this computer: to its own address, and not passed on by
+/// something in between, as `tailscale serve` does for your other devices.
+pub fn is_from_here(headers: &HeaderMap) -> bool {
+    let passed_on = PASSED_ON.iter().any(|name| headers.contains_key(*name));
+    let host = headers.get("host").and_then(|text| text.to_str().ok());
+    !passed_on
+        && host
+            .and_then(Address::parse)
+            .is_some_and(|host| host.is_here())
 }
 
 struct Address {
@@ -86,6 +105,11 @@ impl Address {
             || self.name.ends_with(".ts.net")
             || self.name.parse::<IpAddr>().is_ok()
             || allowed.contains(&self.name)
+    }
+
+    fn is_here(&self) -> bool {
+        let number = self.name.parse::<IpAddr>();
+        self.name == "localhost" || number.is_ok_and(|number| number.is_loopback())
     }
 
     /// Whether a page's origin is this address. The scheme is left out: `tailscale serve` takes
@@ -141,6 +165,25 @@ mod tests {
             assert!(asked(Method::GET, &[("host", host)]).is_some(), "{host}");
         }
         assert!(asked(Method::GET, &[]).is_some());
+    }
+
+    #[test]
+    fn what_is_asked_on_this_computer() {
+        let here = |headers: &[(&'static str, &str)]| {
+            let mut sent = HeaderMap::new();
+            for (name, text) in headers {
+                sent.insert(*name, HeaderValue::from_str(text).unwrap());
+            }
+            is_from_here(&sent)
+        };
+        for host in ["localhost:8000", "127.0.0.1:8000", "[::1]:8000"] {
+            assert!(here(&[("host", host)]), "{host}");
+            assert!(!here(&[("host", host), ("x-forwarded-for", "100.64.0.2")]));
+        }
+        for host in ["laptop.tail1234.ts.net", "192.168.1.20:8000", "atlas.home"] {
+            assert!(!here(&[("host", host)]), "{host}");
+        }
+        assert!(!here(&[]));
     }
 
     #[test]

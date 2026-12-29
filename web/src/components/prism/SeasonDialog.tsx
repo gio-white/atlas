@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 
 import { PageError } from '@/components/PageState'
 import { FocusShape, FocusSplit } from '@/components/prism/Focus'
-import { errorText } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { type AreaFocus, createSeason, deleteSeason, type Season } from '@/lib/api'
+import { type AreaFocus, createSeason, deleteSeason, errorText, type Season } from '@/lib/api'
 import { shortDateLabel } from '@/lib/dates'
 import { dayAfter, listNames } from '@/lib/prism'
 

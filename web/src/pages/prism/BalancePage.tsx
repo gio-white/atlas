@@ -10,13 +10,14 @@ import { Figure } from '@/components/prism/Figure'
 import { PrismCard } from '@/components/prism/PrismCard'
 import { ThingDialog } from '@/components/prism/ThingDialog'
 import { TrendCard } from '@/components/prism/TrendCard'
-import { errorText, useLoaded } from '@/components/prism/useLoaded'
+import { useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   type AreaLinkScore,
   type AreaScore,
   type AreaView,
   changeLink,
+  errorText,
   type SeasonScores,
 } from '@/lib/api'
 import { useAsOf, useDaySearch } from '@/lib/asOf'

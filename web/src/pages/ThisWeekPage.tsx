@@ -6,7 +6,7 @@ import { BlockEmpty, HomeBlock } from '@/components/home/HomeBlock'
 import { PageError, PageLoading } from '@/components/PageState'
 import { type BarPart, type DayBar, DayBars } from '@/components/stats/Bars'
 import { Button } from '@/components/ui/button'
-import { ApiError, getThisWeek, type ThisWeek, type WeekDay, type WeekNumbers } from '@/lib/api'
+import { errorText, getThisWeek, type ThisWeek, type WeekDay, type WeekNumbers } from '@/lib/api'
 import { useShell } from '@/lib/asOf'
 import { weekdayLabel } from '@/lib/dates'
 import { formatMinutes, formatPercent } from '@/lib/format'
@@ -45,8 +45,7 @@ export function ThisWeekPage() {
         }
       })
       .catch((caught: unknown) => {
-        if (!cancelled)
-          setError(caught instanceof ApiError ? caught.message : 'Couldn’t load this week.')
+        if (!cancelled) setError(errorText(caught, 'Couldn’t load this week.'))
       })
     return () => {
       cancelled = true

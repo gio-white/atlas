@@ -7,9 +7,9 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import {
-  ApiError,
   createScreenApp,
   createScreenCategory,
+  errorText,
   listScreenApps,
   listScreenCategories,
   type ScreenApp,
@@ -33,10 +33,6 @@ export function slugFromName(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-function message(caught: unknown, fallback: string): string {
-  return caught instanceof ApiError ? caught.message : fallback
-}
-
 /**
  * Screen Time configuration: which categories count as Good, Bad, or Neutral, which category
  * each app belongs to, and caps. Self-contained (it loads its own data) so it can move into a
@@ -55,7 +51,7 @@ export function ScreenTimeSettings({ onChanged }: { onChanged?: () => Promise<vo
   }, [])
 
   useEffect(() => {
-    load().catch((caught: unknown) => setError(message(caught, 'Could not load settings')))
+    load().catch((caught: unknown) => setError(errorText(caught, 'Couldn’t load settings.')))
   }, [load])
 
   const changed = useCallback(async () => {
@@ -162,7 +158,7 @@ export function TaxonomyCard({
       await onCreate(name.trim(), extraValue)
       setName('')
     } catch (caught: unknown) {
-      setError(message(caught, `Could not add the ${noun}`))
+      setError(errorText(caught, `Could not add the ${noun}`))
     }
   }
 
@@ -239,7 +235,7 @@ function EditableRow({
           onChange={(event) => {
             setError(null)
             onChange(event.target.value).catch((caught: unknown) => {
-              setError(message(caught, 'Could not save'))
+              setError(errorText(caught, 'Could not save'))
             })
           }}
         >

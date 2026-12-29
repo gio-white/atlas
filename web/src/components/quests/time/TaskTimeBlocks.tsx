@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
-  ApiError,
   cancelTimeBlock,
   completeTimeBlock,
+  errorText,
   getQuestTask,
   missTimeBlock,
   type QuestTaskDetail,
@@ -33,7 +33,7 @@ export function TaskTimeBlocks({ taskId, onChanged }: { taskId: number; onChange
       setTask(await getQuestTask(taskId))
       setError(null)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Couldn’t load the sessions.')
+      setError(errorText(err, 'Couldn’t load the sessions.'))
     }
   }, [taskId])
 
@@ -53,7 +53,7 @@ export function TaskTimeBlocks({ taskId, onChanged }: { taskId: number; onChange
       await action()
       await changed()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : failed)
+      setError(errorText(err, failed))
     } finally {
       setBusy(false)
     }

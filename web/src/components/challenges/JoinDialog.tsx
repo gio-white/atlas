@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { ApiError, type CatalogEntry, type Habit, joinChallenge, listHabits } from '@/lib/api'
+import { type CatalogEntry, errorText, type Habit, joinChallenge, listHabits } from '@/lib/api'
 import { catalogHabitLine, daysLabel, lastDay } from '@/lib/challenges'
 import { dayLabel } from '@/lib/dates'
 import type { QuestTarget } from '@/lib/quests'
@@ -93,7 +93,7 @@ export function JoinDialog({
       onJoined()
       onOpenChange(false)
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t join. Try again.')
+      setError(errorText(caught, 'Couldn’t join. Try again.'))
     } finally {
       setSaving(false)
     }

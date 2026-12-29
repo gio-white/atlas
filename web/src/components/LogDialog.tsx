@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ApiError, listMetrics, type Metric } from '@/lib/api'
+import { errorText, listMetrics, type Metric } from '@/lib/api'
 import { longDateLabel } from '@/lib/dates'
 import { isManagedMetric } from '@/lib/labels'
 import { todayIso } from '@/lib/utils'
@@ -34,7 +34,7 @@ export function LogDialog({ open, onOpenChange, occurredOn }: LogDialogProps) {
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(caught instanceof ApiError ? caught.message : 'Could not load metrics')
+          setError(errorText(caught, 'Couldn’t load metrics.'))
           setMetrics([])
         }
       })

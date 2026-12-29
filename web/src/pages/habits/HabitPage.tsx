@@ -25,6 +25,7 @@ import {
   archiveHabit,
   deleteFreeze,
   deleteHabit,
+  errorText,
   getHabitDetail,
   getHabitsSpan,
   type HabitDetail,
@@ -49,10 +50,6 @@ import { type HabitsLoaded, viewKey } from '@/lib/pageViews'
 import { useNewest } from '@/lib/useNewest'
 import { useReturn } from '@/lib/useReturn'
 import { peekView, useRememberedView } from '@/lib/viewCache'
-
-function message(caught: unknown, fallback: string): string {
-  return caught instanceof ApiError ? caught.message : fallback
-}
 
 function weekRow(week: HabitsSpanView | undefined, slug: string): HabitSpanRow | null {
   return week?.rows.find((item) => item.habit.slug === slug) ?? null
@@ -121,7 +118,7 @@ export function HabitPage() {
         setError(
           caught instanceof ApiError && caught.status === 404
             ? 'There is no habit at this address.'
-            : message(caught, 'Couldn’t load this habit.'),
+            : errorText(caught, 'Couldn’t load this habit.'),
         )
       }
     })
@@ -151,7 +148,7 @@ export function HabitPage() {
       await write()
       await refresh()
     } catch (caught: unknown) {
-      setPageError(message(caught, fallback))
+      setPageError(errorText(caught, fallback))
     } finally {
       setSaving(false)
     }
@@ -164,7 +161,7 @@ export function HabitPage() {
       await deleteHabit(habit.slug)
       navigate({ pathname: '/habits', search })
     } catch (caught: unknown) {
-      setPageError(message(caught, 'Couldn’t delete this habit.'))
+      setPageError(errorText(caught, 'Couldn’t delete this habit.'))
       setSaving(false)
       setConfirmDelete(false)
     }

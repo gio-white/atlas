@@ -27,7 +27,7 @@ const LEVEL_ICONS: Record<QuestKind, LucideIcon> = {
 }
 
 /** Each level's tone (`--level-*` in index.css): text, soft fill, ring, and solid fill. */
-export const LEVEL_TONES: Record<
+const LEVEL_TONES: Record<
   QuestKind,
   { text: string; soft: string; ring: string; solid: string; stroke: string }
 > = {

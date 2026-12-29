@@ -545,6 +545,11 @@ export class ApiError extends Error {
   }
 }
 
+/** What went wrong, in words you can read: the server's own, or `fallback` for anything else. */
+export function errorText(caught: unknown, fallback = 'Something went wrong. Try again.'): string {
+  return caught instanceof ApiError ? caught.message : fallback
+}
+
 export const API_UNREACHABLE = "Couldn't reach your computer. Is it on, with Atlas running?"
 
 export function queryString(
@@ -1870,7 +1875,7 @@ export type AreaScore = {
   change: number | null
 }
 
-export type PrismDay = {
+type PrismDay = {
   day: string
   index: number | null
   areas: Record<string, number | null>

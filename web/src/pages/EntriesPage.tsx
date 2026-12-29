@@ -70,7 +70,7 @@ export function EntriesPage() {
     setError(null)
     refresh().catch((caught: unknown) => {
       if (!cancelled) {
-        setError(message(caught, 'Could not load entries'))
+        setError(message(caught, 'Couldn’t load entries.'))
         setEntries(null)
       }
     })

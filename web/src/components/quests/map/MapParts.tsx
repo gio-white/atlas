@@ -51,7 +51,7 @@ export function NodeRing({ value, stroke = 10 }: { value: number | null; stroke?
 }
 
 /** The round marker of an ambition, goal, or milestone: its ring around its icon or percentage. */
-export function NodeDot({ node }: { node: MapNode }) {
+function NodeDot({ node }: { node: MapNode }) {
   const Icon = ICONS[node.kind]
   return (
     <span className="map-dot">
@@ -70,7 +70,7 @@ export function NodeDot({ node }: { node: MapNode }) {
 }
 
 /** The line under a goal's or milestone's name. */
-export function NodeFacts({ node }: { node: MapNode }) {
+function NodeFacts({ node }: { node: MapNode }) {
   if (node.kind === 'milestone' && node.item !== null) {
     const { done_tasks, total_tasks } = node.item
     if (node.state === 'done') return <small>Reached</small>
@@ -109,7 +109,7 @@ export const PACE_TONES = {
 } as const
 
 /** A milestone's tasks as one line of pieces, each as long as what it counts for. */
-export function Pieces({ node }: { node: MapNode }) {
+function Pieces({ node }: { node: MapNode }) {
   if (node.children.length === 0) return null
   return (
     <span className="map-pieces" aria-hidden>

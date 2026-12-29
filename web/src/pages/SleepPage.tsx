@@ -11,7 +11,7 @@ import {
   StageSplit,
 } from '@/components/sleep/SleepCharts'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ApiError, getSleepView, type SleepNight, type SleepView } from '@/lib/api'
+import { errorText, getSleepView, type SleepNight, type SleepView } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { longDateLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
@@ -48,7 +48,7 @@ export function SleepPage() {
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(caught instanceof ApiError ? caught.message : 'Could not load sleep')
+          setError(errorText(caught, 'Couldn’t load sleep.'))
           setView(null)
         }
       })
