@@ -31,6 +31,7 @@ const figure = (kind: HealthFigure['kind'], values: (number | null)[]): HealthFi
   values,
   average: 50,
   usual: { low: 50, high: 60 },
+  change: null,
 })
 const empty: HealthView = {
   as_of: TODAY,
@@ -104,5 +105,22 @@ describe('HealthPage', () => {
     const dialog = within(screen.getByRole('dialog'))
     expect(dialog.getByText('Breaths a minute while you sleep.')).toBeVisible()
     expect(dialog.getByRole('slider', { name: 'Breathing' })).toBeVisible()
+  })
+
+  it('says where your weight is going, and keeps the last one on a day without', async () => {
+    const weight = { ...figure('weight', [73.7, null]), change: { by: -0.6, days: 28 } }
+    open({ ...empty, nights: [null, night(440)], figures: [weight] })
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Weight.*73\.7.*−0\.6 kg in 28 days/ }),
+    )
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByText('73.7', { selector: 'strong' })).toHaveTextContent('73.7kg')
+    expect(dialog.getByText(shortDay(BEFORE))).toBeVisible()
+  })
+
+  it('says a normal skin temperature in words', async () => {
+    const skin = { ...figure('skin_temperature', [0.4, 0]), usual: { low: -0.2, high: 0.2 } }
+    open({ ...empty, nights: [null, night(440)], figures: [skin] })
+    expect(await screen.findByText('As normal')).toBeVisible()
   })
 })

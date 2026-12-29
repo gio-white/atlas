@@ -79,7 +79,7 @@ changes, change it here, in the UI, and in the API together.
 | A part of your life | Area | `Area` (table `life_area`), `/areas` | [Prism](../domain/prism.md) |
 | That something counts toward an area | Link | `AreaLink`, `/area-links` | [Prism](../domain/prism.md) |
 | Some months with their own priorities | Season | `Season`, `/seasons` | [Prism](../domain/prism.md#seasons) |
-| All areas as one number | Index | `index` in `/views/prism` | [Prism](../domain/prism.md#areas-and-the-index) |
+| All areas as one number | Balance (the index) | `index` in `/views/prism` | [Prism](../domain/prism.md#areas-and-the-index) |
 | How charged you are | Energy | `/views/energy` | [Prism](../domain/prism.md#energy) |
 | A work in the library | Title | `LibraryTitle` | [library](../domain/library.md) |
 | A label on a title | Tag | `LibraryTopic` | [library](../domain/library.md) |

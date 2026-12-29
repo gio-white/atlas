@@ -11,7 +11,7 @@ use super::score::REGULAR_DAYS;
 use crate::app::{Route, delete, get, patch, post};
 use crate::base::*;
 use crate::db::*;
-use crate::habits::habit;
+use crate::habits::{habit, sleep_goal};
 
 const USUAL_IMPORTANCE: i64 = 3;
 
@@ -26,9 +26,7 @@ pub fn routes() -> Vec<Route> {
             let new = ask.body(|body| {
                 Ok(New {
                     area: body.need("area")?,
-                    habit: body.get("habit")?,
-                    goal: body.get("goal")?,
-                    reading: body.get("reading")?,
+                    thing: Thing::read(body)?,
                     importance: body.or("importance", USUAL_IMPORTANCE)?,
                     sub_area: body.get("sub_area")?,
                     target: body.get("target")?,
@@ -59,6 +57,25 @@ pub fn routes() -> Vec<Route> {
             store.delete::<AreaLink>(find(store, ask.id()?)?.id)?;
             empty()
         }),
+        // It counts nowhere, and Atlas stops asking about it.
+        post("/area-links/left-out", |store, ask| {
+            let named = ask.body(Thing::read)?;
+            let (habit_id, goal_id, reading) = named.ids(store)?;
+            let thing = rusqlite::params![habit_id, goal_id, reading];
+            if store.first::<AreaLink>(SAME_THING, thing)?.is_some() {
+                return Err(Error::Conflict("this already counts toward an area".into()));
+            }
+            if store.first::<LeftOut>(SAME_THING, thing)?.is_none() {
+                store.add(LeftOut {
+                    id: 0,
+                    habit_id,
+                    goal_id,
+                    reading,
+                    created_at: store.now(),
+                })?;
+            }
+            empty()
+        }),
         get("/area-links/suggestions", |store, _| {
             json(suggestions(store)?)
         }),
@@ -66,12 +83,16 @@ pub fn routes() -> Vec<Route> {
         post("/area-links/suggestions", |store, _| {
             let mut added = Vec::new();
             for found in suggestions(store)? {
-                let Some(area) = found.area else { continue };
+                let (Some(area), false) = (found.area, found.left_out) else {
+                    continue;
+                };
                 let new = New {
                     area,
-                    habit: found.habit,
-                    goal: found.goal,
-                    reading: found.reading,
+                    thing: Thing {
+                        habit: found.habit,
+                        goal: found.goal,
+                        reading: found.reading,
+                    },
                     importance: USUAL_IMPORTANCE,
                     sub_area: None,
                     target: None,
@@ -89,11 +110,44 @@ fn find(store: &Store<'_>, id: i64) -> Result<AreaLink> {
     found.ok_or_else(|| Error::no_id("area link", id))
 }
 
-struct New {
-    area: String,
+const SAME_THING: &str = "WHERE habit_id IS ? AND goal_id IS ? AND reading IS ?";
+
+/// What a request is about: one habit, one goal, or one reading.
+struct Thing {
     habit: Option<String>,
     goal: Option<i64>,
     reading: Option<AreaReading>,
+}
+
+impl Thing {
+    fn read(body: &mut Fields) -> Result<Self, Issue> {
+        Ok(Self {
+            habit: body.get("habit")?,
+            goal: body.get("goal")?,
+            reading: body.get("reading")?,
+        })
+    }
+
+    fn ids(&self, store: &Store<'_>) -> Result<(Option<i64>, Option<i64>, Option<AreaReading>)> {
+        let habit = match &self.habit {
+            Some(slug) => Some(habit(store, slug)?),
+            None => None,
+        };
+        let goal: Option<Goal> = self.goal.map(|id| store.need(id)).transpose()?;
+        let things = [habit.is_some(), goal.is_some(), self.reading.is_some()];
+        if things.iter().filter(|there| **there).count() != 1 {
+            return Err(Error::invalid(
+                "a link names one habit, one goal, or one reading",
+            ));
+        }
+        let (habit, goal) = (habit.map(|habit| habit.id), goal.map(|goal| goal.id));
+        Ok((habit, goal, self.reading))
+    }
+}
+
+struct New {
+    area: String,
+    thing: Thing,
     importance: i64,
     sub_area: Option<i64>,
     target: Option<f64>,
@@ -106,24 +160,14 @@ impl New {
         if area.archived_at.is_some() {
             return Err(Error::invalid("this area is archived; restore it first"));
         }
-        let habit = match &self.habit {
-            Some(slug) => Some(habit(store, slug)?),
-            None => None,
-        };
-        let goal: Option<Goal> = self.goal.map(|id| store.need(id)).transpose()?;
-        let things = [habit.is_some(), goal.is_some(), self.reading.is_some()];
-        if things.iter().filter(|there| **there).count() != 1 {
-            return Err(Error::invalid(
-                "a link names one habit, one goal, or one reading",
-            ));
-        }
+        let (habit_id, goal_id, reading) = self.thing.ids(store)?;
         let link = AreaLink {
             id: 0,
             area_id: area.id,
             sub_area_id: self.sub_area,
-            habit_id: habit.map(|habit| habit.id),
-            goal_id: goal.map(|goal| goal.id),
-            reading: self.reading,
+            habit_id,
+            goal_id,
+            reading,
             importance: self.importance,
             target: self.target,
             every_days: self.every_days,
@@ -139,6 +183,10 @@ impl New {
                 "this already counts toward {}",
                 quoted(&area.name)
             )));
+        }
+        let thing = rusqlite::params![habit_id, goal_id, reading];
+        if let Some(left_out) = store.first::<LeftOut>(SAME_THING, thing)? {
+            store.delete::<LeftOut>(left_out.id)?;
         }
         store.add(link)
     }
@@ -212,7 +260,10 @@ pub fn view(store: &Store<'_>, link: &AreaLink) -> Result<LinkView> {
     let area: Area = store.need(link.area_id)?;
     let habit: Option<Habit> = link.habit_id.map(|id| store.need(id)).transpose()?;
     let goal: Option<Goal> = link.goal_id.map(|id| store.need(id)).transpose()?;
-    let usual = link.reading.map(AreaReading::usual);
+    let usual = match link.reading {
+        Some(AreaReading::AsleepMinutes) => Some((sleep_goal(store)?.on(store.today()), 1)),
+        reading => reading.map(AreaReading::usual),
+    };
     let usual = usual.or(goal.is_some().then_some(GOAL_USUAL));
     Ok(LinkView {
         id: link.id,
@@ -241,6 +292,8 @@ pub struct Suggestion {
     name: Option<String>,
     /// None when its name gives no hint, or the area is archived.
     area: Option<String>,
+    /// You said it doesn't count.
+    pub left_out: bool,
 }
 
 /// Beginnings of words that say which area something is about, the first match winning.
@@ -341,6 +394,13 @@ pub fn suggestions(store: &Store<'_>) -> Result<Vec<Suggestion>> {
         goals.extend(link.goal_id);
         readings.extend(link.reading);
     }
+    let (mut no_habits, mut no_goals, mut no_readings) =
+        (HashSet::new(), HashSet::new(), HashSet::new());
+    for row in store.rows::<LeftOut>("", [])? {
+        no_habits.extend(row.habit_id);
+        no_goals.extend(row.goal_id);
+        no_readings.extend(row.reading);
+    }
     let areas = areas(store)?;
     let live = |slug: &str| {
         let mut live = areas.iter().filter(|area| area.archived_at.is_none());
@@ -350,6 +410,7 @@ pub fn suggestions(store: &Store<'_>) -> Result<Vec<Suggestion>> {
     for habit in store.rows::<Habit>("WHERE archived_at IS NULL ORDER BY name", [])? {
         if !habits.contains(&habit.id) {
             found.push(Suggestion {
+                left_out: no_habits.contains(&habit.id),
                 area: guess(&habit.name).and_then(live),
                 habit: Some(habit.slug),
                 goal: None,
@@ -362,6 +423,7 @@ pub fn suggestions(store: &Store<'_>) -> Result<Vec<Suggestion>> {
     for goal in store.rows::<Goal>(open, [])? {
         if !goals.contains(&goal.id) {
             found.push(Suggestion {
+                left_out: no_goals.contains(&goal.id),
                 area: guess(&goal.title).and_then(live),
                 habit: None,
                 goal: Some(goal.id),
@@ -377,6 +439,7 @@ pub fn suggestions(store: &Store<'_>) -> Result<Vec<Suggestion>> {
                 AreaReading::Steps | AreaReading::WorkoutMinutes => "fitness",
             };
             found.push(Suggestion {
+                left_out: no_readings.contains(reading),
                 area: live(area),
                 habit: None,
                 goal: None,

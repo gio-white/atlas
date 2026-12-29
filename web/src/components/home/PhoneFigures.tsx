@@ -63,7 +63,7 @@ export function PhoneFigures({
         open={open === 'sleep'}
         onOpenChange={close}
         sleep={data.sleep ?? null}
-        goal={sleepGoal(data.habits ?? null)}
+        goal={sleepGoal(data.sleep ?? null)}
         asOf={asOf}
         search={search}
       />
@@ -101,7 +101,7 @@ export function DayFigures({
       figures={{
         sleep: {
           value: formatMinutes(sleep?.night?.asleep_minutes ?? null),
-          note: `goal ${formatMinutes(sleepGoal(data.habits ?? null))}`,
+          note: `goal ${formatMinutes(sleepGoal(sleep ?? null))}`,
         },
         screen: {
           value: formatMinutes(screen?.total ?? null),

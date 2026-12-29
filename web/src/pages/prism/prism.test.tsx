@@ -70,6 +70,7 @@ const steps: AreaSuggestion = {
   reading: 'steps',
   name: null,
   area: 'fitness',
+  left_out: false,
 }
 
 let seasons: Season[]
@@ -233,16 +234,22 @@ describe('Prism', () => {
   })
 
   it('asks where several things count, and leaves out those without an area', async () => {
-    const chess = { habit: 'chess', goal: null, reading: null, name: 'Chess', area: null }
+    const nothing = { goal: null, reading: null, area: null, left_out: false }
+    const chess = { ...nothing, habit: 'chess', name: 'Chess' }
     const nap = { ...chess, habit: 'nap', name: 'Nap' }
-    suggestions = [chess, nap, steps]
+    const plan = { ...chess, habit: 'plan', name: 'Plan the day' }
+    suggestions = [chess, nap, plan, steps, { ...chess, habit: 'old', left_out: true }]
     open('/prism')
     fireEvent.click(await screen.findByRole('button', { name: 'Choose where' }))
     fireEvent.change(screen.getByLabelText('Area for Chess'), { target: { value: 'fun' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Count 2 of 3' }))
-    await waitFor(() => expect(sent).toHaveLength(2))
+    fireEvent.change(screen.getByLabelText('Area for Plan the day'), {
+      target: { value: 'does not count' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save 3 of 4' }))
+    await waitFor(() => expect(sent).toHaveLength(3))
     expect(sent.map(({ body }) => body)).toMatchObject([
       { area: 'fun', habit: 'chess' },
+      { habit: 'plan', goal: null, reading: null },
       { area: 'fitness', reading: 'steps' },
     ])
   })
@@ -254,6 +261,8 @@ describe('Balance', () => {
     expect(await screen.findByRole('region', { name: 'Fun' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Fitness, 114' }))
     expect(screen.getByRole('region', { name: 'Fitness' })).toBeInTheDocument()
+    // The points the gold shows, not all its extra effort.
+    expect(screen.getByText('14 points past 100, from extra effort.')).toBeInTheDocument()
     expect(screen.getByTestId('where')).toHaveTextContent('/prism/balance?area=fitness')
     expect(screen.getByRole('button', { name: /^Fitness Main focus/ })).toHaveAttribute(
       'aria-pressed',

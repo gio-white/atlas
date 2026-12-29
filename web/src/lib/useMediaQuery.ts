@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 export const WIDE = '(min-width: 64rem)'
 /** `xl`: room for four habits in a row there. */
 export const EXTRA_WIDE = '(min-width: 80rem)'
+/** Up to Tailwind's `lg`: a tablet, or smaller. */
+export const TABLET = '(max-width: 63.99rem)'
 /** Under Tailwind's `md`: a phone, which has an arrangement of its own (decision 0041). */
 export const PHONE = '(max-width: 47.99rem)'
 

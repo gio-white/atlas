@@ -7,6 +7,7 @@ import {
   missTimeBlock,
   type ScheduledBlock,
 } from '@/lib/api'
+import { notifyInboxChanged } from '@/lib/quests'
 
 import { TimeBlockDialog } from './TimeBlockDialog'
 import { useOutcomeAchieved } from './useOutcome'
@@ -36,9 +37,14 @@ export function useSessionActions(refresh: () => void | Promise<void>): {
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ScheduledBlock | null>(null)
+  /** The page, and the count on Quests. */
+  const changed = async () => {
+    notifyInboxChanged()
+    await refresh()
+  }
   const outcome = useOutcomeAchieved(async () => {
     setStatus('Task completed.')
-    await refresh()
+    await changed()
   })
 
   async function run(action: () => Promise<unknown>, done: string, failed: string) {
@@ -48,7 +54,7 @@ export function useSessionActions(refresh: () => void | Promise<void>): {
     try {
       await action()
       setStatus(done)
-      await refresh()
+      await changed()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : failed)
     } finally {
@@ -93,7 +99,7 @@ export function useSessionActions(refresh: () => void | Promise<void>): {
         task={editing?.task}
         onSaved={async () => {
           setStatus('Session updated.')
-          await refresh()
+          await changed()
         }}
       />
     </>

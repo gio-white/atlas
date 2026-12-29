@@ -361,7 +361,7 @@ task or do not add up to 100 → 400.
 | `GET` | `/views/goals/{id}` | One goal's tree: milestones → chapters → tasks, and direct tasks, with state on every node | implemented |
 | `GET` | `/views/side-quests` | Side quests and standalone tasks | implemented |
 | `GET` | `/views/side-quests/{id}` | One side quest's tree: chapters → tasks, and direct tasks | implemented |
-| `GET` | `/views/inbox` | Inbox tasks, newest first, and `count` | implemented |
+| `GET` | `/views/inbox` | Inbox tasks, newest first, and `count`; `unanswered`, the sessions on any day that ended without an answer | implemented |
 
 The views take `include_archived` (default false). Time blocks, Today (on Home), and Plan are in
 [time blocks](time-blocks.md#api).
@@ -629,8 +629,8 @@ the map's width (with nothing chosen it shows the ambition). On narrower windows
   Everything is sorted. What you capture above lands here first."
 - **Inbox count:** every screen calls `notifyInboxChanged()` after a change that can touch the
   Inbox; `Layout` listens for the `atlas:inbox-changed` window event and refetches
-  `GET /views/inbox`, besides refreshing on navigation. The count shows on the Quests icon of
-  the dock and on the Inbox tab ([navigation](../product/navigation.md#shell)).
+  `GET /views/inbox`, besides refreshing on navigation. Answering a session calls it too. The Inbox tab shows `count`; the Quests icon of
+  the dock and the orb's menu show `count` and `unanswered` together ([navigation](../product/navigation.md#shell)).
 - **Add → Task** in the header (`components/shell/QuickTaskDialog.tsx`) captures a title from
   any page with the same `POST /tasks` call. The Inbox page listens for the same event, so a
   task added that way appears in the list at once.

@@ -78,10 +78,11 @@ const CLEARED: [&str; 33] = [
 
 /// Your areas and seasons. A file from before version 25 knows nothing of them, so replacing
 /// with it leaves them, without the links to what it replaces.
-const CLEARED_AREAS: [&str; 5] = [
+const CLEARED_AREAS: [&str; 6] = [
     "season_focus",
     "season",
     "area_link",
+    "area_left_out",
     "sub_area",
     "life_area",
 ];
@@ -195,6 +196,7 @@ pub fn export(store: &Store<'_>) -> Result<Value> {
             let name = link.sub_area_id.and_then(|id| sub_area_names.get(&id));
             row.insert("sub_area".into(), name.cloned().into());
         })?,
+        "areas_left_out": out.rows::<LeftOut>("id", |_, _| {})?,
         "seasons": out.rows::<Season>("starts_on", |season, row| {
             row.insert("focus".into(), focus.remove(&season.id).into());
         })?,
@@ -973,6 +975,20 @@ impl Import<'_> {
                 None => self.store.insert(&mut link)?,
             }
         }
+        if self.version >= 27 {
+            for raw in self.section("areas_left_out")? {
+                let left_out: LeftOut = self.read(raw, Value::Null)?;
+                let known = "SELECT 1 FROM area_link
+                             WHERE habit_id IS ?1 AND goal_id IS ?2 AND reading IS ?3
+                             UNION ALL SELECT 1 FROM area_left_out
+                             WHERE habit_id IS ?1 AND goal_id IS ?2 AND reading IS ?3";
+                let thing =
+                    rusqlite::params![left_out.habit_id, left_out.goal_id, left_out.reading];
+                if self.store.query(known, thing, |_| Ok(()))?.is_empty() {
+                    self.store.add(left_out)?;
+                }
+            }
+        }
         for mut raw in self.section("seasons")? {
             let focus = rows_in(&mut raw, "focus")?;
             let season: Season = self.read(raw, object!({"days": 90}))?;
@@ -1140,6 +1156,10 @@ mod tests {
             clock,
         });
         crate::demo::load(&here, here.today(), crate::demo::Demo::Weeks, false).unwrap();
+        let left_out = "INSERT INTO area_left_out (habit_id, created_at)
+                        SELECT id, '2026-12-24 10:00:00.000000' FROM habit
+                        WHERE slug = 'instagram-cap'";
+        assert_eq!(here.run(left_out, []).unwrap(), 1);
         let file = export(&here).unwrap();
         let fields = || serde_json::from_value::<Fields>(file.clone()).unwrap();
         import(&there, fields(), false).unwrap();

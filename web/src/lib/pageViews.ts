@@ -42,7 +42,7 @@ import {
   type SeasonScores,
 } from '@/lib/api'
 import { canSave, isOffline } from '@/lib/offline'
-import { rangeDays, SLEEP_RANGES, type SleepRange } from '@/lib/sleep'
+import { rangeDays, SLEEP_RANGES, type SleepRange, sleepRange } from '@/lib/sleep'
 import { weekRangeUtc, weekStart } from '@/lib/timeBlocks'
 import { keepView, peekView } from '@/lib/viewCache'
 
@@ -150,6 +150,7 @@ export async function loadSeasonPage(today: string): Promise<SeasonsLoaded> {
  */
 export async function preloadPageViews(asOf: string): Promise<void> {
   const monday = weekStart(asOf)
+  const range = sleepRange.read()
   const reads: [string, () => Promise<unknown>][] = [
     [viewKey.quest('quest-map'), getQuestMap],
     [viewKey.habits('week', asOf), () => loadHabitsPage(asOf, 'week')],
@@ -159,8 +160,8 @@ export async function preloadPageViews(asOf: string): Promise<void> {
     [viewKey.prism(asOf), () => loadPrismPage(asOf)],
     [viewKey.balance(asOf), () => loadBalancePage(asOf)],
     [viewKey.week(asOf), () => getThisWeek(asOf)],
-    [viewKey.sleep('week', asOf), () => getSleepView(asOf, rangeDays('week'))],
-    [viewKey.health('month', asOf), () => getHealthView(asOf, rangeDays('month'))],
+    [viewKey.sleep(range, asOf), () => getSleepView(asOf, rangeDays(range))],
+    [viewKey.health(range, asOf), () => getHealthView(asOf, rangeDays(range))],
     [viewKey.screen('week', asOf), () => getScreenDashboard('week', asOf)],
     [viewKey.challenges(asOf), () => loadChallengesPage(asOf)],
   ]

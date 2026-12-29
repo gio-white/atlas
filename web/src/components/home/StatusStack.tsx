@@ -2,6 +2,7 @@ import { BedDouble, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 
 import type { EnergyView, ScreenDashboard, SleepView } from '@/lib/api'
+import { weekdayLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { addDays } from '@/lib/timeBlocks'
 
@@ -64,7 +65,7 @@ export function StatusStack({
       ? FAILED
       : night === null
         ? 'No data for last night'
-        : `${sinceNight === null ? '' : `${sinceNight}, `}goal ${formatMinutes(goal)}`
+        : `goal ${formatMinutes(goal)}${sinceNight === null ? '' : `, ${sinceNight} vs. ${weekdayLabel(addDays(asOf, -1))}`}`
 
   const total = screen?.total ?? null
   const screenBars = screenDayBars(days, asOf)

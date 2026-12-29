@@ -7,6 +7,7 @@ use serde::Serialize;
 use crate::app::{Route, delete, get, post};
 use crate::base::*;
 use crate::db::*;
+use crate::habits::sleep_goal;
 
 pub fn routes() -> Vec<Route> {
     vec![
@@ -293,6 +294,8 @@ pub struct SleepView {
     as_of: Day,
     range_start: Day,
     range_end: Day,
+    /// Minutes asleep to reach on `as_of`.
+    goal: f64,
     night: Option<Night>,
     days: Vec<SleepDay>,
     pub nights_logged: usize,
@@ -328,6 +331,7 @@ pub fn sleep_view(store: &Store<'_>, as_of: Day, days: i32) -> Result<SleepView>
         as_of,
         range_start: start,
         range_end: as_of,
+        goal: sleep_goal(store)?.on(as_of),
         night: nights.get(&as_of).cloned(),
         average_stages: (!staged.is_empty()).then(|| StageMinutes {
             awake: stage(|minutes| minutes.awake),

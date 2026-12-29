@@ -61,6 +61,13 @@ export function figureText(kind: HealthKind, value: number | null): string {
   return sign + text.replace('-', '−')
 }
 
+/** "−0.6 kg in 30 days". */
+export function changeText({ by, days }: { by: number; days: number }): string {
+  const { digits, unit } = FIGURES.weight
+  if (by === 0) return `Same as ${days} days ago`
+  return `${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(digits)} ${unit} in ${days} days`
+}
+
 export type Place = 'below' | 'usual' | 'above'
 
 /** Where a value falls in your usual range, which the server works out. */

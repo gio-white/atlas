@@ -422,6 +422,8 @@ export type SleepView = {
   as_of: string
   range_start: string
   range_end: string
+  /** Minutes asleep to reach: your sleep habit's, or 7h. */
+  goal: number
   night: SleepNight | null
   days: { date: string; night: SleepNight | null }[]
   nights_logged: number
@@ -1192,7 +1194,12 @@ export type QuestMap = {
 }
 export type SideQuestTree = { side_quest: SideQuest; chapters: ChapterTree[]; tasks: QuestTask[] }
 export type SideQuests = { side_quests: SideQuest[]; standalone_tasks: QuestTask[] }
-export type Inbox = { count: number; tasks: QuestTask[] }
+export type Inbox = {
+  count: number
+  tasks: QuestTask[]
+  /** Sessions that ended without an answer, on any day. */
+  unanswered: number
+}
 export type ScheduledBlock = { block: TimeBlock; task: QuestTask }
 /** A goal pinned to Home: its road, how it moves, and what this week holds for it. */
 export type PinnedGoal = {
@@ -1971,7 +1978,8 @@ export type Area = {
 }
 
 /** Something that counts nowhere yet; `area` is null when its name gives no hint. */
-export type AreaSuggestion = AreaThing & { area: string | null }
+/** Something that counts toward no area. `left_out`: you said it doesn't have to. */
+export type AreaSuggestion = AreaThing & { area: string | null; left_out: boolean }
 
 export type SeasonScores = {
   season: Season
@@ -2036,6 +2044,11 @@ export function listAreaSuggestions(): Promise<AreaSuggestion[]> {
 export function countIn(area: string, thing: Omit<AreaThing, 'name'>): Promise<AreaLink> {
   const { habit, goal, reading } = thing
   return send('/area-links', 'POST', { area, habit, goal, reading })
+}
+
+/** It counts nowhere, and Atlas stops asking about it. */
+export function leaveOut({ habit, goal, reading }: Omit<AreaThing, 'name'>): Promise<void> {
+  return send('/area-links/left-out', 'POST', { habit, goal, reading })
 }
 
 export function changeLink(link: number, change: LinkChange): Promise<AreaLink> {
@@ -2389,6 +2402,8 @@ export type HealthFigure = {
   average: number | null
   /** Null until there are seven days to go by. */
   usual: UsualRange | null
+  /** Weight only: the last reading against the oldest of the 30 days before. */
+  change: { by: number; days: number } | null
 }
 
 export type HealthView = {

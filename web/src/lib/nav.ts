@@ -102,6 +102,9 @@ export const SECTIONS: Record<SectionId, Section> = {
 
 export const INBOX_PATH = '/quests/inbox'
 
+/** A season is chosen from today on, so this page shows today whatever day the rest of Atlas is on. */
+export const SEASON_PATH = '/prism/season'
+
 function owns(destination: Destination, pathname: string): boolean {
   return destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }

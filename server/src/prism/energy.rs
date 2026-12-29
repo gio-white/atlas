@@ -7,11 +7,10 @@ use serde::Serialize;
 
 use crate::base::*;
 use crate::db::*;
+use crate::habits::{SleepGoal, sleep_goal};
 use crate::health::by_day;
 use crate::sleep::nights;
 
-/// Asleep this long is a full night.
-const NIGHT_NEED: f64 = 480.0;
 /// What is usual for you is the average of the days before, over this many.
 const USUAL_DAYS: i32 = 28;
 /// Fewer days than this say nothing about what is usual.
@@ -55,6 +54,8 @@ type Days = BTreeMap<Day, f64>;
 #[derive(Default)]
 pub struct Body {
     asleep: Days,
+    /// What a full night is.
+    goal: SleepGoal,
     /// Minutes from midnight, below 0 before it.
     bedtime: Days,
     variability: Days,
@@ -95,6 +96,7 @@ impl Body {
                 .iter()
                 .map(|(day, night)| (*day, night.asleep_minutes)))
             .collect(),
+            goal: sleep_goal(store)?,
             bedtime: (nights.iter().map(|(day, night)| (*day, night.bed_offset))).collect(),
             variability: read(HealthKind::HeartRateVariability)?,
             resting: read(HealthKind::RestingHeartRate)?,
@@ -139,11 +141,13 @@ impl Body {
             PartKind::RestingHeartRate => against_usual(&self.resting, day, -1.0),
             PartKind::LastNight => {
                 let asleep = *self.asleep.get(&day)?;
-                Some((out_of_100(100.0 * asleep / NIGHT_NEED), asleep, NIGHT_NEED))
+                let goal = self.goal.on(day);
+                Some((out_of_100(100.0 * asleep / goal), asleep, goal))
             }
             PartKind::WeekSleep => {
                 let asleep = mean(&between(&self.asleep, day - (WEEK - 1), day))?;
-                Some((out_of_100(100.0 * asleep / NIGHT_NEED), asleep, NIGHT_NEED))
+                let goal = self.goal.on(day);
+                Some((out_of_100(100.0 * asleep / goal), asleep, goal))
             }
             PartKind::Bedtime => {
                 let (now, usual) = (*self.bedtime.get(&day)?, usual(&self.bedtime, day)?);
@@ -204,6 +208,7 @@ mod tests {
     fn body(asleep: f64, variability: f64, resting: f64) -> Body {
         Body {
             asleep: days(asleep, asleep),
+            goal: SleepGoal::default(),
             bedtime: days(-20.0, -20.0),
             variability: days(50.0, variability),
             resting: days(58.0, resting),
@@ -227,6 +232,22 @@ mod tests {
         assert!(level(&ill) < 65.0, "{}", level(&ill));
         let short = body(360.0, 50.0, 58.0);
         assert!(level(&short) < level(&body(480.0, 50.0, 58.0)));
+    }
+
+    #[test]
+    fn a_full_night_is_your_sleep_goal() {
+        let mut night = body(450.0, 50.0, 58.0);
+        assert_eq!(level(&night), 87.5);
+        night.goal = SleepGoal::from([(TODAY, 500.0)]);
+        let energy = night.energy(TODAY);
+        let last = energy
+            .parts
+            .iter()
+            .find(|part| part.kind == PartKind::LastNight);
+        assert_eq!(
+            last.map(|part| (part.score, part.usual)),
+            Some((90.0, 500.0))
+        );
     }
 
     #[test]

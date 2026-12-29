@@ -35,6 +35,7 @@ function view(nights: (SleepNight | null)[]): SleepView {
     range_end: '2026-08-13',
     night: nights.at(-1) ?? null,
     days: nights.map((item, index) => ({ date: `2026-08-${7 + index}`, night: item })),
+    goal: 420,
     nights_logged: nights.filter(Boolean).length,
     average_asleep: null,
     average_bed_offset: null,
@@ -85,8 +86,8 @@ describe('weekAxis', () => {
 describe('ranges', () => {
   it('parses known ranges and falls back to a week', () => {
     expect(parseSleepRange('quarter')).toBe('quarter')
-    expect(parseSleepRange('year')).toBe('week')
-    expect(parseSleepRange(null)).toBe('week')
+    expect(parseSleepRange('year')).toBe('month')
+    expect(parseSleepRange(null)).toBe('month')
     expect(rangeDays('month')).toBe(30)
     expect(rangeDays('quarter')).toBe(90)
   })

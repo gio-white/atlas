@@ -60,15 +60,12 @@ function ViewToggle({
   )
 }
 
-/** The sleep goal when you have no "time asleep, at least" habit: 7 hours. */
-export const DEFAULT_SLEEP_GOAL = 7 * 60
+/** What the bars are drawn against while the nights have not arrived. */
+const DEFAULT_SLEEP_GOAL = 7 * 60
 
-/** Your sleep goal in minutes: the value of an active "time asleep, at least" habit, or 7h. */
-export function sleepGoal(habits: HabitsToday | null): number {
-  const rule = habits?.view.rows
-    .map((row) => row.habit.rule)
-    .find((r) => r.source === 'time_asleep' && r.threshold === 'at_least' && r.value !== null)
-  return rule?.value ?? DEFAULT_SLEEP_GOAL
+/** Your sleep goal in minutes, which the server reads from your sleep habit. */
+export function sleepGoal(sleep: SleepView | null): number {
+  return sleep?.goal ?? DEFAULT_SLEEP_GOAL
 }
 
 /**

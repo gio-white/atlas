@@ -1,6 +1,6 @@
-import { Footprints, HeartPulse, type LucideIcon, Moon, Watch } from 'lucide-react'
+import { BedDouble, Footprints, HeartPulse, type LucideIcon, Watch } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
@@ -21,9 +21,9 @@ import {
 import { getHealthView, type HealthFigure, type HealthKind, type HealthView } from '@/lib/api'
 import { useAsOf, useDaySearch } from '@/lib/asOf'
 import { shortDay } from '@/lib/dates'
-import { COUNTED, FIGURES, figureText, hours, placeOf, summary } from '@/lib/health'
+import { COUNTED, changeText, FIGURES, figureText, hours, placeOf, summary } from '@/lib/health'
 import { viewKey } from '@/lib/pageViews'
-import { formatClock, parseSleepRange, rangeDays, SLEEP_RANGES, type SleepRange } from '@/lib/sleep'
+import { formatClock, rangeDays, SLEEP_RANGES, sleepRange } from '@/lib/sleep'
 import { todayIso } from '@/lib/utils'
 
 /** The small tiles, in this order. */
@@ -38,20 +38,12 @@ type Shown = { view: HealthView; day: number; pick: (index: number) => void }
 /** Prism → Health: last night first, then your heart and your steps, then what else was measured. */
 export function HealthPage() {
   const asOf = useAsOf()
-  const [params, setParams] = useSearchParams()
-  const range = parseSleepRange(params.get('range') ?? 'month')
+  const range = sleepRange.use()
   const { view, error } = useLoaded(viewKey.health(range, asOf), () =>
     getHealthView(asOf, rangeDays(range)),
   )
   const [picked, setPicked] = useState<string | null>(null)
   const [open, setOpen] = useState<HealthKind | null>(null)
-
-  function setRange(next: SleepRange) {
-    const copy = new URLSearchParams(params)
-    if (next === 'month') copy.delete('range')
-    else copy.set('range', next)
-    setParams(copy, { replace: true })
-  }
 
   if (view === null)
     return error === null ? <PageLoading /> : <PageUnavailable title="Health" message={error} />
@@ -98,7 +90,7 @@ export function HealthPage() {
           size="md"
           options={SLEEP_RANGES.map(({ id, label }) => ({ id, label }))}
           value={range}
-          onChange={setRange}
+          onChange={sleepRange.write}
         />
       </div>
       {nights && <SleepCard {...shown} />}
@@ -106,6 +98,7 @@ export function HealthPage() {
         <Readings
           title="Heart"
           icon={HeartPulse}
+          tone="health-heart"
           colour="heart"
           look="line"
           figures={heart}
@@ -126,7 +119,7 @@ export function HealthPage() {
         <ul className="health-rest" aria-label="Also measured">
           {rest.map((figure) => (
             <li key={figure.kind}>
-              <Small figure={figure} day={day} onOpen={() => setOpen(figure.kind)} />
+              <Small figure={figure} view={view} day={day} onOpen={() => setOpen(figure.kind)} />
             </li>
           ))}
         </ul>
@@ -167,7 +160,8 @@ function SleepCard({ view, day, pick }: Shown) {
   return (
     <PrismCard
       title="Sleep"
-      icon={Moon}
+      icon={BedDouble}
+      tone="text-blue"
       to={{ pathname: '/prism/sleep', search }}
       className="health-sleep"
     >
@@ -209,6 +203,7 @@ function SleepCard({ view, day, pick }: Shown) {
 function Readings({
   title,
   icon,
+  tone,
   colour,
   look,
   figures,
@@ -216,12 +211,13 @@ function Readings({
 }: Shown & {
   title: string
   icon: LucideIcon
+  tone?: string
   colour: string
   look: 'bars' | 'line'
   figures: HealthFigure[]
 }) {
   return (
-    <PrismCard title={title} icon={icon} className="health-half">
+    <PrismCard title={title} icon={icon} tone={tone} className="health-half">
       <div className="health-readings" data-colour={colour}>
         {figures.map((figure) => (
           <Reading key={figure.kind} figure={figure} look={look} {...shown} />
@@ -241,8 +237,10 @@ function Reading({
   pick,
 }: Shown & { figure: HealthFigure; look: 'bars' | 'line'; named?: boolean }) {
   const [pointed, setPointed] = useState<number | null>(null)
-  const { kind, values, average, usual } = figure
-  const at = pointed ?? day
+  const { kind, values, average, usual, change } = figure
+  const chosen = pointed ?? day
+  // Weight isn't taken every day, so a day without one shows the last before it, with its date.
+  const at = kind === 'weight' ? lastKnown(values, chosen) : chosen
   const { name, unit } = FIGURES[kind]
   const now = (index: number) => index === view.days.length - 1 && isToday(view)
   const text = (value: number | null) =>
@@ -253,7 +251,7 @@ function Reading({
         <p>{named ? name : now(at) ? 'Today' : shortDay(view.days[at])}</p>
         <strong>
           {figureText(kind, values[at])}
-          {unit !== '' && <small>{unit}</small>}
+          {unit !== '' && values[at] !== null && <small>{unit}</small>}
         </strong>
         <p>
           {pointed !== null && named
@@ -264,9 +262,11 @@ function Reading({
               : shortDay(view.days[pointed])
             : look === 'bars'
               ? `${figureText(kind, average)} on average`
-              : usual === null
-                ? 'Learning your usual'
-                : `Usually ${figureText(kind, usual.low)} to ${figureText(kind, usual.high)}`}
+              : change !== null
+                ? changeText(change)
+                : usual === null
+                  ? 'Learning your usual'
+                  : `Usually ${figureText(kind, usual.low)} to ${figureText(kind, usual.high)}`}
         </p>
       </div>
       <DayPlot
@@ -276,7 +276,7 @@ function Reading({
         stepOver={kind === 'weight' ? 7 : undefined}
         usual={usual}
         average={average}
-        on={at}
+        on={chosen}
         label={name}
         text={text}
         onPoint={setPointed}
@@ -286,19 +286,36 @@ function Reading({
   )
 }
 
-/** A reading that only needs a glance: its number, and where it falls in your usual. */
-function Small({ figure, day, onOpen }: { figure: HealthFigure; day: number; onOpen: () => void }) {
-  const { kind, usual, values } = figure
-  // Weight isn't taken every day: the last one before the day shown counts.
-  const value =
-    kind === 'weight'
-      ? (values.slice(0, day + 1).findLast((one) => one !== null) ?? null)
-      : values[day]
+/** The last day up to `day` with a reading, or `day` itself without one. */
+function lastKnown(values: (number | null)[], day: number): number {
+  const at = values.slice(0, day + 1).findLastIndex((one) => one !== null)
+  return at === -1 ? day : at
+}
+
+/** A reading that only needs a glance: its number, and where it falls in your usual. Weight has no
+ * usual to be out of: it says where it is going, or the day it is from. */
+function Small({
+  figure,
+  view,
+  day,
+  onOpen,
+}: Omit<Shown, 'pick'> & { figure: HealthFigure; onOpen: () => void }) {
+  const { kind, usual, values, change } = figure
+  const weight = kind === 'weight'
+  const at = weight ? lastKnown(values, day) : day
+  const value = values[at]
   const { name, unit } = FIGURES[kind]
   const place = placeOf(value, usual)
   // How far the night was from your normal can't be said before there is one.
   const learning = usual === null && (value !== null || kind === 'skin_temperature')
   const words = { below: 'Below usual', usual: 'Usual', above: 'Above usual' }
+  // "0.0 °C" away from your normal reads like freezing.
+  const normal = kind === 'skin_temperature' && place === 'usual'
+  let line = place === null ? 'Not measured' : words[place]
+  if (learning) line = 'Learning your usual'
+  if (weight && value !== null)
+    line =
+      day === values.length - 1 && change !== null ? changeText(change) : shortDay(view.days[at])
   let dot = 50
   if (value !== null && usual !== null)
     dot = Math.max(3, Math.min(97, 25 + ((value - usual.low) / (usual.high - usual.low || 1)) * 50))
@@ -307,20 +324,18 @@ function Small({ figure, day, onOpen }: { figure: HealthFigure; day: number; onO
       <button type="button" className="health-tile" onClick={onOpen} aria-haspopup="dialog">
         <span>{name}</span>
         <strong>
-          {figureText(kind, value)}
-          {value !== null && <small>{unit}</small>}
+          {normal ? 'As normal' : figureText(kind, value)}
+          {value !== null && !normal && <small>{unit}</small>}
         </strong>
         <span
           className="health-gauge"
-          data-out={place === 'below' || place === 'above' || undefined}
+          data-out={(!weight && (place === 'below' || place === 'above')) || undefined}
           aria-hidden
         >
           <b />
           {place !== null && <i className="health-gauge-dot" style={{ left: `${dot}%` }} />}
         </span>
-        <span>
-          {learning ? 'Learning your usual' : place === null ? 'Not measured' : words[place]}
-        </span>
+        <span>{line}</span>
       </button>
     </Glass>
   )

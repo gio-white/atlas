@@ -25,7 +25,7 @@ import {
 import { getInbox } from '@/lib/api'
 import type { OpenCalendar, ShellContext } from '@/lib/asOf'
 import { shiftPeriodDate } from '@/lib/dates'
-import { activeDestination, destinationLabel, pageTitle, sectionFor } from '@/lib/nav'
+import { activeDestination, destinationLabel, pageTitle, SEASON_PATH, sectionFor } from '@/lib/nav'
 import { useShownDay } from '@/lib/offline'
 import { preloadPageViews, saveForOffline, viewKey } from '@/lib/pageViews'
 import { INBOX_CHANGED_EVENT, notifyInboxChanged } from '@/lib/quests'
@@ -38,12 +38,13 @@ import { keepView } from '@/lib/viewCache'
 const HEADER_SPACE = 'h-[4.25rem]'
 
 /**
- * Number of Inbox items for the Quests badge; refreshed on every navigation and whenever a
+ * What waits for you on Quests: Inbox items, and sessions that ended without an answer. The dock and
+ * the orb's menu show the two together, the Inbox tab its own; refreshed on every navigation and whenever a
  * screen announces an Inbox change (`notifyInboxChanged`).
  */
-function useInboxCount(): number {
+function useQuestsWaiting(): { inbox: number; answers: number } {
   const { pathname } = useLocation()
-  const [count, setCount] = useState(0)
+  const [waiting, setWaiting] = useState({ inbox: 0, answers: 0 })
   const [changes, setChanges] = useState(0)
   useEffect(() => {
     const onChange = () => setChanges((value) => value + 1)
@@ -60,16 +61,16 @@ function useInboxCount(): number {
       .then((inbox) => {
         // The Inbox opens on the same answer.
         keepView(viewKey.quest('inbox'), inbox)
-        if (!cancelled) setCount(inbox.count)
+        if (!cancelled) setWaiting({ inbox: inbox.count, answers: inbox.unanswered ?? 0 })
       })
       .catch(() => {
-        if (!cancelled) setCount(0)
+        if (!cancelled) setWaiting({ inbox: 0, answers: 0 })
       })
     return () => {
       cancelled = true
     }
   }, [pathname, changes])
-  return count
+  return waiting
 }
 
 /**
@@ -170,10 +171,11 @@ export function Layout() {
   const [taskOpen, setTaskOpen] = useState(false)
   const { calendar, open: openCalendar, close: closeCalendar } = useCalendar()
   const leaveAtOnce = useScrollToTop(pathname)
-  const inboxCount = useInboxCount()
+  const { inbox: inboxCount, answers } = useQuestsWaiting()
   const active = activeDestination(pathname)
   // Home's hero runs under the header, so there the header floats over it with no bar behind.
   const overHero = pathname === '/'
+  const oneDay = pathname === SEASON_PATH
   // A page's own title for the header (a habit's name), set with `useHeaderTitle`.
   // Kept with the address it was set on, so a page fading out never names the next one.
   const [ownTitle, setOwnTitle] = useState<{
@@ -210,7 +212,7 @@ export function Layout() {
     setSearchParams(next, { replace: true })
   }
 
-  const nav = { active, search, inboxCount }
+  const nav = { active, search, inboxCount, answers }
 
   const outlet = useOutlet({
     asOf,
@@ -231,7 +233,8 @@ export function Layout() {
         destination={active}
         title={title}
         section={sectionFor(pathname)}
-        asOf={asOf}
+        asOf={oneDay ? today : asOf}
+        oneDay={oneDay}
         onDateChange={onDateChange}
         onOpenCalendar={openCalendar}
         search={search}

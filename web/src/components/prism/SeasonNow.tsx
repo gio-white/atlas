@@ -194,7 +194,7 @@ function EndSeason({ season, next, onClose, onChanged }: WindowProps) {
           <Button variant="secondary" disabled={saving} onClick={onClose}>
             Keep it
           </Button>
-          <Button disabled={saving} onClick={() => void end()}>
+          <Button variant="destructive" disabled={saving} onClick={() => void end()}>
             End it
           </Button>
         </DialogActions>

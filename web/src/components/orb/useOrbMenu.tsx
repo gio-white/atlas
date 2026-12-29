@@ -1,6 +1,7 @@
 import {
   AudioLines,
   AudioWaveform,
+  BedDouble,
   BookOpen,
   Cable,
   CalendarCheck,
@@ -15,7 +16,6 @@ import {
   LayoutGrid,
   Library,
   Lightbulb,
-  Moon,
   Music,
   PenLine,
   Play,
@@ -89,7 +89,7 @@ const TAB_ICONS: Record<string, ReactNode> = {
   '/library/insights': <Lightbulb />,
   '/prism': <Hexagon />,
   '/prism/week': <ChartColumn />,
-  '/prism/sleep': <Moon />,
+  '/prism/sleep': <BedDouble />,
   '/prism/screen-time': <Smartphone />,
   '/prism/health': <HeartPulse />,
 }
@@ -116,12 +116,15 @@ export function useOrbMenu({
   open,
   search,
   inboxCount,
+  answers,
   adds,
 }: {
   open: boolean
   /** The query string to carry to another page (the "As of" date), without the leading `?`. */
   search: string
   inboxCount: number
+  /** Sessions that ended without an answer. */
+  answers: number
   adds: OrbAdds
 }) {
   const navigate = useNavigate()
@@ -290,10 +293,10 @@ export function useOrbMenu({
       label: label('quests'),
       icon: icon('quests'),
       tone: TONES.quests,
-      count: inboxCount + waiting.answers,
+      count: inboxCount + answers,
       items: [
         ...tabs('quests', TONES.quests, { [INBOX_PATH]: inboxCount }),
-        ...(waiting.answers > 0
+        ...(answers > 0
           ? [
               {
                 id: 'answer',
@@ -301,7 +304,7 @@ export function useOrbMenu({
                 short: 'To answer',
                 icon: <CalendarCheck />,
                 tone: TONES.quests,
-                count: waiting.answers,
+                count: answers,
                 run: showWeek,
               },
             ]
