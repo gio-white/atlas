@@ -1,11 +1,11 @@
 import { Archive, ArchiveRestore, FolderInput, Percent } from 'lucide-react'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-
 import { Segmented } from '@/components/glass/Segmented'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Leaving } from '@/components/ui/leaving'
 import { Select } from '@/components/ui/select'
 import {
   getGoalTree,
@@ -431,22 +431,24 @@ export function TaskEditor({
           </div>
         </div>
       )}
-      {task !== null && place !== null && weighing !== null && (
-        <TaskWeightsDialog
-          open
-          onOpenChange={(open) => !open && setWeighing(null)}
-          parent={{
-            kind: place.root.kind === 'side_quest' ? 'side_quest' : 'milestone',
-            id: place.root.id,
-            title: place.root.title,
-          }}
-          tasks={weighing}
-          onSaved={() => {
-            void refresh(task.id)
-            onChanged()
-          }}
-        />
-      )}
+      <Leaving>
+        {task !== null && place !== null && weighing !== null && (
+          <TaskWeightsDialog
+            open
+            onOpenChange={(open) => !open && setWeighing(null)}
+            parent={{
+              kind: place.root.kind === 'side_quest' ? 'side_quest' : 'milestone',
+              id: place.root.id,
+              title: place.root.title,
+            }}
+            tasks={weighing}
+            onSaved={() => {
+              void refresh(task.id)
+              onChanged()
+            }}
+          />
+        )}
+      </Leaving>
       {task !== null && (
         <OrganizePicker
           open={moving}

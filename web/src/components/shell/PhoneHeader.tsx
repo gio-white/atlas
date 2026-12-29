@@ -39,7 +39,7 @@ export function PhoneHeader({
   return (
     <header
       className={cn(
-        'orb-yields z-20 flex h-[4.25rem] items-center gap-2 px-4',
+        'orb-yields shell-header z-20 flex h-[4.25rem] items-center gap-2 px-4',
         hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >
@@ -50,11 +50,19 @@ export function PhoneHeader({
         {section !== null && !dated && (
           <>
             <h1 className="sr-only">{SECTIONS[section].title}</h1>
-            <SectionTabs section={section} search={search} inboxCount={inboxCount} short />
+            <SectionTabs
+              key={section}
+              className="appear"
+              section={section}
+              search={search}
+              inboxCount={inboxCount}
+              short
+            />
           </>
         )}
         {!hero && (dated || section === null) && (
           <TitleTrail
+            key={`${destination} ${title.title}`}
             destination={destination}
             title={title}
             search={search}

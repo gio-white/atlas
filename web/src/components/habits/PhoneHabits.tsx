@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Flame, Snowflake } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/habits/phoneHabits.css'
 import { Segmented } from '@/components/glass/Segmented'
@@ -187,19 +188,21 @@ export function PhoneHabits({
           ))}
         </ul>
       )}
-      {largeRow !== undefined && (
-        <LargeMonth
-          row={largeRow}
-          day={day}
-          isBusy={handlers.isBusy}
-          onToggle={handlers.onToggle}
-          onClose={() => setLarge(null)}
-          onDetail={() => {
-            setLarge(null)
-            onOpen(largeRow.habit.slug)
-          }}
-        />
-      )}
+      <Leaving>
+        {largeRow !== undefined && (
+          <LargeMonth
+            row={largeRow}
+            day={day}
+            isBusy={handlers.isBusy}
+            onToggle={handlers.onToggle}
+            onClose={() => setLarge(null)}
+            onDetail={() => {
+              setLarge(null)
+              onOpen(largeRow.habit.slug)
+            }}
+          />
+        )}
+      </Leaving>
       <BottomSheet
         open={opened !== null}
         title={opened?.habit.name ?? 'Habit'}

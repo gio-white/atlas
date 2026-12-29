@@ -1,6 +1,5 @@
 import { Plus, Scroll } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { NewTaskDialog } from '@/components/quests/AddMenu'
 import { SideQuestCard } from '@/components/quests/QuestCard'
@@ -12,6 +11,7 @@ import { TaskList } from '@/components/quests/TaskList'
 import { useQuestView } from '@/components/quests/useQuestView'
 import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
+import { Leaving } from '@/components/ui/leaving'
 import { getSideQuestsView } from '@/lib/api'
 
 export function SideQuestsPage() {
@@ -90,15 +90,17 @@ export function SideQuestsPage() {
           />
         </QuestPanel>
       </div>
-      {addingChapterTo !== null && (
-        <QuestFormDialog
-          open
-          onOpenChange={(open) => !open && setAddingChapterTo(null)}
-          kind="chapter"
-          parent={{ kind: 'side_quest', id: addingChapterTo }}
-          onSaved={refresh}
-        />
-      )}
+      <Leaving>
+        {addingChapterTo !== null && (
+          <QuestFormDialog
+            open
+            onOpenChange={(open) => !open && setAddingChapterTo(null)}
+            kind="chapter"
+            parent={{ kind: 'side_quest', id: addingChapterTo }}
+            onSaved={refresh}
+          />
+        )}
+      </Leaving>
       <NewTaskDialog
         parent={addingTaskTo === null ? null : { kind: 'side_quest', ...addingTaskTo }}
         onOpenChange={(open) => !open && setAddingTaskTo(null)}

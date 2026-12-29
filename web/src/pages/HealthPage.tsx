@@ -1,11 +1,11 @@
 import { Footprints, HeartPulse, type LucideIcon, Moon, Watch } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
 import { DayPlot } from '@/components/health/DayPlot'
 import { Night } from '@/components/health/Night'
+import { Leaving } from '@/components/ui/leaving'
 import '@/components/health/health.css'
 import { PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
 import { PrismCard } from '@/components/prism/PrismCard'
@@ -142,19 +142,21 @@ export function HealthPage() {
           </Button>
         </p>
       )}
-      {opened !== undefined && (
-        <Dialog open onOpenChange={(next) => !next && setOpen(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{FIGURES[opened.kind].name}</DialogTitle>
-              <DialogDescription>{FIGURES[opened.kind].about}</DialogDescription>
-            </DialogHeader>
-            <div className="health-window" data-colour="rest">
-              <Reading figure={opened} look="line" named={false} {...shown} />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <Leaving>
+        {opened !== undefined && (
+          <Dialog open onOpenChange={(next) => !next && setOpen(null)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{FIGURES[opened.kind].name}</DialogTitle>
+                <DialogDescription>{FIGURES[opened.kind].about}</DialogDescription>
+              </DialogHeader>
+              <div className="health-window" data-colour="rest">
+                <Reading figure={opened} look="line" named={false} {...shown} />
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+      </Leaving>
     </div>
   )
 }

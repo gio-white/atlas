@@ -140,7 +140,7 @@ function TaskRow({
       id={`task-${task.id}`}
       {...drag?.target}
       className={cn(
-        'group/row relative flex scroll-mt-24 items-center gap-1 rounded-xl pr-1 hover:bg-raised/60 data-[drop-target]:before:absolute data-[drop-target]:before:inset-x-2 data-[drop-target]:before:-top-px data-[drop-target]:before:h-0.5 data-[drop-target]:before:rounded-full data-[drop-target]:before:bg-accent',
+        'group/row relative flex scroll-mt-24 items-center gap-1 rounded-xl pr-1 motion-safe:transition-colors hover:bg-raised/60 data-[drop-target]:before:absolute data-[drop-target]:before:inset-x-2 data-[drop-target]:before:-top-px data-[drop-target]:before:h-0.5 data-[drop-target]:before:rounded-full data-[drop-target]:before:bg-accent',
         compact ? 'min-h-10' : 'min-h-12',
       )}
       data-testid="task-row"

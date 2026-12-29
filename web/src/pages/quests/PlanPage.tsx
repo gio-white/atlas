@@ -24,6 +24,7 @@ import {
 } from '@/components/quests/time/usePlanPointer'
 import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
+import { Leaving } from '@/components/ui/leaving'
 import {
   ApiError,
   type CalendarEvent,
@@ -755,30 +756,34 @@ export function PlanPage() {
           />
           {held}
           {armed === null && note}
-          {sheet === 'tasks' && plan !== null && (
-            <PlanTasks
-              plan={plan}
-              today={today}
-              freeFor={freeFor}
-              onArm={setArmed}
-              onPlace={(task, at) => void place(task, at)}
-              onAnswer={(item, how) => void answer(item, how)}
-              onClose={() => setSheet(null)}
-            />
-          )}
-          {sheet === 'options' && (
-            <PhoneSheet title="View and calendars" onClose={() => setSheet(null)}>
-              {spans}
-              {picker}
-              <BackToToday
-                disabled={showsToday}
-                onClick={() => {
-                  goTo(null)
-                  setSheet(null)
-                }}
+          <Leaving>
+            {sheet === 'tasks' && plan !== null && (
+              <PlanTasks
+                plan={plan}
+                today={today}
+                freeFor={freeFor}
+                onArm={setArmed}
+                onPlace={(task, at) => void place(task, at)}
+                onAnswer={(item, how) => void answer(item, how)}
+                onClose={() => setSheet(null)}
               />
-            </PhoneSheet>
-          )}
+            )}
+          </Leaving>
+          <Leaving>
+            {sheet === 'options' && (
+              <PhoneSheet title="View and calendars" onClose={() => setSheet(null)}>
+                {spans}
+                {picker}
+                <BackToToday
+                  disabled={showsToday}
+                  onClick={() => {
+                    goTo(null)
+                    setSheet(null)
+                  }}
+                />
+              </PhoneSheet>
+            )}
+          </Leaving>
           {windows}
         </div>
       </TaskDrawerProvider>

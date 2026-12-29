@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react'
+import { useKept } from '@/components/ui/leaving'
 
 import type { TaskStatus } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -77,18 +78,20 @@ function TaskDrawer({
   onChanged: () => void
   extraSection: TaskSection
 }) {
+  // The task stays in the drawer while it slides away.
+  const shownId = useKept(taskId !== null, taskId)
   return (
     <DialogPrimitive.Root open={taskId !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <DialogPrimitive.Overlay className="window-shade fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-y-auto border-l border-line bg-surface shadow-[var(--shadow-card)] sm:rounded-l-2xl"
+          className="drawer-pop fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-y-auto border-l border-line bg-surface shadow-[var(--shadow-card)] sm:rounded-l-2xl"
           aria-describedby={undefined}
         >
-          {taskId !== null && (
+          {shownId !== null && (
             <DrawerBody
-              key={taskId}
-              taskId={taskId}
+              key={shownId}
+              taskId={shownId}
               onClose={onClose}
               onChanged={onChanged}
               extraSection={extraSection}

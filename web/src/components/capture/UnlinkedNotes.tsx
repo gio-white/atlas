@@ -1,9 +1,9 @@
 import { Link2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-
 import { OrganizePicker } from '@/components/quests/OrganizePicker'
 import { errorMessage } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
+import { Leaving } from '@/components/ui/leaving'
 import { deleteNote, type Note, updateNote } from '@/lib/api'
 import { questDateLabel } from '@/lib/quests'
 
@@ -64,24 +64,26 @@ export function UnlinkedNotes({ notes, onChange }: { notes: Note[]; onChange: ()
           {error}
         </p>
       )}
-      {linking !== null && (
-        <OrganizePicker
-          open
-          onOpenChange={(open) => {
-            if (!open) setLinking(null)
-          }}
-          title="Link this note"
-          description={linking.text}
-          onPick={async (target) => {
-            const note = linking
-            setLinking(null)
-            await act(
-              () => updateNote(note.id, { link_kind: target.kind, link_id: target.id }),
-              "Couldn't link the note.",
-            )
-          }}
-        />
-      )}
+      <Leaving>
+        {linking !== null && (
+          <OrganizePicker
+            open
+            onOpenChange={(open) => {
+              if (!open) setLinking(null)
+            }}
+            title="Link this note"
+            description={linking.text}
+            onPick={async (target) => {
+              const note = linking
+              setLinking(null)
+              await act(
+                () => updateNote(note.id, { link_kind: target.kind, link_id: target.id }),
+                "Couldn't link the note.",
+              )
+            }}
+          />
+        )}
+      </Leaving>
     </section>
   )
 }

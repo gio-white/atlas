@@ -554,7 +554,7 @@ function ChildList({
           <li
             key={node.key}
             {...(many ? drag.target(index) : {})}
-            className="group/row relative flex min-h-11 items-center gap-1 rounded-xl hover:bg-raised/60 data-[drop-target]:ring-2 data-[drop-target]:ring-accent/60"
+            className="group/row relative flex min-h-11 items-center gap-1 rounded-xl motion-safe:transition-colors hover:bg-raised/60 data-[drop-target]:ring-2 data-[drop-target]:ring-accent/60"
           >
             {many && <DragHandle label={`Drag ${node.title}`} {...drag.handle(index)} />}
             <button

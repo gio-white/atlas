@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Leaving } from '@/components/ui/leaving'
 
 import '@/components/home/phoneHome.css'
 import '@/components/prism/figure.css'
@@ -76,7 +77,9 @@ export function PhoneFigures({
         asOf={asOf}
         search={search}
       />
-      {open === 'energy' && energy !== null && <EnergyDetails energy={energy} onClose={close} />}
+      <Leaving>
+        {open === 'energy' && energy !== null && <EnergyDetails energy={energy} onClose={close} />}
+      </Leaving>
     </PhoneCard>
   )
 }

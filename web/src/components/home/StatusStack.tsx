@@ -1,5 +1,6 @@
 import { BedDouble, Smartphone } from 'lucide-react'
 import { useState } from 'react'
+import { Leaving } from '@/components/ui/leaving'
 
 import type { EnergyView, ScreenDashboard, SleepView } from '@/lib/api'
 import { formatMinutes } from '@/lib/format'
@@ -111,27 +112,31 @@ export function StatusStack({
         <EnergyLine loading={loading} energy={energy} asOf={asOf} search={search} />
       )}
       {/* Built only while open: they read more of the data than the cards do. */}
-      {open === 'sleep' && (
-        <SleepDetails
-          open
-          onOpenChange={close}
-          sleep={sleep}
-          goal={goal}
-          asOf={asOf}
-          search={search}
-        />
-      )}
-      {open === 'screen' && (
-        <ScreenDetails
-          open
-          onOpenChange={close}
-          today={screen}
-          days={days}
-          limit={limit}
-          asOf={asOf}
-          search={search}
-        />
-      )}
+      <Leaving>
+        {open === 'sleep' && (
+          <SleepDetails
+            open
+            onOpenChange={close}
+            sleep={sleep}
+            goal={goal}
+            asOf={asOf}
+            search={search}
+          />
+        )}
+      </Leaving>
+      <Leaving>
+        {open === 'screen' && (
+          <ScreenDetails
+            open
+            onOpenChange={close}
+            today={screen}
+            days={days}
+            limit={limit}
+            asOf={asOf}
+            search={search}
+          />
+        )}
+      </Leaving>
     </div>
   )
 }

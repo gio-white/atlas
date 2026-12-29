@@ -33,7 +33,7 @@ export function TitleTrail({
       initial={false}
       animate="rest"
       whileHover="play"
-      className={cn('flex min-w-0 items-center gap-2.5', className)}
+      className={cn('appear flex min-w-0 items-center gap-2.5', className)}
     >
       {bead && (
         <span

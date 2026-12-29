@@ -36,7 +36,12 @@ export function PageHeader({
 
 export function PageLoading() {
   return (
-    <div className="flex flex-col gap-3" role="status" aria-live="polite" aria-busy="true">
+    <div
+      className="page-loading flex flex-col gap-3"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
       <span className="sr-only">Loading</span>
       <div className="h-8 w-40 animate-pulse rounded-lg bg-raised" />
       <div className="h-28 animate-pulse rounded-2xl bg-raised" />

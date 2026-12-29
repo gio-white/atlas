@@ -61,7 +61,7 @@ function WideHeader({
   return (
     <header
       className={cn(
-        'orb-yields z-20 px-6 py-3',
+        'orb-yields shell-header z-20 px-6 py-3',
         hero ? 'absolute inset-x-0 top-0' : 'app-header sticky top-0',
       )}
     >
@@ -73,14 +73,22 @@ function WideHeader({
           {!hero && (
             <AsOfControl asOf={asOf} onChange={onDateChange} onOpenCalendar={onOpenCalendar} />
           )}
-          {!hero && <TitleTrail destination={destination} title={title} search={search} />}
+          {!hero && (
+            <TitleTrail
+              key={`${destination} ${title.title}`}
+              destination={destination}
+              title={title}
+              search={search}
+            />
+          )}
         </div>
         {section !== null && (
           <SectionTabs
+            key={section}
             section={section}
             search={search}
             inboxCount={inboxCount}
-            className="col-start-2 justify-self-center"
+            className="appear col-start-2 justify-self-center"
           />
         )}
         <div className="col-start-3 row-start-1 flex shrink-0 items-center gap-2 justify-self-end">

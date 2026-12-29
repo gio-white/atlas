@@ -222,7 +222,7 @@ export function Layout() {
 
   return (
     <div className="relative isolate min-h-svh">
-      {!overHero && <ChosenBackdrop />}
+      <ChosenBackdrop hidden={overHero} />
       <AmbientLight
         mood={active === 'prism' ? 'reflect' : active === 'settings' ? 'calm' : 'focus'}
       />
