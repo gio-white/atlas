@@ -22,6 +22,7 @@ const apiPrefixes = [
   '/views',
   '/screen',
   '/sleep',
+  '/health',
   '/tasks',
   '/time-blocks',
   '/journal',

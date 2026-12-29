@@ -26,9 +26,9 @@ One figure per `kind` and `day` (unique together).
 | Field | Type | Notes |
 | ----- | ---- | ----- |
 | `id` | int | primary key |
-| `kind` | enum | `steps \| resting_heart_rate \| heart_rate_variability \| weight` |
+| `kind` | enum | `steps \| resting_heart_rate \| heart_rate_variability \| weight \| active_minutes \| breathing_rate \| blood_oxygen \| skin_temperature` |
 | `day` | date | local date |
-| `value` | float | in the kind's own unit (`HEALTH_UNITS`) |
+| `value` | float | in the kind's own unit (`HealthKind::unit`): count, bpm, ms, kg, min, count/min, %, °C. Skin temperature is the wrist's own, not a difference |
 | `updated_at` | datetime | UTC |
 
 ### HealthWorkout
@@ -104,9 +104,10 @@ opens only `POST /phone/deliveries`.
 
 Kept in a temporary file while it arrives and read as a stream (`server/src/phone/history.rs`), so
 its size doesn't matter much: 650 MB of XML takes about 2 seconds and 35 MB of memory. The database
-stays free for other requests until everything is read. Steps are added up per source each day and the
-highest source counts, because a watch and a phone count the same walk. Weight is the day's last
-value; resting heart rate and variability are the day's mean. A figure the phone already sent is
+stays free for other requests until everything is read. Steps and active minutes (Apple's exercise
+time) are added up per source each day and the highest source counts, because a watch and a phone count
+the same walk. Weight is the day's last value; the others are the day's mean. The wrist's temperature
+covers a night, so it belongs to the day the night ended. A figure the phone already sent is
 never overwritten by the file.
 
 The preview stores everything and rolls it back, so it can't differ from the real thing.
@@ -144,7 +145,7 @@ status, and the routes) and `server/src/health.rs` (figures and workouts, for im
 - **Your past**: choose a Health file, read what it would add, then Add to Atlas.
 - **Sample data**: only when there is some. Delete asks first and can't be undone.
 
-Sleep and Screen Time appear on their own pages. The Health page is still an empty state.
+Sleep and Screen Time appear on their own pages, and sleep with the figures on [Health](health.md).
 
 ## Tests
 
@@ -155,5 +156,5 @@ Sleep and Screen Time appear on their own pages. The Health page is still an emp
 ## Status
 
 The receiving side, Settings, and the Health file are implemented. The
-[Shortcut](../data-sources/iphone-shortcut.md) has not been tried on a real iPhone. To come: a
-Health page, then the iPhone app.
+[Shortcut](../data-sources/iphone-shortcut.md) has not been tried on a real iPhone. To come: the
+iPhone app.

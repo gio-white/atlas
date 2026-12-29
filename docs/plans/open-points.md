@@ -24,9 +24,7 @@ The Habits rebuild is decided in the [habits brief](habits-brief.md) and [decisi
 
 ## 4. Health, and where device data comes from
 
-- **Context.** Health is a tab in Stats and shows device data only. Nothing should be typed by hand. Sleep and Screen Time also wait for a device pipeline.
-- **Leaning.** Start from what a wearable gives for free (workouts, steps, heart rate, weight from a smart scale).
-- **To decide.** Which device and which integration; what Health shows first; how sleep and screen-time data are imported.
+Settled: data comes from Apple Health ([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)), and the [Health page](../domain/health.md) is built (29 December 2026). Open: which watch or band Giorgio wears.
 
 ## 5. Manual metrics
 

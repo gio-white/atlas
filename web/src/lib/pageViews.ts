@@ -10,6 +10,7 @@ import {
   getEnergy,
   getHabitDetail,
   getHabitsSpan,
+  getHealthView,
   getHome,
   getInbox,
   getLibraryDashboard,
@@ -41,7 +42,7 @@ import {
   type SeasonScores,
 } from '@/lib/api'
 import { canSave, isOffline } from '@/lib/offline'
-import { rangeDays, type SleepRange } from '@/lib/sleep'
+import { rangeDays, SLEEP_RANGES, type SleepRange } from '@/lib/sleep'
 import { weekRangeUtc, weekStart } from '@/lib/timeBlocks'
 import { keepView, peekView } from '@/lib/viewCache'
 
@@ -57,6 +58,7 @@ export const viewKey = {
   plan: (monday: string) => `plan:${monday}`,
   week: (asOf: string) => `week:${asOf}`,
   sleep: (range: SleepRange, asOf: string) => `sleep:${range}:${asOf}`,
+  health: (range: SleepRange, asOf: string) => `health:${range}:${asOf}`,
   screen: (period: string, asOf: string) => `screen:${period}:${asOf}`,
   library: (period: string, asOf: string) => `library:${period}:${asOf}`,
   prism: (asOf: string) => `prism:${asOf}`,
@@ -142,7 +144,7 @@ export async function loadSeasonPage(today: string): Promise<SeasonsLoaded> {
 
 /**
  * Read the main pages' views as each page opens by default (Quests, Side quests, Inbox, Plan,
- * Habits, Challenges, Prism, Balance, This week, Sleep, Screen time) for `asOf`, one after another, and remember
+ * Habits, Challenges, Prism, Balance, This week, Sleep, Health, Screen time) for `asOf`, one after another, and remember
  * each, so the first visit to a page shows content at once. A view already remembered is skipped;
  * a failed read is left to the page, which reads again when it opens.
  */
@@ -158,6 +160,7 @@ export async function preloadPageViews(asOf: string): Promise<void> {
     [viewKey.balance(asOf), () => loadBalancePage(asOf)],
     [viewKey.week(asOf), () => getThisWeek(asOf)],
     [viewKey.sleep('week', asOf), () => getSleepView(asOf, rangeDays('week'))],
+    [viewKey.health('month', asOf), () => getHealthView(asOf, rangeDays('month'))],
     [viewKey.screen('week', asOf), () => getScreenDashboard('week', asOf)],
     [viewKey.challenges(asOf), () => loadChallengesPage(asOf)],
   ]
@@ -181,7 +184,7 @@ let lastSaved: { day: string; at: number } | null = null
 /**
  * Asks for what the app shows without the computer and nothing else has asked for, which saves it
  * on this device (`lib/offline.ts`): Habits with each habit's own page, this week's Plan,
- * what waits in the Inbox, the Library, and Prism, one after another. Then tomorrow's Home and Habits, so the app opens on the new
+ * what waits in the Inbox, the Library, Prism, and Health, one after another. Then tomorrow's Home and Habits, so the app opens on the new
  * day the next morning even if the computer is still asleep. At most every ten minutes.
  */
 export async function saveForOffline(today: string, tomorrow: string): Promise<void> {
@@ -198,6 +201,7 @@ export async function saveForOffline(today: string, tomorrow: string): Promise<v
     await loadPrismPage(today)
     await loadBalancePage(today)
     await loadSeasonPage(today)
+    for (const { days } of SLEEP_RANGES) await getHealthView(today, days)
     for (const day of [today, tomorrow]) {
       const { view } = await loadHabitsPage(day, 'week')
       for (const { habit } of view.rows) {

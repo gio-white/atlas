@@ -175,8 +175,8 @@ fn workout(element: &Element<'_>, reader: &Reader<'_>) -> Read<Workout> {
 #[derive(Default)]
 struct Found {
     history: History,
-    /// A day's steps from each source.
-    steps: BTreeMap<Day, BTreeMap<String, f64>>,
+    /// What is counted through a day (steps, active minutes), from each source.
+    counts: BTreeMap<(HealthKind, Day), BTreeMap<String, f64>>,
     /// The other figures, each reading with the moment it was taken, as text.
     readings: BTreeMap<(HealthKind, Day), Vec<(String, f64)>>,
     /// The one being read, until its element ends.
@@ -194,6 +194,12 @@ impl Found {
                 Some(HealthKind::HeartRateVariability)
             }
             "HKQuantityTypeIdentifierBodyMass" => Some(HealthKind::Weight),
+            "HKQuantityTypeIdentifierAppleExerciseTime" => Some(HealthKind::ActiveMinutes),
+            "HKQuantityTypeIdentifierRespiratoryRate" => Some(HealthKind::BreathingRate),
+            "HKQuantityTypeIdentifierOxygenSaturation" => Some(HealthKind::BloodOxygen),
+            "HKQuantityTypeIdentifierAppleSleepingWristTemperature" => {
+                Some(HealthKind::SkinTemperature)
+            }
             _ => return,
         };
         let read = match figure {
@@ -218,13 +224,17 @@ impl Found {
     }
 
     fn figure(&mut self, element: &Element<'_>, kind: HealthKind) -> Read<()> {
-        let moment = element.text("startDate")?;
+        // The wrist's temperature covers a whole night, which belongs to the day you woke up on.
+        let moment = element.text(match kind {
+            HealthKind::SkinTemperature => "endDate",
+            _ => "startDate",
+        })?;
         // The file writes the phone's local time, so its first ten letters are the day.
         let day = moment.get(..10).and_then(Day::parse).ok_or("no day")?;
         let unit = element.get("unit")?.filter(|unit| !unit.is_empty());
         let value = kind.convert(number(&element.text("value")?)?, unit.as_deref())?;
-        if kind == HealthKind::Steps {
-            let sources = self.steps.entry(day).or_default();
+        if kind.is_counted() {
+            let sources = self.counts.entry((kind, day)).or_default();
             *sources.entry(element.text("sourceName")?).or_default() += value;
         } else {
             let readings = self.readings.entry((kind, day)).or_default();
@@ -262,10 +272,10 @@ impl Found {
 
     fn finish(self) -> History {
         let mut history = self.history;
-        for (day, sources) in self.steps {
+        for ((kind, day), sources) in self.counts {
             // The watch and the phone both count the same walk, so the higher of the two is it.
             history.figures.push(Figure {
-                kind: HealthKind::Steps,
+                kind,
                 day,
                 value: sources.into_values().fold(0.0, f64::max),
             });

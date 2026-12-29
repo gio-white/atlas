@@ -2368,7 +2368,43 @@ export function deleteNote(id: number): Promise<void> {
 }
 
 /** A daily figure Atlas keeps from Apple Health (docs/domain/phone.md). */
-export type HealthKind = 'steps' | 'resting_heart_rate' | 'heart_rate_variability' | 'weight'
+export type HealthKind =
+  | 'steps'
+  | 'resting_heart_rate'
+  | 'heart_rate_variability'
+  | 'weight'
+  | 'active_minutes'
+  | 'breathing_rate'
+  | 'blood_oxygen'
+  | 'skin_temperature'
+
+/** Where most of the 30 days before fall. */
+export type UsualRange = { low: number; high: number }
+
+export type HealthFigure = {
+  kind: HealthKind
+  /** One per day of the range, oldest first; null where nothing was recorded. */
+  values: (number | null)[]
+  /** Over the finished days of the range. */
+  average: number | null
+  /** Null until there are seven days to go by. */
+  usual: UsualRange | null
+}
+
+export type HealthView = {
+  as_of: string
+  days: string[]
+  /** One per day, like the values. */
+  nights: (SleepNight | null)[]
+  average_asleep: number | null
+  usual_asleep: UsualRange | null
+  /** Only the kinds that ever arrived. */
+  figures: HealthFigure[]
+}
+
+export function getHealthView(asOf: string, days: number): Promise<HealthView> {
+  return request(`/health/view${queryString({ as_of: asOf, days })}`)
+}
 
 export type PhoneKey = {
   id: number

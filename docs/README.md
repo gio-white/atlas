@@ -48,7 +48,8 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/phone/*` | `docs/domain/phone.md`, `docs/data-sources/iphone-shortcut.md` |
 | `server/src/claude/*` | `docs/domain/claude.md` |
 | `server/src/prism/*` | `docs/domain/prism.md` |
-| `server/src/health.rs` | `docs/domain/phone.md` |
+| `server/src/health.rs` | `docs/domain/phone.md`, `docs/domain/health.md` |
+| `server/src/health/*` | `docs/domain/health.md` |
 | `server/src/internet.rs` | `docs/domain/library.md` |
 | `server/src/captures/*` | `docs/domain/capture.md`, `docs/decisions/0017-local-models-for-capture.md` |
 | `server/src/notes.rs` | `docs/domain/capture.md` |
@@ -137,7 +138,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0026-habits-glass-matrix.md` |
 | `web/src/lib/useMediaQuery.ts` | `docs/product/design-system.md`, `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
-| `web/src/pages/HealthPage.tsx` | `docs/product/navigation.md` |
+| `web/src/pages/HealthPage.tsx`, `HealthPage.test.tsx` | `docs/domain/health.md`, `docs/product/navigation.md` |
+| `web/src/components/health/*` | `docs/domain/health.md` |
+| `web/src/lib/health.ts` | `docs/domain/health.md` |
 | `web/src/pages/FocusPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
 | `web/src/pages/ToolsPage.tsx` | `docs/domain/focus.md`, `docs/product/navigation.md` |
 | `web/src/components/focus/*` | `docs/domain/focus.md` |
