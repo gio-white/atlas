@@ -33,12 +33,13 @@ const onTask = vi.fn()
 const onPage = vi.fn()
 const toggled = vi.fn()
 
-function renderOrb(page = '/habits') {
+function renderOrb(page = '/habits', answers = 0) {
   return render(
     <MemoryRouter initialEntries={[page]}>
       <DockOrb
         search="on=2026-12-01"
         inboxCount={3}
+        answers={answers}
         adds={{
           pageActions: [{ label: 'Habit', icon: Star, onSelect: onPage }],
           onTask,
@@ -130,7 +131,7 @@ describe('DockOrb', () => {
     act(() => void vi.advanceTimersByTime(500))
     fireEvent.pointerUp(orb(), start)
     press(spot(levelSpans(8)[2]))
-    press(spot(levelSpans(5)[2]))
+    press(spot(levelSpans(7)[4]))
     expect(screen.getByText('/prism/sleep?on=2026-12-01')).toBeInTheDocument()
   })
 
@@ -177,10 +178,9 @@ describe('DockOrb', () => {
     }
     api.getTodayQuests.mockResolvedValue({
       blocks: [{ block, task: { id: 3, title: 'Write a CLI' } }],
-      unconfirmed: [{}, {}],
     })
     api.getHabitsDay.mockResolvedValue({ done: 2, total: 5 })
-    renderOrb()
+    renderOrb('/habits', 2)
     open()
     expect(await screen.findByRole('menuitem', { name: 'Habits, 3' })).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Quests, 5' }))

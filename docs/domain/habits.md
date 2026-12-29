@@ -162,6 +162,15 @@ reads screen time.
   the day's local midnight (negative for one created the day before). Cancelled sessions do not
   count; done and "didn't happen" ones do. Atlas's own data is always complete.
 
+### Sleep goal
+
+What a "time asleep, at least" habit asks for is your sleep goal (`sleep_goal`,
+`server/src/habits/sleep_goal.rs`): one number for the Sleep cards, [Energy, and Balance](prism.md#energy).
+
+- A day has the goal of the rule in force on it, so a new value changes nothing before its first day.
+- 420 minutes before the habit's first day, and without such a habit in use.
+- With several, the first as the Habits page lists them (time of day, then name) decides.
+
 ### Validating a rule
 
 `RuleSpec::checked` (`server/src/habits/mod.rs`) refuses, with a 400:
@@ -307,7 +316,7 @@ when it overlaps them.
   a monthly habit's month target (`period` says which: `day`, `week`, `month`).
 - **Done**: Done days, up to each period's target.
 - **Extra**: Done days past each period's target (doing a 5× a week habit 6 times gives 1). It never
-  raises Done or Habits kept; Home shows it as a second gold ring.
+  raises Done or Habits kept; Home shows it as a second, lighter ring.
 - **Expected** (a steady pace by now): each past day of a daily habit expects its 1; a week or
   month expects `floor(target × gone ÷ open)`, gone being its open days before today and open its
   unfrozen days. A day still waiting for data expects nothing yet.

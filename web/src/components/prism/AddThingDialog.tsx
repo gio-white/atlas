@@ -20,7 +20,7 @@ import {
 } from '@/lib/api'
 import { listNames, sameThing, thingKey, thingName } from '@/lib/prism'
 
-type Offer = { thing: AreaThing; areas: string[] }
+type Offer = { thing: AreaThing; areas: string[]; leftOut?: boolean }
 
 /** Everything that counts somewhere else, with where, from each area's own answer. */
 function countedElsewhere(area: string, areas: Record<string, AreaView>): Offer[] {
@@ -56,10 +56,10 @@ export function AddThingDialog({
   useEffect(() => {
     listAreaSuggestions().then(setFree, (caught: unknown) => setFailed(errorText(caught)))
   }, [])
-  const offers = [
-    ...(free ?? []).map((thing) => ({ thing, areas: [] })),
+  const offers: Offer[] = [
+    ...(free ?? []).map((thing) => ({ thing, areas: [], leftOut: thing.left_out })),
     ...countedElsewhere(slug, areas),
-  ].filter(({ thing }) => !view.links.some((link) => sameThing(link, thing)))
+  ].filter(({ thing }: Offer) => !view.links.some((link) => sameThing(link, thing)))
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -76,7 +76,7 @@ export function AddThingDialog({
             <p className="prism-line">Everything you have already counts here.</p>
           )}
           <ul>
-            {offers.map(({ thing, areas: places }) => (
+            {offers.map(({ thing, areas: places, leftOut }) => (
               <li
                 key={thingKey(thing)}
                 className="flex min-h-13 items-center justify-between gap-3 py-1.5"
@@ -84,7 +84,11 @@ export function AddThingDialog({
                 <span className="min-w-0 text-sm font-medium text-ink">
                   {thingName(thing)}
                   <small className="block text-xs font-normal text-muted">
-                    {places.length === 0 ? 'Counts nowhere yet' : `Counts in ${listNames(places)}`}
+                    {places.length > 0
+                      ? `Counts in ${listNames(places)}`
+                      : leftOut
+                        ? 'You left it out'
+                        : 'Counts nowhere yet'}
                   </small>
                 </span>
                 <Button

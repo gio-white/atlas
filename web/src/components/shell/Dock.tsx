@@ -38,12 +38,15 @@ type DockProps = {
   /** The query string to carry (the "As of" date), without the leading `?`. */
   search: string
   inboxCount: number
+  /** Sessions that ended without an answer. */
+  answers: number
   /** What the orb's menu can add. */
   adds: OrbAdds
 }
 
-function inboxBadge(destination: Destination, inboxCount: number): number | null {
-  return destination.id === 'quests' ? inboxCount : null
+/** Everything on Quests that waits for you, as in the orb's menu. */
+function questsBadge(destination: Destination, waiting: number): number | null {
+  return destination.id === 'quests' ? waiting : null
 }
 
 function hoverScreen(): boolean {
@@ -171,7 +174,7 @@ const SIDES = {
 const MotionLink = motion.create(Link)
 
 /**
- * The Inbox count on the Quests icon: a glossy amber glass bead (`.bead`). A new count pops in
+ * What waits for you on the Quests icon: a glossy amber glass bead (`.bead`). A new count pops in
  * with a liquid overshoot while the old one collapses; the bead itself lags a beat behind when
  * the page's highlight moves (`swing`), as if it had weight.
  */
@@ -321,7 +324,7 @@ function DockItem({
         {badge !== null && <DockBadge count={badge} swing={swing} named={named} />}
         <span className="sr-only">
           {destination.label}
-          {badge !== null && badge > 0 && <>, {badge} in your Inbox to sort</>}
+          {badge !== null && badge > 0 && <>, {badge} waiting for you</>}
         </span>
       </MotionLink>
     </li>
@@ -338,7 +341,7 @@ function DockItem({
  * keys, Home and End move between icons. Unless Settings > Appearance says "Always show", the
  * dock hides to a small handle until you reach for it (`useDockReveal`).
  */
-export function Dock({ active, search, inboxCount, adds }: DockProps) {
+export function Dock({ active, search, inboxCount, answers, adds }: DockProps) {
   const dockRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const hasOrb = useSphereSettings().show !== 'off'
@@ -390,7 +393,7 @@ export function Dock({ active, search, inboxCount, adds }: DockProps) {
         current={destination.id === shownActive}
         onPress={() => setPressed(destination.id)}
         search={search}
-        badge={inboxBadge(destination, inboxCount)}
+        badge={questsBadge(destination, inboxCount + answers)}
         swing={swing}
         tabIndex={index === focusIndex ? 0 : -1}
         named={hasOrb && phone}
@@ -467,6 +470,7 @@ export function Dock({ active, search, inboxCount, adds }: DockProps) {
         <DockOrb
           search={search}
           inboxCount={inboxCount}
+          answers={answers}
           adds={adds}
           shown={shown}
           onOpenChange={setMenuOpen}

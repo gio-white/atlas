@@ -9,7 +9,7 @@ use super::score::{
 };
 use crate::base::*;
 use crate::db::*;
-use crate::habits::{DayReason, DayStatus, Habits, Today};
+use crate::habits::{DayReason, DayStatus, Habits, Today, USUAL_SLEEP_GOAL, sleep_goal};
 use crate::health::by_day;
 use crate::quests::{Key, Kind, Quests};
 use crate::screen::spells;
@@ -19,7 +19,8 @@ impl AreaReading {
     /// So much in so many days when you set nothing else.
     pub fn usual(self) -> (f64, i32) {
         match self {
-            Self::AsleepMinutes => (420.0, 1),
+            // Until a habit of yours says otherwise.
+            Self::AsleepMinutes => (USUAL_SLEEP_GOAL, 1),
             Self::BadAppMinutes => (60.0, 1),
             Self::Steps => (8000.0, 1),
             Self::WorkoutMinutes => (150.0, 7),
@@ -312,9 +313,21 @@ impl Reader<'_> {
             };
             let fact = |day| known.get(&day).copied().map(Fact::open).unwrap_or_default();
             let days = start.to(self.today.day);
-            let (target, every) = reading.usual();
-            let rhythm = asked(link).unwrap_or(Rhythm::new(target, every));
-            let mut thing = self.thing(link, start, days.map(fact).collect(), vec![rhythm]);
+            let rhythms = match (asked(link), reading) {
+                (Some(asked), _) => vec![asked],
+                (None, AreaReading::AsleepMinutes) => sleep_goal(self.store)?
+                    .since()
+                    .map(|(from, minutes)| Rhythm {
+                        from,
+                        ..Rhythm::new(minutes, 1)
+                    })
+                    .collect(),
+                (None, reading) => {
+                    let (target, every) = reading.usual();
+                    vec![Rhythm::new(target, every)]
+                }
+            };
+            let mut thing = self.thing(link, start, days.map(fact).collect(), rhythms);
             thing.at_most = reading.is_limit();
             // Sleeping longer than you need is not an achievement.
             thing.extra = reading != AreaReading::AsleepMinutes;

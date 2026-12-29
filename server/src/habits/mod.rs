@@ -6,6 +6,7 @@ mod judge;
 #[cfg(test)]
 mod judged;
 mod readings;
+mod sleep_goal;
 mod views;
 
 use std::collections::HashMap;
@@ -15,6 +16,7 @@ use rusqlite::params;
 use serde::Serialize;
 
 pub use judge::{DayReason, DayStatus, Pace, Today};
+pub use sleep_goal::{SleepGoal, USUAL_SLEEP_GOAL, sleep_goal};
 pub use views::{Habits, HabitsDay, HabitsSpan, Kept, habits_day, habits_span};
 
 use crate::app::{Route, delete, get, patch, post, put};

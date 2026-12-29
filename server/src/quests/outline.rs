@@ -379,6 +379,8 @@ struct SideQuests {
 struct Inbox {
     count: usize,
     tasks: Vec<Rc<TaskView>>,
+    /// Sessions that ended without an answer, on any day: they wait for you too.
+    unanswered: usize,
 }
 
 impl Quests<'_> {
@@ -502,6 +504,7 @@ impl Quests<'_> {
         Inbox {
             count: tasks.len(),
             tasks: tasks.into_iter().map(|task| self.task(task)).collect(),
+            unanswered: self.unconfirmed().len(),
         }
     }
 }

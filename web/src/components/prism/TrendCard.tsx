@@ -17,7 +17,7 @@ type Range = (typeof RANGES)[number]['id']
 /** What the page itself was read with. */
 const LOADED: Range = '90'
 
-/** The index and every area over time, the open one in your colour. */
+/** Your balance and every area over time, the open one in your colour. */
 export function TrendCard({
   prism,
   picked,
@@ -54,7 +54,7 @@ export function TrendCard({
       <Lines
         days={trend.map((one) => one.day)}
         series={[
-          { key: 'index', name: 'Index', values: trend.map((one) => one.index), look: 'index' },
+          { key: 'index', name: 'Balance', values: trend.map((one) => one.index), look: 'index' },
           ...prism.areas.map((area) => ({
             key: area.slug,
             name: area.name,
@@ -63,7 +63,7 @@ export function TrendCard({
           })),
         ]}
         height={240}
-        label={`The index and each area, ${picked.name} in front`}
+        label={`Your balance and each area, ${picked.name} in front`}
       />
     </PrismCard>
   )

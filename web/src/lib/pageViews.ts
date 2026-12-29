@@ -13,7 +13,6 @@ import {
   getHealthView,
   getHome,
   getInbox,
-  getLibraryDashboard,
   getPlan,
   getPrism,
   getQuestMap,
@@ -26,7 +25,7 @@ import {
   type HabitFreeze,
   type HabitSpan,
   type HabitsSpanView,
-  type LibraryDashboard,
+  type HealthView,
   listAreaSuggestions,
   listCaptures,
   listFreezes,
@@ -42,7 +41,7 @@ import {
   type SeasonScores,
 } from '@/lib/api'
 import { canSave, isOffline } from '@/lib/offline'
-import { rangeDays, SLEEP_RANGES, type SleepRange } from '@/lib/sleep'
+import { rangeDays, SLEEP_RANGES, type SleepRange, sleepRange } from '@/lib/sleep'
 import { weekRangeUtc, weekStart } from '@/lib/timeBlocks'
 import { keepView, peekView } from '@/lib/viewCache'
 
@@ -102,24 +101,25 @@ export function loadPlanPage(monday: string) {
   return getPlan(range.start, range.end)
 }
 
-/** Prism's overview. The Library may be missing: only its own card needs it. */
+/** Prism's overview. Health may be missing: only its own card needs it. */
 export type PrismLoaded = {
   prism: PrismView
   energy: EnergyView
   seasons: Season[]
   suggestions: AreaSuggestion[]
-  library: LibraryDashboard | null
+  /** Its last week, for the overview's Health. */
+  health: HealthView | null
 }
 
 export async function loadPrismPage(asOf: string): Promise<PrismLoaded> {
-  const [prism, energy, seasons, suggestions, library] = await Promise.all([
+  const [prism, energy, seasons, suggestions, health] = await Promise.all([
     getPrism(asOf),
     getEnergy(asOf),
     listSeasons(asOf),
     listAreaSuggestions(),
-    getLibraryDashboard('month', asOf).catch(() => null),
+    getHealthView(asOf, rangeDays('week')).catch(() => null),
   ])
-  return { prism, energy, seasons, suggestions, library }
+  return { prism, energy, seasons, suggestions, health }
 }
 
 /** Balance with every area's own answer, by slug, so opening another area waits for nothing. */
@@ -150,6 +150,7 @@ export async function loadSeasonPage(today: string): Promise<SeasonsLoaded> {
  */
 export async function preloadPageViews(asOf: string): Promise<void> {
   const monday = weekStart(asOf)
+  const range = sleepRange.read()
   const reads: [string, () => Promise<unknown>][] = [
     [viewKey.quest('quest-map'), getQuestMap],
     [viewKey.habits('week', asOf), () => loadHabitsPage(asOf, 'week')],
@@ -159,8 +160,8 @@ export async function preloadPageViews(asOf: string): Promise<void> {
     [viewKey.prism(asOf), () => loadPrismPage(asOf)],
     [viewKey.balance(asOf), () => loadBalancePage(asOf)],
     [viewKey.week(asOf), () => getThisWeek(asOf)],
-    [viewKey.sleep('week', asOf), () => getSleepView(asOf, rangeDays('week'))],
-    [viewKey.health('month', asOf), () => getHealthView(asOf, rangeDays('month'))],
+    [viewKey.sleep(range, asOf), () => getSleepView(asOf, rangeDays(range))],
+    [viewKey.health(range, asOf), () => getHealthView(asOf, rangeDays(range))],
     [viewKey.screen('week', asOf), () => getScreenDashboard('week', asOf)],
     [viewKey.challenges(asOf), () => loadChallengesPage(asOf)],
   ]

@@ -17,15 +17,28 @@ export function AsOfControl({
   onChange,
   onOpenCalendar,
   variant = 'header',
+  fixed = false,
 }: {
   asOf: string
   /** Called with a `YYYY-MM-DD` date, or `''` for today. */
   onChange: (value: string) => void
   onOpenCalendar: OpenCalendar
   variant?: 'header' | 'hero'
+  /** The page has one day only: the date is shown, and can't be changed. */
+  fixed?: boolean
 }) {
   const hero = variant === 'hero'
   const elsewhere = asOf !== todayIso()
+  if (fixed)
+    return (
+      <p
+        title="This page always shows today"
+        className="glass relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-2 rounded-full px-3 text-sm font-medium text-[var(--glass-ink-dim)]"
+      >
+        <CalendarDays className="size-4 shrink-0" aria-hidden />
+        <span className="truncate">{shortDay(asOf)}</span>
+      </p>
+    )
 
   return (
     <div className="flex min-w-0 items-center gap-1">

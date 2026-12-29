@@ -153,7 +153,9 @@ pub fn prism(store: &Store<'_>, today: Today, days: i32) -> Result<Prism> {
         areas,
         trend: first.to(day).map(|day| point(&life, day)).collect(),
         energy: Body::load(store, day, day)?.energy(day),
-        unlinked: suggestions(store)?.len(),
+        unlinked: (suggestions(store)?.iter())
+            .filter(|thing| !thing.left_out)
+            .count(),
     })
 }
 

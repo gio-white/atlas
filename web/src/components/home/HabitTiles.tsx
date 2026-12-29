@@ -42,7 +42,7 @@ function piece(radius: number, index: number, count: number): string {
 
 /**
  * A habit's week as a ring in pieces, one per day its target asks for, filled as you do them. Days
- * past the target add pieces to a second, thin gold ring outside it.
+ * past the target add pieces to a second, thin, lighter ring outside it.
  */
 function WeekRing({ target }: { target: HabitTarget | null }) {
   const pieces = ringPieces(target)
@@ -189,7 +189,7 @@ function Tile({
         <span aria-hidden>
           {target === null ? 'Nothing due' : `${target.done} of ${target.target}`}
           {target !== null && target.extra > 0 && (
-            <span className="ml-1 font-medium text-tier-gold">+{target.extra}</span>
+            <span className="ml-1 font-medium text-accent">+{target.extra}</span>
           )}
         </span>
         {streak.count >= STREAK_SHOWN && (

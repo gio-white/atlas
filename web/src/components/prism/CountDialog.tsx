@@ -11,13 +11,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
-import { type AreaScore, type AreaSuggestion, countIn } from '@/lib/api'
+import { type AreaScore, type AreaSuggestion, countIn, leaveOut } from '@/lib/api'
 import { thingName } from '@/lib/prism'
 
 const keyOf = (thing: AreaSuggestion) => thing.habit ?? thing.goal ?? thing.reading ?? ''
 
-/** Where each thing that counts nowhere yet should count: Atlas's suggestion, or your choice. Those
- * left without an area stay as they are. */
+/** The choice for a thing that counts nowhere; no area's slug has a space. */
+const NOWHERE = 'does not count'
+
+/** Where each thing that counts nowhere yet should count: Atlas's suggestion, your choice, or
+ * nowhere at all. Those without an answer stay as they are. */
 export function CountDialog({
   things,
   areas,
@@ -32,14 +35,15 @@ export function CountDialog({
   const [chosen, setChosen] = useState(() => things.map((thing) => thing.area ?? ''))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const count = chosen.filter((area) => area !== '').length
+  const count = chosen.filter((answer) => answer !== '').length
 
   async function save() {
     setSaving(true)
     setError(null)
     try {
       for (const [index, thing] of things.entries())
-        if (chosen[index] !== '') await countIn(chosen[index], thing)
+        if (chosen[index] === NOWHERE) await leaveOut(thing)
+        else if (chosen[index] !== '') await countIn(chosen[index], thing)
       onClose()
     } catch (caught) {
       setError(errorText(caught))
@@ -55,7 +59,8 @@ export function CountDialog({
         <DialogHeader>
           <DialogTitle>Where these count</DialogTitle>
           <DialogDescription>
-            Choose the area each one belongs to. You can change how much it matters in Balance.
+            Choose the area each one belongs to, or that it doesn’t count. You can change this later
+            in Balance.
           </DialogDescription>
         </DialogHeader>
         <ul className="-mx-1 flex flex-col gap-1 overflow-y-auto px-1">
@@ -75,6 +80,7 @@ export function CountDialog({
                     {area.name}
                   </option>
                 ))}
+                <option value={NOWHERE}>Doesn’t count</option>
               </Select>
             </li>
           ))}
@@ -82,7 +88,7 @@ export function CountDialog({
         {error !== null && <PageError message={error} />}
         <DialogActions className="justify-start">
           <Button disabled={count === 0 || saving} onClick={() => void save()}>
-            {count === things.length ? 'Count them all' : `Count ${count} of ${things.length}`}
+            {count === things.length ? 'Save' : `Save ${count} of ${things.length}`}
           </Button>
         </DialogActions>
       </DialogContent>

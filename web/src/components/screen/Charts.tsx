@@ -41,7 +41,7 @@ export function ScoreRing({
   const radius = 42
   const circ = 2 * Math.PI * radius
   const offset = circ * (1 - pct / 100)
-  const stroke = band === 'good' ? 'stroke-good' : band === 'ok' ? 'stroke-warn' : 'stroke-bad'
+  const stroke = band === 'good' ? 'stroke-good' : band === 'ok' ? 'stroke-muted' : 'stroke-bad'
   return (
     <div className="relative size-28">
       <svg viewBox="0 0 100 100" className="size-28 -rotate-90" role="img" aria-label="Score">

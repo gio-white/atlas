@@ -30,6 +30,7 @@ export function SectionTabs({
       segments={tabs.map((tab, index) => ({
         label: short ? (tab.short ?? tab.label) : tab.label,
         to: tab.to,
+        within: tab.pages?.map((page) => page.to),
         dividerBefore: !short && section === 'quests' && index === tabs.length - 1,
         badge:
           tab.to === INBOX_PATH ? (

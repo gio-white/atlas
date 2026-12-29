@@ -1,17 +1,15 @@
 /* The figure with a corner per area (`Figure`), the Energy tones and its detail window, and Balance on
    Home. The pages add prism.css. */
-/* Prism's own tones (docs/product/design-system.md): energy is a warm yellow, and gold is what an area does
-   past 100, as a habit past its target. `--figure-edge` is the line of the figure, in your colour. */
+/* Prism's own tones (docs/product/design-system.md): energy is a warm yellow, which nothing else has.
+   What an area does past 100 is `--over`, as a habit past its target. `--figure-edge` is the line of the figure, in your colour. */
 :root {
   --energy: #a66f00;
   --energy-fill: #e0a92a;
-  --figure-over: #b98500;
   --figure-edge: var(--brand);
 }
 .dark {
   --energy: #f2c14e;
   --energy-fill: #f2c14e;
-  --figure-over: #f5c84c;
   --figure-edge: var(--brand-soft);
 }
 .energy-ink {
@@ -78,8 +76,8 @@
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--brand) 45%, transparent));
 }
 .prism-over {
-  fill: color-mix(in srgb, var(--figure-over) 45%, transparent);
-  stroke: var(--figure-over);
+  fill: color-mix(in srgb, var(--over) 45%, transparent);
+  stroke: var(--over);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -98,7 +96,7 @@
   fill: var(--ink);
 }
 [data-over] > .prism-dot {
-  fill: var(--figure-over);
+  fill: var(--over);
 }
 [data-low] > .prism-name {
   fill: var(--ink);

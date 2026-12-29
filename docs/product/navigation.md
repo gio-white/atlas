@@ -74,11 +74,12 @@ and `/week` redirect to `/habits`.
     tree; the handle is for pointers only.
   - Reduce motion: it shows and hides without sliding; the highlight jumps instead of gliding, and
     icons do not play or sink.
-- **Inbox count**: the number of tasks still to sort, from `GET /views/inbox`, shows as a glossy
-  amber glass bead on the Quests icon in the dock and on the Inbox tab. In the dock a new count
+- **What waits on Quests**: tasks still to sort and sessions that ended without an answer, both from
+  `GET /views/inbox`, show as one number in a glossy amber glass bead on the Quests icon in the dock, the same as in
+  the orb's menu. The Inbox tab has the tasks alone. In the dock a new count
   pops in and the old one collapses, and the bead lags a beat behind when the pill moves. It
   refreshes on every
-  navigation and whenever a screen changes the Inbox (the `atlas:inbox-changed` window event),
+  navigation and whenever a screen changes the Inbox or answers a session (the `atlas:inbox-changed` window event),
   and is hidden at zero. On the Inbox tab the badge keeps a two-digit slot while it loads or
   reads zero, so the centred tabs never slide ([layout stability](design-system.md#layout-stability)).
 - **Section tabs** (in the header, `Header.tsx`; the pages in `SectionLayout`): on a tab of a
@@ -87,7 +88,8 @@ and `/week` redirect to `/habits`.
   same warm glass pill as the dock under the active tab, gliding when you switch. Quests sets
   **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
   **Habits** and **Challenges**. Each tab has its own address, so links and the back button work.
-  On a phone they have shorter names (Main, Side, Week, Screen) and scroll sideways if they must. Detail pages
+  Below 64rem (a tablet, a phone) the page title makes room for them and they have shorter names (Main, Side, Week, Screen) and scroll sideways if they must. Balance and
+  Season, opened from Prism's Overview, keep the tabs with Overview lit (`pages` in `lib/nav.ts`). Detail pages
   (a side quest, a habit) show no tabs. Every page sits over the background
   chosen for Home.
 - **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
@@ -95,7 +97,7 @@ and `/week` redirect to `/habits`.
   dock icon on a small warm glass bead, then the title in bold: the section's or destination's
   name (Quests, Habits, Prism, Settings, Library). A page inside another shows a trail, the page
   above as a quiet link, a chevron, then its own name: **Habits › Call family** (the habit's name, passed by the page with `useHeaderTitle`),
-  **Home › Earlier notes**, **Prism › Balance**. A side quest shows its name large in the page itself, so the header
+  **Home › Earlier notes**, **Prism › Balance** (beside the tabs, below 80rem, only its own name). A side quest shows its name large in the page itself, so the header
   holds only the way back up, each part a link with a chevron after it: **Quests › Side quests ›**.
   Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
   screen-reader heading (`PageHeader`, `HabitsHeader`), then its short
@@ -115,7 +117,8 @@ and `/week` redirect to `/habits`.
   - Pressing the date opens a [small calendar](../domain/calendar-view.md#screens) under it: pick
     a day, or **Open calendar** for the large one. While another date is chosen it reads
     "As of 7 Nov 2026" in the attention colour, with **Back to today** ("Today" on narrow
-    screens). The date is kept in the address as `?on=`.
+    screens). The date is kept in the address as `?on=`. On Season it is today's and can't be pressed; `?on=` stays
+    for the other pages.
   - **Style** (Home only) is a palette icon, named "Style" on hover and to a screen reader; it
     opens Home's background picker ([home](../domain/home.md#screens)).
   - **Focus** opens the focus space ([focus](../domain/focus.md)) and, where the browser allows,
@@ -159,9 +162,9 @@ and `/week` redirect to `/habits`.
 | `/habits` | Habits, over Home's chosen background: the Habits · Challenges switch at the top; a glass panel listing the tracked habits (New habit at the bottom, archived habits above it; a row of chips on a phone), picking one narrows the page to it (`?habit=`, again to show all); the Monday–Sunday calendar of the `?on=` week (‹ This week ›), each day a bar filled with colour (tap to tick a habit you tick, or open that day's row menu), each habit's week target and pace on the right; Week / Month switches to the whole month (`?view=month`, ‹ This month ›, weeks in alternating tints); then Completion stats for the week or month, for all habits or the picked one ([habits](../domain/habits.md#screens)) | implemented |
 | `/habits/challenges` | Habits → Challenges, over Home's chosen background: your running and upcoming challenges (badge, day line, completion and pace, tier bar, each habit and total, reward; Edit, Abandon, Delete), the catalog to join (Join asks the start, which habits are new or yours, which sessions count, a reward), and Badges from finished ones; Your own makes one with your own tiers ([challenges](../domain/challenges.md#screens)) | implemented |
 | `/habit/:slug` | One habit: its rule in one line; the same detail its row opens on Habits (13 weeks, day note, target, trend); the last 14 days (each opens the row menu); upcoming and past freezes, each removable; Edit and Freeze… (not on an archived habit); Archive or Restore, and Delete (asks first) ([habits](../domain/habits.md#screens)) | implemented |
-| `/prism` | Prism → Overview: Balance, the running season, Energy, the index over 90 days, Sleep, Screen time, and Library as cards, each a doorway into its page; a line on habits, goals, and readings that count in no area yet ([prism](../domain/prism.md#screens)) | implemented |
+| `/prism` | Prism → Overview: Balance, the running season, Energy, your balance over 90 days, Sleep, Screen time, and Health as cards, each a doorway into its page; a line on habits, goals, and readings that count in no area yet ([prism](../domain/prism.md#screens)) | implemented |
 | `/prism/balance` | Balance: the figure with a corner per area, every area as a bar, what counts in the open one (`?area=`) with its importance, the last 90 days, and the seasons compared ([prism](../domain/prism.md#screens)) | implemented |
-| `/prism/season` | Season: six ready ones or your own; starts after the running one or today ([prism](../domain/prism.md#screens)) | implemented |
+| `/prism/season` | Season: the running one, the other ready ones, or your own; starts after the running one or today ([prism](../domain/prism.md#screens)) | implemented |
 | `/prism/week` | Prism → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five cards, Quests, Habits, Sleep, Screen time, and Library, each with one figure, its change from the same days last week, its seven days as bars, and Details folded below ([this week](../domain/this-week.md)) | implemented |
 | `/prism/sleep` | Prism → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
 | `/prism/screen-time` | Prism → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |

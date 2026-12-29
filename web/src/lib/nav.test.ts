@@ -99,11 +99,12 @@ describe('activeDestination', () => {
 })
 
 describe('sectionFor', () => {
-  it('finds the section a tab belongs to, and none for detail pages', () => {
+  it('finds the section of a tab or a page opened from it, and none for detail pages', () => {
     expect(sectionFor('/quests')).toBe('quests')
     expect(sectionFor('/quests/plan/')).toBe('quests')
     expect(sectionFor('/prism/sleep')).toBe('prism')
-    expect(sectionFor('/prism/balance')).toBeNull()
+    expect(sectionFor('/prism/balance')).toBe('prism')
+    expect(sectionFor('/prism/season/')).toBe('prism')
     expect(sectionFor('/settings/devices')).toBe('settings')
     expect(sectionFor('/quests/goals/4')).toBeNull()
     expect(sectionFor('/habits/challenges')).toBe('habits')

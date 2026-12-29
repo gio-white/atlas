@@ -47,7 +47,7 @@ describe('StatusStack', () => {
   it('shows last night against the goal, with seven bars and a way to its page', () => {
     show()
     expect(card('Sleep').getByText('7h 45m')).toBeInTheDocument()
-    expect(card('Sleep').getByText('↑ 32m, goal 7h')).toBeInTheDocument()
+    expect(card('Sleep').getByText('goal 7h, ↑ 32m vs. Wed')).toBeInTheDocument()
     expect(card('Sleep').getAllByRole('listitem')).toHaveLength(7)
     expect(card('Sleep').getByText('Thu: 7h 45m')).toBeInTheDocument()
     expect(card('Sleep').getByRole('link', { name: 'Sleep' })).toHaveAttribute(

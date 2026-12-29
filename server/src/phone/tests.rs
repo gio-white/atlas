@@ -574,11 +574,12 @@ fn the_health_page_reads_what_the_phone_sent() {
         object!([
             // Today's steps are still being counted, so they are not in the average.
             {"kind": "steps", "values": [8000.0, 8000.0, 120.0], "average": 8000.0,
-                "usual": {"low": 7999.0, "high": 8001.0}},
+                "usual": {"low": 7999.0, "high": 8001.0}, "change": null},
             // It arrived once, long ago: it keeps its place on the page.
-            {"kind": "blood_oxygen", "values": [null, null, null], "average": null, "usual": null},
+            {"kind": "blood_oxygen", "values": [null, null, null], "average": null, "usual": null,
+                "change": null},
             {"kind": "skin_temperature", "values": [0.0, 0.0, 0.0], "average": 0.0,
-                "usual": {"low": -0.1, "high": 0.1}},
+                "usual": {"low": -0.1, "high": 0.1}, "change": null},
         ])
     );
 }

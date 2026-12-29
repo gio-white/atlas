@@ -1,6 +1,7 @@
 import {
   AudioLines,
   AudioWaveform,
+  BedDouble,
   BookOpen,
   Cable,
   CalendarCheck,
@@ -12,10 +13,10 @@ import {
   HeartPulse,
   Hexagon,
   Inbox,
+  LayoutDashboard,
   LayoutGrid,
   Library,
   Lightbulb,
-  Moon,
   Music,
   PenLine,
   Play,
@@ -73,7 +74,7 @@ const TONES = {
 /** Every colour the light can take. */
 export const MENU_TONES: readonly string[] = Object.values(TONES)
 
-/** A section's tabs, by their address in `lib/nav.ts`. */
+/** A section's tabs and the pages opened from them, by their address in `lib/nav.ts`. */
 const TAB_ICONS: Record<string, ReactNode> = {
   '/quests': <Flag />,
   '/quests/side-quests': <Sparkles />,
@@ -87,9 +88,11 @@ const TAB_ICONS: Record<string, ReactNode> = {
   '/library/podcasts': <Podcast />,
   '/library/music': <Music />,
   '/library/insights': <Lightbulb />,
-  '/prism': <Hexagon />,
+  '/prism': <LayoutDashboard />,
+  '/prism/balance': <Hexagon />,
+  '/prism/season': <Sparkles />,
   '/prism/week': <ChartColumn />,
-  '/prism/sleep': <Moon />,
+  '/prism/sleep': <BedDouble />,
   '/prism/screen-time': <Smartphone />,
   '/prism/health': <HeartPulse />,
 }
@@ -116,12 +119,15 @@ export function useOrbMenu({
   open,
   search,
   inboxCount,
+  answers,
   adds,
 }: {
   open: boolean
   /** The query string to carry to another page (the "As of" date), without the leading `?`. */
   search: string
   inboxCount: number
+  /** Sessions that ended without an answer. */
+  answers: number
   adds: OrbAdds
 }) {
   const navigate = useNavigate()
@@ -153,14 +159,16 @@ export function useOrbMenu({
   }
 
   const tabs = (section: SectionId, tone: string, counts: Record<string, number> = {}): Choice[] =>
-    SECTIONS[section].tabs.map((tab) => ({
-      id: tab.to,
-      label: tab.label,
-      icon: TAB_ICONS[tab.to],
-      tone,
-      count: counts[tab.to],
-      run: () => navigate({ pathname: tab.to, search }),
-    }))
+    SECTIONS[section].tabs
+      .flatMap((tab) => [tab, ...(tab.pages ?? [])])
+      .map((tab) => ({
+        id: tab.to,
+        label: tab.label,
+        icon: TAB_ICONS[tab.to],
+        tone,
+        count: counts[tab.to],
+        run: () => navigate({ pathname: tab.to, search }),
+      }))
 
   function timer(): Choice[] {
     const tone = TONES.tools
@@ -290,10 +298,10 @@ export function useOrbMenu({
       label: label('quests'),
       icon: icon('quests'),
       tone: TONES.quests,
-      count: inboxCount + waiting.answers,
+      count: inboxCount + answers,
       items: [
         ...tabs('quests', TONES.quests, { [INBOX_PATH]: inboxCount }),
-        ...(waiting.answers > 0
+        ...(answers > 0
           ? [
               {
                 id: 'answer',
@@ -301,7 +309,7 @@ export function useOrbMenu({
                 short: 'To answer',
                 icon: <CalendarCheck />,
                 tone: TONES.quests,
-                count: waiting.answers,
+                count: answers,
                 run: showWeek,
               },
             ]

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 
 import { PageError } from '@/components/PageState'
-import { FocusShape, FocusSplit } from '@/components/prism/Focus'
+import { FocusSplit } from '@/components/prism/Focus'
 import { PrismCard } from '@/components/prism/PrismCard'
+import { SeasonParts } from '@/components/prism/SeasonParts'
 import { Stepper } from '@/components/prism/Stepper'
 import { useChange } from '@/components/prism/useChange'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ import { dayAfter, MOST_FOCUS, ownFocus } from '@/lib/prism'
 const LEAST_DAYS = 7
 const MOST_DAYS = 365
 
-/** The season you are in, at the top of the page: how far it is, and changing or ending it. */
+/** The season you are in, at the top of the page: what it is, how much is left, and changing or ending it. */
 export function SeasonNow({
   seasons,
   order,
@@ -49,15 +50,8 @@ export function SeasonNow({
         </span>
       }
     >
-      <div className="season-confirm">
-        <FocusShape focus={season.focus} order={order} />
-        <div className="grid min-w-0 flex-1 gap-3">
-          <div className="season-days" aria-hidden>
-            <i style={{ width: `${(season.day / length) * 100}%` }} />
-          </div>
-          <FocusSplit focus={season.focus} />
-        </div>
-      </div>
+      {season.description !== null && <p className="prism-line">{season.description}</p>}
+      <SeasonParts season={season} order={order} />
       <div className="prism-foot flex-wrap">
         <span>
           Ends on {shortDateLabel(season.ends_on)}
@@ -194,7 +188,7 @@ function EndSeason({ season, next, onClose, onChanged }: WindowProps) {
           <Button variant="secondary" disabled={saving} onClick={onClose}>
             Keep it
           </Button>
-          <Button disabled={saving} onClick={() => void end()}>
+          <Button variant="destructive" disabled={saving} onClick={() => void end()}>
             End it
           </Button>
         </DialogActions>

@@ -17,7 +17,9 @@ Why it is built this way: [decision 0038](../decisions/0038-prism-areas-seasons-
 - **Focus**: how much an area matters now, 0 (paused) to 5 (main). 3 is normal.
 - **Season**: a stretch of days, usually 90, with its own focus for each area. Started from a
   preset, or your own.
-- **Index**: the areas' scores as one number, each weighed by its focus.
+- **Index**: the areas' scores as one number, each weighed by its focus. On every screen it is called
+  **Balance**; `index` is its name in the API and the code only.
+- **Left out**: a habit, goal, or reading you said counts nowhere, so Atlas stops asking about it.
 - **Energy**: how charged you are, 0 to 100. Worked out only; you can't set it.
 
 ## Data model
@@ -55,6 +57,11 @@ Deleting the habit or goal deletes its links.
 | `target`, `every_days` | float, int \| None | "so much in so many days"; both or neither |
 | `created_at` | datetime | UTC |
 
+### LeftOut (`area_left_out`)
+
+`id`, one of `habit_id`, `goal_id`, and `reading` (each at most once), `created_at`. Deleting the habit
+or goal deletes it, and so does counting the thing toward an area.
+
 ### Season
 
 | Field | Type | Notes |
@@ -83,7 +90,7 @@ season ends.
 | ----- | -------- | ------ |
 | Habit | its own rule, as it was on each day | up to every 365 days |
 | Goal | 120 completed session minutes in 7 days, under the goal at any level | up to every 30 days |
-| Time asleep | 420 minutes a day | up to every 30 days |
+| Time asleep | [your sleep goal](habits.md#sleep-goal), as it was on each day | up to every 30 days |
 | Bad apps | at most 60 minutes a day | up to every 30 days |
 | Steps | 8,000 a day | up to every 30 days |
 | Workouts | 150 minutes in 7 days | up to every 30 days |
@@ -157,7 +164,7 @@ things left, its score itself fades.
 A new database starts with time asleep (5) and Bad apps (2) in Health, workouts (5) and steps (3) in
 Fitness. For every habit, open goal, and reading that counts nowhere yet, Atlas suggests an area from
 the words in its name ("Call family" is Relationships), or none when nothing hints at one. `POST
-/area-links/suggestions` accepts all that have an area, with importance 3.
+/area-links/suggestions` accepts all that have an area, with importance 3, but for those left out.
 
 ### Energy
 
@@ -167,9 +174,9 @@ is left out and named in `missing`. Without last night's sleep there is no level
 | Part | Weight | Score |
 | ---- | ------ | ----- |
 | Heart rate variability | 30 | 75 at your usual, 15 more or less per standard deviation; higher is better |
-| Last night | 25 | time asleep ÷ 480 minutes |
+| Last night | 25 | time asleep ÷ [your sleep goal](habits.md#sleep-goal) on that day |
 | Resting heart rate | 20 | as variability; lower is better |
-| Last 7 nights | 15 | average time asleep ÷ 480 minutes |
+| Last 7 nights | 15 | average time asleep ÷ the same goal |
 | Bedtime | 5 | a point less for each minute off your usual, after the first 15 |
 | Recent effort | 5 | steps of the last 3 days; less by the share above your usual |
 
@@ -192,14 +199,15 @@ Conventions: [api-conventions](../architecture/api-conventions.md).
 | `POST` | `/area-links` | `area`, one of `habit` (slug), `goal` (id), `reading`; `importance` (3), `sub_area`, `target`, `every_days` | implemented |
 | `PATCH` | `/area-links/{link_id}` | `importance`, `sub_area`, `target`, `every_days` | implemented |
 | `DELETE` | `/area-links/{link_id}` | It no longer counts there, past days included | implemented |
-| `GET` | `/area-links/suggestions` | What counts nowhere yet, and the area Atlas would choose | implemented |
+| `POST` | `/area-links/left-out` | One of `habit`, `goal`, `reading`: it counts nowhere, and Atlas stops asking; 409 when it counts toward an area | implemented |
+| `GET` | `/area-links/suggestions` | What counts nowhere, the area Atlas would choose, and whether you left it out (`left_out`) | implemented |
 | `POST` | `/area-links/suggestions` | Link everything that has a suggested area | implemented |
 | `GET` | `/season-presets` | The presets, with each area's focus and share | implemented |
 | `GET` | `/seasons` | Every season, newest first, as of `as_of` | implemented |
 | `POST` | `/seasons` | `preset`, or `name` with `main` (1 to 3 slugs); `focus` (`{slug: 0-5}`), `starts_on` (today), `days` (90), `description` | implemented |
 | `PATCH` | `/seasons/{season_id}` | Any of these but the preset | implemented |
 | `DELETE` | `/seasons/{season_id}` | Delete it | implemented |
-| `GET` | `/views/prism` | The index, the areas, the lowest one, the season, energy, and `days` (90, 7 to 366) of trend | implemented |
+| `GET` | `/views/prism` | The index, the areas, the lowest one, the season, energy, how many things wait for an area (`unlinked`), and `days` (90, 7 to 366) of trend | implemented |
 | `GET` | `/views/prism/areas/{slug}` | One area: its links and sub-areas with scores, and its trend | implemented |
 | `GET` | `/views/prism/seasons` | The last 8 seasons that started: scores on the first and last day, and the average index | implemented |
 | `GET` | `/views/energy` | Today's level with its parts, and `days` (28, 1 to 366) of trend | implemented |
@@ -216,21 +224,27 @@ and Health are the others ([navigation](../product/navigation.md)). Everything s
 in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
 
 - **The figure** (`Figure.tsx`): a corner per area, in their order, with rings at 25, 50, 75 and 100. What an area does past
-  100 is gold. An area without a score has a dashed point and the shape goes past it.
+  100 is a lighter tint of your colour (`--over`); yellow is Energy's alone. An area without a score has a dashed point and the shape goes past it.
 - **Overview** (`/prism`, `PrismPage.tsx`): cards.
-  - *Not counted in any area yet*: one line while there are suggestions. A single thing with a suggested area
-    takes one press ("Count it in Fitness"). Otherwise **Choose where** lists them, each with its suggested area to
-    change; the ones left without an area stay as they are. Each is added with importance 3.
+  - *Not counted in any area yet*: one line until each thing has an area or is left out. A single thing with
+    a suggested area takes one press ("Count it in Fitness"). **Choose where** lists them, each with its suggested area to
+    change, or **Doesn’t count**; the ones without an answer stay as they are. Each is added with importance 3. What you
+    left out can still be added on Balance.
   - *Balance*: the figure, the index, its change, the lowest area.
-  - *The season*: its day, description, focus as shares, and what comes next. Without one, what a season is.
-  - *Energy*: the level, a word for it, 28 days as bars; a press opens its parts. The word is High from 80, Fair
-    from 60, Low under it, then the part below 70 that takes the most points, if any.
-  - *Index over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Library* (finished this month, in
-    progress, wishlist).
+  - *The season*: its day, description, time left, focus as shares, and its last day or what comes next; its name opens Season. Without one,
+    what a season is. The time left is a ring (`SeasonParts.tsx`): a line a day, clockwise from the top, the days
+    gone faint, today in your colour, the days left bright and counted in the middle ("Last day" on the last). Past 90 days a line stands for
+    more than one.
+  - *Energy*: the level, a word for it, 28 days as bars; a press opens its parts, with a link to Health under them. The word is High from 80, Fair
+    from 60, Low under it, then the part below 70 that takes the most points, if any ("Fair, heart rate above
+    usual"; against a High it says "though your heart rate is above usual").
+  - *Balance over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Health*
+    (`HealthCard.tsx`): resting heart rate, heart rate variability, and steps of the day shown, or that nothing has arrived yet. The
+    Library has its own page and a card on This week.
 - **Balance** (`/prism/balance`, `BalancePage.tsx`): the figure with corners to press; the areas as bars to 150 with a mark at
   100, "Main focus" on the season's main ones; the open area (`?area=`, the lowest at first); the last 30 days, 90 days, or
-  year (`TrendCard.tsx`) with that area in your colour and the index in ink; and the last seasons from their first day's index to their last.
-  - *The open area*: its share of the index, how many points are extra effort, and what counts in it with
+  year (`TrendCard.tsx`) with that area in your colour and your balance in ink; and the last seasons from their first day's index to their last.
+  - *The open area*: its share of your balance, how many points are past 100 (what the lighter tint shows), and what counts in it with
     importance, share, and score. Minus and plus change the importance at once; scores follow after the last press,
     for past days too. A row keeps its place while you change it. Its parts (sub-areas) with their scores stand above.
   - *Edit*, on the areas (`AreasDialog.tsx`): add an area, move it in the order, and open one to rename it, change its
@@ -239,11 +253,15 @@ in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
   - *Add*, on the open area (`AddThingDialog.tsx`): everything that doesn't count there, what counts nowhere first.
   - *A thing's name* (`ThingDialog.tsx`): what it is asked for there (the usual, or your own amount and rhythm), its
     part of the area, the other areas it counts in, and **Stop counting in Fun**.
-- **Season** (`/prism/season`, `SeasonPage.tsx`): always from today on, whatever day is chosen.
-  - *The running one* (`SeasonNow.tsx`): its day, focus, and last day. **Change** sets its name, length (from today's day
-    on), and focus; the one waiting right behind it moves along. **End it** makes yesterday its last day; before
+  - *On a phone* a line under the figure names the area you pressed, with its change and share, since the open
+    area starts a screen further down; **What counts** goes there.
+- **Season** (`/prism/season`, `SeasonPage.tsx`): always from today on, whatever day is chosen. The header then shows
+  today and can't be changed here; the page says which day the others stay on, and going back returns to it.
+  - *The running one* (`SeasonNow.tsx`): its day, description, time left as on the overview, focus, and last day. **Change** sets its name, length (from today's day
+    on), and focus; the one waiting right behind it moves along. **End it** (quiet red in its window) makes yesterday its last day; before
     it has a week, it is deleted.
-  - *Six presets*, each with the shape of its focus. The running one and the next one say so.
+  - *Six presets*, each with the shape of its focus. The running one is only in the card above, so they are five then; the next one says
+    when it starts.
   - *Make your own*: a name and up to three main areas (5, the others 2). **Full control** sets each area from 0 to 5 and the
     length from 30 to 180 days. What is shown is what is sent, as `focus`.
   - *The window* before it starts: **After Winter Arc** queues it for the day after the running one's planned end; **Start
@@ -261,7 +279,7 @@ on Home.
 - `server/src/prism/score.rs`, `energy.rs`, `links.rs`: the rules, beside the code
 - `server/tests/scenarios/prism.jsonl`: every route
 - `web/src/lib/prism.test.ts`: the wording, and your own season's focus
-- `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, counting things, importance, starting, queueing
+- `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, Balance on a phone, counting things, importance, starting, queueing
   and replacing a season
 - `web/src/components/prism/Averages.test.tsx`: the averages by date, and against the week before
 - `server/src/port.rs` and `demo.rs`: export, import, and the demo year

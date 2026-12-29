@@ -795,6 +795,21 @@ CREATE INDEX IF NOT EXISTS ix_area_link_habit_id ON area_link (habit_id);
 
 CREATE INDEX IF NOT EXISTS ix_area_link_goal_id ON area_link (goal_id);
 
+CREATE TABLE IF NOT EXISTS area_left_out (
+    id INTEGER NOT NULL,
+    habit_id INTEGER,
+    goal_id INTEGER,
+    reading VARCHAR(15),
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_area_left_out_one_thing CHECK ((habit_id IS NOT NULL) + (goal_id IS NOT NULL) + (reading IS NOT NULL) = 1),
+    CONSTRAINT ux_area_left_out_habit UNIQUE (habit_id),
+    CONSTRAINT ux_area_left_out_goal UNIQUE (goal_id),
+    CONSTRAINT ux_area_left_out_reading UNIQUE (reading),
+    FOREIGN KEY(habit_id) REFERENCES habit (id) ON DELETE CASCADE,
+    FOREIGN KEY(goal_id) REFERENCES goal (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS season (
     id INTEGER NOT NULL,
     preset VARCHAR,

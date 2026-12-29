@@ -62,6 +62,8 @@
   --tier-bronze: #9a5a2b;
   --tier-silver: #6b7280;
   --tier-gold: #a87a00;
+  /* What goes past a target: a lighter tint of your colour. Yellow is Energy's alone. */
+  --over: oklch(from var(--brand) 0.82 calc(c * 0.72) calc(h + 8));
   --tier-platinum: #3d8a8f;
   --tier-diamond: #4f5bd5;
   /* Done, everywhere: a ticked habit, a finished task, a kept session (decision 0027). */
@@ -107,6 +109,7 @@
   --tier-bronze: #e0a273;
   --tier-silver: #cfd5dd;
   --tier-gold: #f5c84c;
+  --over: oklch(from var(--brand) 0.945 calc(c * 0.3) calc(h + 8));
   --tier-platinum: #9be3e0;
   --tier-diamond: #b6bdff;
   --good: #86efac;

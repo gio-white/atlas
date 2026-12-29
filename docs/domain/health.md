@@ -28,6 +28,8 @@ Nothing of its own. It reads nights ([sleep](sleep.md#data-model)) and `HealthDa
   reaches at least one shown unit to each side (1 bpm, 0.1 °C), and 15 minutes for time asleep.
 - **Average**: the mean over the range. Today's steps and active minutes are left out until the day
   is over.
+- **Change**: for weight only, the newest reading against the oldest of the 30 days before `as_of`, with the
+  days between them; null under a week. Whether a weight is usual says little; where it is going says more.
 - **Decimals**: breathing, skin temperature, and weight have one, the others none. Values and ranges are
   rounded alike.
 - **Skin temperature** is stored as measured, and shown as the difference from the average of the 30 days before
@@ -43,19 +45,22 @@ weight are not part of it.
 
 | Method | Path | Purpose | Status |
 | ------ | ---- | ------- | ------ |
-| `GET` | `/health/view` | `as_of` (default today) and `days` (30, 1 to 366): `days`, `nights`, `average_asleep`, `usual_asleep`, and `figures` (`kind`, `values` one per day, `average`, `usual` with `low` and `high`) | implemented |
+| `GET` | `/health/view` | `as_of` (default today) and `days` (30, 1 to 366): `days`, `nights`, `average_asleep`, `usual_asleep`, and `figures` (`kind`, `values` one per day, `average`, `usual` with `low` and `high`, `change` with `by` and `days`) | implemented |
 
 ## Screens
 
-`/prism/health` (`HealthPage.tsx`, parts in `web/src/components/health/`), with Week, Month (default), and
-90 days, kept in the address as `range`:
+`/prism/health` (`HealthPage.tsx`, parts in `web/src/components/health/`), with 7 days, Month (default), and
+90 days. The choice is shared with [Sleep](sleep.md#screens) and kept on this device:
 
 - **Sleep**: time asleep, bed and wake time, the night by stage (one bar when it came without stages),
   and every night of the range. Its title opens Sleep.
 - **Heart**: resting heart rate and heart rate variability, each a line over the band of your usual.
 - **Movement**: steps and active minutes, bars with the average dashed.
 - **Small tiles**: breathing, blood oxygen, skin temperature, weight (the last one up to the day shown).
-  Each says whether it is usual and opens a window with its days.
+  Each says whether it is usual and opens a window with its days. A night's reading outside your usual is
+  amber (`--warn`); weight never is, and says its change ("−0.6 kg in 30 days") or, on another day, the date it is
+  from. A usual skin temperature reads "As normal". The weight window shows the
+  last weight before a day without one, with its date.
 
 Pointing at a day reads it in that plot. Pressing it, or the arrow keys, shows it on the whole page, with
 **Back to today**. A card or tile is only there once its data has arrived. With only steps from a phone the page

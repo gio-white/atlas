@@ -18,6 +18,7 @@ export function TitleTrail({
   title,
   search,
   bead = true,
+  beside = false,
   className,
 }: {
   destination: DestinationId
@@ -25,6 +26,8 @@ export function TitleTrail({
   search: string
   /** The icon before it. A phone's row has no room for one, and its dock shows it. */
   bead?: boolean
+  /** The section's tabs are beside it: the page above, whose tab is lit, needs a wide screen. */
+  beside?: boolean
   className?: string
 }) {
   const Icon = DOCK_ICONS[destination]
@@ -49,11 +52,17 @@ export function TitleTrail({
         <>
           <Link
             to={{ pathname: title.parent.to, search }}
-            className="shrink-0 rounded-full font-display text-xl font-semibold text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none"
+            className={cn(
+              'shrink-0 rounded-full font-display text-xl font-semibold text-[var(--glass-ink-dim)] hover:text-ink focus-visible:outline-none',
+              beside && 'max-xl:hidden',
+            )}
           >
             {title.parent.label}
           </Link>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--glass-ink-dim)]" />
+          <ChevronRight
+            aria-hidden
+            className={cn('size-4 shrink-0 text-[var(--glass-ink-dim)]', beside && 'max-xl:hidden')}
+          />
         </>
       )}
       <h1 className="min-w-0 truncate font-display text-xl font-bold tracking-tight text-ink">

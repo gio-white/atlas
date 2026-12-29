@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom'
+
 import '@/components/prism/figure.css'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -7,11 +10,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Energy } from '@/lib/api'
+import { useDaySearch } from '@/lib/asOf'
 import { listNames, partName, partNote, scoreText } from '@/lib/prism'
 
 /** What makes up the energy level: each part's score beside what it is compared with. */
 export function EnergyDetails({ energy, onClose }: { energy: Energy; onClose: () => void }) {
   const { level, parts, missing } = energy
+  const search = useDaySearch()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto">
@@ -42,6 +47,9 @@ export function EnergyDetails({ energy, onClose }: { energy: Energy; onClose: ()
             Not enough data yet for: {listNames(missing.map(partName)).toLowerCase()}.
           </p>
         )}
+        <Button asChild size="sm" variant="secondary" className="justify-self-start">
+          <Link to={{ pathname: '/prism/health', search }}>See your heart in Health</Link>
+        </Button>
       </DialogContent>
     </Dialog>
   )

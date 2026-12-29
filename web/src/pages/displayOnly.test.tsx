@@ -73,6 +73,7 @@ function sleepView(nights: (SleepNight | null)[], recorded: string | null): Slee
     range_end: AS_OF,
     night: nights.at(-1) ?? null,
     days,
+    goal: 420,
     nights_logged: logged,
     average_asleep: logged > 0 ? 450 : null,
     average_bed_offset: logged > 0 ? -60 : null,
@@ -142,7 +143,7 @@ describe('Sleep page', () => {
     expect(within(screen.getByRole('list', { name: 'Nights' })).getByText('No data')).toBeVisible()
     expect(screen.queryByText(/· \d+ stages?/)).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '90 days' })).toBeInTheDocument()
-    expect(api.getSleepView).toHaveBeenCalledWith(AS_OF, 7)
+    expect(api.getSleepView).toHaveBeenCalledWith(AS_OF, 30)
   })
 
   it('asks the API for the picked range', async () => {

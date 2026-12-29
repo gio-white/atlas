@@ -116,9 +116,9 @@ export function partNote({ kind, value, usual }: EnergyPart): string {
     case 'resting_heart_rate':
       return `${Math.round(value)} beats a minute, usually ${Math.round(usual)}`
     case 'last_night':
-      return `${formatMinutes(value)}, a full night is ${formatMinutes(usual)}`
+      return `${formatMinutes(value)}, your goal is ${formatMinutes(usual)}`
     case 'week_sleep':
-      return `${formatMinutes(value)} a night, a full night is ${formatMinutes(usual)}`
+      return `${formatMinutes(value)} a night, your goal is ${formatMinutes(usual)}`
     case 'bedtime':
       return `${formatClock(value)}, usually ${formatClock(usual)}`
     case 'recent_effort':
@@ -126,14 +126,17 @@ export function partNote({ kind, value, usual }: EnergyPart): string {
   }
 }
 
-/** What pulls the level down, said after "High", "Fair", or "Low". */
-const PULLS: Record<EnergyPartKind, string> = {
-  heart_rate_variability: 'heart less rested than usual',
-  last_night: 'after a short night',
-  resting_heart_rate: 'heart rate above usual',
-  week_sleep: 'short on sleep this week',
-  bedtime: 'off your usual bedtime',
-  recent_effort: 'after days of more effort',
+/** What pulls the level down, said after "Fair" or "Low", and the same against a "High". */
+const PULLS: Record<EnergyPartKind, [string, string]> = {
+  heart_rate_variability: [
+    'heart less rested than usual',
+    'though your heart is less rested than usual',
+  ],
+  last_night: ['after a short night', 'even after a short night'],
+  resting_heart_rate: ['heart rate above usual', 'though your heart rate is above usual'],
+  week_sleep: ['short on sleep this week', 'though short on sleep this week'],
+  bedtime: ['off your usual bedtime', 'though off your usual bedtime'],
+  recent_effort: ['after days of more effort', 'even after days of more effort'],
 }
 /** A part under this is worth naming: your usual scores 75. */
 const PULLS_BELOW = 70
@@ -150,7 +153,9 @@ export function energyNote(energy: Energy): string {
   const word = energyWord(level)
   const lost = (part: EnergyPart) => part.share * (100 - part.score)
   const [most] = parts.filter((part) => part.score < PULLS_BELOW).sort((a, b) => lost(b) - lost(a))
-  return most === undefined ? word : `${word}, ${PULLS[most.kind]}`
+  if (most === undefined) return word
+  const [because, despite] = PULLS[most.kind]
+  return `${word}, ${word === 'High' ? despite : because}`
 }
 
 export function listNames(names: string[]): string {

@@ -1,4 +1,5 @@
 import { ChevronRight, Minus, Plus } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -22,10 +23,13 @@ import {
 import { useAsOf, useDaySearch } from '@/lib/asOf'
 import { loadBalancePage, viewKey } from '@/lib/pageViews'
 import { changeLine, linkNote, scoreText, signed, thingName } from '@/lib/prism'
+import { usePhone } from '@/lib/useMediaQuery'
 
 const MOST_IMPORTANT = 5
 /** The bars run to 150: an area in focus can go that far past its 100. */
 const BAR_END = 150
+/** The id of the card with what counts in the open area. */
+const OPEN_AREA = 'open-area'
 
 /** Prism → Balance: the figure, each area, what counts in the one you open, and how it moved.
  * `?area=` holds the open area. */
@@ -35,6 +39,7 @@ export function BalancePage() {
   const [params, setParams] = useSearchParams()
   const { view, error, reload } = useLoaded(viewKey.balance(asOf), () => loadBalancePage(asOf))
   const [editing, setEditing] = useState(false)
+  const phone = usePhone()
 
   if (view === null)
     return error === null ? <PageLoading /> : <PageUnavailable title="Balance" message={error} />
@@ -76,6 +81,7 @@ export function BalancePage() {
           </div>
         </div>
         <Figure areas={prism.areas} picked={picked.slug} onPick={pick} />
+        {phone && <PickedArea area={picked} />}
       </PrismCard>
       <PrismCard
         title="Areas"
@@ -108,6 +114,41 @@ export function BalancePage() {
       <Seasons compared={compared} />
       {editing && <AreasDialog onClose={() => setEditing(false)} onChanged={reload} />}
     </div>
+  )
+}
+
+/** The area you pressed, under the figure on a phone: what counts in it starts a screen further down,
+ * and this takes you there. */
+function PickedArea({ area }: { area: AreaScore }) {
+  const calm = useReducedMotion()
+  return (
+    <button
+      type="button"
+      className="picked-area press"
+      onClick={() =>
+        document
+          .getElementById(OPEN_AREA)
+          ?.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+      }
+    >
+      <span aria-live="polite">
+        <b>
+          {area.name} {area.score !== null && scoreText(area.score)}
+        </b>
+        {area.score === null ? (
+          <span>No score yet</span>
+        ) : (
+          <>
+            {area.change !== null && <span>{changeLine(area.change)}</span>}
+            <span>{shareText(area)}</span>
+          </>
+        )}
+      </span>
+      <em>
+        What counts
+        <ChevronRight aria-hidden />
+      </em>
+    </button>
   )
 }
 
@@ -144,12 +185,17 @@ function AreaRow({
   )
 }
 
+const shareText = (area: AreaScore) => `${Math.round(area.share * 100)}% of your balance`
+
 function extraLine({ score, extra }: AreaScore): string {
   if (score === null) return 'Not enough data for a score yet.'
-  const more = Math.round(extra ?? 0)
-  if (more >= 1)
-    return `${more} of its ${Math.round(score)} points ${more === 1 ? 'is' : 'are'} extra effort.`
-  return 'No extra effort in the last weeks.'
+  // What the figure and the bar mark past 100, and no more: extra effort also fills what is missing
+  // under it.
+  const past = Math.round(score) - 100
+  if (past >= 1) return `${past} ${past === 1 ? 'point' : 'points'} past 100, from extra effort.`
+  return (extra ?? 0) >= 1
+    ? 'Extra effort lifts it, but not past 100 yet.'
+    : 'No extra effort in the last weeks.'
 }
 
 /** What counts in the open area. Its importance shows at once; the scores follow when the last
@@ -200,10 +246,11 @@ function OpenArea({
   return (
     <PrismCard
       title={area.name}
+      id={OPEN_AREA}
       className="balance-open"
       aside={
         <span className="flex items-center gap-2">
-          <span className="prism-chip">{Math.round(area.share * 100)}% of the index</span>
+          <span className="prism-chip">{shareText(area)}</span>
           <Button
             size="sm"
             variant="secondary"

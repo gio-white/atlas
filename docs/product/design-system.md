@@ -71,8 +71,9 @@ dark) for screen time. Used for that section's heading icon and, for sleep, its 
 always beside the section's name, never for meaning.
 
 **Prism** (`web/src/components/prism/figure.css`) — `energy` / `energy-fill` (`#a66f00` / `#e0a92a` light,
-`#f2c14e` dark), a warm yellow for the energy level's icon and bars, always beside the word Energy; and
-`figure-over`, the gold of what an area does past 100, as a habit past its target. Areas have no colour of their
+`#f2c14e` dark), a warm yellow for the energy level's icon and bars, always beside the word Energy.
+Nothing else on these pages is yellow: what an area does past 100, and a habit past its target, is `over` (`web/src/index.css`),
+a lighter tint of your colour. Areas have no colour of their
 own: the figure is in your colour, and in a chart the one you look at is, with the others grey.
 
 **Areas in the orb's menu** — one fixed colour each (`TONES` in

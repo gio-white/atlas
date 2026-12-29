@@ -20,7 +20,7 @@ describe('Dock', () => {
   it('holds the orb with three pages on each side, and marks the page you are on', () => {
     render(
       <MemoryRouter>
-        <Dock active="habits" search="" inboxCount={0} adds={adds} />
+        <Dock active="habits" search="" inboxCount={0} answers={0} adds={adds} />
       </MemoryRouter>,
     )
     const nav = screen.getByRole('navigation', { name: 'Primary' })
@@ -33,7 +33,7 @@ describe('Dock', () => {
   it('keeps one tab stop on a page that is only in the orb’s menu', () => {
     render(
       <MemoryRouter>
-        <Dock active="settings" search="" inboxCount={0} adds={adds} />
+        <Dock active="settings" search="" inboxCount={0} answers={0} adds={adds} />
       </MemoryRouter>,
     )
     const tabbable = screen.getAllByRole('link').filter((link) => link.tabIndex === 0)
@@ -44,7 +44,7 @@ describe('Dock', () => {
     withoutOrb()
     render(
       <MemoryRouter>
-        <Dock active="habits" search="" inboxCount={3} adds={adds} />
+        <Dock active="habits" search="" inboxCount={3} answers={1} adds={adds} />
       </MemoryRouter>,
     )
     const nav = screen.getByRole('navigation', { name: 'Primary' })
@@ -54,13 +54,13 @@ describe('Dock', () => {
     expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe(
       '/settings/appearance',
     )
-    expect(screen.getByRole('link', { name: /Quests, 3 in your Inbox/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Quests, 4 waiting for you/ })).toBeTruthy()
   })
 
   it('carries the "As of" date to every destination', () => {
     render(
       <MemoryRouter>
-        <Dock active="home" search="on=2026-12-01" inboxCount={0} adds={adds} />
+        <Dock active="home" search="on=2026-12-01" inboxCount={0} answers={0} adds={adds} />
       </MemoryRouter>,
     )
     expect(screen.getByRole('link', { name: 'Prism' }).getAttribute('href')).toBe(
@@ -72,7 +72,7 @@ describe('Dock', () => {
     withoutOrb()
     render(
       <MemoryRouter>
-        <Dock active="quests" search="" inboxCount={0} adds={adds} />
+        <Dock active="quests" search="" inboxCount={0} answers={0} adds={adds} />
       </MemoryRouter>,
     )
     const quests = screen.getByRole('link', { name: 'Quests' })
@@ -90,7 +90,7 @@ describe('Dock', () => {
   it('puts the highlight on the page you are on', () => {
     render(
       <MemoryRouter>
-        <Dock active="prism" search="" inboxCount={0} adds={adds} />
+        <Dock active="prism" search="" inboxCount={0} answers={0} adds={adds} />
       </MemoryRouter>,
     )
     const highlight = screen.getByTestId('dock-current')
