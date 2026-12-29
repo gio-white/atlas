@@ -73,4 +73,16 @@ function DialogDescription({
   return <DialogPrimitive.Description className={cn('text-sm text-muted', className)} {...props} />
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle }
+/** A window's buttons, the main one last. On a phone, where windows slide up from the bottom, they
+ * stay in view at its foot while the rest scrolls. */
+function DialogActions({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-actions"
+      className={cn('flex flex-wrap items-center justify-end gap-2', className)}
+      {...props}
+    />
+  )
+}
+
+export { Dialog, DialogActions, DialogContent, DialogDescription, DialogHeader, DialogTitle }

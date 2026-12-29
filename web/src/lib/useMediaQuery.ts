@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 export const WIDE = '(min-width: 64rem)'
 /** `xl`: room for four habits in a row there. */
 export const EXTRA_WIDE = '(min-width: 80rem)'
+/** Under Tailwind's `md`: a phone, which has an arrangement of its own (decision 0041). */
+export const PHONE = '(max-width: 47.99rem)'
 
 /** Whether a media query matches now, following changes. False where `matchMedia` is missing
  * (tests, old browsers). */
@@ -23,4 +25,9 @@ export function useMediaQuery(query: string): boolean {
 function readMatch(query: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
   return window.matchMedia(query).matches
+}
+
+/** Whether to draw a page in its phone arrangement (`PHONE`). */
+export function usePhone(): boolean {
+  return useMediaQuery(PHONE)
 }

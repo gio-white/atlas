@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Scene } from '@/components/focus/scenes'
 import { loadOwnImage } from '@/lib/focusImageStore'
-import { readHeroBackground, shownBackground } from '@/lib/homeHero'
+import { HOME_BACKGROUND_EVENT, readHeroBackground, shownBackground } from '@/lib/homeHero'
 
 /** The picture is drawn this many pixels across; stretched over the screen, that is a blur. */
 const SOFT_WIDTH = 72
@@ -36,10 +36,10 @@ async function drawCover(canvas: HTMLCanvasElement, url: string) {
  * once, tiny, and stretched, which blurs it for free: the cards over it look frosted without each
  * blurring the page behind it again on every frame (`main[data-calm]` in `index.css`).
  * The page that uses it must be a stacking context (`isolate`). It only reads the choice;
- * Home's Style button changes it.
+ * Home's Style button or Settings > Appearance changes it.
  */
 export function ChosenBackdrop() {
-  const [choice] = useState(readHeroBackground)
+  const [choice, setChoice] = useState(readHeroBackground)
   const [own, setOwn] = useState<Blob | null>(null)
   const shown = shownBackground(choice, own !== null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -47,11 +47,17 @@ export function ChosenBackdrop() {
 
   useEffect(() => {
     let cancelled = false
-    void loadOwnImage('home').then((blob) => {
-      if (!cancelled) setOwn(blob)
-    })
+    const read = () => {
+      setChoice(readHeroBackground())
+      void loadOwnImage('home').then((blob) => {
+        if (!cancelled) setOwn(blob)
+      })
+    }
+    read()
+    window.addEventListener(HOME_BACKGROUND_EVENT, read)
     return () => {
       cancelled = true
+      window.removeEventListener(HOME_BACKGROUND_EVENT, read)
     }
   }, [])
 

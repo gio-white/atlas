@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -159,7 +160,7 @@ export function PromoteDialog({
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -170,7 +171,7 @@ export function PromoteDialog({
           >
             Turn into {KIND_LABELS[kind].toLowerCase()}
           </Button>
-        </div>
+        </DialogActions>
         <OrganizePicker
           open={picking}
           onOpenChange={setPicking}

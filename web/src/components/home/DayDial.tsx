@@ -73,7 +73,8 @@ function Bead({ hour, day }: { hour: number; day: boolean }) {
   )
 }
 
-/** The ring itself. It only draws: the pointer and the list beside it do the choosing. */
+/** The ring itself. It only draws: the pointer and the list beside it do the choosing. `bare` leaves
+ * out the hours and the start times, which are too small to read on a phone. */
 function Ring({
   ticks,
   sessions,
@@ -81,6 +82,7 @@ function Ring({
   picked,
   sleep,
   now,
+  bare,
 }: {
   ticks: Tick[]
   sessions: ScheduledBlock[]
@@ -88,6 +90,7 @@ function Ring({
   picked: number | null
   sleep: Span | null
   now: { hour: number; day: boolean } | null
+  bare: boolean
 }) {
   const starts = spans.map((span) => span.from).filter((hour) => hour >= 0 && hour < 24)
   const bedtime = sleep === null ? null : (sleep.from + 24) % 24
@@ -110,7 +113,7 @@ function Ring({
           />
         )
       })}
-      {HOURS.map((hour) => {
+      {(bare ? [] : HOURS).map((hour) => {
         const [x, y] = point(HOURS_AT, hour)
         return (
           <text key={hour} x={x} y={Number(y) + 4} textAnchor="middle" className="dial-hour">
@@ -118,11 +121,11 @@ function Ring({
           </text>
         )
       })}
-      {starts.map((hour) => {
+      {(bare ? [] : starts).map((hour) => {
         const [x, y] = point(DOT_AT, hour)
         return <circle key={hour} cx={x} cy={y} r="2.5" className="dial-dot" />
       })}
-      {labels.map((hour) => {
+      {(bare ? [] : labels).map((hour) => {
         const [x, y] = point(LABEL_AT, hour)
         const side = Number(x) - DIAL / 2
         return (
@@ -166,13 +169,16 @@ type Row = { id: string; hour: number; at: string; node: ReactNode }
  * the ring or in the list, puts its name in the middle; pressing it again brings the time back.
  *
  * On another *As of* day it shows that day's sessions, with no sun, no time to go and no Start.
+ *
+ * `compact` is a phone's: a small ring beside what matters now. This week, further down, has the list.
  */
 export function DayDial({
   day,
   sessions: blocks,
   night,
   from,
-  date,
+  date = null,
+  compact = false,
   className,
 }: {
   /** The day Home shows. */
@@ -184,7 +190,8 @@ export function DayDial({
   /** The page to come back to from the timer. */
   from: string
   /** The date, which is also the "As of" control. From lg it shows only on another day. */
-  date: ReactNode
+  date?: ReactNode
+  compact?: boolean
   className?: string
 }) {
   const now = useMinute()
@@ -280,7 +287,10 @@ export function DayDial({
     <section
       aria-label="Your day"
       className={cn(
-        'hero-pane hero-pane-warm grid grid-cols-1 items-center gap-5 p-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-7 md:py-5 md:pr-6 md:pl-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-5 lg:py-4 lg:pr-5 lg:pl-3',
+        'hero-pane hero-pane-warm grid items-center',
+        compact
+          ? 'grid-cols-[8.75rem_minmax(0,1fr)] gap-3 py-3 pr-3.5 pl-2.5'
+          : 'grid-cols-1 gap-5 p-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-7 md:py-5 md:pr-6 md:pl-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-5 lg:py-4 lg:pr-5 lg:pl-3',
         className,
       )}
     >
@@ -292,6 +302,7 @@ export function DayDial({
           picked={picked === -1 ? null : picked}
           sleep={sleep}
           now={isToday ? { hour, day: isLight } : null}
+          bare={compact}
         />
         {/* The ring answers a pointer; the list beside it is how the keyboard picks a session. */}
         <button
@@ -304,7 +315,12 @@ export function DayDial({
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="w-[38%] text-center" aria-live="polite">
             {shown === null ? (
-              <time className="font-display text-[clamp(1.5rem,11cqw,2.9rem)] leading-none font-semibold text-ink tabular-nums">
+              <time
+                className={cn(
+                  'font-display leading-none font-semibold text-ink tabular-nums',
+                  compact ? 'text-[1.2rem]' : 'text-[clamp(1.5rem,11cqw,2.9rem)]',
+                )}
+              >
                 {clockFace(now).time}
               </time>
             ) : (
@@ -321,33 +337,51 @@ export function DayDial({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col self-stretch lg:justify-center">
+      <div
+        className={cn(
+          'flex min-w-0 flex-col self-stretch lg:justify-center',
+          compact && 'justify-center',
+        )}
+      >
         {/* From lg the month beside it has the date, so it is named only for another day. */}
-        <div
-          className={cn(
-            'flex min-h-9',
-            isToday ? 'lg:hidden' : 'lg:absolute lg:top-4 lg:right-5 lg:min-h-0',
-          )}
-        >
-          {date}
-        </div>
+        {!compact && (
+          <div
+            className={cn(
+              'flex min-h-9',
+              isToday ? 'lg:hidden' : 'lg:absolute lg:top-4 lg:right-5 lg:min-h-0',
+            )}
+          >
+            {date}
+          </div>
+        )}
         {/* What comes next keeps one height, so the list under it never moves. */}
-        <div className="mt-4 flex min-h-[7.25rem] flex-col items-start lg:mt-0">
-          {isToday && blocks !== null && <Next current={current} now={now} from={from} />}
+        <div
+          className={cn('flex flex-col items-start', !compact && 'mt-4 min-h-[7.25rem] lg:mt-0')}
+        >
+          {isToday && blocks !== null && (
+            <Next current={current} now={now} from={from} compact={compact} />
+          )}
           {!isToday && (
-            <p className="font-display text-xl font-semibold text-ink">
+            <p
+              className={cn(
+                'font-display font-semibold text-ink',
+                compact ? 'text-base leading-tight' : 'text-xl',
+              )}
+            >
               {sessions.length === 0 ? 'No sessions on this day' : 'Sessions on this day'}
             </p>
           )}
         </div>
-        <ul
-          aria-label="Sessions"
-          className="scroll-fade -mx-2 mt-2 max-h-56 min-h-0 flex-1 overflow-y-auto pb-4 sm:max-h-none sm:basis-0 lg:max-h-[9.5rem] lg:flex-none lg:pb-0"
-        >
-          {rows.map((row) => (
-            <li key={row.id}>{row.node}</li>
-          ))}
-        </ul>
+        {!compact && (
+          <ul
+            aria-label="Sessions"
+            className="scroll-fade -mx-2 mt-2 max-h-56 min-h-0 flex-1 overflow-y-auto pb-4 sm:max-h-none sm:basis-0 lg:max-h-[9.5rem] lg:flex-none lg:pb-0"
+          >
+            {rows.map((row) => (
+              <li key={row.id}>{row.node}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )
@@ -358,16 +392,23 @@ function Next({
   current,
   now,
   from,
+  compact,
 }: {
   current: ReturnType<typeof currentSession>
   now: Date
   from: string
+  compact: boolean
 }) {
   if (current === null)
     return (
       <>
         <p className="text-sm text-muted">Nothing else planned</p>
-        <p className="mt-0.5 font-display text-xl font-semibold text-ink">
+        <p
+          className={cn(
+            'mt-0.5 font-display font-semibold text-ink',
+            compact ? 'text-base leading-tight' : 'text-xl',
+          )}
+        >
           The rest of the day is yours
         </p>
       </>
@@ -383,13 +424,16 @@ function Next({
           : `Next, in ${formatMinutes(minutesUntil(now, block.start_at))}`}
       </p>
       <p
-        className="mt-0.5 mb-3 w-full truncate font-display text-xl font-semibold text-ink"
+        className={cn(
+          'mt-0.5 w-full font-display font-semibold text-ink',
+          compact ? 'mb-2.5 line-clamp-2 text-base leading-tight' : 'mb-3 truncate text-xl',
+        )}
         title={task.title}
       >
         {task.title}
       </p>
       <div className="flex items-center gap-3">
-        <Button asChild className="shrink-0 whitespace-nowrap">
+        <Button asChild className={cn('shrink-0 whitespace-nowrap', compact && 'h-11')}>
           <Link
             to={sessionTimerLink(block.id, task.title, length)}
             state={{ from } satisfies FocusEntryState}
@@ -400,7 +444,7 @@ function Next({
             Start {formatMinutes(length)}
           </Link>
         </Button>
-        <span className="text-sm whitespace-nowrap text-muted">
+        <span className="text-sm whitespace-nowrap text-muted max-[23.5rem]:hidden">
           {current.running ? 'left' : `at ${formatTime(block.start_at)}`}
         </span>
       </div>

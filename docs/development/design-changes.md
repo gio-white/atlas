@@ -28,5 +28,3 @@ For the next draft of Home:
   balance: hours per day or per goal against what you planned, with today's column opening the dial;
   or This week shows only the other days.
 - The dial could then drop its list, which gives the ring more room.
-- Phone: denser without clutter, and its own arrangement rather than the desktop's cards in a column.
-  It must stay fast: one request, and only the arrangement in use is drawn.

@@ -5,6 +5,7 @@ import { SettingsGroup, SettingsRow } from '@/components/settings/SettingsList'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -392,14 +393,14 @@ function Confirm({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{children}</DialogDescription>
         </DialogHeader>
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="button" variant="destructive" onClick={onConfirm}>
             {action}
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

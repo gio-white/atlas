@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -273,7 +274,8 @@ function TimeBlockForm({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* On a phone the two groups are rows of the window itself, so its main button can stay in view. */}
+      <div className="contents md:flex md:flex-wrap md:items-center md:justify-between md:gap-2">
         {editing ? (
           <div className="flex flex-wrap gap-2">
             {block.status === 'scheduled' && (
@@ -355,17 +357,15 @@ function TimeBlockForm({
               </Button>
             )}
           </div>
-        ) : (
-          <span />
-        )}
-        <div className="ml-auto flex gap-2">
+        ) : null}
+        <DialogActions className="ml-auto flex-nowrap">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Close
           </Button>
           <Button type="submit" disabled={saving}>
             {editing ? 'Save time' : 'Plan session'}
           </Button>
-        </div>
+        </DialogActions>
       </div>
     </form>
   )
