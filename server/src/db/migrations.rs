@@ -10,7 +10,7 @@ use super::names::*;
 use super::tables::{Area, AreaLink, Chapter, HabitFreeze, HabitMark, HabitRule, Task};
 use crate::base::{Day, Error, Json, Result, Row, Store, sum};
 
-pub const SCHEMA_VERSION: i64 = 25;
+pub const SCHEMA_VERSION: i64 = 26;
 
 const SCHEMA: &str = include_str!("schema.sql");
 

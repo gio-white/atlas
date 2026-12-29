@@ -46,6 +46,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `server/src/library/*` | `docs/domain/library.md` |
 | `server/src/phone/read.rs` | `docs/data-sources/phone-format.md`, `docs/domain/phone.md` |
 | `server/src/phone/*` | `docs/domain/phone.md`, `docs/data-sources/iphone-shortcut.md` |
+| `server/src/claude/*` | `docs/domain/claude.md` |
 | `server/src/prism/*` | `docs/domain/prism.md` |
 | `server/src/health.rs` | `docs/domain/phone.md`, `docs/domain/health.md` |
 | `server/src/health/*` | `docs/domain/health.md` |
@@ -126,6 +127,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/pages/EntriesPage.tsx` | `docs/domain/history.md` |
 | `web/src/components/sleep/*` | `docs/domain/sleep.md` |
 | `web/src/lib/sleep.ts` | `docs/domain/sleep.md` |
+| `web/src/components/settings/ClaudeSettings*`, `web/src/lib/claude*.ts` | `docs/domain/claude.md` |
 | `web/src/components/settings/*` | `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
 | `web/src/lib/freshness.ts` | `docs/domain/sleep.md`, `docs/domain/screen-time.md` |
 | `web/src/lib/habits.ts` | `docs/domain/habits.md` |
@@ -166,6 +168,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/thisWeek.ts` | `docs/domain/this-week.md` |
 | `web/src/pages/settings/MetricsPage.tsx` | `docs/domain/trackers-and-entries.md` |
 | `web/src/pages/settings/ScreenTimeSetupPage.tsx` | `docs/domain/screen-time.md` |
+| `web/src/pages/settings/ClaudePage.tsx` | `docs/domain/claude.md` |
 | `web/src/pages/settings/DevicesPage.tsx` | `docs/domain/phone.md`, `docs/domain/screen-time.md`, `docs/data-sources/overview.md` |
 | `web/src/components/settings/PhoneSettings.tsx`, `web/src/lib/phone.ts` | `docs/domain/phone.md` |
 | `web/src/pages/settings/*` | `docs/product/navigation.md` |

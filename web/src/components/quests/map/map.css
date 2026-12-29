@@ -430,11 +430,13 @@
   overflow: auto;
   overflow-anchor: none;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--quiet-fill-hover) transparent;
+  /* The sheet is larger than the map, so a bar's length would say nothing; the strip does. */
+  scrollbar-width: none;
   cursor: grab;
+  user-select: none;
 }
-.map-scroll:active {
+.map-scroll[data-dragging],
+.map-scroll[data-dragging] * {
   cursor: grabbing;
 }
 .map-stage {
@@ -565,6 +567,46 @@
   stroke-dasharray: 2 8;
 }
 
+/* Lines that come from far below pass beside the ambition's name. */
+.map-node[data-kind="ambition"] .map-label {
+  text-shadow:
+    0 0 4px var(--surface),
+    0 0 4px var(--surface),
+    0 0 8px var(--surface);
+}
+/* Zoomed far out a card is its ring and its name. */
+.map-node:is([data-kind="goal"], [data-kind="milestone"]) .map-title {
+  -webkit-line-clamp: 3;
+}
+.map-node[data-kind="milestone"] .map-title {
+  -webkit-line-clamp: 2;
+}
+.map-stage[data-compact] :is(.map-label small, .map-pieces, .map-next, .map-fold) {
+  display: none;
+}
+.map-stage[data-compact] .map-node:is([data-kind="goal"], [data-kind="milestone"]) > .map-card {
+  gap: 0.5rem;
+  padding: 6px 12px 6px 8px;
+  border-radius: 18px;
+}
+.map-stage[data-compact] [data-kind="milestone"] .map-dot {
+  width: 26px;
+  height: 26px;
+}
+.map-stage[data-compact] [data-kind="goal"] .map-dot {
+  width: 32px;
+  height: 32px;
+}
+.map-stage[data-compact] .map-node .map-task {
+  height: 26px;
+}
+.map-stage[data-compact] .map-more {
+  min-height: 1.375rem;
+}
+.map-stage[data-compact] .map-node[data-next] .map-title {
+  color: var(--accent);
+}
+
 /* The strip of goals: one piece per goal, as long as its branch, filled as far as it has come. */
 .map-strip {
   position: absolute;
@@ -576,6 +618,8 @@
   flex-direction: column;
   gap: 5px;
   width: 22px;
+  border-radius: 11px;
+  background: var(--glass-solid);
 }
 .map-strip button {
   position: relative;
@@ -1024,6 +1068,74 @@ tr[data-kind="task"][data-state="done"] .map-name {
     grid-row: 3;
     grid-column: 2;
   }
+}
+
+.map-fill {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.map-fill:hover {
+  color: var(--ink);
+}
+
+/* ── Filling the tab ── */
+
+/* The panel grows under the bar, which stays where it is, and the details open over its right side.
+   0.75rem of the page shows around it, as much as between the bar and the panel's edge. */
+.quest-map[data-filled] {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.quest-map[data-filled] > .map-panel {
+  grid-area: 1 / 1 / -1 / -1;
+  position: absolute;
+  inset: -0.75rem -0.75rem -0.25rem;
+}
+.quest-map[data-filled] > .map-pane-over {
+  right: 1.5rem;
+  bottom: 1.5rem;
+}
+.quest-map[data-filled] > :is(.map-bar, .map-notice) {
+  z-index: 5;
+}
+.quest-map[data-filled] > .map-bar {
+  pointer-events: none;
+}
+.quest-map[data-filled] > .map-bar > * {
+  pointer-events: auto;
+}
+.quest-map[data-filled] .map-roots {
+  flex: 0 1 auto;
+  border-radius: 999px;
+  background: var(--glass-solid);
+  mask-image: none;
+}
+.quest-map[data-filled] .map-roots button:last-child {
+  margin-right: 0;
+}
+.quest-map[data-filled] .map-bar > .map-levels {
+  margin-left: auto;
+}
+.quest-map[data-filled] .map-bar > .switch-well {
+  background-color: var(--glass-solid);
+}
+/* Branches fade out as they pass under the bar. */
+.quest-map[data-filled] .map-scroll {
+  mask-image: linear-gradient(transparent 1.25rem, #000 4.75rem);
+}
+.quest-map[data-filled] .map-table {
+  padding-top: 4.5rem;
+}
+.quest-map[data-filled] .map-strip {
+  top: 5rem;
+}
+.quest-map[data-filled] .map-panel > .map-moment {
+  top: 4.5rem;
 }
 
 /* Named three times, so it wins over every rule above. */

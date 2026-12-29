@@ -16,6 +16,7 @@ html-escape = "0.3.1"
 http-body-util = "0.1"
 jiff = "1"
 quick-xml = { version = "0.41", default-features = false }
+rmcp = { version = "3.17", default-features = false, features = ["transport-streamable-http-server"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }

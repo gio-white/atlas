@@ -2472,3 +2472,10 @@ export function sendHealthHistory(file: File, save: boolean): Promise<HealthHist
 export function deleteOtherData(): Promise<void> {
   return request('/phone/other-data', { method: 'DELETE' })
 }
+
+/** Something Claude changed, in words (docs/domain/claude.md). */
+export type ClaudeChange = { id: number; made_at: string; words: string }
+
+export function getClaudeChanges(): Promise<ClaudeChange[]> {
+  return request('/claude/changes')
+}

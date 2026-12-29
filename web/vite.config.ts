@@ -36,6 +36,7 @@ const apiPrefixes = [
   '/capture-items',
   '/notes',
   '/phone',
+  '/claude',
   '/areas',
   '/area-links',
   '/season-presets',
