@@ -1,10 +1,10 @@
 import { Check, Clock3, Search, Sparkles, X } from 'lucide-react'
-import { type PointerEvent as ReactPointerEvent, useMemo, useState } from 'react'
+import { type PointerEvent as ReactPointerEvent, useState } from 'react'
 
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
 import { Input } from '@/components/ui/input'
-import type { QuestTask, RescheduleItem, ScheduledBlock } from '@/lib/api'
+import type { Plan, QuestTask, RescheduleItem, ScheduledBlock } from '@/lib/api'
 import { shortDateLabel, shortDay, weekdayLabel } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { rescheduleNote, sessionMinutes, timeOf } from '@/lib/planDrag'
@@ -19,9 +19,28 @@ export type FreeTime = { date: string; minutes: number }
 /** Tasks shown before a search field appears. */
 const SEARCH_FROM = 8
 
+/** What waits for a time, each task once: sessions to answer, past work that needs a new time
+ * (`waiting`), each goal's next action, and the rest. */
+export function shelfGroups(
+  plan: Pick<Plan, 'not_scheduled' | 'unscheduled' | 'to_reschedule' | 'unconfirmed'> | null,
+) {
+  const waiting = plan?.to_reschedule ?? []
+  // Sessions to answer whose task needs no new time: it has another session coming, or is done.
+  const answers = (plan?.unconfirmed ?? []).filter(
+    (item) => !waiting.some((other) => other.block?.id === item.block.id),
+  )
+  const next = (plan?.not_scheduled ?? []).filter(
+    (task) => !waiting.some((other) => other.task.id === task.id),
+  )
+  const later = (plan?.unscheduled ?? []).filter(
+    (task) => !next.some((other) => other.id === task.id),
+  )
+  return { answers, waiting, next, later }
+}
+
 /**
- * The tasks waiting for a time, beside the calendar (above it on a phone, as a row that scrolls
- * sideways). **To plan**: each goal's and side quest's next action first, then every other open
+ * The tasks waiting for a time, beside the calendar (above it on a tablet, as a row that scrolls
+ * sideways; a phone has `PhonePlan`). **To plan**: each goal's and side quest's next action first, then every other open
  * task without a session. **Past**: sessions still to answer and past work that needs a new time.
  * Drag a task onto a day, tap it and then a time, or take the next free time that fits.
  */
@@ -54,13 +73,12 @@ export function PlanShelf({
   const [tab, setTab] = useState<ShelfTab>('plan')
   const [query, setQuery] = useState('')
 
-  const waiting = useMemo(() => toReschedule.map((item) => item.task.id), [toReschedule])
-  // Sessions to answer whose task needs no new time: it has another session coming, or is done.
-  const answers = unconfirmed.filter(
-    (item) => !toReschedule.some((other) => other.block?.id === item.block.id),
-  )
-  const next = nextUp.filter((task) => !waiting.includes(task.id))
-  const later = unscheduled.filter((task) => !next.some((other) => other.id === task.id))
+  const { answers, next, later } = shelfGroups({
+    not_scheduled: nextUp,
+    unscheduled,
+    to_reschedule: toReschedule,
+    unconfirmed,
+  })
   const planCount = next.length + later.length
   const pastCount = answers.length + toReschedule.length
 
@@ -353,7 +371,7 @@ function Quick({
 }
 
 /** "Today", "Fri" within a week, or "Fri 1 Jan". */
-function freeDay(date: string, today: string): string {
+export function freeDay(date: string, today: string): string {
   const gap = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
   return gap === 0 ? 'Today' : gap < 7 ? weekdayLabel(date) : shortDay(date)
 }

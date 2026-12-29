@@ -515,8 +515,16 @@ liquid glass panels, like Home ([design system](../product/design-system.md#liqu
   day of the month is a small rounded square in one row per habit, without checks or links; the
   header is a weekday letter over the date; the streak pill is left to the detail. On a phone the
   month's pills scroll sideways in each row, which opens with the *As of* day in the middle.
-- **Phone**: each row is the icon, name, streak, and a smaller ring on one line, the week's pills
-  in their track under it.
+- **Phone** (under 48rem, `PhoneHabits.tsx`, [decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md)): no matrix and no
+  statistics, but three views (`?view=`; none is Today):
+  - **Today** (it says **Day** for another *As of* day), with "4 of 11 done" beside it: a row per habit that is due, its count for the
+    week, its streak from two, and a 44px tick. Pulling a row to the right ticks it too. A habit judged from your data says
+    so and has a quieter mark; a press on one that can be frozen offers that.
+  - **Week**, with ‹ › beside it: a dot a day per habit.
+  - **Month**, with ‹ ›: a small month per habit, two in a row. Pressing one opens it large: press a day to tick it. Days to come,
+    and habits filled in from your data, can't be pressed. **Streak, notes and target** goes on to the detail.
+  - A name opens the same detail as in the matrix (from Month, through the large month), and a long press its menu. **New habit** is
+    in the header's Add.
 - A legend under the matrix names Done, To do, Missed, Coming up, and Frozen. **New habit** is
   in the page header; **Archived** habits are listed under everything, each a link to its page.
 - **Completion stats** (`HabitStats.tsx`, `habitsStats`), under the matrix, "This week · All
@@ -668,7 +676,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `server/tests/upgrades/` — habits from before schema 15
 - `web/src/lib/habits.test.ts` — rule lines, day row words (streaks, progress, every reason and reading), the row menu, Unfreeze, groups; week labels and cell taps; Recent days lines, streak figures, date ranges, history labels and calendar, freezes split
 - `web/src/lib/habitsPage.test.ts` — target and pace words (week and month), percentages and the change from last week; stats for all habits and for one habit; an unknown habit; the span from the address; month steps; week bands and ISO weeks
-- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: a matrix row per habit, archived habits, a pill per day with its label, each target's pace, stats for all habits; opening a habit's detail (the address, stats narrowed, its note loaded and saved, the focus link) and closing it; ticking with a click and with a press; arrow keys between days and rows; switching to the month (its view, the address, the wording); flagging from the right-click menu (listed first, ticked, No flag clears), answering the day and archiving from the menu, a pill's right-click freezing the day; no habits yet
+- `web/src/pages/habits/HabitsPage.test.tsx` — the Habits page: a matrix row per habit, archived habits, a pill per day with its label, each target's pace, stats for all habits; opening a habit's detail (the address, stats narrowed, its note loaded and saved, the focus link) and closing it; ticking with a click and with a press; arrow keys between days and rows; switching to the month (its view, the address, the wording); flagging from the right-click menu (listed first, ticked, No flag clears), answering the day and archiving from the menu, a pill's right-click freezing the day; no habits yet; on a phone: today's ticks, and ticking a day in the large month
 - `web/src/lib/habitMatrix.test.ts` — the ring's share and words and the target-met moment; paint modes, the days a drag crosses, painted days; heatmap weeks with notes; sparkline points and paths; the target stepper's limits; the focus link
 - `web/src/lib/habitFlags.test.ts` — the three flags with their words, Priority first, the flag for screen readers
 - `web/src/pages/habits/HabitPage.test.tsx` — the habit page: rule line, figures, history summary, recent days, freezes; a recent day's menu; removing a freeze; archive and restore; Delete asking first, then going to the Habits page; an unknown habit

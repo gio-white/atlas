@@ -5,6 +5,7 @@ import { loadQuestTargets } from '@/components/quests/OrganizePicker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -603,14 +604,14 @@ export function OwnChallengeDialog({
               {error}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          <DialogActions>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
               Create challenge
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -705,14 +706,14 @@ export function EditChallengeDialog({
               {error}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          <DialogActions>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
               Save
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -4,6 +4,7 @@ import { errorText } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -78,16 +79,12 @@ export function CountDialog({
             </li>
           ))}
         </ul>
-        <div className="flex flex-col gap-3">
-          {error !== null && <PageError message={error} />}
-          <Button
-            className="self-start"
-            disabled={count === 0 || saving}
-            onClick={() => void save()}
-          >
+        {error !== null && <PageError message={error} />}
+        <DialogActions className="justify-start">
+          <Button disabled={count === 0 || saving} onClick={() => void save()}>
             {count === things.length ? 'Count them all' : `Count ${count} of ${things.length}`}
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

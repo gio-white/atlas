@@ -45,8 +45,8 @@ It is registered in a built app only (`keepAppFiles`), never by the dev server.
   and when you press **Try now**.
 - Six seconds after opening, and when you come back to the app, at most every ten minutes,
   `saveForOffline` (`lib/pageViews.ts`) reads what no page has asked for yet: Habits (week and month)
-  with each habit's pane and page, the Inbox's captures and notes, the Library, Prism with Balance and Season, Health in its three
-  ranges,
+  with each habit's pane and page, this week's Plan, the Inbox's captures and notes, the Library, Prism with Balance and Season,
+  Health in its three ranges,
   and **tomorrow's** Home and Habits.
 
 **Which day opens** (`useShownDay`): today, if its Home is saved. It was saved the day before, so the

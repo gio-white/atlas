@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HabitDetail, HabitSpanRow, HabitsSpanView } from '@/lib/api'
 
 import { HABITS_CHANGED_EVENT } from '@/lib/habits'
+import { onPhone } from '@/test/phone'
 import { dayResult, habit, MANUAL, READ, WAKE, WEEK_DAYS } from './testFixtures'
 
 const api = vi.hoisted(() => ({
@@ -326,5 +327,52 @@ describe('HabitsPage', () => {
     api.getHabitsSpan.mockResolvedValue({ ...WEEK, rows: [] })
     renderPage()
     expect(await screen.findByText('No habits yet')).toBeVisible()
+  })
+})
+
+describe('HabitsPage on a phone', () => {
+  beforeEach(() => {
+    onPhone()
+    api.getHabitsSpan.mockResolvedValue(WEEK)
+    api.listFreezes.mockResolvedValue([])
+    api.listHabits.mockResolvedValue([WAKE, READ, RUN, OLD])
+    api.setHabitDay.mockResolvedValue({ day: '2026-11-14', result: 'done' })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it("opens on today's habits, each with a tick for today", async () => {
+    renderPage()
+    const list = await screen.findByRole('list', { name: 'Habits' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(list).getByRole('button', { name: /^Read 30 minutes.*5 of 7/ })).toBeVisible()
+    // Wake up early comes from your data: nothing to tick.
+    expect(within(list).getByRole('button', { name: /^Wake up early: / })).not.toHaveAttribute(
+      'aria-pressed',
+    )
+    const tick = within(list).getByRole('button', { name: /^Read 30 minutes: / })
+    expect(tick).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(tick)
+    expect(tick).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(api.setHabitDay).toHaveBeenCalledWith('read', '2026-11-14', expect.anything()),
+    )
+  })
+
+  it("opens a habit's month large, to tick any of its days", async () => {
+    api.getHabitsSpan.mockResolvedValue({ ...WEEK, span: 'month' })
+    renderPage('/habits?view=month')
+    fireEvent.click(await screen.findByRole('button', { name: /^Physical activity/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Physical activity' })
+    expect(within(sheet).getByRole('button', { name: /15 November/ })).toBeDisabled()
+    fireEvent.click(within(sheet).getByRole('button', { name: /10 November/ }))
+    await waitFor(() =>
+      expect(api.setHabitDay).toHaveBeenCalledWith('run', '2026-11-10', expect.anything()),
+    )
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Streak, notes and target' }))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('habit=run'))
   })
 })

@@ -183,8 +183,8 @@ let lastSaved: { day: string; at: number } | null = null
 
 /**
  * Asks for what the app shows without the computer and nothing else has asked for, which saves it
- * on this device (`lib/offline.ts`): Habits with each habit's own page, what waits in the Inbox,
- * the Library, Prism, and Health, one after another. Then tomorrow's Home and Habits, so the app opens on the new
+ * on this device (`lib/offline.ts`): Habits with each habit's own page, this week's Plan,
+ * what waits in the Inbox, the Library, Prism, and Health, one after another. Then tomorrow's Home and Habits, so the app opens on the new
  * day the next morning even if the computer is still asleep. At most every ten minutes.
  */
 export async function saveForOffline(today: string, tomorrow: string): Promise<void> {
@@ -197,6 +197,7 @@ export async function saveForOffline(today: string, tomorrow: string): Promise<v
     await listLibraryTitles()
     await listLibraryTopics()
     await getHabitsSpan('month', today)
+    await loadPlanPage(weekStart(today))
     await loadPrismPage(today)
     await loadBalancePage(today)
     await loadSeasonPage(today)

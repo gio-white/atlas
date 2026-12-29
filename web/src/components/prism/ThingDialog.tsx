@@ -7,6 +7,7 @@ import { useChange } from '@/components/prism/useChange'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -209,18 +210,16 @@ export function ThingDialog({
             </div>
           </fieldset>
         </div>
-        <div className="flex flex-col gap-3">
-          {error !== null && <PageError message={error} />}
-          <div className="season-buttons">
-            <Button disabled={saving} onClick={() => void save()}>
-              Save
-            </Button>
-            <Button variant="destructive" disabled={saving} onClick={() => void stop()}>
-              Stop counting in {here.name}
-            </Button>
-          </div>
-          <p className="text-xs text-muted">Changes count for past days too.</p>
-        </div>
+        {error !== null && <PageError message={error} />}
+        <p className="text-xs text-muted">Changes count for past days too.</p>
+        <DialogActions className="md:flex-row-reverse md:justify-end">
+          <Button variant="destructive" disabled={saving} onClick={() => void stop()}>
+            Stop counting in {here.name}
+          </Button>
+          <Button disabled={saving} onClick={() => void save()}>
+            Save
+          </Button>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )

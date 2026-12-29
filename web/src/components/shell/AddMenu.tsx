@@ -9,26 +9,33 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 /** The header's Add button: what the open page creates (`useHeaderAdd`), then a task for the
- * Inbox and an entry for a metric, which it offers everywhere. */
+ * Inbox and an entry for a metric, which it offers everywhere. `round` is the + alone, for a phone. */
 export function AddMenu({
   pageActions,
   onTask,
   onEntry,
+  round = false,
 }: {
   pageActions: AddAction[]
   onTask: () => void
   onEntry: () => void
+  round?: boolean
 }) {
   return (
     // Not modal: its items open dialogs, and a modal menu closing under a dialog leaves the
     // page unclickable once that dialog closes.
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button type="button" className="add-pill press rounded-full px-3.5 font-semibold">
-          <Plus className="size-4" aria-hidden />
-          Add
+        <Button
+          type="button"
+          aria-label={round ? 'Add' : undefined}
+          className={cn('add-pill press font-semibold', round ? 'size-11 shrink-0 px-0' : 'px-3.5')}
+        >
+          <Plus className={round ? 'size-5' : 'size-4'} aria-hidden />
+          {!round && 'Add'}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

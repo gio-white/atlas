@@ -138,11 +138,16 @@ const PULLS: Record<EnergyPartKind, string> = {
 /** A part under this is worth naming: your usual scores 75. */
 const PULLS_BELOW = 70
 
+/** An energy level as one word. */
+export function energyWord(level: number): string {
+  return level >= 80 ? 'High' : level >= 60 ? 'Fair' : 'Low'
+}
+
 /** The level in a few words: "High", "Fair, after a short night". */
 export function energyNote(energy: Energy): string {
   const { level, parts } = energy
   if (level === null) return 'No data for last night'
-  const word = level >= 80 ? 'High' : level >= 60 ? 'Fair' : 'Low'
+  const word = energyWord(level)
   const lost = (part: EnergyPart) => part.share * (100 - part.score)
   const [most] = parts.filter((part) => part.score < PULLS_BELOW).sort((a, b) => lost(b) - lost(a))
   return most === undefined ? word : `${word}, ${PULLS[most.kind]}`

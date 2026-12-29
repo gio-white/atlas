@@ -251,7 +251,10 @@ in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
     queued one, and starting today deletes one that started today, since two can't share a first day. The window says
     both. Pressing the queued one offers **Don't start it**.
 
-On Home: [Energy and Balance](home.md#screens). On a phone the same cards stand under each other.
+On Home: [Energy and Balance](home.md#screens). On a phone the overview has one card,
+**Seven-day averages** (`Averages.tsx`), in place of Energy, Sleep and Screen time: the mean of the last seven days that have a
+figure, and the change from the mean of the seven days before ("↑ 12m", "as before", "no earlier week"). Each figure opens the same details as
+on Home.
 
 ## Tests
 
@@ -260,6 +263,7 @@ On Home: [Energy and Balance](home.md#screens). On a phone the same cards stand 
 - `web/src/lib/prism.test.ts`: the wording, and your own season's focus
 - `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, counting things, importance, starting, queueing
   and replacing a season
+- `web/src/components/prism/Averages.test.tsx`: the averages by date, and against the week before
 - `server/src/port.rs` and `demo.rs`: export, import, and the demo year
 
 `cargo atlas seed --year` loads [a made-up year](../architecture/cli.md#demo-data) to look at it with.

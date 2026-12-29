@@ -20,7 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { ScheduledBlock, TodayQuests, WeekSoFar } from '@/lib/api'
+import type { Plan, ScheduledBlock, TodayQuests, WeekSoFar } from '@/lib/api'
 import { parseIsoDate, weekdayLabel } from '@/lib/dates'
 import { loadPlanPage, viewKey } from '@/lib/pageViews'
 import {
@@ -36,7 +36,7 @@ import {
   weekStart,
 } from '@/lib/timeBlocks'
 import { cn } from '@/lib/utils'
-import { keepView } from '@/lib/viewCache'
+import { keepView, peekView } from '@/lib/viewCache'
 
 import { BlockEmpty, HomeBlock } from './HomeBlock'
 
@@ -63,26 +63,26 @@ const STATE_LABEL: Record<BlockState, string> = {
   missed: BLOCK_STATUS_LABELS.missed,
 }
 
-/** The week's sessions for the shown week, read again whenever Home reloads (`today` changes). */
-function useWeekPlan(monday: string, reloadKey: unknown) {
-  const [blocks, setBlocks] = useState<ScheduledBlock[] | null>(null)
+/** The plan of the shown week, read again whenever Home reloads (`today` changes). */
+export function useWeekPlan(monday: string, reloadKey: unknown): Plan | null {
+  const [plan, setPlan] = useState<Plan | null>(() => peekView(viewKey.plan(monday)))
   useEffect(() => {
     let cancelled = false
     void reloadKey
     loadPlanPage(monday)
-      .then((plan) => {
+      .then((answer) => {
         // Plan opens on the same answer.
-        keepView(viewKey.plan(monday), plan)
-        if (!cancelled) setBlocks(plan.blocks)
+        keepView(viewKey.plan(monday), answer)
+        if (!cancelled) setPlan(answer)
       })
       .catch(() => {
-        if (!cancelled) setBlocks(null)
+        if (!cancelled) setPlan(null)
       })
     return () => {
       cancelled = true
     }
   }, [monday, reloadKey])
-  return blocks
+  return plan
 }
 
 const arrow =
@@ -120,7 +120,7 @@ export function WeekCard({
 
   // The As of day comes from Home's own read of today, so it shows even if the week fails.
   const onDay = (day: string) =>
-    sessionsOn(today !== null && day === today.date ? today.blocks : (plan ?? []), day)
+    sessionsOn(today !== null && day === today.date ? today.blocks : (plan?.blocks ?? []), day)
   const waiting = [...(today?.unconfirmed ?? [])].sort((a, b) =>
     a.block.start_at.localeCompare(b.block.start_at),
   )

@@ -2,6 +2,7 @@ import { Check, Flag, Layers, X } from 'lucide-react'
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useMemo,
@@ -70,6 +71,8 @@ type GridProps = {
   onAnswer?: (item: ScheduledBlock, answer: Answer) => void
   onNudge?: (item: ScheduledBlock, days: number, minutes: number) => void
   onDue?: (task: QuestTask) => void
+  /** A button at the top: beside a single day's date, or in the corner over the hours. */
+  tool?: ReactNode
 }
 
 /**
@@ -102,6 +105,9 @@ export function PlanGrid(props: GridProps) {
     minWidth: days.length > 1 ? 760 : undefined,
   }
 
+  // On a phone a single day's date starts over the hours.
+  const headAcross = days.length === 1 && props.tool !== undefined
+
   // Open near the current time (other days: their first session, else 8:00), and on narrow screens
   // with today's column in view. Runs again when the days change, not on every update.
   const shown = days.join()
@@ -129,10 +135,14 @@ export function PlanGrid(props: GridProps) {
         data-plan-scroller
       >
         <div className="grid" style={columns}>
-          <div
-            data-plan-head
-            className="sticky top-0 left-0 z-40 border-b border-line/60 bg-[var(--glass-solid)] backdrop-blur-xl"
-          />
+          {!headAcross && (
+            <div
+              data-plan-head
+              className="sticky top-0 left-0 z-40 grid place-items-center border-b border-line/60 bg-[var(--glass-solid)] backdrop-blur-xl"
+            >
+              {props.tool}
+            </div>
+          )}
           {days.map((date) => (
             <DayHead
               key={date}
@@ -148,6 +158,7 @@ export function PlanGrid(props: GridProps) {
               )}
               calendars={calendars}
               onDue={props.onDue}
+              tool={props.tool}
             />
           ))}
 
@@ -195,6 +206,7 @@ function DayHead({
   events,
   calendars,
   onDue,
+  tool,
 }: {
   ref?: React.Ref<HTMLDivElement>
   date: string
@@ -207,8 +219,10 @@ function DayHead({
   events: CalendarEvent[]
   calendars: Map<number, CalendarLook>
   onDue?: (task: QuestTask) => void
+  tool?: ReactNode
 }) {
   const heading = dayHeading(date)
+  const across = alone && tool !== undefined
   const chips = [
     ...due.map((task) => ({ kind: 'due' as const, task })),
     ...events.map((event) => ({ kind: 'event' as const, event })),
@@ -218,19 +232,27 @@ function DayHead({
     <div
       ref={ref}
       data-testid={`day-head-${date}`}
-      className="sticky top-0 z-30 flex flex-col gap-1.5 border-b border-l border-line/60 bg-[var(--glass-solid)] px-2 pt-2.5 pb-2 backdrop-blur-xl"
+      data-plan-head={across || undefined}
+      className={cn(
+        'sticky top-0 z-30 flex flex-col gap-1.5 border-b border-l border-line/60 bg-[var(--glass-solid)] px-2 pt-2.5 pb-2 backdrop-blur-xl',
+        across && 'col-span-2 border-l-0 pt-1.5 pr-1.5',
+      )}
     >
       <span className="sr-only">{heading.full}</span>
       {alone ? (
-        <div className="flex items-baseline justify-between gap-2 px-1 text-xs" aria-hidden>
-          <span className={cn('font-medium', isToday ? 'text-accent' : 'text-ink')}>
+        <div className="flex items-center gap-2 px-1 text-xs">
+          <span
+            className={cn('font-medium', across && 'text-sm', isToday ? 'text-accent' : 'text-ink')}
+            aria-hidden
+          >
             {heading.full}
           </span>
-          <span className="text-muted tabular-nums">
+          <span className="ml-auto text-muted tabular-nums" aria-hidden>
             {total !== undefined && total.planned_minutes > 0
               ? `${formatMinutes(total.planned_minutes)} planned`
               : 'Nothing planned'}
           </span>
+          {tool}
         </div>
       ) : (
         <>

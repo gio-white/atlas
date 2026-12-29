@@ -103,15 +103,14 @@ with its settings in `web/src/lib/homeHero.ts`. The background you pick fills th
 stays put while you scroll; the hero and the cards float over it, and the header floats over the
 hero with no bar behind it. On Home the header holds only **Style**, **Speak** and **Add**: the
 date (*As of*) sits beside the dial, or in the month on a wide screen. The focus tools are on their
-own page, [Tools](focus.md#screens).
+own page, [Tools](focus.md#screens). All of this is from 48rem; a phone has [its own arrangement](#on-a-phone).
 
 **Hero** (`HomeHero.tsx`), full width under the header:
 
 - **Layout**: the quote on the picture itself, then glass panes. From lg (64rem) they are one row,
   gap 20px, in the shares 0.98 : 1.72 : 1.12: the month, your day, and Sleep above Screen time
   above Energy (`StatusStack`). Below lg your day comes first with the month under it, and Sleep, Screen time and Energy are
-  cards of their own; a phone has no month. Content fills the screen, 24px from its edges (16px on
-  phones).
+  cards of their own. Content fills the screen, 24px from its edges.
 - **Quote** (`quoteOfTheDay` in `homeHero.ts`): one a day from a fixed list, with its author and the
   work it is from; only lines whose source is known. It has no pane, so it stays apart from the day,
   and keeps room for two lines so a longer one moves nothing. From md it sits beside the header's
@@ -162,7 +161,7 @@ own page, [Tools](focus.md#screens).
     part's score beside what it is compared with, the part that counts most first. Narrower than lg it is the
     same low card under Screen time.
 - Behind everything, the background, under a light veil of the canvas colour so text stays
-  readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`) opens **Home background**: the three focus scenes (Dusk,
+  readable. **Style** in the header (a palette icon, Home only; `StyleButton.tsx`; on a phone **Choose** in Settings → Appearance) opens **Home background**: the three focus scenes (Dusk,
   Sea, Night), **Yours** once you have a photo, and **Plain** (no picture), each as a thumbnail;
   **Use your own photo** (or **Replace your photo**) and **Remove your photo**. A photo that
   cannot be read says "Couldn't use that image. Try a JPEG or PNG." Removing your photo while it
@@ -244,8 +243,8 @@ and comes back with the dock, which stays while its menu is open and while Atlas
 
 **Cards**, in rows: below `lg` **Sleep** and **Screen time**, side by side from `md` (from `lg` they are
 in the hero); **This week** and **Habits** side by side from `lg` (1.42 : 1, or 1.12 : 1 while Habits has
-four columns); the Challenge event card while one runs; and **Quests**. On a phone
-they are one column in that order. Each card is a pane of liquid glass over the background
+four columns); the Challenge event card while one runs; and **Quests**. A phone
+has [its own order](#on-a-phone). Each card is a pane of liquid glass over the background
 (`HomeBlock`, [design system](../product/design-system.md#liquid-glass)), with no drawn edge; solid
 surfaces inside it turn translucent and lose their outline. Every card has an icon and a title (one
 line), which links into its section where there is one, and a small chip on the right. Cards in one
@@ -400,6 +399,22 @@ window and fades after five seconds (`StatusToast`), so the cards never move for
 
 Route inventory with status: [navigation](../product/navigation.md).
 
+### On a phone
+
+Under 48rem Home is `PhoneHome.tsx` ([decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md)): about half as
+long, from the same request. In order:
+
+1. **Now**: the dial, small and without its list (`DayDial compact`), beside what is on or next and **Start**.
+2. **Did it happen?**: the oldest session without an answer, with **Yes**, **No** and **Plan again**, and how many more wait.
+3. **Habits**: the tiles, three by two, and the Challenge event card while one runs.
+4. **This week**: a bar per day for what it holds, filled as far as it is done. Press a day for its sessions.
+5. **Sleep, Screen time, Energy** (`PhoneFigures.tsx`): three figures in one card; each opens its detail window.
+6. **Quests**: a pinned goal per line with its progress and next step, to tick or to start. **Prioritise** picks them.
+7. **Balance**: the figure, the index and the lowest area, leading to its page.
+8. The quote.
+
+The header holds the date and Add. The background is picked in Settings → Appearance.
+
 ## Tests
 
 Scenarios are whole conversations with the server ([testing](../development/testing.md)).
@@ -458,6 +473,7 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `web/src/components/quests/time/execution.test.tsx` — Home's sessions on This week: time range
   and path, Session done never completes the task, Outcome achieved from the More menu, a past session
   answered with Yes or No
+- `web/src/components/home/PhoneHome.test.tsx` — a phone's question about the oldest session without an answer
 
 ## Status
 
@@ -468,5 +484,6 @@ blocks, habit tiles, [decision 0031](../decisions/0031-home-is-the-day-on-a-dial
 24 December 2026, [decision 0034](../decisions/0034-curved-rail-and-pinned-goals.md); three wide rows, square
 habits, a line per goal, 27 December 2026, [decision 0037](../decisions/0037-designs-start-in-the-playground.md); the orb in the dock with its menu round
 it, 27 December 2026, [decision 0040](../decisions/0040-the-orb-is-the-middle-of-the-dock.md)).
-Balance and Energy came with [Prism](prism.md)'s screens the same day. Not built: a denser phone Home. Open notes for the next draft are in
+The phone's own arrangement, 28 December 2026, [decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md).
+Balance and Energy came with [Prism](prism.md)'s screens the same day. Open notes for the next draft are in
 [design changes](../development/design-changes.md#open-notes).

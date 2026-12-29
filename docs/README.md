@@ -93,7 +93,9 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/components/home/GoalLine.tsx` | `docs/domain/home.md`, `docs/domain/quests.md` |
 | `web/src/components/home/ChallengeBlock.tsx` | `docs/domain/home.md`, `docs/domain/challenges.md` |
 | `web/src/components/home/BalanceCard.tsx`, `web/src/components/home/EnergyLine.tsx` | `docs/domain/home.md`, `docs/domain/prism.md` |
+| `web/src/components/home/PhoneFigures.tsx` | `docs/domain/home.md`, `docs/domain/prism.md` |
 | `web/src/components/home/*` | `docs/domain/home.md` |
+| `web/src/components/phone/*` | `docs/product/design-system.md`, `docs/domain/home.md`, `docs/domain/habits.md`, `docs/domain/time-blocks.md` |
 | `web/src/components/prism/*` | `docs/domain/prism.md`, `docs/product/design-system.md` |
 | `web/src/pages/prism/*` | `docs/domain/prism.md`, `docs/product/navigation.md` |
 | `web/src/lib/prism.ts` | `docs/domain/prism.md` |
@@ -132,7 +134,7 @@ blocked commit should review, so keep it a plain two-column table.
 | `web/src/lib/habitMatrix.ts` | `docs/domain/habits.md` |
 | `web/src/components/habits/matrix/*` | `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/motion.ts` | `docs/product/design-system.md`, `docs/decisions/0026-habits-glass-matrix.md` |
-| `web/src/lib/useMediaQuery.ts` | `docs/domain/habits.md`, `docs/domain/home.md` |
+| `web/src/lib/useMediaQuery.ts` | `docs/product/design-system.md`, `docs/domain/habits.md`, `docs/domain/home.md` |
 | `web/src/lib/habitForm.ts` | `docs/domain/habits.md` |
 | `web/src/pages/HealthPage.tsx`, `HealthPage.test.tsx` | `docs/domain/health.md`, `docs/product/navigation.md` |
 | `web/src/components/health/*` | `docs/domain/health.md` |

@@ -51,9 +51,10 @@ export function signalFor(panel: Panel): VoicePhase {
  * The header's mic, on every page: tap to start, tap again to send (Esc cancels). The recording
  * becomes 16 kHz WAV in the browser and goes to the Inbox, where the local speech server turns
  * it into text and Atlas splits it into items. A panel floats under the header while it listens
- * and until the items are ready, so nothing on the page moves.
+ * and until the items are ready, so nothing on the page moves. With `inOrb` the orb is the button
+ * (a phone), and this only listens and shows the panel.
  */
-export function VoiceButton() {
+export function VoiceButton({ inOrb = false }: { inOrb?: boolean }) {
   const { pathname } = useLocation()
   const reduced = useReducedMotion() === true
   const [panel, setPanel] = useState<Panel>({ phase: 'idle' })
@@ -204,27 +205,29 @@ export function VoiceButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onMic}
-        disabled={busy}
-        aria-pressed={listening}
-        aria-label={listening ? 'Stop and send' : 'Speak to Atlas'}
-        title={listening ? 'Stop and send (Enter)' : 'Speak to Atlas'}
-        className={cn(
-          'voice-pill press inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-semibold hover:brightness-110 focus-visible:outline-none disabled:opacity-70 md:min-w-24 md:px-3.5',
-          listening && 'voice-pill-listening',
-        )}
-      >
-        {busy ? (
-          <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
-        ) : listening ? (
-          <Square className="size-3.5 fill-current" aria-hidden />
-        ) : (
-          <Mic className="size-4" aria-hidden />
-        )}
-        <span className="sr-only md:not-sr-only">{listening ? 'Send' : 'Speak'}</span>
-      </button>
+      {!inOrb && (
+        <button
+          type="button"
+          onClick={onMic}
+          disabled={busy}
+          aria-pressed={listening}
+          aria-label={listening ? 'Stop and send' : 'Speak to Atlas'}
+          title={listening ? 'Stop and send (Enter)' : 'Speak to Atlas'}
+          className={cn(
+            'voice-pill press inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-semibold hover:brightness-110 focus-visible:outline-none disabled:opacity-70 md:min-w-24 md:px-3.5',
+            listening && 'voice-pill-listening',
+          )}
+        >
+          {busy ? (
+            <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
+          ) : listening ? (
+            <Square className="size-3.5 fill-current" aria-hidden />
+          ) : (
+            <Mic className="size-4" aria-hidden />
+          )}
+          <span className="sr-only md:not-sr-only">{listening ? 'Send' : 'Speak'}</span>
+        </button>
+      )}
 
       <div
         aria-live="polite"

@@ -148,7 +148,7 @@ function Tile({
             : undefined
       }
       className={cn(
-        'press relative grid size-20 place-items-center rounded-full focus-visible:outline-none disabled:opacity-60',
+        'press relative grid size-20 place-items-center rounded-full max-md:size-16 max-[23.5rem]:size-14 focus-visible:outline-none disabled:opacity-60',
         done ? 'text-done' : 'text-[var(--glass-ink-dim)] hover:text-ink',
       )}
     >
@@ -167,7 +167,7 @@ function Tile({
 
   return (
     <li
-      className="habit-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-tile px-1 py-3 md:px-2"
+      className="habit-tile flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-tile px-1 py-2 md:px-2 md:py-3"
       data-done={done}
     >
       {kind === 'none' ? (

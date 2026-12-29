@@ -97,7 +97,7 @@ export function PinnedQuests({
 }
 
 /** Which goals are on Home, and in which order. Each change is saved as you make it. */
-function Prioritise({
+export function Prioritise({
   quests,
   onChanged,
 }: {

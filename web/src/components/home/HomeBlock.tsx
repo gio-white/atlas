@@ -23,7 +23,7 @@ const TONE_TEXT: Record<BlockTone, string> = {
  * message instead of its content. `to` makes the heading the doorway into its section;
  * `action` adds a separate link on the right ("Earlier notes"), and `aside` a quiet figure there
  * ("3 of 6 done") as a small chip, and `control` a small control there (the Day / Week switch).
- * `icon` sits before the title in the block's `tone`. `expand` adds a small button at the far
+ * `icon` sits before the title in the block's `tone` (a phone's titles have none). `expand` adds a small button at the far
  * right that opens the block's detail window.
  */
 export function HomeBlock({
@@ -63,7 +63,7 @@ export function HomeBlock({
       radius={32}
       aria-labelledby={headingId}
       className={cn(
-        'relative flex flex-col gap-3 rounded-card p-4 md:gap-4 md:p-6 lg:px-5.5 lg:py-5',
+        'relative flex flex-col gap-3 rounded-card p-4 max-md:rounded-[28px] md:gap-4 md:p-6 lg:px-5.5 lg:py-5',
         className,
       )}
     >
@@ -73,7 +73,7 @@ export function HomeBlock({
           className="flex min-w-0 items-center gap-2 text-base font-semibold whitespace-nowrap text-ink"
         >
           {Icon !== undefined && (
-            <Icon className={cn('size-5 shrink-0', TONE_TEXT[tone])} aria-hidden />
+            <Icon className={cn('size-5 shrink-0 max-md:hidden', TONE_TEXT[tone])} aria-hidden />
           )}
           {to === undefined ? (
             title

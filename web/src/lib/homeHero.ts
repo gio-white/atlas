@@ -21,8 +21,12 @@ export function readHeroBackground(): HeroBackground {
   return isHeroBackground(value) ? value : DEFAULT_HERO_BACKGROUND
 }
 
+/** Fired when you pick another background, for the one behind the other pages. */
+export const HOME_BACKGROUND_EVENT = 'atlas:home-background'
+
 export function persistHeroBackground(value: HeroBackground): void {
   writeStored(HERO_BACKGROUND_STORAGE_KEY, value)
+  window.dispatchEvent(new Event(HOME_BACKGROUND_EVENT))
 }
 
 /** What to draw: your own photo only once it has loaded, else the default scene. */

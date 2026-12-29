@@ -87,7 +87,7 @@ and `/week` redirect to `/habits`.
   same warm glass pill as the dock under the active tab, gliding when you switch. Quests sets
   **Plan** apart with a thin divider, and its **Inbox** tab carries the count. Habits' tabs are
   **Habits** and **Challenges**. Each tab has its own address, so links and the back button work.
-  On a phone the tabs take the header's second row and scroll sideways if they must. Detail pages
+  On a phone they have shorter names (Main, Side, Week, Screen) and scroll sideways if they must. Detail pages
   (a side quest, a habit) show no tabs. Every page sits over the background
   chosen for Home.
 - **Page title** (`TitleTrail` in `Header.tsx`, from `pageTitle` in `web/src/lib/nav.ts`): every
@@ -99,10 +99,14 @@ and `/week` redirect to `/habits`.
   holds only the way back up, each part a link with a chevron after it: **Quests › Side quests ›**.
   Pointing at the title plays the icon's motion. In the page body a page keeps its name only as a
   screen-reader heading (`PageHeader`, `HabitsHeader`), then its short
-  description and actions. On a phone the title takes the header's second row; where there are
-  tabs, the tabs take it and the title is for screen readers only.
-- **Header**: the same compact row on every page but Home: the date as a frosted capsule ("Mon,
-  21 Dec 2026"; "21 Dec 2026" on phones), which is also the **As of** control; the page title and
+  description and actions. On a phone, where there are
+  tabs, the title is for screen readers only.
+- **Header on a phone** (`PhoneHeader.tsx`, under 48rem, [decision 0041](../decisions/0041-a-phone-has-its-own-arrangement.md)): one row, 68px
+  high on every page: the section's tabs, or the title, and **Add** as a round + button. Home shows the date there. While
+  another day is chosen the date and **Back to today** take the place of the tabs, except on Plan, which shows its own
+  day. **Focus** and **Full screen** are in the orb's menu and on Tools; **Speak** is the orb, or a button here while the orb is off.
+- **Header** from 48rem (`Header.tsx`): the same compact row on every page but Home: the date as a frosted capsule ("Mon,
+  21 Dec 2026"), which is also the **As of** control; the page title and
   section tabs (above); **Focus**, **Full screen**, **Speak**, and **Add**. A fading hairline runs under it. On Home the date moves beside the
   dial (still the **As of** control; on a wide screen the month has it), so Home's header holds
   **Style**, **Full screen**, **Speak**, and **Add**. It sticks
@@ -121,14 +125,13 @@ and `/week` redirect to `/habits`.
     (`FullscreenButton.tsx`, `useFullscreen.ts`). It is a round glass icon button whose arrows point
     out, then in. **F** does the same, except while you type, with a modifier key, or with a dialog
     or menu open; Esc also leaves, as in any browser. Full screen lasts as you move between pages.
-    The button is not shown where the browser has no full screen for pages (iPhone Safari), nor in
-    the header of a phone narrower than 380px.
+    The button is not shown where the browser has no full screen for pages (iPhone Safari).
   - **Speak** records a voice capture for the Inbox: a glowing cyan glass pill (solid cyan in
     light), red while it listens, with a floating panel under the header
     ([capture](../domain/capture.md#screens)).
   - **Add** (a quiet pill) opens a menu. First comes what
     the open page creates (`useHeaderAdd`): **Ambition** and **Goal** on Main quests, **Side quest**, **Habit**,
-    **Challenge**, **Title** in the Library, **Metric** in Settings → Metrics. Then, everywhere, **Task** (a one-field dialog that adds the title to the Inbox,
+    **Challenge**, **Title** in the Library, **Session** on Plan (on a phone), **Metric** in Settings → Metrics. Then, everywhere, **Task** (a one-field dialog that adds the title to the Inbox,
     like the Inbox's own capture field) and **Entry** (the New entry dialog,
     [trackers and entries](../domain/trackers-and-entries.md#screens)).
 - **A new day**: without `?on=`, an open tab moves on to the new day at midnight, or when you come
@@ -167,7 +170,7 @@ and `/week` redirect to `/habits`.
 | `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
 | `/tools` | Tools: the focus space's Clock, Timer, Music and Image as cards with a small picture each; one press opens it full screen ([focus](../domain/focus.md#screens)) | implemented |
-| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (In the dock or Off), and dock (Hide until needed or Always show), all kept on this device | implemented |
+| `/settings/appearance` | Settings → Appearance: theme (dark or light), colour, clock style (Flip or Plain, live previews), cards (Frosted or Solid), orb (In the dock or Off), and dock (Hide until needed or Always show); on a phone also the Home background, which a wider screen picks with Style on Home; all kept on this device | implemented |
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: your iPhone's connection, what it sent, your past from a Health file, device names | implemented |
