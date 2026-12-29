@@ -10,7 +10,7 @@ const MARGIN = 34
 
 /**
  * The prism: a corner per area, three to eight. The outer ring is 100, and what an area does past
- * it turns gold, as a habit past its target does. An area without a score has no point, so the
+ * it turns lighter, as a habit past its target does. An area without a score has no point, so the
  * shape goes past it. With `onPick` each corner is a button; without, the figure is a picture and
  * what is around it must say the scores.
  */

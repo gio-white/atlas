@@ -208,7 +208,7 @@ and comes back with the dock, which stays while its menu is open and while Atlas
 - **First level**: Quests (what waits in the Inbox and the sessions to answer), Habits (those left
   today), Prism, Library, Tools, Sound, Add, and Settings. The counts are read for today whenever it
   opens (`useWaiting.ts`). Settings goes to its page; the others open their own sections:
-  - Quests, Habits, Prism and Library: the section's tabs (`SECTIONS` in `lib/nav.ts`). While sessions wait
+  - Quests, Habits, Prism and Library: the section's tabs (`SECTIONS` in `lib/nav.ts`), with Balance and Season after Prism's Overview. While sessions wait
     for an answer, Quests has **To answer**, which goes to This week on Home.
   - Tools: Clock, Timer, Music, Image and **All tools**. Timer opens one more level: 25, 45 or 60 minutes,
     and first of all the session that is on or starts within the hour (`sessionTimerLink`).
@@ -341,7 +341,7 @@ fill the rest beside it. In reading order:
    day, not only the tiles.
    - *A tile*: a ring cut into one piece per day the habit's target asks for, filled as you do them,
      with the habit's icon inside (a check once done today, and the tile is tinted). Days past the target
-     fill a second, thin gold ring outside it, with "+1" after "5 of 5" (`target.extra`,
+     fill a second, thin, lighter ring outside it, with "+1" after "5 of 5" (`target.extra`,
      [habits](habits.md#target-and-pace)). The flame shows the streak from 2 up. The icon comes from
      the data the habit reads, else words in its name, else its time of day (`lib/habitIcon.ts`).
    - *Pressing the ring* ticks or unticks the *As of* day; a data habit's opens its day menu, and a

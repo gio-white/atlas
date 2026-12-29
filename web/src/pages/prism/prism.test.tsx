@@ -5,9 +5,18 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Area, AreaFocus, AreaScore, AreaSuggestion, PrismView, Season } from '@/lib/api'
+import type {
+  Area,
+  AreaFocus,
+  AreaScore,
+  AreaSuggestion,
+  HealthView,
+  PrismView,
+  Season,
+} from '@/lib/api'
 import { todayIso } from '@/lib/utils'
 import { forgetViews } from '@/lib/viewCache'
+import { onPhone } from '@/test/phone'
 
 import { BalancePage } from './BalancePage'
 import { PrismPage } from './PrismPage'
@@ -76,6 +85,7 @@ const steps: AreaSuggestion = {
 let seasons: Season[]
 let suggestions: AreaSuggestion[]
 let importance: number
+let health: HealthView | null
 let areas: Area[]
 let sent: { method: string; path: string; body: unknown }[]
 
@@ -114,6 +124,7 @@ function answer(path: string): unknown {
   if (path.startsWith('/views/prism/seasons')) return []
   if (path.startsWith('/views/prism')) return prism
   if (path === '/areas') return areas
+  if (path.startsWith('/health/view')) return health
   if (path.startsWith('/views/energy')) return { ...prism.energy, trend: [] }
   if (path.startsWith('/seasons')) return seasons
   if (path.startsWith('/area-links/suggestions')) return suggestions
@@ -143,6 +154,7 @@ beforeEach(() => {
   seasons = [running]
   suggestions = []
   importance = 3
+  health = null
   areas = prism.areas.map(({ slug, name }, position) => ({
     slug,
     name,
@@ -197,7 +209,7 @@ function open(path: string) {
 }
 
 describe('Prism', () => {
-  it('shows the index, the season, and energy, and says when the Library could not load', async () => {
+  it('shows the index, the season, and energy, and says when Health could not load', async () => {
     seasons = [queued, running]
     open('/prism?on=2026-12-20')
     const balance = within(await screen.findByRole('region', { name: 'Balance' }))
@@ -210,13 +222,46 @@ describe('Prism', () => {
     )
     const season = within(screen.getByRole('region', { name: 'Winter Arc' }))
     expect(season.getByText('Day 88 of 90')).toBeInTheDocument()
+    expect(season.getByText('days left')).toHaveTextContent('2 days left')
+    expect(season.getByRole('link', { name: 'Winter Arc' })).toHaveAttribute(
+      'href',
+      '/prism/season?on=2026-12-20',
+    )
     expect(season.getByText('Glow Up starts on 30 Dec')).toBeInTheDocument()
     expect(
       within(screen.getByRole('region', { name: 'Energy' })).getByText('High'),
     ).toBeInTheDocument()
     expect(
-      within(screen.getByRole('region', { name: 'Library' })).getByText(/Couldn’t load/),
+      within(screen.getByRole('region', { name: 'Health' })).getByText(/Couldn’t load/),
     ).toBeInTheDocument()
+  })
+
+  it('has your heart and your steps, and says when nothing has arrived', async () => {
+    const figure = (kind: 'resting_heart_rate' | 'steps', value: number) => ({
+      kind,
+      values: [null, value],
+      average: value,
+      usual: null,
+      change: null,
+    })
+    health = {
+      as_of: '2026-12-20',
+      days: ['2026-12-19', '2026-12-20'],
+      nights: [null, null],
+      average_asleep: null,
+      usual_asleep: null,
+      figures: [figure('steps', 8411), figure('resting_heart_rate', 52)],
+    }
+    open('/prism')
+    const card = within(await screen.findByRole('region', { name: 'Health' }))
+    expect(card.getByText('Resting heart rate')).toHaveTextContent('Resting heart rate 52 bpm')
+    expect(card.getByText('Steps')).toHaveTextContent('Steps 8,411')
+
+    cleanup()
+    forgetViews()
+    health = { ...health, figures: [] }
+    open('/prism')
+    expect(await screen.findByText(/Nothing has arrived yet/)).toBeInTheDocument()
   })
 
   it('counts a single new thing in its suggested area with one press', async () => {
@@ -366,7 +411,38 @@ describe('Setting up what counts', () => {
   })
 })
 
+describe('Balance on a phone', () => {
+  beforeEach(onPhone)
+
+  it('says what you pressed under the figure, and leads to what counts in it', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    open('/prism/balance')
+    fireEvent.click(await screen.findByRole('button', { name: 'Health, 89' }))
+    const line = screen.getByRole('button', { name: /What counts/ })
+    expect(line).toHaveTextContent('Health 89')
+    expect(line).toHaveTextContent(/of your balance/)
+    fireEvent.click(line)
+    expect(scrolled.mock.contexts[0]).toBe(screen.getByRole('region', { name: 'Health' }))
+  })
+})
+
 describe('Season', () => {
+  it('has the running one only in the card above, with its description', async () => {
+    seasons = [queued, running]
+    open('/prism/season')
+    const card = within(await screen.findByRole('region', { name: 'Winter Arc' }))
+    expect(card.getByText('days left')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Winter Arc/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Soft Life/ })).toBeInTheDocument()
+    cleanup()
+
+    seasons = []
+    forgetViews()
+    open('/prism/season')
+    expect(await screen.findByRole('button', { name: /^Winter Arc/ })).toBeInTheDocument()
+  })
+
   it('changes the running season, and moves the one right behind it along', async () => {
     seasons = [queued, running]
     open('/prism/season')

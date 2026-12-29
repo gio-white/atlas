@@ -224,23 +224,27 @@ and Health are the others ([navigation](../product/navigation.md)). Everything s
 in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
 
 - **The figure** (`Figure.tsx`): a corner per area, in their order, with rings at 25, 50, 75 and 100. What an area does past
-  100 is gold. An area without a score has a dashed point and the shape goes past it.
+  100 is a lighter tint of your colour (`--over`); yellow is Energy's alone. An area without a score has a dashed point and the shape goes past it.
 - **Overview** (`/prism`, `PrismPage.tsx`): cards.
   - *Not counted in any area yet*: one line until each thing has an area or is left out. A single thing with
     a suggested area takes one press ("Count it in Fitness"). **Choose where** lists them, each with its suggested area to
     change, or **Doesn’t count**; the ones without an answer stay as they are. Each is added with importance 3. What you
     left out can still be added on Balance.
   - *Balance*: the figure, the index, its change, the lowest area.
-  - *The season*: its day, description, focus as shares, and what comes next. Without one, what a season is.
-  - *Energy*: the level, a word for it, 28 days as bars; a press opens its parts. The word is High from 80, Fair
+  - *The season*: its day, description, time left, focus as shares, and its last day or what comes next; its name opens Season. Without one,
+    what a season is. The time left is a ring (`SeasonParts.tsx`): a line a day, clockwise from the top, the days
+    gone faint, today in your colour, the days left bright and counted in the middle ("Last day" on the last). Past 90 days a line stands for
+    more than one.
+  - *Energy*: the level, a word for it, 28 days as bars; a press opens its parts, with a link to Health under them. The word is High from 80, Fair
     from 60, Low under it, then the part below 70 that takes the most points, if any ("Fair, heart rate above
     usual"; against a High it says "though your heart rate is above usual").
-  - *Balance over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Library* (finished this month, in
-    progress, wishlist).
+  - *Balance over 90 days*, *Sleep* and *Screen time* (Home's own low cards), and *Health*
+    (`HealthCard.tsx`): resting heart rate, heart rate variability, and steps of the day shown, or that nothing has arrived yet. The
+    Library has its own page and a card on This week.
 - **Balance** (`/prism/balance`, `BalancePage.tsx`): the figure with corners to press; the areas as bars to 150 with a mark at
   100, "Main focus" on the season's main ones; the open area (`?area=`, the lowest at first); the last 30 days, 90 days, or
   year (`TrendCard.tsx`) with that area in your colour and your balance in ink; and the last seasons from their first day's index to their last.
-  - *The open area*: its share of your balance, how many points are past 100 (what the gold shows), and what counts in it with
+  - *The open area*: its share of your balance, how many points are past 100 (what the lighter tint shows), and what counts in it with
     importance, share, and score. Minus and plus change the importance at once; scores follow after the last press,
     for past days too. A row keeps its place while you change it. Its parts (sub-areas) with their scores stand above.
   - *Edit*, on the areas (`AreasDialog.tsx`): add an area, move it in the order, and open one to rename it, change its
@@ -249,12 +253,15 @@ in `web/src/lib/prism.ts`. A score is written whole; without one it is "—".
   - *Add*, on the open area (`AddThingDialog.tsx`): everything that doesn't count there, what counts nowhere first.
   - *A thing's name* (`ThingDialog.tsx`): what it is asked for there (the usual, or your own amount and rhythm), its
     part of the area, the other areas it counts in, and **Stop counting in Fun**.
+  - *On a phone* a line under the figure names the area you pressed, with its change and share, since the open
+    area starts a screen further down; **What counts** goes there.
 - **Season** (`/prism/season`, `SeasonPage.tsx`): always from today on, whatever day is chosen. The header then shows
   today and can't be changed here; the page says which day the others stay on, and going back returns to it.
-  - *The running one* (`SeasonNow.tsx`): its day, focus, and last day. **Change** sets its name, length (from today's day
+  - *The running one* (`SeasonNow.tsx`): its day, description, time left as on the overview, focus, and last day. **Change** sets its name, length (from today's day
     on), and focus; the one waiting right behind it moves along. **End it** (quiet red in its window) makes yesterday its last day; before
     it has a week, it is deleted.
-  - *Six presets*, each with the shape of its focus. The running one and the next one say so.
+  - *Six presets*, each with the shape of its focus. The running one is only in the card above, so they are five then; the next one says
+    when it starts.
   - *Make your own*: a name and up to three main areas (5, the others 2). **Full control** sets each area from 0 to 5 and the
     length from 30 to 180 days. What is shown is what is sent, as `focus`.
   - *The window* before it starts: **After Winter Arc** queues it for the day after the running one's planned end; **Start
@@ -272,7 +279,7 @@ on Home.
 - `server/src/prism/score.rs`, `energy.rs`, `links.rs`: the rules, beside the code
 - `server/tests/scenarios/prism.jsonl`: every route
 - `web/src/lib/prism.test.ts`: the wording, and your own season's focus
-- `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, counting things, importance, starting, queueing
+- `web/src/pages/prism/prism.test.tsx`: the three pages: what they show, Balance on a phone, counting things, importance, starting, queueing
   and replacing a season
 - `web/src/components/prism/Averages.test.tsx`: the averages by date, and against the week before
 - `server/src/port.rs` and `demo.rs`: export, import, and the demo year

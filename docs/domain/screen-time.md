@@ -180,7 +180,7 @@ In `server/src/screen/`:
 
 - **Last updated** — from `last_recorded_at`, beside the period.
 - **One set of colours** — every chart but Devices and the trend (cyan) is in Good, Neutral, and Bad.
-- **Score** — the ring first, with total (and its change from the period before), daily average, and longest day under it. The score is explained in plain words: "How much of your screen time went to apps you count as Good. Neutral time counts for half." Judgments are labelled Good / Bad / Neutral on screen (`useful` / `waste` / `neutral` in the API).
+- **Score** — the ring first, with total (and its change from the period before), daily average, and longest day under it. It is green when Good, grey when OK, and red when Poor. The score is explained in plain words: "How much of your screen time went to apps you count as Good. Neutral time counts for half." Judgments are labelled Good / Bad / Neutral on screen (`useful` / `waste` / `neutral` in the API).
 - **Each day** — daily bars (a week always has its seven places) with a minutes y-axis, day labels, and a Good / Neutral / Bad legend.
 - **Top apps**, **Categories**, **Devices** — named bars, longest first (`ShareBars`), each with its minutes; an app shows its category and a category its judgment, both in the judgment's colour.
 - **Hours heatmap, comparison, 8-week trend, insights** — as computed above.

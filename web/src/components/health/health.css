@@ -1,10 +1,9 @@
 /* Prism → Health. One colour a card: sleep, heart, movement; what else is measured stays in ink. */
-.health-page,
-.health-window {
+
+:root {
   --heart: #c9375f;
 }
-.dark .health-page,
-.dark .health-window {
+.dark {
   --heart: #f0718f;
 }
 [data-colour="sleep"] {

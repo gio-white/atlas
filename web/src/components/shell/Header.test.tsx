@@ -55,6 +55,17 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
   })
 
+  it('keeps the tabs on a page opened from one, beside the page’s own name', () => {
+    renderHeader('/prism/season')
+    expect(screen.getByRole('heading', { level: 1, name: 'Season' })).toBeInTheDocument()
+    const tabs = within(screen.getByRole('navigation', { name: 'Prism' }))
+    const overview = tabs.getByRole('link', { name: 'Overview' })
+    // Lit, but not the page you are on.
+    expect(overview).toHaveClass('text-[var(--pill-ink)]')
+    expect(overview).not.toHaveAttribute('aria-current')
+    expect(tabs.getByRole('link', { name: 'Sleep' })).not.toHaveClass('text-[var(--pill-ink)]')
+  })
+
   it('leads back up from a page that holds its own name', () => {
     renderHeader('/quests/side-quests/4')
     const title = screen.getByRole('heading', { level: 1, name: /Side quests/ })

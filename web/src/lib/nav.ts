@@ -42,10 +42,20 @@ export const SETTINGS: Destination = {
   owns: ['/settings'],
 }
 
+/** A season is chosen from today on, so this page shows today whatever day the rest of Atlas is on. */
+export const SEASON_PATH = '/prism/season'
+
 export type SectionId = 'quests' | 'habits' | 'library' | 'prism' | 'settings'
 
 /** `short` is its name on a phone, where the tabs share one row with Add. */
-type Tab = { label: string; to: string; short?: string }
+type Tab = {
+  label: string
+  to: string
+  short?: string
+  /** Pages opened from this one: they keep the section's tabs with this one lit, and the orb's menu
+   * lists them after it. */
+  pages?: readonly { label: string; to: string }[]
+}
 
 export type Section = { title: string; tabs: readonly Tab[] }
 
@@ -80,7 +90,14 @@ export const SECTIONS: Record<SectionId, Section> = {
   prism: {
     title: 'Prism',
     tabs: [
-      { label: 'Overview', to: '/prism' },
+      {
+        label: 'Overview',
+        to: '/prism',
+        pages: [
+          { label: 'Balance', to: '/prism/balance' },
+          { label: 'Season', to: SEASON_PATH },
+        ],
+      },
       { label: 'This week', to: '/prism/week', short: 'Week' },
       { label: 'Sleep', to: '/prism/sleep' },
       { label: 'Screen time', to: '/prism/screen-time', short: 'Screen' },
@@ -102,9 +119,6 @@ export const SECTIONS: Record<SectionId, Section> = {
 
 export const INBOX_PATH = '/quests/inbox'
 
-/** A season is chosen from today on, so this page shows today whatever day the rest of Atlas is on. */
-export const SEASON_PATH = '/prism/season'
-
 function owns(destination: Destination, pathname: string): boolean {
   return destination.owns.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
@@ -122,13 +136,14 @@ export function destinationLabel(id: DestinationId): string {
 }
 
 /**
- * The section whose tab a page is, so the header can show the section's title and tabs. A
+ * The section whose tab a page is, or whose tab it opens from (`pages`), so the header can show the section's title and tabs. A
  * detail page inside a destination (a goal, a side quest) is no tab, so it gets `null`.
  */
 export function sectionFor(pathname: string): SectionId | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   for (const [id, section] of Object.entries(SECTIONS) as [SectionId, Section][]) {
-    if (section.tabs.some((tab) => tab.to === path)) return id
+    if (section.tabs.some((tab) => tab.to === path || tab.pages?.some((page) => page.to === path)))
+      return id
   }
   return null
 }
@@ -151,18 +166,20 @@ export type PageTitle = {
  */
 export function pageTitle(pathname: string): PageTitle {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  for (const { tabs, title } of Object.values(SECTIONS))
+    for (const tab of tabs) {
+      const page = tab.pages?.find((one) => one.to === path)
+      if (page !== undefined) return { title: page.label, parent: { label: title, to: tab.to } }
+    }
   const section = sectionFor(path)
   if (section !== null) return { title: SECTIONS[section].title, parent: null }
   const quests = { label: 'Quests', to: '/quests' }
   const habits = { label: 'Habits', to: '/habits' }
   const library = { label: 'Library', to: '/library' }
-  const prism = { label: 'Prism', to: '/prism' }
   // A side quest's page holds its own name, large, so the header only leads back up.
   if (path.startsWith('/quests/side-quests/'))
     return { title: 'Side quests', parent: quests, to: '/quests/side-quests' }
   if (path.startsWith('/habit/')) return { title: 'Habit', parent: habits }
-  if (path === '/prism/balance') return { title: 'Balance', parent: prism }
-  if (path === '/prism/season') return { title: 'Season', parent: prism }
   if (path === '/journal') return { title: 'Earlier notes', parent: { label: 'Home', to: '/' } }
   if (path.startsWith('/library/')) {
     const category = categoryFromPath(path.slice('/library/'.length))

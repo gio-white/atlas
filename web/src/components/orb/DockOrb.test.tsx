@@ -131,7 +131,7 @@ describe('DockOrb', () => {
     act(() => void vi.advanceTimersByTime(500))
     fireEvent.pointerUp(orb(), start)
     press(spot(levelSpans(8)[2]))
-    press(spot(levelSpans(5)[2]))
+    press(spot(levelSpans(7)[4]))
     expect(screen.getByText('/prism/sleep?on=2026-12-01')).toBeInTheDocument()
   })
 

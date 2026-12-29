@@ -316,7 +316,7 @@ when it overlaps them.
   a monthly habit's month target (`period` says which: `day`, `week`, `month`).
 - **Done**: Done days, up to each period's target.
 - **Extra**: Done days past each period's target (doing a 5× a week habit 6 times gives 1). It never
-  raises Done or Habits kept; Home shows it as a second gold ring.
+  raises Done or Habits kept; Home shows it as a second, lighter ring.
 - **Expected** (a steady pace by now): each past day of a daily habit expects its 1; a week or
   month expects `floor(target × gone ÷ open)`, gone being its open days before today and open its
   unfrozen days. A day still waiting for data expects nothing yet.

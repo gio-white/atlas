@@ -13,6 +13,7 @@ import {
   HeartPulse,
   Hexagon,
   Inbox,
+  LayoutDashboard,
   LayoutGrid,
   Library,
   Lightbulb,
@@ -73,7 +74,7 @@ const TONES = {
 /** Every colour the light can take. */
 export const MENU_TONES: readonly string[] = Object.values(TONES)
 
-/** A section's tabs, by their address in `lib/nav.ts`. */
+/** A section's tabs and the pages opened from them, by their address in `lib/nav.ts`. */
 const TAB_ICONS: Record<string, ReactNode> = {
   '/quests': <Flag />,
   '/quests/side-quests': <Sparkles />,
@@ -87,7 +88,9 @@ const TAB_ICONS: Record<string, ReactNode> = {
   '/library/podcasts': <Podcast />,
   '/library/music': <Music />,
   '/library/insights': <Lightbulb />,
-  '/prism': <Hexagon />,
+  '/prism': <LayoutDashboard />,
+  '/prism/balance': <Hexagon />,
+  '/prism/season': <Sparkles />,
   '/prism/week': <ChartColumn />,
   '/prism/sleep': <BedDouble />,
   '/prism/screen-time': <Smartphone />,
@@ -156,14 +159,16 @@ export function useOrbMenu({
   }
 
   const tabs = (section: SectionId, tone: string, counts: Record<string, number> = {}): Choice[] =>
-    SECTIONS[section].tabs.map((tab) => ({
-      id: tab.to,
-      label: tab.label,
-      icon: TAB_ICONS[tab.to],
-      tone,
-      count: counts[tab.to],
-      run: () => navigate({ pathname: tab.to, search }),
-    }))
+    SECTIONS[section].tabs
+      .flatMap((tab) => [tab, ...(tab.pages ?? [])])
+      .map((tab) => ({
+        id: tab.to,
+        label: tab.label,
+        icon: TAB_ICONS[tab.to],
+        tone,
+        count: counts[tab.to],
+        run: () => navigate({ pathname: tab.to, search }),
+      }))
 
   function timer(): Choice[] {
     const tone = TONES.tools

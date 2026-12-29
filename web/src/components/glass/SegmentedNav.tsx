@@ -9,6 +9,8 @@ export type Segment = {
   label: string
   to: string
   badge?: ReactNode
+  /** Addresses opened from this page: it stays lit on them. */
+  within?: readonly string[]
   /** Draw a thin etched glass divider before this segment (Quests' Plan). */
   dividerBefore?: boolean
 }
@@ -53,35 +55,38 @@ export function SegmentedNav({
         ref={listRef}
         className="relative flex items-center overflow-x-auto touch:-my-1 touch:py-1 [scrollbar-width:none]"
       >
-        {segments.map((segment) => (
-          <div key={segment.to} className="flex shrink-0 items-center">
-            {segment.dividerBefore === true && (
-              <span aria-hidden className="glass-divider mx-1 h-5 w-px" />
-            )}
-            <NavLink
-              to={{ pathname: segment.to, search }}
-              end
-              className={({ isActive }) =>
-                cn(
-                  'press relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap motion-safe:transition-colors focus-visible:outline-none sm:px-4',
-                  isActive
-                    ? 'text-[var(--pill-ink)]'
-                    : 'text-[var(--glass-ink-dim)] hover:text-ink',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && <MorphPill layoutId={`segments-${label}`} />}
-                  <span className="relative z-[1] inline-flex items-center gap-1.5">
-                    {segment.label}
-                    {segment.badge}
-                  </span>
-                </>
+        {segments.map((segment) => {
+          const inside = segment.within?.includes(pathname) ?? false
+          return (
+            <div key={segment.to} className="flex shrink-0 items-center">
+              {segment.dividerBefore === true && (
+                <span aria-hidden className="glass-divider mx-1 h-5 w-px" />
               )}
-            </NavLink>
-          </div>
-        ))}
+              <NavLink
+                to={{ pathname: segment.to, search }}
+                end
+                className={({ isActive }) =>
+                  cn(
+                    'press relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap motion-safe:transition-colors focus-visible:outline-none sm:px-4',
+                    isActive || inside
+                      ? 'text-[var(--pill-ink)]'
+                      : 'text-[var(--glass-ink-dim)] hover:text-ink',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {(isActive || inside) && <MorphPill layoutId={`segments-${label}`} />}
+                    <span className="relative z-[1] inline-flex items-center gap-1.5">
+                      {segment.label}
+                      {segment.badge}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            </div>
+          )
+        })}
       </div>
     </Glass>
   )

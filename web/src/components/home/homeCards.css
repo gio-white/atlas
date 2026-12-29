@@ -195,7 +195,7 @@
 }
 
 .habit-extra {
-  stroke: var(--tier-gold);
+  stroke: var(--over);
 }
 
 /* Sleep and Screen time as low cards (`StatusStack`): the figure beside seven small bars. */

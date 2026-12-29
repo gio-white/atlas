@@ -13,6 +13,7 @@ export function PrismCard({
   tone = 'text-accent',
   to,
   aside,
+  id,
   className,
   children,
 }: {
@@ -22,6 +23,7 @@ export function PrismCard({
   tone?: string
   to?: To
   aside?: ReactNode
+  id?: string
   className?: string
   children: ReactNode
 }) {
@@ -35,6 +37,7 @@ export function PrismCard({
   return (
     <Glass
       as="section"
+      id={id}
       variant="panel"
       radius={32}
       aria-labelledby={heading}

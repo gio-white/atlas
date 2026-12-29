@@ -34,10 +34,16 @@ export function SeasonPage() {
   const { seasons, presets } = view
   const areas = presets.find((preset) => preset.key === EVEN)?.focus ?? []
   const order = areas.map((area) => area.area)
+  // The running one has the card above.
+  const running = seasons.find((one) => one.state === 'running')
+  const choices = presets.filter((preset) => preset.key !== running?.preset)
   return (
     <div className="season-page">
       <PageHeader title="Season" />
       {error !== null && <PageError message={error} />}
+      <p aria-hidden className="season-title">
+        Season
+      </p>
       <p className="season-intro">
         A season gives some areas more weight for a while, usually 90 days. Your scores carry over,
         and the new focus arrives over the first 30 days.
@@ -46,7 +52,7 @@ export function SeasonPage() {
       </p>
       <SeasonNow seasons={seasons} order={order} onChanged={reload} />
       <ul className="season-cards">
-        {presets.map((preset) => (
+        {choices.map((preset) => (
           <li key={preset.key}>
             <Glass
               as="button"
@@ -60,7 +66,7 @@ export function SeasonPage() {
               <span className="season-words">
                 <b>
                   {preset.name}
-                  <Standing season={seasons.find((one) => standsNow(one, preset.key))} />
+                  <Next season={seasons.find((one) => comesNext(one, preset.key))} />
                 </b>
                 <em>{mainAreas(preset.focus)}</em>
                 <span>{preset.description}</span>
@@ -84,19 +90,13 @@ export function SeasonPage() {
   )
 }
 
-const standsNow = (season: Season, preset: string) =>
-  season.preset === preset && season.state !== 'over'
+const comesNext = (season: Season, preset: string) =>
+  season.preset === preset && season.state === 'upcoming'
 
-/** "Running, day 88", or when it starts. */
-function Standing({ season }: { season: Season | undefined }) {
+/** When a chosen season starts. */
+function Next({ season }: { season: Season | undefined }) {
   if (season === undefined) return null
-  return (
-    <small>
-      {season.state === 'running'
-        ? `Running, day ${season.day}`
-        : `Next, from ${shortDateLabel(season.starts_on)}`}
-    </small>
-  )
+  return <small>Next, from {shortDateLabel(season.starts_on)}</small>
 }
 
 function OwnSeason({

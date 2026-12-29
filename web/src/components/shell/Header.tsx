@@ -88,6 +88,7 @@ function WideHeader({
               destination={destination}
               title={title}
               search={search}
+              beside={section !== null}
               // The lit tab says where you are; the date needs the room.
               className={tablet && section !== null ? 'sr-only' : undefined}
             />

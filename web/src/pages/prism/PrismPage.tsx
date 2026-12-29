@@ -1,4 +1,4 @@
-import { Hexagon, Library, Sparkles, TrendingUp, Zap } from 'lucide-react'
+import { Hexagon, Sparkles, TrendingUp, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -10,9 +10,10 @@ import { Averages, NIGHTS } from '@/components/prism/Averages'
 import { CountDialog } from '@/components/prism/CountDialog'
 import { EnergyDetails } from '@/components/prism/EnergyDetails'
 import { Figure } from '@/components/prism/Figure'
-import { FocusSplit } from '@/components/prism/Focus'
+import { HealthCard } from '@/components/prism/HealthCard'
 import { Lines } from '@/components/prism/Lines'
 import { PrismCard } from '@/components/prism/PrismCard'
+import { SeasonParts } from '@/components/prism/SeasonParts'
 import { errorText, useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +21,6 @@ import {
   type AreaSuggestion,
   countIn,
   type EnergyView,
-  type LibraryDashboard,
   type PrismView,
   type Season,
 } from '@/lib/api'
@@ -41,7 +41,7 @@ export function PrismPage() {
 
   if (view === null)
     return error === null ? <PageLoading /> : <PageUnavailable title="Prism" message={error} />
-  const { prism, energy, seasons, library } = view
+  const { prism, energy, seasons, health } = view
   const uncounted = view.suggestions.filter((thing) => !thing.left_out)
   return (
     <div className="prism-page">
@@ -77,7 +77,7 @@ export function PrismPage() {
           />
         </PrismCard>
         {!phone && <Nights asOf={asOf} search={search} />}
-        <LibraryCard library={library} search={search} />
+        <HealthCard health={health} search={search} short={phone} />
       </div>
     </div>
   )
@@ -172,14 +172,15 @@ function SeasonCard({ seasons, search }: { seasons: Season[]; search: string }) 
   // Newest first, so the last one still to come is the next.
   const next = seasons.findLast((one) => one.state === 'upcoming')
   const starts = next && `${next.name} starts on ${shortDateLabel(next.starts_on)}`
+  const to = { pathname: '/prism/season', search }
   const choose = (label: string) => (
     <Button asChild size="sm" variant="secondary">
-      <Link to={{ pathname: '/prism/season', search }}>{label}</Link>
+      <Link to={to}>{label}</Link>
     </Button>
   )
   if (season === undefined)
     return (
-      <PrismCard title="Season" icon={Sparkles} className="prism-season">
+      <PrismCard title="Season" icon={Sparkles} to={to} className="prism-season">
         <p className="prism-line">
           No season is running, so every area counts the same. A season gives some of them more
           weight for a while.
@@ -190,27 +191,22 @@ function SeasonCard({ seasons, search }: { seasons: Season[]; search: string }) 
         </div>
       </PrismCard>
     )
-  const length = season.day + season.days_left
-  const day = `Day ${season.day} of ${length}`
   return (
     <PrismCard
       title={season.name}
       icon={Sparkles}
+      to={to}
       className="prism-season"
-      aside={<span className="prism-chip">{day}</span>}
+      aside={
+        <span className="prism-chip">
+          Day {season.day} of {season.day + season.days_left}
+        </span>
+      }
     >
       {season.description !== null && <p className="prism-line">{season.description}</p>}
-      <div className="season-days" aria-hidden>
-        <i style={{ width: `${(season.day / length) * 100}%` }} />
-      </div>
-      <FocusSplit focus={season.focus} />
+      <SeasonParts season={season} />
       <div className="prism-foot">
-        <span>
-          {starts ??
-            (season.days_left === 0
-              ? 'Last day'
-              : `${season.days_left} ${season.days_left === 1 ? 'day' : 'days'} left`)}
-        </span>
+        <span>{starts ?? `Ends on ${shortDateLabel(season.ends_on)}`}</span>
         {choose(next === undefined ? 'Choose the next one' : 'Change it')}
       </div>
     </PrismCard>
@@ -264,35 +260,5 @@ function Nights({ asOf, search }: { asOf: string; search: string }) {
         search={search}
       />
     </div>
-  )
-}
-
-function LibraryCard({ library, search }: { library: LibraryDashboard | null; search: string }) {
-  return (
-    <PrismCard
-      title="Library"
-      icon={Library}
-      to={{ pathname: '/library', search }}
-      className="prism-library"
-    >
-      {library === null ? (
-        <p className="prism-line">Couldn’t load this right now.</p>
-      ) : (
-        <dl className="prism-facts">
-          <div>
-            <dt>Finished this month</dt>
-            <dd>{library.finished_in_range}</dd>
-          </div>
-          <div>
-            <dt>In progress</dt>
-            <dd>{library.in_progress}</dd>
-          </div>
-          <div>
-            <dt>Wishlist</dt>
-            <dd>{library.queued}</dd>
-          </div>
-        </dl>
-      )}
-    </PrismCard>
   )
 }
