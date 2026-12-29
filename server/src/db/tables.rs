@@ -214,6 +214,17 @@ table! {
         problems: Json<Vec<String>>,
     }
 
+    /// Something Claude changed, for Settings and to recognise a repeat. The newest are kept, and
+    /// none exported.
+    ClaudeChange = "claude_change" {
+        made_at: Instant,
+        tool: String,
+        /// What it did, as Settings says it.
+        words: String,
+        asked: Json<Value>,
+        answer: Json<Value>,
+    }
+
     Ambition = "ambition" {
         title: String,
         description: Option<String>,

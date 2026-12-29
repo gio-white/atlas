@@ -24,7 +24,7 @@ Six destinations plus Settings. Labels, order, and addresses live in `web/src/li
 | Prism | `/prism` | Overview · This week · Sleep · Screen time · Health | everything under `/prism`, with Balance and Season |
 | Library | `/library` | Shelf · Videos · Books · Podcasts · Music · Insights | everything under `/library` |
 | Tools | `/tools` | none | `/tools` |
-| Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
+| Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Claude · Metrics · All entries | everything under `/settings` |
 
 `/habits` and `/habits/week` are also API addresses (the list of habits, and `GET /habits/{slug}`);
 the server sends the SPA for a browser's page load there ([frontend](../architecture/frontend.md)).
@@ -174,6 +174,7 @@ and `/week` redirect to `/habits`.
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: your iPhone's connection, what it sent, your past from a Health file, device names | implemented |
+| `/settings/claude` | Settings → Claude: the command that connects Claude Code, what Claude can do, and what it changed ([Claude](../domain/claude.md#screens)) | implemented |
 | `/settings/metrics` | Settings → Metrics: the metrics you manage, in plain words; New metric opens a window; edit and archive ([trackers and entries](../domain/trackers-and-entries.md#screens)) | implemented |
 
 ## Redirects

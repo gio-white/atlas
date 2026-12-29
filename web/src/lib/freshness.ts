@@ -27,3 +27,9 @@ export function lastUpdatedLabel(iso: string | null, now: Date = new Date()): st
   const date = formatDate(at, { day: 'numeric', month: 'short', year: 'numeric' })
   return `Last updated ${date} at ${clock(at)}`
 }
+
+/** "Just now", "5 min ago", "Today at 09:12": when something happened, read in local time. */
+export function momentLabel(iso: string, now: Date = new Date()): string | null {
+  const said = lastUpdatedLabel(iso, now)?.replace('Last updated ', '')
+  return said === undefined ? null : said.charAt(0).toUpperCase() + said.slice(1)
+}

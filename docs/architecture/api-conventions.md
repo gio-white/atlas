@@ -57,4 +57,5 @@ restarting Atlas forgets them. The web app sends one with every change it may ha
 | `/sleep` | [sleep](../domain/sleep.md#api) |
 | `/journal` | [journal](../domain/journal.md#api) |
 | `/library` | [library](../domain/library.md#api) |
+| `/claude`; Claude's tools at `/mcp` | [Claude](../domain/claude.md#api) |
 | `/export`, `/import` | [cli and port](cli.md#api) |
