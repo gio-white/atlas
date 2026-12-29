@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 const TONE = { good: 'text-done', warn: 'text-warn', muted: 'text-muted' } as const
 
 /** How far the goal is, as a ring round the figure. */
-function Ring({ progress }: { progress: number | null }) {
+export function GoalRing({ progress }: { progress: number | null }) {
   const share = Math.max(0, Math.min(1, progress ?? 0)) * 100
   return (
     <span className="goal-ring">
@@ -69,6 +69,25 @@ function Road({ pinned, asOf }: { pinned: PinnedGoal; asOf: string }) {
   )
 }
 
+/** Ticking a goal's next step, and whether that failed. */
+export function useStepTick(onChanged: () => Promise<void> | void) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function tick(taskId: number) {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await updateQuestTask(taskId, { status: 'completed' })
+      await onChanged()
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, failed, tick }
+}
+
 /** Hours of finished sessions in each of the last six weeks, this week last. */
 function Effort({ pinned }: { pinned: PinnedGoal }) {
   const most = Math.max(60, ...pinned.weeks.map((week) => week.minutes))
@@ -109,28 +128,14 @@ export function GoalLine({
 }) {
   const { goal } = pinned
   const { pathname, search: here } = useLocation()
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const { busy, failed, tick } = useStepTick(onChanged)
   const view = outlook(pinned, asOf)
   const next = goal.next_action
   const adds = Math.round((pinned.next_adds ?? 0) * 100)
 
-  async function tick(taskId: number) {
-    setBusy(true)
-    setFailed(false)
-    try {
-      await updateQuestTask(taskId, { status: 'completed' })
-      await onChanged()
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <li className="goal-line" data-cold={isCold(pinned) || undefined}>
-      <Ring progress={goal.progress} />
+      <GoalRing progress={goal.progress} />
       <div className="goal-name">
         <h3 className="text-sm leading-snug font-semibold text-ink md:text-base">
           <Link

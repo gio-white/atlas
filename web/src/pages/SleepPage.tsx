@@ -103,7 +103,7 @@ function SleepDisplay({ view }: { view: SleepView }) {
   const total = view.days.length
   return (
     <>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <Stat
           title="Average asleep"
           value={formatMinutes(view.average_asleep)}

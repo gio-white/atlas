@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -235,7 +236,7 @@ function QuestForm({ onOpenChange, kind, parent, item, onSaved }: FormProps) {
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <DialogActions>
           {editing && (
             <Button
               type="button"
@@ -263,7 +264,7 @@ function QuestForm({ onOpenChange, kind, parent, item, onSaved }: FormProps) {
           <Button type="submit" disabled={busy}>
             {editing ? 'Save changes' : `Create ${level.toLowerCase()}`}
           </Button>
-        </div>
+        </DialogActions>
       </form>
     </>
   )

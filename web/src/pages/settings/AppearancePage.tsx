@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { ClockDigits } from '@/components/clock/ClockDigits'
 import { useMinute } from '@/components/focus/ClockMode'
 import { Segmented } from '@/components/glass/Segmented'
+import { HomeBackgroundPicker } from '@/components/home/HomeBackground'
 import { SettingsGroup, SettingsPage, SettingsRow } from '@/components/settings/SettingsList'
+import { Button } from '@/components/ui/button'
 import { BRANDS, setBrand, useBrand } from '@/lib/brand'
 import { CARD_SURFACES, setCardSurface, useCardSurface } from '@/lib/cardSurface'
 import { CLOCK_STYLES, setClockStyle, useClockStyle } from '@/lib/clockStyle'
@@ -12,6 +14,7 @@ import { DOCK_MODES, setDockMode, useDockMode } from '@/lib/dock'
 import { clockFace } from '@/lib/focus'
 import { ORB_SHOWS, useSphereSettings, writeSphereSettings } from '@/lib/homeSphere'
 import { currentTheme, setTheme, type Theme } from '@/lib/theme'
+import { usePhone } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 const THEMES: { id: Theme; label: string }[] = [
@@ -25,6 +28,7 @@ export function AppearancePage() {
   const surface = useCardSurface()
   const dock = useDockMode()
   const { show: orb } = useSphereSettings()
+  const phone = usePhone()
 
   return (
     <SettingsPage title="Appearance" description="How Atlas looks on this device.">
@@ -60,6 +64,7 @@ export function AppearancePage() {
       </SettingsGroup>
 
       <SettingsGroup title="Home and navigation">
+        {phone && <BackgroundRow />}
         <SettingsRow
           label="Orb"
           hint="Press it to speak. Drag it up or hold it for the menu. Off, the dock shows every page instead."
@@ -88,6 +93,19 @@ export function AppearancePage() {
         </SettingsRow>
       </SettingsGroup>
     </SettingsPage>
+  )
+}
+
+/** A phone's Home has no Style button in its header, so its background is picked here. */
+function BackgroundRow() {
+  const [picking, setPicking] = useState(false)
+  return (
+    <SettingsRow label="Home background" hint="A scene or your own photo, behind every page.">
+      <Button type="button" variant="secondary" onClick={() => setPicking(true)}>
+        Choose
+      </Button>
+      {picking && <HomeBackgroundPicker onClose={() => setPicking(false)} />}
+    </SettingsRow>
   )
 }
 

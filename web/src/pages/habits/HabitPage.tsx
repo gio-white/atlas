@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -343,7 +344,7 @@ export function HabitPage() {
               keep the history, archive it instead.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2">
+          <DialogActions>
             <Button variant="ghost" disabled={saving} onClick={() => setConfirmDelete(false)}>
               Cancel
             </Button>
@@ -351,7 +352,7 @@ export function HabitPage() {
               <Trash2 className="size-4" aria-hidden />
               Delete
             </Button>
-          </div>
+          </DialogActions>
         </DialogContent>
       </Dialog>
     </div>

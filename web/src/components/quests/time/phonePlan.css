@@ -1,0 +1,117 @@
+/* Plan on a phone (`PhonePlan`): the week, the day and the bar fill the screen between the header
+   and the dock, so only the day scrolls. */
+.phone-plan {
+  --plan-bar: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  /* The header, the page's own space above and below, and the dock. */
+  height: calc(100dvh - 4.25rem - 1.25rem - 5.75rem);
+  min-height: 24rem;
+  margin-bottom: -2rem;
+}
+
+.phone-plan-week {
+  --week-bar: 1.6rem;
+  flex: none;
+  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 0;
+  padding: 0.35rem 0.25rem;
+}
+
+.phone-plan-week > button {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 14px;
+  color: var(--muted);
+}
+
+.phone-plan-week > button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.phone-plan-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: var(--plan-bar);
+  padding: 0 0.35rem 0 1.1rem;
+  border-radius: 99px;
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: left;
+}
+
+button.phone-plan-bar {
+  padding-right: 1.1rem;
+}
+
+.phone-plan-bar b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.phone-plan-bar > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-plan-bar[data-placing] {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.phone-plan-bar:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.phone-plan-cancel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--quiet-fill);
+  color: var(--ink);
+}
+
+/* A note stands over the bar, not on it. */
+.phone-plan .plan-note {
+  bottom: calc(5.75rem + var(--plan-bar) + 0.6rem);
+}
+
+.phone-task {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+}
+
+.phone-task > :first-child {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.5rem;
+  border-radius: 10px;
+  text-align: left;
+  font-size: var(--text-base);
+  color: var(--ink);
+}
+
+.phone-task > button:first-child:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.phone-task small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}

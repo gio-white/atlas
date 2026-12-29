@@ -7,6 +7,7 @@ import '@/components/prism/prism.css'
 import { screenLimit, sleepGoal } from '@/components/home/StatusBlocks'
 import { StatusStack } from '@/components/home/StatusStack'
 import { PageError, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
+import { Averages, NIGHTS } from '@/components/prism/Averages'
 import { CountDialog } from '@/components/prism/CountDialog'
 import { EnergyDetails } from '@/components/prism/EnergyDetails'
 import { Figure } from '@/components/prism/Figure'
@@ -28,12 +29,15 @@ import { useAsOf, useDaySearch } from '@/lib/asOf'
 import { shortDateLabel, shortDay } from '@/lib/dates'
 import { loadPrismPage, viewKey } from '@/lib/pageViews'
 import { changeLine, energyNote, scoreText, thingName } from '@/lib/prism'
-import { type HomeData, loadHome } from '@/pages/HomePage'
+import { usePhone } from '@/lib/useMediaQuery'
+import { loadHome } from '@/pages/HomePage'
 
-/** Prism → Overview: every figure about you as small cards, each a doorway into its page. */
+/** Prism → Overview: every figure about you as small cards, each a doorway into its page. A
+ * phone has Sleep, Screen time and Energy as seven-day averages in one card (`Averages`). */
 export function PrismPage() {
   const asOf = useAsOf()
   const search = useDaySearch()
+  const phone = usePhone()
   const { view, error, reload } = useLoaded(viewKey.prism(asOf), () => loadPrismPage(asOf))
 
   if (view === null)
@@ -49,7 +53,11 @@ export function PrismPage() {
       <div className="prism-grid">
         <BalanceHero prism={prism} search={search} />
         <SeasonCard seasons={seasons} search={search} />
-        <EnergyDays energy={energy} />
+        {phone ? (
+          <Averages energy={energy} asOf={asOf} search={search} />
+        ) : (
+          <EnergyDays energy={energy} />
+        )}
         <PrismCard
           title="Index over 90 days"
           icon={TrendingUp}
@@ -70,7 +78,7 @@ export function PrismPage() {
             label="The index over the last 90 days"
           />
         </PrismCard>
-        <Nights asOf={asOf} search={search} />
+        {!phone && <Nights asOf={asOf} search={search} />}
         <LibraryCard library={library} search={search} />
       </div>
     </div>
@@ -241,8 +249,6 @@ function EnergyDays({ energy }: { energy: EnergyView }) {
     </PrismCard>
   )
 }
-
-const NIGHTS: (keyof HomeData)[] = ['sleep', 'screen', 'screenDays', 'habits']
 
 /** Home's own Sleep and Screen time, read as Home reads them. */
 function Nights({ asOf, search }: { asOf: string; search: string }) {

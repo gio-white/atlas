@@ -1,11 +1,13 @@
-import { CalendarPlus, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, SlidersHorizontal, X } from 'lucide-react'
 import { type ComponentProps, useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Glass } from '@/components/glass/Glass'
 import { Segmented } from '@/components/glass/Segmented'
 import { PageError, PageHeader } from '@/components/PageState'
+import { PhoneSheet } from '@/components/phone/PhoneCard'
 import { TaskDrawerProvider, useOpenTask } from '@/components/quests/TaskDrawer'
 import { CalendarPicker, CalendarsDialog } from '@/components/quests/time/CalendarPicker'
+import { BackToToday, PlanBar, PlanTasks, PlanWeek } from '@/components/quests/time/PhonePlan'
 import {
   type Answer,
   type CalendarLook,
@@ -20,7 +22,9 @@ import {
   type DropTarget,
   usePlanPointer,
 } from '@/components/quests/time/usePlanPointer'
+import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
+import { Leaving } from '@/components/ui/leaving'
 import {
   ApiError,
   type CalendarEvent,
@@ -66,7 +70,7 @@ import {
   weekRangeUtc,
   weekStart,
 } from '@/lib/timeBlocks'
-import { useMediaQuery } from '@/lib/useMediaQuery'
+import { usePhone } from '@/lib/useMediaQuery'
 import { useNewest } from '@/lib/useNewest'
 import { useNow } from '@/lib/useNow'
 import { useReturn } from '@/lib/useReturn'
@@ -97,7 +101,8 @@ function errorText(err: unknown, fallback: string): string {
 /**
  * Planning: the tasks waiting for a time beside the calendar they go into. The days follow the
  * shell's `?on=` date, so they live in the URL: its week, or that day alone (the default on a
- * phone). Changes are drawn at once and then read back from the API, which stays the source.
+ * phone, which has its own arrangement: the day first, the tasks in a bar under it). Changes are
+ * drawn at once and then read back from the API, which stays the source.
  */
 export function PlanPage() {
   const { asOf } = useShell()
@@ -105,9 +110,9 @@ export function PlanPage() {
   const now = useNow()
   const today = todayIso(now)
   const monday = weekStart(asOf)
-  const wide = useMediaQuery('(min-width: 768px)')
+  const phone = usePhone()
   const [chosenSpan, setChosenSpan] = useState(() => readStored(SPAN_KEY) as PlanSpan | null)
-  const span: PlanSpan = chosenSpan ?? (wide || !canMatch() ? 'week' : 'day')
+  const span: PlanSpan = chosenSpan ?? (phone ? 'day' : 'week')
   const days = useMemo(() => (span === 'day' ? [asOf] : weekDays(monday)), [span, asOf, monday])
   const showsToday = span === 'day' ? asOf === today : monday === weekStart(today)
 
@@ -124,6 +129,8 @@ export function PlanPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [eventsAhead, setEventsAhead] = useState<CalendarEvent[]>([])
   const [calendarError, setCalendarError] = useState<string | null>(null)
+  // The phone's windows: the tasks that wait, and what the page shows.
+  const [sheet, setSheet] = useState<'tasks' | 'options' | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -241,6 +248,13 @@ export function PlanPage() {
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
   }, [armed])
+
+  // A phone has no "Plan a session" button of its own: the header's Add has it.
+  useHeaderAdd(
+    phone
+      ? [{ label: 'Session', icon: CalendarPlus, onSelect: () => setDialog({ kind: 'new-any' }) }]
+      : [],
+  )
 
   function goTo(date: string | null) {
     const next = new URLSearchParams(params)
@@ -541,6 +555,240 @@ export function PlanPage() {
   const planned = shownTotals.reduce((sum, day) => sum + day.planned_minutes, 0)
   const done = shownTotals.reduce((sum, day) => sum + day.done_minutes, 0)
 
+  const grid = (shown: Plan) => (
+    <PlanGrid
+      days={days}
+      blocks={showSessions ? blocks : []}
+      events={shownEvents}
+      calendars={looks}
+      due={shown.due}
+      totals={shown.days}
+      now={now}
+      today={today}
+      hours={hours}
+      showCancelled={showCancelled}
+      drag={drag}
+      fit={fit}
+      busy={busyShown}
+      onSlot={slot}
+      onBlock={(item) => setDialog({ kind: 'edit', item })}
+      onBegin={begin}
+      onAnswer={(item, how) => void answer(item, how)}
+      onNudge={nudge}
+      onDue={(task) => setDialog({ kind: 'task', task })}
+      tool={
+        phone ? (
+          <button
+            type="button"
+            aria-label="View and calendars"
+            aria-haspopup="dialog"
+            onClick={() => setSheet('options')}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+          </button>
+        ) : undefined
+      }
+    />
+  )
+  const problems = (
+    <>
+      {error !== null && <PageError message={error} />}
+      {calendarError !== null && !manageOpen && (
+        <p role="status" className="rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink">
+          {calendarError}
+        </p>
+      )}
+
+      {stopped !== null && !manageOpen && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink"
+        >
+          <span className="min-w-0 flex-1">{stopped}</span>
+          <CloseButton
+            label="Dismiss"
+            onClick={() => void withBusy(async () => setCalendars(await setSendingSessions(false)))}
+          />
+        </div>
+      )}
+    </>
+  )
+  const picker = (
+    <CalendarPicker
+      calendars={calendars}
+      showSessions={showSessions}
+      onToggleSessions={() => {
+        writeStored(SESSIONS_KEY, String(!showSessions))
+        setShowSessions(!showSessions)
+      }}
+      onToggle={(calendar) => void toggleCalendar(calendar)}
+      onManage={() => {
+        setSheet(null)
+        setManageOpen(true)
+      }}
+    />
+  )
+  const spans = (
+    <Segmented
+      label="Days shown"
+      size="md"
+      value={span}
+      onChange={(next) => {
+        setChosenSpan(next)
+        writeStored(SPAN_KEY, next)
+      }}
+      options={[
+        { id: 'day', label: 'Day' },
+        { id: 'week', label: 'Week' },
+      ]}
+    />
+  )
+  const loading = error === null && (
+    <div
+      className="glass glass-panel h-[60svh] animate-pulse rounded-card max-md:h-auto max-md:flex-1 lg:h-auto lg:flex-1"
+      role="status"
+    >
+      <span className="sr-only">Loading</span>
+    </div>
+  )
+  const held = drag !== null && drag.mode === 'move' && drag.target === null && (
+    <div
+      aria-hidden
+      className="plan-preview pointer-events-none fixed top-0 left-0 z-[60] max-w-56 rounded-xl px-3 py-2 text-xs font-medium text-ink"
+      style={
+        {
+          '--tone': drag.colour,
+          transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)`,
+        } as React.CSSProperties
+      }
+    >
+      <span className="line-clamp-2">{drag.label}</span>
+      <span className="text-muted tabular-nums">{formatMinutes(drag.minutes)}</span>
+    </div>
+  )
+  const note = notice !== null && (
+    <Floating>
+      <span className={notice.tone === 'warn' ? 'min-w-0 text-warn' : 'min-w-0'}>
+        {notice.text}
+      </span>
+      {notice.actions?.map((action) => (
+        <Button
+          key={action.label}
+          size="sm"
+          variant="ghost"
+          className="shrink-0 whitespace-nowrap"
+          onClick={() => void act(action)}
+        >
+          {action.label}
+        </Button>
+      ))}
+      <CloseButton label="Dismiss" onClick={() => setNotice(null)} />
+    </Floating>
+  )
+  const windows = (
+    <>
+      <SessionDialog
+        open={dialog !== null}
+        onOpenChange={(open) => !open && setDialog(null)}
+        block={dialog?.kind === 'edit' ? dialog.item.block : null}
+        task={
+          dialog?.kind === 'edit' ? dialog.item.task : dialog?.kind === 'task' ? dialog.task : null
+        }
+        initial={dialog?.kind === 'new' ? dialog : null}
+        onSaved={async () => {
+          setArmed(null)
+          await load()
+        }}
+      />
+
+      <CalendarsDialog
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        calendars={calendars}
+        busy={busy}
+        error={manageOpen ? calendarError : null}
+        hours={hours}
+        onHours={(next) => {
+          setHours(next)
+          saveHours(next)
+        }}
+        showCancelled={showCancelled}
+        onShowCancelled={setShowCancelled}
+        onConnect={(sendSessions) => void withBusy(() => signIn(sendSessions))}
+        onSend={(enabled) =>
+          void withBusy(async () => {
+            if (enabled && !calendars?.sessions.allowed) await signIn(true)
+            else setCalendars(await setSendingSessions(enabled))
+          })
+        }
+        onSync={() =>
+          void withBusy(async () => {
+            setCalendars(await syncCalendars())
+            await loadEvents()
+          })
+        }
+        onDisconnect={() =>
+          void withBusy(async () => {
+            await disconnectGoogle()
+            setCalendars(await getCalendars())
+          })
+        }
+        onToggle={(calendar) => void toggleCalendar(calendar)}
+      />
+    </>
+  )
+
+  if (phone)
+    return (
+      <TaskDrawerProvider onChanged={() => void load()}>
+        <div className="phone-plan">
+          <PageHeader title="Plan" />
+          <PlanWeek monday={monday} plan={plan} today={today} shown={asOf} onShow={goTo} />
+          {problems}
+          {plan === null ? loading : grid(plan)}
+          <PlanBar
+            plan={plan}
+            armed={armed}
+            onOpen={() => setSheet('tasks')}
+            onChoose={(task) => setDialog({ kind: 'task', task })}
+            onCancel={() => setArmed(null)}
+          />
+          {held}
+          {armed === null && note}
+          <Leaving>
+            {sheet === 'tasks' && plan !== null && (
+              <PlanTasks
+                plan={plan}
+                today={today}
+                freeFor={freeFor}
+                onArm={setArmed}
+                onPlace={(task, at) => void place(task, at)}
+                onAnswer={(item, how) => void answer(item, how)}
+                onClose={() => setSheet(null)}
+              />
+            )}
+          </Leaving>
+          <Leaving>
+            {sheet === 'options' && (
+              <PhoneSheet title="View and calendars" onClose={() => setSheet(null)}>
+                {spans}
+                {picker}
+                <BackToToday
+                  disabled={showsToday}
+                  onClick={() => {
+                    goTo(null)
+                    setSheet(null)
+                  }}
+                />
+              </PhoneSheet>
+            )}
+          </Leaving>
+          {windows}
+        </div>
+      </TaskDrawerProvider>
+    )
+
   return (
     <TaskDrawerProvider onChanged={() => void load()}>
       <div className="flex flex-col gap-3 lg:h-[calc(100svh-7.75rem)] lg:min-h-[34rem]">
@@ -578,19 +826,7 @@ export function PlanPage() {
               Today
             </button>
           </Glass>
-          <Segmented
-            label="Days shown"
-            size="md"
-            value={span}
-            onChange={(next) => {
-              setChosenSpan(next)
-              writeStored(SPAN_KEY, next)
-            }}
-            options={[
-              { id: 'day', label: 'Day' },
-              { id: 'week', label: 'Week' },
-            ]}
-          />
+          {spans}
           <p className="text-xs text-muted tabular-nums max-sm:hidden" data-testid="plan-total">
             {planned > 0 && (
               <>
@@ -605,16 +841,7 @@ export function PlanPage() {
             )}
           </p>
           <div className="ml-auto flex min-w-0 items-center gap-2 max-md:ml-0 max-md:w-full max-md:justify-between">
-            <CalendarPicker
-              calendars={calendars}
-              showSessions={showSessions}
-              onToggleSessions={() => {
-                writeStored(SESSIONS_KEY, String(!showSessions))
-                setShowSessions(!showSessions)
-              }}
-              onToggle={(calendar) => void toggleCalendar(calendar)}
-              onManage={() => setManageOpen(true)}
-            />
+            {picker}
             <Button className="shrink-0" onClick={() => setDialog({ kind: 'new-any' })}>
               <CalendarPlus className="size-4" aria-hidden />
               <span className="max-sm:sr-only">Plan a session</span>
@@ -622,37 +849,10 @@ export function PlanPage() {
           </div>
         </div>
 
-        {error !== null && <PageError message={error} />}
-        {calendarError !== null && !manageOpen && (
-          <p role="status" className="rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink">
-            {calendarError}
-          </p>
-        )}
-
-        {stopped !== null && !manageOpen && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-xl bg-warn/10 px-3 py-2 text-sm text-ink"
-          >
-            <span className="min-w-0 flex-1">{stopped}</span>
-            <CloseButton
-              label="Dismiss"
-              onClick={() =>
-                void withBusy(async () => setCalendars(await setSendingSessions(false)))
-              }
-            />
-          </div>
-        )}
+        {problems}
 
         {plan === null ? (
-          error === null && (
-            <div
-              className="glass glass-panel h-[60svh] animate-pulse rounded-card lg:h-auto lg:flex-1"
-              role="status"
-            >
-              <span className="sr-only">Loading</span>
-            </div>
-          )
+          loading
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-3 lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
             <PlanShelf
@@ -672,46 +872,12 @@ export function PlanPage() {
               {span === 'day' && (
                 <DayStrip monday={monday} chosen={asOf} today={today} plan={plan} onPick={goTo} />
               )}
-              <PlanGrid
-                days={days}
-                blocks={showSessions ? blocks : []}
-                events={shownEvents}
-                calendars={looks}
-                due={plan.due}
-                totals={plan.days}
-                now={now}
-                today={today}
-                hours={hours}
-                showCancelled={showCancelled}
-                drag={drag}
-                fit={fit}
-                busy={busyShown}
-                onSlot={slot}
-                onBlock={(item) => setDialog({ kind: 'edit', item })}
-                onBegin={begin}
-                onAnswer={(item, how) => void answer(item, how)}
-                onNudge={nudge}
-                onDue={(task) => setDialog({ kind: 'task', task })}
-              />
+              {grid(plan)}
             </div>
           </div>
         )}
 
-        {drag !== null && drag.mode === 'move' && drag.target === null && (
-          <div
-            aria-hidden
-            className="plan-preview pointer-events-none fixed top-0 left-0 z-[60] max-w-56 rounded-xl px-3 py-2 text-xs font-medium text-ink"
-            style={
-              {
-                '--tone': drag.colour,
-                transform: `translate(${drag.x + 10}px, ${drag.y + 10}px)`,
-              } as React.CSSProperties
-            }
-          >
-            <span className="line-clamp-2">{drag.label}</span>
-            <span className="text-muted tabular-nums">{formatMinutes(drag.minutes)}</span>
-          </div>
-        )}
+        {held}
 
         {armed !== null ? (
           <Floating>
@@ -729,87 +895,13 @@ export function PlanPage() {
             <CloseButton label="Cancel" onClick={() => setArmed(null)} />
           </Floating>
         ) : (
-          notice !== null && (
-            <Floating>
-              <span className={notice.tone === 'warn' ? 'min-w-0 text-warn' : 'min-w-0'}>
-                {notice.text}
-              </span>
-              {notice.actions?.map((action) => (
-                <Button
-                  key={action.label}
-                  size="sm"
-                  variant="ghost"
-                  className="shrink-0 whitespace-nowrap"
-                  onClick={() => void act(action)}
-                >
-                  {action.label}
-                </Button>
-              ))}
-              <CloseButton label="Dismiss" onClick={() => setNotice(null)} />
-            </Floating>
-          )
+          note
         )}
 
-        <SessionDialog
-          open={dialog !== null}
-          onOpenChange={(open) => !open && setDialog(null)}
-          block={dialog?.kind === 'edit' ? dialog.item.block : null}
-          task={
-            dialog?.kind === 'edit'
-              ? dialog.item.task
-              : dialog?.kind === 'task'
-                ? dialog.task
-                : null
-          }
-          initial={dialog?.kind === 'new' ? dialog : null}
-          onSaved={async () => {
-            setArmed(null)
-            await load()
-          }}
-        />
-
-        <CalendarsDialog
-          open={manageOpen}
-          onOpenChange={setManageOpen}
-          calendars={calendars}
-          busy={busy}
-          error={manageOpen ? calendarError : null}
-          hours={hours}
-          onHours={(next) => {
-            setHours(next)
-            saveHours(next)
-          }}
-          showCancelled={showCancelled}
-          onShowCancelled={setShowCancelled}
-          onConnect={(sendSessions) => void withBusy(() => signIn(sendSessions))}
-          onSend={(enabled) =>
-            void withBusy(async () => {
-              if (enabled && !calendars?.sessions.allowed) await signIn(true)
-              else setCalendars(await setSendingSessions(enabled))
-            })
-          }
-          onSync={() =>
-            void withBusy(async () => {
-              setCalendars(await syncCalendars())
-              await loadEvents()
-            })
-          }
-          onDisconnect={() =>
-            void withBusy(async () => {
-              await disconnectGoogle()
-              setCalendars(await getCalendars())
-            })
-          }
-          onToggle={(calendar) => void toggleCalendar(calendar)}
-        />
+        {windows}
       </div>
     </TaskDrawerProvider>
   )
-}
-
-/** False where `matchMedia` is missing (tests): the week is shown then. */
-function canMatch(): boolean {
-  return typeof window.matchMedia === 'function'
 }
 
 function holdsTime(block: Pick<TimeBlock, 'status'>): boolean {

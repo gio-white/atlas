@@ -4,6 +4,7 @@ import { errorMessage } from '@/components/quests/useQuestView'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -70,7 +71,7 @@ export function QuickTaskDialog({
               {error}
             </p>
           )}
-          <div>
+          <DialogActions className="justify-start">
             <Button
               type="submit"
               className="bg-accent hover:bg-accent/90"
@@ -78,7 +79,7 @@ export function QuickTaskDialog({
             >
               Add to Inbox
             </Button>
-          </div>
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

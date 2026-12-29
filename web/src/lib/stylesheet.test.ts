@@ -38,3 +38,18 @@ describe('stylesheet', () => {
     )
   })
 })
+
+describe('windows on a phone', () => {
+  it('slide up from the bottom with their buttons in view, unless motion is reduced', () => {
+    const window = rule('  [data-slot="dialog-content"]')
+    expect(window).toMatch(/inset: auto 0 0;/)
+    expect(window).toMatch(/animation: sheet-up/)
+    expect(rule('  [data-slot="dialog-content"][data-state="closed"]')).toMatch(
+      /animation: sheet-down/,
+    )
+    expect(rule('  [data-slot="dialog-actions"]')).toMatch(/position: sticky;/)
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\) \{\s*\[data-slot="dialog-content"\],\s*\[data-slot="dialog-content"\]\[data-state="closed"\] \{\s*animation: none;/,
+    )
+  })
+})

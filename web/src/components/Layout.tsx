@@ -34,8 +34,8 @@ import { useToday } from '@/lib/useToday'
 import { todayIso } from '@/lib/utils'
 import { keepView } from '@/lib/viewCache'
 
-/** The header's height: two rows on a phone, one from `md`. */
-const HEADER_SPACE = 'h-[7.125rem] md:h-[4.25rem]'
+/** The header's height: one row on every screen. */
+const HEADER_SPACE = 'h-[4.25rem]'
 
 /**
  * Number of Inbox items for the Quests badge; refreshed on every navigation and whenever a
@@ -249,7 +249,7 @@ export function Layout() {
             <PageTransition
               id={pathname}
               leaveAtOnce={leaveAtOnce}
-              className={overHero ? '-mt-[7.125rem] md:-mt-[4.25rem]' : 'px-4 pt-5 md:px-6'}
+              className={overHero ? '-mt-[4.25rem]' : 'px-4 pt-5 md:px-6'}
             >
               <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
             </PageTransition>

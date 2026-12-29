@@ -44,7 +44,8 @@ export const SETTINGS: Destination = {
 
 export type SectionId = 'quests' | 'habits' | 'library' | 'prism' | 'settings'
 
-type Tab = { label: string; to: string }
+/** `short` is its name on a phone, where the tabs share one row with Add. */
+type Tab = { label: string; to: string; short?: string }
 
 export type Section = { title: string; tabs: readonly Tab[] }
 
@@ -52,8 +53,8 @@ export const SECTIONS: Record<SectionId, Section> = {
   quests: {
     title: 'Quests',
     tabs: [
-      { label: 'Main quests', to: '/quests' },
-      { label: 'Side quests', to: '/quests/side-quests' },
+      { label: 'Main quests', to: '/quests', short: 'Main' },
+      { label: 'Side quests', to: '/quests/side-quests', short: 'Side' },
       { label: 'Inbox', to: '/quests/inbox' },
       { label: 'Plan', to: '/quests/plan' },
     ],
@@ -80,9 +81,9 @@ export const SECTIONS: Record<SectionId, Section> = {
     title: 'Prism',
     tabs: [
       { label: 'Overview', to: '/prism' },
-      { label: 'This week', to: '/prism/week' },
+      { label: 'This week', to: '/prism/week', short: 'Week' },
       { label: 'Sleep', to: '/prism/sleep' },
-      { label: 'Screen time', to: '/prism/screen-time' },
+      { label: 'Screen time', to: '/prism/screen-time', short: 'Screen' },
       { label: 'Health', to: '/prism/health' },
     ],
   },

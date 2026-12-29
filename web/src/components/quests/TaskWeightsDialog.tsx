@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogActions,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -135,7 +136,7 @@ export function TaskWeightsDialog({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <DialogActions>
           <Button
             type="button"
             variant="ghost"
@@ -155,7 +156,7 @@ export function TaskWeightsDialog({
           >
             Save weights
           </Button>
-        </div>
+        </DialogActions>
       </DialogContent>
     </Dialog>
   )
