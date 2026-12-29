@@ -86,6 +86,9 @@ describe('energyNote', () => {
         energy(65, [part({ score: 60 }), part({ kind: 'bedtime', score: 20, share: 0.05 })]),
       ),
     ).toBe('Fair, after a short night')
+    expect(
+      energyNote(energy(85, [part({ score: 60, kind: 'resting_heart_rate', share: 0.2 })])),
+    ).toBe('High, though your heart rate is above usual')
     expect(energyNote(energy(null))).toBe('No data for last night')
   })
 

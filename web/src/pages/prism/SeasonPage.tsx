@@ -11,7 +11,8 @@ import { Stepper } from '@/components/prism/Stepper'
 import { useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import type { Season } from '@/lib/api'
-import { shortDateLabel } from '@/lib/dates'
+import { useAsOf } from '@/lib/asOf'
+import { shortDateLabel, shortDay } from '@/lib/dates'
 import { loadSeasonPage, viewKey } from '@/lib/pageViews'
 import { MOST_FOCUS, MOST_MAIN, mainAreas, ownFocus } from '@/lib/prism'
 import { useToday } from '@/lib/useToday'
@@ -24,6 +25,7 @@ const DAYS = { usual: 90, least: 30, most: 180, step: 15 }
  * on, whatever day the rest of the app shows. */
 export function SeasonPage() {
   const today = useToday()
+  const asOf = useAsOf()
   const { view, error, reload } = useLoaded(viewKey.seasons(today), () => loadSeasonPage(today))
   const [choice, setChoice] = useState<SeasonChoice | null>(null)
 
@@ -39,6 +41,8 @@ export function SeasonPage() {
       <p className="season-intro">
         A season gives some areas more weight for a while, usually 90 days. Your scores carry over,
         and the new focus arrives over the first 30 days.
+        {asOf !== today &&
+          ` This page always shows today; the other pages stay on ${shortDay(asOf)}.`}
       </p>
       <SeasonNow seasons={seasons} order={order} onChanged={reload} />
       <ul className="season-cards">

@@ -110,6 +110,7 @@ erDiagram
 ```
 
 An area of life counts habits, goals, and readings through `area_link`, one row per thing and area;
+`area_left_out` names those you said count nowhere;
 a season gives each area a focus ([Prism](../domain/prism.md#data-model)):
 
 ```mermaid

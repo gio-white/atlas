@@ -41,14 +41,13 @@ export function PrismPage() {
 
   if (view === null)
     return error === null ? <PageLoading /> : <PageUnavailable title="Prism" message={error} />
-  const { prism, energy, seasons, suggestions, library } = view
+  const { prism, energy, seasons, library } = view
+  const uncounted = view.suggestions.filter((thing) => !thing.left_out)
   return (
     <div className="prism-page">
       <PageHeader title="Overview" />
       {error !== null && <PageError message={error} />}
-      {suggestions.length > 0 && (
-        <Uncounted things={suggestions} areas={prism.areas} onDone={reload} />
-      )}
+      {uncounted.length > 0 && <Uncounted things={uncounted} areas={prism.areas} onDone={reload} />}
       <div className="prism-grid">
         <BalanceHero prism={prism} search={search} />
         <SeasonCard seasons={seasons} search={search} />
@@ -58,7 +57,7 @@ export function PrismPage() {
           <EnergyDays energy={energy} />
         )}
         <PrismCard
-          title="Index over 90 days"
+          title="Balance over 90 days"
           icon={TrendingUp}
           to={{ pathname: '/prism/balance', search }}
           className="prism-trend"
@@ -68,13 +67,13 @@ export function PrismPage() {
             series={[
               {
                 key: 'index',
-                name: 'Index',
+                name: 'Balance',
                 values: prism.trend.map((one) => one.index),
                 look: 'main',
               },
             ]}
             height={150}
-            label="The index over the last 90 days"
+            label="Your balance over the last 90 days"
           />
         </PrismCard>
         {!phone && <Nights asOf={asOf} search={search} />}
@@ -84,7 +83,8 @@ export function PrismPage() {
   )
 }
 
-/** One line on what counts nowhere yet. A single thing with a suggested area takes one press. */
+/** One line on what counts nowhere yet, until each thing has an area or is left out. A single thing
+ * with a suggested area takes one press. */
 function Uncounted({
   things,
   areas,
@@ -120,20 +120,21 @@ function Uncounted({
           Not counted in any area yet:{' '}
           <b>{only !== null ? thingName(only) : `${things.length} things`}</b>
         </span>
-        {only !== null && area !== undefined ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={saving}
-            onClick={() => void count(area.slug, only)}
-          >
-            Count it in {area.name}
-          </Button>
-        ) : (
+        <span className="flex flex-wrap gap-2">
+          {only !== null && area !== undefined && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={saving}
+              onClick={() => void count(area.slug, only)}
+            >
+              Count it in {area.name}
+            </Button>
+          )}
           <Button size="sm" variant="secondary" onClick={() => setChoosing(true)}>
             Choose where
           </Button>
-        )}
+        </span>
       </p>
       {choosing && (
         <CountDialog
@@ -255,7 +256,7 @@ function Nights({ asOf, search }: { asOf: string; search: string }) {
       <StatusStack
         loading={view === null}
         sleep={view?.sleep ?? null}
-        goal={sleepGoal(view?.habits ?? null)}
+        goal={sleepGoal(view?.sleep ?? null)}
         screen={view?.screen ?? null}
         days={view?.screenDays ?? null}
         limit={screenLimit(view?.screen ?? null, view?.habits ?? null)}

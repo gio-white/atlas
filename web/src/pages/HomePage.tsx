@@ -262,7 +262,7 @@ export function HomePage() {
   const phone = usePhone()
   const sleep = {
     sleep: data?.sleep ?? null,
-    goal: sleepGoal(data?.habits ?? null),
+    goal: sleepGoal(data?.sleep ?? null),
     asOf,
     search,
   }

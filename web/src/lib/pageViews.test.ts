@@ -34,7 +34,7 @@ describe('preloadPageViews', () => {
       archived: [{ slug: 'old', archived_at: '2026-12-01T00:00:00' }],
     })
     expect(peekView(viewKey.plan('2026-12-14'))).toEqual({ plan: true })
-    expect(peekView(viewKey.sleep('week', '2026-12-16'))).toEqual({ sleep: true })
+    expect(peekView(viewKey.sleep('month', '2026-12-16'))).toEqual({ sleep: true })
     expect(peekView(viewKey.screen('week', '2026-12-16'))).toEqual({ screen: true })
     expect(peekView(viewKey.challenges('2026-12-16'))).toEqual({
       view: { challenges: true },

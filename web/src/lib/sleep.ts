@@ -1,3 +1,5 @@
+import { devicePreference } from '@/lib/devicePreference'
+
 import type { SleepStage, SleepStageMinutes, SleepView } from './api'
 
 export const SLEEP_STAGES: SleepStage[] = ['deep', 'light', 'rem', 'awake']
@@ -45,14 +47,17 @@ export function weekAxis(view: SleepView): { start: number; end: number; ticks: 
 export type SleepRange = 'week' | 'month' | 'quarter'
 
 export const SLEEP_RANGES: { id: SleepRange; label: string; days: number }[] = [
-  { id: 'week', label: 'Week', days: 7 },
+  { id: 'week', label: '7 days', days: 7 },
   { id: 'month', label: 'Month', days: 30 },
   { id: 'quarter', label: '90 days', days: 90 },
 ]
 
 export function parseSleepRange(raw: string | null): SleepRange {
-  return SLEEP_RANGES.some((range) => range.id === raw) ? (raw as SleepRange) : 'week'
+  return SLEEP_RANGES.some((range) => range.id === raw) ? (raw as SleepRange) : 'month'
 }
+
+/** How far back Sleep and Health look: one choice for both, kept on this device. */
+export const sleepRange = devicePreference('atlas:sleep-range', parseSleepRange)
 
 export function rangeDays(range: SleepRange): number {
   return SLEEP_RANGES.find((item) => item.id === range)?.days ?? 7

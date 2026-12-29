@@ -64,7 +64,7 @@ Conventions shared by every endpoint (slugs, `as_of`, errors): [api-conventions]
 
 | Method   | Path                     | Purpose                                       | Status      |
 | -------- | ------------------------ | --------------------------------------------- | ----------- |
-| `GET`    | `/sleep/view`            | Last night plus the rolling window (`as_of`, `days` 1–366, default 7; out of range → 422) | implemented |
+| `GET`    | `/sleep/view`            | Last night, [your sleep goal](habits.md#sleep-goal) on `as_of` (`goal`, minutes), and the rolling window (`as_of`, `days` 1–366, default 7; out of range → 422) | implemented |
 | `GET`    | `/sleep/sessions`        | List sleep sessions (`occurred_on`)               | implemented |
 | `POST`   | `/sleep/sessions`        | Ingest a night (`started_at`, `ended_at`, optional `stages`); the pipeline contract, no UI | implemented |
 | `GET`    | `/sleep/sessions/{id}`   | Get one sleep session with stages                 | implemented |
@@ -80,7 +80,7 @@ In `server/src/sleep.rs`:
 
 `/prism/sleep` (Prism → Sleep) is read-only and reads `GET /sleep/view?days=N` only:
 
-- **Range** — Week / Month / 90 days (7 / 30 / 90 days), kept in the URL as `?range=month` or `?range=quarter` (week is the default and has no parameter).
+- **Range** — 7 days / Month / 90 days (7 / 30 / 90 days; Month until you choose). The choice is shared with [Health](health.md#screens) and kept on this device (`atlas:sleep-range`, `sleepRange` in `web/src/lib/sleep.ts`).
 - **Last updated** — from `last_recorded_at` ("Last updated today at 08:22").
 - **Stat tiles** — average asleep, average bedtime and average wake each with the consistency label and spread ("Steady · ±30m"), and missing nights.
 - **Time asleep** — one bar per day with the range average as a dashed line; a day without a night is a dashed **No data** column.

@@ -42,6 +42,7 @@ describe('Sleep details', () => {
       { date: '2026-11-11', night: night('2026-11-11', 433) },
       { date: AS_OF, night: night(AS_OF, 465) },
     ],
+    goal: 420,
     nights_logged: 3,
     average_asleep: 426,
     average_bed_offset: -40,

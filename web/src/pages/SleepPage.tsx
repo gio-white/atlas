@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 
 import { Segmented } from '@/components/glass/Segmented'
 import { EmptyState, PageHeader, PageLoading, PageUnavailable } from '@/components/PageState'
@@ -13,7 +12,7 @@ import {
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ApiError, getSleepView, type SleepNight, type SleepView } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
-import { longDateLabel } from '@/lib/dates'
+import { shortDay } from '@/lib/dates'
 import { formatMinutes } from '@/lib/format'
 import { lastUpdatedLabel } from '@/lib/freshness'
 import { viewKey } from '@/lib/pageViews'
@@ -22,11 +21,10 @@ import {
   daysNewestFirst,
   formatClock,
   formatSpread,
-  parseSleepRange,
   rangeDays,
   SLEEP_RANGES,
   SLEEP_STAGE_META,
-  type SleepRange,
+  sleepRange,
   stageShares,
 } from '@/lib/sleep'
 import { cn } from '@/lib/utils'
@@ -34,8 +32,7 @@ import { useRememberedView } from '@/lib/viewCache'
 
 export function SleepPage() {
   const asOf = useAsOf()
-  const [params, setParams] = useSearchParams()
-  const range = parseSleepRange(params.get('range'))
+  const range = sleepRange.use()
   const [view, setView] = useRememberedView<SleepView>(viewKey.sleep(range, asOf))
   const [error, setError] = useState<string | null>(null)
 
@@ -57,13 +54,6 @@ export function SleepPage() {
     }
   }, [asOf, range, setView])
 
-  function setRange(next: SleepRange) {
-    const copy = new URLSearchParams(params)
-    if (next === 'week') copy.delete('range')
-    else copy.set('range', next)
-    setParams(copy, { replace: true })
-  }
-
   if (error !== null) return <PageUnavailable title="Sleep" message={error} />
   if (view === null) return <PageLoading />
 
@@ -82,7 +72,9 @@ export function SleepPage() {
             label="Sleep range"
             options={SLEEP_RANGES.map(({ id, label }) => ({ id, label }))}
             value={range}
-            onChange={setRange}
+            onChange={sleepRange.write}
+            size="md"
+            className="max-md:flex max-md:w-full max-md:[&_[role=tab]]:flex-1"
           />
         )}
       </div>
@@ -227,7 +219,7 @@ function NightRow({ date, night }: { date: string; night: SleepNight | null }) {
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
       <div className="min-w-0 flex-1">
         <p className={cn('font-medium', night === null ? 'text-muted' : 'text-ink')}>
-          {longDateLabel(date)}
+          {shortDay(date)}
         </p>
         {night === null ? (
           <p className="text-muted">No data</p>

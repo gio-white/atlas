@@ -34,6 +34,14 @@ struct Usual {
     high: f64,
 }
 
+/// The newest reading against the oldest of the `USUAL_DAYS` before the day asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+struct Change {
+    by: f64,
+    /// How many days lie between the two.
+    days: i32,
+}
+
 #[derive(Debug, PartialEq, Serialize)]
 struct Readings {
     /// One per day, oldest first.
@@ -42,6 +50,8 @@ struct Readings {
     average: Option<f64>,
     /// None until there is enough to go by.
     usual: Option<Usual>,
+    /// Weight only: where it is going says more than whether it is usual.
+    change: Option<Change>,
 }
 
 #[derive(Serialize)]
@@ -134,7 +144,23 @@ fn readings(kind: HealthKind, mut all: Days, start: Day, as_of: Day, today: Day)
             .collect(),
         average: mean(&finished).map(|value| shown(value, digits)),
         usual: usual(&all, as_of, digits, 0.1_f64.powi(digits as i32)),
+        change: (kind == HealthKind::Weight)
+            .then(|| change(&all, as_of, digits))
+            .flatten(),
     }
+}
+
+/// None with less than a week between the two.
+fn change(all: &Days, as_of: Day, digits: usize) -> Option<Change> {
+    let mut known = all.range(as_of - USUAL_DAYS..=as_of);
+    let (first, before) = known.next()?;
+    let (last, now) = known.next_back()?;
+    let days = last.0 - first.0;
+    (days >= 7).then(|| Change {
+        // Of the two as they are shown, so the sum adds up.
+        by: shown(shown(*now, digits) - shown(*before, digits), digits),
+        days,
+    })
 }
 
 /// Rounded as shown, and never "-0".
@@ -210,6 +236,18 @@ mod tests {
         let usual = breathing.usual.unwrap();
         assert!(usual.low < usual.high, "{usual:?}");
         assert!(usual.low <= 14.5 && 14.5 <= usual.high, "{usual:?}");
+    }
+
+    #[test]
+    fn weight_says_where_it_is_going() {
+        let weight = |all| read(HealthKind::Weight, all).change;
+        let by = |by, days| Some(Change { by, days });
+        let steady = Days::from([(TODAY - 40, 80.0), (TODAY - 28, 74.3), (TODAY - 1, 73.7)]);
+        assert_eq!(weight(steady), by(-0.6, 27));
+        assert_eq!(weight(Days::from([(TODAY - 6, 74.0), (TODAY, 73.0)])), None);
+        assert_eq!(weight(Days::from([(TODAY, 73.0)])), None);
+        let heart = days(30, 54.0, 2.0, 50.0);
+        assert_eq!(read(HealthKind::RestingHeartRate, heart).change, None);
     }
 
     #[test]

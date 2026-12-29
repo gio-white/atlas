@@ -146,10 +146,13 @@ function AreaRow({
 
 function extraLine({ score, extra }: AreaScore): string {
   if (score === null) return 'Not enough data for a score yet.'
-  const more = Math.round(extra ?? 0)
-  if (more >= 1)
-    return `${more} of its ${Math.round(score)} points ${more === 1 ? 'is' : 'are'} extra effort.`
-  return 'No extra effort in the last weeks.'
+  // What the figure and the bar mark past 100, and no more: extra effort also fills what is missing
+  // under it.
+  const past = Math.round(score) - 100
+  if (past >= 1) return `${past} ${past === 1 ? 'point' : 'points'} past 100, from extra effort.`
+  return (extra ?? 0) >= 1
+    ? 'Extra effort lifts it, but not past 100 yet.'
+    : 'No extra effort in the last weeks.'
 }
 
 /** What counts in the open area. Its importance shows at once; the scores follow when the last
@@ -203,7 +206,7 @@ function OpenArea({
       className="balance-open"
       aside={
         <span className="flex items-center gap-2">
-          <span className="prism-chip">{Math.round(area.share * 100)}% of the index</span>
+          <span className="prism-chip">{Math.round(area.share * 100)}% of your balance</span>
           <Button
             size="sm"
             variant="secondary"

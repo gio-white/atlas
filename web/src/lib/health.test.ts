@@ -8,6 +8,7 @@ const heart: HealthFigure = {
   kind: 'resting_heart_rate',
   values: [54, 63],
   average: 58,
+  change: null,
   usual: { low: 51, high: 57 },
 }
 const view: HealthView = {

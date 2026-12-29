@@ -10,7 +10,6 @@ import type { ScreenBudgetStatus, ScreenDashboard, SleepNight, SleepView } from 
 
 import type { HabitsToday } from './HabitsTodayBlock'
 import {
-  DEFAULT_SLEEP_GOAL,
   dailyTotalCap,
   deltaLabel,
   ScreenCard,
@@ -257,14 +256,9 @@ describe('Goal and limit lines', () => {
       hasHabits: true,
     }) as unknown as HabitsToday
 
-  it('takes the sleep goal from a "time asleep, at least" habit, else 7h', () => {
-    expect(sleepGoal(null)).toBe(DEFAULT_SLEEP_GOAL)
-    expect(
-      sleepGoal(habitsWith([{ source: 'time_asleep', threshold: 'at_least', value: 480 }])),
-    ).toBe(480)
-    expect(
-      sleepGoal(habitsWith([{ source: 'time_asleep', threshold: 'at_most', value: 600 }])),
-    ).toBe(DEFAULT_SLEEP_GOAL)
+  it('takes the sleep goal from the server, and 7h until it answers', () => {
+    expect(sleepGoal(null)).toBe(420)
+    expect(sleepGoal({ goal: 480 } as SleepView)).toBe(480)
   })
 
   it('takes the screen limit from a daily cap, else a "screen time, at most" habit', () => {

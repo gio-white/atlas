@@ -427,6 +427,15 @@ table! {
         created_at: Instant,
     }
 
+    /// Something you said counts toward no area, so Atlas stops asking. Exactly one of the three
+    /// is set. It goes away once the thing counts somewhere.
+    LeftOut = "area_left_out" {
+        habit_id: Option<i64>,
+        goal_id: Option<i64>,
+        reading: Option<AreaReading>,
+        created_at: Instant,
+    }
+
     /// A stretch of days with its own focus. The next season cuts it short.
     Season = "season" {
         /// The preset it was started from; empty for your own.

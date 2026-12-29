@@ -10,7 +10,7 @@ import { TitleTrail } from '@/components/shell/TitleTrail'
 import type { AddAction } from '@/components/shell/useHeaderAdd'
 import type { OpenCalendar } from '@/lib/asOf'
 import type { DestinationId, PageTitle, SectionId } from '@/lib/nav'
-import { usePhone } from '@/lib/useMediaQuery'
+import { TABLET, useMediaQuery, usePhone } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 export type HeaderProps = {
@@ -21,6 +21,8 @@ export type HeaderProps = {
   title: PageTitle
   section: SectionId | null
   asOf: string
+  /** The page shows this day only (`SEASON_PATH`). */
+  oneDay?: boolean
   onDateChange: (value: string) => void
   /** Opens the large calendar on a day, growing out of `from`. */
   onOpenCalendar: OpenCalendar
@@ -49,6 +51,7 @@ function WideHeader({
   title,
   section,
   asOf,
+  oneDay = false,
   onDateChange,
   onOpenCalendar,
   search,
@@ -58,6 +61,8 @@ function WideHeader({
   onEntry,
 }: HeaderProps) {
   const hero = over === 'hero'
+  // A tablet has the phone's names: the full ones don't fit beside the date and the buttons.
+  const tablet = useMediaQuery(TABLET)
   return (
     <header
       className={cn(
@@ -71,15 +76,29 @@ function WideHeader({
       <div className="grid h-11 grid-cols-[minmax(5.5rem,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-3">
         <div className="flex min-w-0 items-center gap-5">
           {!hero && (
-            <AsOfControl asOf={asOf} onChange={onDateChange} onOpenCalendar={onOpenCalendar} />
+            <AsOfControl
+              asOf={asOf}
+              onChange={onDateChange}
+              onOpenCalendar={onOpenCalendar}
+              fixed={oneDay}
+            />
           )}
-          {!hero && <TitleTrail destination={destination} title={title} search={search} />}
+          {!hero && (
+            <TitleTrail
+              destination={destination}
+              title={title}
+              search={search}
+              // The lit tab says where you are; the date needs the room.
+              className={tablet && section !== null ? 'sr-only' : undefined}
+            />
+          )}
         </div>
         {section !== null && (
           <SectionTabs
             section={section}
             search={search}
             inboxCount={inboxCount}
+            short={tablet}
             className="col-start-2 justify-self-center"
           />
         )}

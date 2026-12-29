@@ -1,4 +1,4 @@
-{"scenario": "quests", "demo": false}
+{"scenario":"quests","demo":false}
 {"at":"2026-12-24T10:30:09.387926Z","ask":"GET /views/quest-map","status":200,"answer":{"ambitions":[],"independent_goals":[],"items":{}}}
 {"at":"2026-12-24T11:30:15.022943Z","ask":"POST /ambitions","body":{"title":"","description":"Deep work","target_on":"2026-12-24","weight":29},"status":400,"answer":{"detail":"a title is required"}}
 {"at":"2026-12-24T11:30:43.437092Z","ask":"PUT /goals/pinned","body":{"goal_ids":[5]},"status":404,"answer":{"detail":"goal 5 not found"}}
@@ -105,7 +105,7 @@
 {"at":"2026-12-27T10:45:25.007497Z","ask":"DELETE /milestones/9999","status":404,"answer":{"detail":"milestone 9999 not found"}}
 {"at":"2026-12-27T10:45:33.084175Z","ask":"PATCH /side-quests/9999","body":{"due_on":null,"archived":true},"status":404,"answer":{"detail":"side_quest 9999 not found"}}
 {"at":"2026-12-27T10:49:23.404003Z","ask":"PATCH /tasks/9999","body":{"title":"it's \"ok\"","description":null,"status":"todo","estimate_minutes":5,"due_on":"2026-12-07","weight":null,"position":100,"archived":false},"status":404,"answer":{"detail":"task 9999 not found"}}
-{"at":"2026-12-27T10:50:06.655198Z","ask":"GET /views/inbox","status":200,"answer":{"count":0,"tasks":[]}}
+{"at":"2026-12-27T10:50:06.655198Z","ask":"GET /views/inbox","status":200,"answer":{"count":0,"tasks":[],"unanswered":0}}
 {"at":"2026-12-27T11:10:23.059355Z","ask":"POST /goals","body":{"title":"x","weight":14,"position":100},"status":201,"answer":{"id":2,"title":"x","description":null,"position":100,"archived_at":null,"created_at":"2026-12-27T11:10:23.059355Z","updated_at":"2026-12-27T11:10:23.059355Z","path":[],"progress":null,"done_tasks":0,"total_tasks":0,"planned_minutes":0.0,"eligible":false,"open_children":[],"next_action":null,"task_count":0,"status":"active","completed_at":null,"completed_with_open_items":false,"ambition_id":null,"success_description":null,"due_on":null,"pace":null,"weight":14.0,"weight_share":null,"milestone_count":0}}
 {"at":"2026-12-27T11:30:48.586628Z","ask":"PATCH /side-quests/9999","body":{"description":"  Walk  "},"status":404,"answer":{"detail":"side_quest 9999 not found"}}
 {"at":"2026-12-27T12:30:56.714592Z","ask":"POST /ambitions/9999/complete","body":{},"status":404,"answer":{"detail":"ambition 9999 not found"}}

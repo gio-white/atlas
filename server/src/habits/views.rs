@@ -47,12 +47,17 @@ impl Habits {
     /// The habits in use, Morning first, for judging days up to `last`. With `since`, only what
     /// the periods that end on or after it need: a week then costs the same after years of use.
     pub fn active(store: &Store<'_>, last: Day, since: Option<Day>) -> Result<Self> {
+        Self::of(store, Self::in_use(store)?, last, since)
+    }
+
+    /// The habits in use as they are listed: Morning first, then by name.
+    pub fn in_use(store: &Store<'_>) -> Result<Vec<Habit>> {
         let mut habits: Vec<Habit> = store.rows("WHERE archived_at IS NULL", [])?;
         habits.sort_by(|a, b| {
             let key = |habit: &Habit| (habit.time_of_day, habit.name.clone(), habit.slug.clone());
             key(a).cmp(&key(b))
         });
-        Self::of(store, habits, last, since)
+        Ok(habits)
     }
 
     pub fn of(

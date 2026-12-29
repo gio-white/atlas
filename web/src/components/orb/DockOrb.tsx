@@ -83,6 +83,7 @@ function levelAt(first: Choice[], path: readonly string[]) {
 export type DockOrbProps = {
   search: string
   inboxCount: number
+  answers: number
   adds: OrbAdds
   /** The dock is on the screen. */
   shown: boolean
@@ -102,6 +103,7 @@ export type DockOrbProps = {
 export function DockOrb({
   search,
   inboxCount,
+  answers,
   adds,
   shown,
   onOpenChange,
@@ -121,7 +123,7 @@ export function DockOrb({
   const [found, setFound] = useState(() => readStored(FOUND_KEY) !== null)
   const [view, setView] = useState(viewSize)
   const size = wheelSize(view)
-  const menu = useOrbMenu({ open: open || drawn, search, inboxCount, adds })
+  const menu = useOrbMenu({ open: open || drawn, search, inboxCount, answers, adds })
 
   // From its place in the dock.
   const x = useMotionValue(0)

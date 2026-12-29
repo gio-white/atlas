@@ -150,8 +150,8 @@ own page, [Tools](focus.md#screens). All of this is from 48rem; a phone has [its
   calendar.
 - **Sleep, Screen time and Energy** (`StatusStack.tsx`, from lg): low cards (`StatusLine.tsx`), one above the other, as tall
   as the row. Each has its heading (a link to its page), the day's figure, one note and seven
-  small bars, each named by its weekday's first letter. Sleep's note is the change from the night
-  before and the goal ("↓ 32m, goal 7h"); Screen time's is the limit ("of 3h", the figure red once
+  small bars, each named by its weekday's first letter. Sleep's note is the goal and the change from the night
+  before ("goal 7h, ↓ 32m vs. Mon"); Screen time's is the limit ("of 3h", the figure red once
   over it) or the change from yesterday. Without data: "—" with "No data for last night" / "No data yet
   today"; one that failed says "Couldn't load this right now." A press anywhere else on the card
   opens the detail window described under **Cards**. There is no Day / Week switch here; the window has
@@ -258,7 +258,7 @@ fill the rest beside it. In reading order:
    setting per card, `atlas.home.view.sleep`; Day until you choose; `web/src/lib/homeWeeks.ts`).
    Both views share one box (`StableSwap`), so the card is as tall as its taller view and
    switching never moves the card below (Screen time does the same).
-   - **Sleep goal** (`sleepGoal`): the value of an active "time asleep, at least" habit, else 7h.
+   - **Sleep goal**: `goal` in the sleep view, [your sleep habit's](habits.md#sleep-goal), else 7h.
      A dashed line crosses the bars at the goal, labelled "7h goal" under it at the right; every bar is
      blue, sleep's tone, also under the goal: the line shows which nights fell short. The bars scale to at least 9h.
    - *Day*: time asleep last night (caption "Last night"), the change from the night before
@@ -411,7 +411,7 @@ long, from the same request. In order:
 4. **This week**: a bar per day for what it holds, filled as far as it is done. Press a day for its sessions.
 5. **Sleep, Screen time, Energy** (`PhoneFigures.tsx`): three figures in one card; each opens its detail window.
 6. **Quests**: a pinned goal per line with its progress and next step, to tick or to start. **Prioritise** picks them.
-7. **Balance**: the figure, the index and the lowest area, leading to its page.
+7. **Balance**: the figure, your balance as a number and the lowest area, leading to its page.
 8. The quote.
 
 The header holds the date and Add. The background is picked in Settings → Appearance.
