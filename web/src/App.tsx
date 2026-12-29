@@ -38,6 +38,7 @@ const ChallengesPage = lazyPage(() => import('@/pages/habits/ChallengesPage'), '
 const HabitPage = lazyPage(() => import('@/pages/habits/HabitPage'), 'HabitPage')
 const JournalPage = lazyPage(() => import('@/pages/JournalPage'), 'JournalPage')
 const AppearancePage = lazyPage(() => import('@/pages/settings/AppearancePage'), 'AppearancePage')
+const ClaudePage = lazyPage(() => import('@/pages/settings/ClaudePage'), 'ClaudePage')
 const DevicesPage = lazyPage(() => import('@/pages/settings/DevicesPage'), 'DevicesPage')
 const MetricsPage = lazyPage(() => import('@/pages/settings/MetricsPage'), 'MetricsPage')
 const ScreenTimeSetupPage = lazyPage(
@@ -125,6 +126,7 @@ export default function App() {
               <Route path="/settings/appearance" element={<AppearancePage />} />
               <Route path="/settings/screen-time" element={<ScreenTimeSetupPage />} />
               <Route path="/settings/devices" element={<DevicesPage />} />
+              <Route path="/settings/claude" element={<ClaudePage />} />
               <Route path="/settings/metrics" element={<MetricsPage />} />
               <Route path="/settings/entries" element={<EntriesPage />} />
             </Route>

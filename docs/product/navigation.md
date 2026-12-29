@@ -24,7 +24,7 @@ Six destinations plus Settings. Labels, order, and addresses live in `web/src/li
 | Prism | `/prism` | Overview · This week · Sleep · Screen time · Health | everything under `/prism`, with Balance and Season |
 | Library | `/library` | Shelf · Videos · Books · Podcasts · Music · Insights | everything under `/library` |
 | Tools | `/tools` | none | `/tools` |
-| Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Metrics · All entries | everything under `/settings` |
+| Settings | `/settings/appearance` | Appearance · Screen time setup · Devices · Claude · Metrics · All entries | everything under `/settings` |
 
 `/habits` and `/habits/week` are also API addresses (the list of habits, and `GET /habits/{slug}`);
 the server sends the SPA for a browser's page load there ([frontend](../architecture/frontend.md)).
@@ -165,7 +165,7 @@ and `/week` redirect to `/habits`.
 | `/prism/week` | Prism → This week: one Monday–Sunday week (`?on=` picks it; previous and next move by whole weeks) in five cards, Quests, Habits, Sleep, Screen time, and Library, each with one figure, its change from the same days last week, its seven days as bars, and Details folded below ([this week](../domain/this-week.md)) | implemented |
 | `/prism/sleep` | Prism → Sleep, display-only: Week / Month / 90 days range, time asleep trend, bedtime and wake consistency, stage split, read-only nights list with No data gaps | implemented |
 | `/prism/screen-time` | Prism → Screen time, display-only, by day, week, or month: score, each day, top apps, categories, devices, hours, comparison, trend, insights, cap status, all in Good / Neutral / Bad; a link to its setup in Settings | implemented |
-| `/prism/health` | Prism → Health: an empty state, "No health data yet / This fills in once a device is connected." Health only ever shows device data | implemented |
+| `/prism/health` | Prism → [Health](../domain/health.md): last night, heart, movement, and what else your devices measure. `?range=` keeps Week or 90 days | implemented |
 | `/library` | Library → Shelf: In progress as large cards, then Wishlist and Finished lately as covers; add from a link or with Add title ([library](../domain/library.md#screens)) | implemented |
 | `/library/:category` | One category (or `all`) as covers or a list, with search, filters (`?status=`) and sorting; a title opens its details, with Edit for the form | implemented |
 | `/library/insights` | Library → Insights, by day, week, or month: finished by kind and tag, recently finished | implemented |
@@ -174,6 +174,7 @@ and `/week` redirect to `/habits`.
 | `/settings/entries` | Settings → All entries: every entry by day with metric and date filters and Hide automatic data (on by default); edit value, day, note; delete ([history](../domain/history.md)) | implemented |
 | `/settings/screen-time` | Settings → Screen time setup: Good / Bad / Neutral per category, each app's category, daily caps ([screen time](../domain/screen-time.md#screens)) | implemented |
 | `/settings/devices` | Settings → Devices: your iPhone's connection, what it sent, your past from a Health file, device names | implemented |
+| `/settings/claude` | Settings → Claude: the command that connects Claude Code, what Claude can do, and what it changed ([Claude](../domain/claude.md#screens)) | implemented |
 | `/settings/metrics` | Settings → Metrics: the metrics you manage, in plain words; New metric opens a window; edit and archive ([trackers and entries](../domain/trackers-and-entries.md#screens)) | implemented |
 
 ## Redirects

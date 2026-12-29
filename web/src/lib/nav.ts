@@ -93,6 +93,7 @@ export const SECTIONS: Record<SectionId, Section> = {
       { label: 'Appearance', to: '/settings/appearance' },
       { label: 'Screen time setup', to: '/settings/screen-time' },
       { label: 'Devices', to: '/settings/devices' },
+      { label: 'Claude', to: '/settings/claude' },
       { label: 'Metrics', to: '/settings/metrics' },
       { label: 'All entries', to: '/settings/entries' },
     ],

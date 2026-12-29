@@ -13,6 +13,7 @@ All tables at a glance. Field-level tables live in each feature's doc:
 | `ScreenCategory`, `ScreenApp`, `ScreenBudget`, `ScreenDevice`, `ScreenSession` | [screen time](../domain/screen-time.md#data-model) |
 | `SleepSession`, `SleepSessionStage` | [sleep](../domain/sleep.md#data-model) |
 | `HealthDay`, `HealthWorkout`, `PhoneKey`, `PhoneDelivery` | [phone](../domain/phone.md#data-model) |
+| `ClaudeChange` | [Claude](../domain/claude.md#data-model) |
 | `Area`, `SubArea`, `AreaLink`, `Season`, `SeasonFocus` | [Prism](../domain/prism.md#data-model) |
 | The journal's metric (journal rows) | [journal](../domain/journal.md#data-model) |
 | `LibraryTopic`, `LibraryTitle`, `LibraryTitleTopic` | [library](../domain/library.md#data-model) |

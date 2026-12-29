@@ -482,10 +482,25 @@ tasks run into milestones, milestones into goals, goals into the ambition on the
   it has come; the piece you are in is marked and pressing one goes there. It shows when the map is
   taller than the screen.
 - **Choosing** an item marks it, dims what is not above or under it, and opens its details. The map
-  moves only when the item is off screen. Pressing the empty map, or Escape, lets it go.
-- **Moving.** Scroll, or drag the empty map. **−**, **+**, and **Fit the map**, or Ctrl (⌘) and the
-  wheel or a pinch, zoom from 60% to 200%. Arrow keys walk the tree: right to the item above, left to
-  the first one under it, up and down among its siblings.
+  moves only when the item is off screen or under the details. Pressing the empty map, or Escape,
+  lets it go.
+- **Moving.** Drag the map from anywhere, also from an item: a press that travels 5px moves the map
+  and presses nothing, and let go while moving it runs on a little. It moves at every zoom, because it
+  lies on a sheet with half a screen of room on each side. Scrolling and a finger move it too. Past
+  its ends it moves like paper; within them the cards of long branches follow, as above. **Fit the
+  map** brings it back.
+- **Zoom.** **−**, **+**, or Ctrl (⌘) and the wheel or a pinch, from 50% to 200%, around the pointer.
+  The map gets as wide as the zoom says, but words change size less (never under 80%): zooming in
+  becomes wider columns, whole names, and more air between branches; zooming out draws the branches
+  together, and under 80% a card is only its ring and name (`spacingFor`). At 100% the columns fill
+  the room there is, up to 1320px. Loose tasks have the empty columns before them for their names.
+- **Fill the tab.** The button at the end of the bar grows the map (or the table) under the bar to the
+  edges of the Quests tab; the header and the dock stay, and so does the bar. The details then open
+  over the right side only when something is chosen, and the map makes room if they would cover it.
+  Pressing it again, or Escape with nothing chosen, goes back. This device remembers it. From 900px;
+  a narrower window already gives the list the whole page.
+- **Keys.** Arrow keys walk the tree: right to the item above, left to the first one under it, up and
+  down among its siblings.
 - **The next step** of the ambition carries a "Next step" tag, and its checkbox breathes with a soft
   ring of light.
 - **Finishing something** (here or in the details, not what changed elsewhere since your last visit)
@@ -520,8 +535,8 @@ same details.
 ### The details
 
 `MapPane.tsx`: a pane beside the map from 1180px, always open there so choosing something never changes
-the map's width (with nothing chosen it shows the ambition). On narrower windows it opens over the
-map: a panel on the right, or a sheet at the bottom on a phone, with a close button.
+the map's width (with nothing chosen it shows the ambition). On narrower windows, and when the map
+[fills the tab](#the-map), it opens over the map: a panel on the right, or a sheet at the bottom on a phone, with a close button.
 
 - **Ambition, goal, milestone**: the items above it (links), its ring, title, and status; **Next
   step** with its checkbox; facts (tasks done, due, pace with the time left, and on a goal when it was
@@ -650,8 +665,8 @@ Scenarios are whole conversations with the server ([testing](../development/test
 - `api` scenario — the acceptance criteria as short stories
 - `server/tests/upgrades/` — quests from before schemas 11 and 20
 - `web/src/lib/quests.test.ts` — labels, links, sibling reorder and drag moves, organize targets (no chapters) and search, `#kind-id` addresses, weight tags and rebalancing, pace labels, first steps, estimates
-- `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, how a card follows the scroll and leaves at its last step, table rows and search, what was just finished, warmth
-- `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, table and search, the branch of a goal being written, the phone's list, finishing a milestone from the card, starting the timer
+- `web/src/lib/questMap.test.ts` — the tree, each level of detail, opening and revealing branches, a goal being written, a layout of 10 goals, 60 milestones, and 420 tasks where no card touches the next, sizes and room at each zoom, how a card follows the scroll and leaves at its last step, table rows and search, what was just finished, warmth
+- `web/src/pages/quests/MainQuestsPage.test.tsx` — the map, details, old addresses, a missing item, ticking, arrow keys, dragging, filling the tab, table and search, the branch of a goal being written, the phone's list, finishing a milestone from the card, starting the timer
 - `web/src/components/quests/GoalSteps.test.tsx` — the three steps create the goal, its milestones, and their tasks, and tell the map as they are written; the title is required
 - `web/src/components/glass/SegmentedNav.test.tsx` — segments link with the kept query, the active one is marked and has the thumb
 - `web/src/components/quests/QuestTree.test.tsx` — chapters as groups with no tag, state, or share; one add line, "#" adds a chapter; "Counts 60%" only when a weight is set; completing only through the checkbox

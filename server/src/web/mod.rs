@@ -25,12 +25,13 @@ use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove
 
 use crate::app::{App, Call, Route, Takes};
 use crate::base::{Clock, Error, Reply, Request, raw_json};
+use crate::claude;
 pub use spa::{Spa, find_built_app};
 
 pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Router {
     let allowed = app.settings.allowed_hosts.clone();
     let spa = files.map(|folder| Arc::new(Spa::new(folder)));
-    let mut router = Router::new();
+    let mut router = Router::new().route_service(claude::PATH, claude::service(app.clone()));
     for route in routes {
         let path = route.path.clone();
         router = router.route(

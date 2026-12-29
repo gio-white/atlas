@@ -24,9 +24,7 @@ The Habits rebuild is decided in the [habits brief](habits-brief.md) and [decisi
 
 ## 4. Health, and where device data comes from
 
-- **Context.** Health is a tab in Stats and shows device data only. Nothing should be typed by hand. Sleep and Screen Time also wait for a device pipeline.
-- **Leaning.** Start from what a wearable gives for free (workouts, steps, heart rate, weight from a smart scale).
-- **To decide.** Which device and which integration; what Health shows first; how sleep and screen-time data are imported.
+Settled: data comes from Apple Health ([decision 0035](../decisions/0035-your-own-iphone-app-is-the-end-point.md)), and the [Health page](../domain/health.md) is built (29 December 2026). Open: which watch or band Giorgio wears.
 
 ## 5. Manual metrics
 
@@ -54,7 +52,8 @@ The Habits rebuild is decided in the [habits brief](habits-brief.md) and [decisi
 ## 9. Agent access
 
 - **Context.** Wish to give Atlas data to an AI agent (for example through an MCP server) to interpret the week, suggest what to improve, and add sessions or tasks.
-- **To decide.** What the agent may read and change; where suggestions appear; how this relates to Stats → This week.
+- **Done (2026-12-29).** Claude Code reads and changes Atlas through a short list of tools on the same computer ([Claude](../domain/claude.md), [decision 0041](../decisions/0041-claude-reaches-atlas-over-mcp.md)).
+- **To decide.** Whether to reach it from claude.ai and the Claude app, which needs a public address and a login; where suggestions appear; how this relates to Stats → This week.
 
 ## 10. Faster capture and search
 

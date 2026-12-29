@@ -172,6 +172,7 @@ scenarios! {
     challenges = "challenges",
     demo_data = "demo",
     habits = "habits",
+    health = "health",
     library = "library",
     prism = "prism",
     quests = "quests",

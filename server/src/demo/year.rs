@@ -4,7 +4,7 @@
 
 use serde_json::{Map, json as object};
 
-use super::utc;
+use super::{stages, utc};
 use crate::base::*;
 use crate::db::SCHEMA_VERSION;
 use crate::prism::{PRESETS, USUAL_DAYS};
@@ -105,6 +105,9 @@ const NOW_AND_THEN: [(&str, &str, &[i32]); 5] = [
         &[355, 302, 231, 168, 98, 29, 2],
     ),
 ];
+
+/// Minutes awake in a night, about.
+const AWAKE: i64 = 18;
 
 /// Numbers that look random and come out the same every time (mulberry32).
 struct Chance(u32);
@@ -319,6 +322,8 @@ impl Year {
     /// Nights, daily figures, and screen time.
     fn devices(&mut self, trained: &[Day]) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
         let (mut nights, mut figures, mut screen) = (Vec::new(), Vec::new(), Vec::new());
+        // Numbers of their own, so the rest of the year stays as it was.
+        let mut sensors = Chance(20_261_229);
         for day in self.all() {
             let crunch = self.during(CRUNCH, day);
             let holiday = self.during(HOLIDAY, day);
@@ -345,10 +350,10 @@ impl Year {
             let usual = if weekend { 20.0 } else { -20.0 };
             let bed = self.chance.around(pick(45.0, usual, usual, usual), 26.0);
             let start = day.utc(bed.round() as i64 - 60);
-            let end = start.plus_minutes(asleep as i64);
+            let end = start.plus_minutes(asleep as i64 + AWAKE);
             nights.push(object!({
                 "started_at": start, "ended_at": end, "occurred_on": day, "created_at": end,
-                "device": "Watch",
+                "device": "Watch", "stages": stages(start, end, (self.today - day) as usize),
             }));
             let usual = if fitter { 8900.0 } else { 7600.0 };
             let walked = self
@@ -371,6 +376,28 @@ impl Year {
                 ("heart_rate_variability", variability),
             ] {
                 figures.push(object!({"kind": kind, "day": day, "value": value.round()}));
+            }
+            let active = if trained.contains(&day) { 62.0 } else { 24.0 };
+            let active = if ill { 3.0 } else { active };
+            let fever = if ill { 1.0 } else { 0.0 };
+            for (kind, value) in [
+                (
+                    "active_minutes",
+                    sensors.around(active, 9.0).max(0.0).round(),
+                ),
+                ("breathing_rate", sensors.around(14.4 + fever * 1.8, 0.35)),
+                (
+                    "blood_oxygen",
+                    sensors.around(96.6 - fever, 0.7).min(100.0).round(),
+                ),
+                ("skin_temperature", sensors.around(35.1 + fever * 0.9, 0.16)),
+            ] {
+                figures.push(object!({"kind": kind, "day": day, "value": value}));
+            }
+            if day.weekday() == 1 || day.weekday() == 5 {
+                let gone = f64::from(day - self.first()) / f64::from(DAYS);
+                let value = fixed(sensors.around(76.8 - 2.6 * gone, 0.3), 1);
+                figures.push(object!({"kind": "weight", "day": day, "value": value}));
             }
         }
         (nights, figures, screen)

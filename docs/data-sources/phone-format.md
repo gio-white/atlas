@@ -39,9 +39,9 @@ What an iPhone sends to `POST /phone/deliveries`, whoever writes it: the
 | `sleep` | `stage` | `Awake`, `REM`, `Core`, `Deep`, `Asleep` (no stages known), or `In Bed` |
 | | `start`, `end` | When that piece began and ended |
 | | `device` | What recorded it. Keeps a watch and a phone apart |
-| `days` | `kind` | `steps`, `resting_heart_rate`, `heart_rate_variability`, or `weight` |
+| `days` | `kind` | `steps`, `active_minutes`, `resting_heart_rate`, `heart_rate_variability`, `breathing_rate`, `blood_oxygen`, `skin_temperature`, or `weight` |
 | | `day`, `value` | One figure for the whole day; the value may be text ("8123") |
-| | `unit` | Optional: Atlas converts the units Health uses, such as `lb` |
+| | `unit` | Optional: Atlas converts the units Health uses, such as `lb` or `degF`. Blood oxygen may be `97` or `0.97`. Skin temperature is the wrist's own (35.1 °C); Atlas works out the difference from your normal |
 | `workouts` | `activity`, `start`, `end` | `energy_kcal` and `distance_km` are optional |
 | `screen` | `day`, `device` | One day on one device; the device is `iPhone` when left out |
 | | `apps` | Each app's `name` and `minutes` that day |

@@ -706,58 +706,74 @@ main[data-calm] .glass-panel {
 }
 
 .orb-slice,
-.orb-glow {
-  will-change: transform;
+.orb-slice-icon {
   transition:
-    transform 190ms var(--ease-soft),
-    opacity 130ms ease-out;
-}
-
-/* The glow that fills the section you point at: strongest behind its icon, with no edge. */
-.orb-glow {
-  position: absolute;
-  opacity: 0;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--tone) 66%, transparent),
-    color-mix(in srgb, var(--tone) 52%, transparent) 18%,
-    color-mix(in srgb, var(--tone) 26%, transparent) 42%,
-    color-mix(in srgb, var(--tone) 8%, transparent) 70%,
-    transparent
-  );
-}
-
-.orb-glow[data-rest="back"] {
-  opacity: 0.36;
-}
-
-.orb-glow[data-rest="close"] {
-  opacity: 0.45;
-}
-
-.orb-glow[data-lit] {
-  opacity: 0.6;
-}
-
-.orb-glow[data-hot] {
-  opacity: 1;
+    transform 340ms var(--ease-soft),
+    scale 340ms var(--ease-soft);
 }
 
 .orb-slice {
   color: var(--ink);
-}
-
-.orb-slice-icon {
-  transition: scale 190ms var(--ease-soft);
+  will-change: transform;
 }
 
 .orb-slice[data-hot] .orb-slice-icon {
   scale: 1.14;
 }
 
+/* Light from the middle of the orb outward. The beam turns, the light in it comes and goes, and the
+   ray is a picture that never changes; so three elements. */
+.orb-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+/* A section's own light. The beam that follows the pointer has no `data-rest`: it runs on a spring. */
+.orb-beam[data-rest],
+.orb-light {
+  transition:
+    transform 340ms var(--ease-soft),
+    opacity 240ms ease-in-out;
+}
+
+.orb-light {
+  position: absolute;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.orb-light[data-on] {
+  opacity: 1;
+}
+
+.orb-ray {
+  position: absolute;
+  left: 0;
+}
+
+.orb-beam[data-rest] {
+  opacity: 0.4;
+}
+
+.orb-beam[data-rest="lit"] {
+  opacity: 0.55;
+}
+
+.orb-beam[data-rest="none"] {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .orb-slice,
-  .orb-glow {
+  .orb-slice-icon {
+    transition: none;
+  }
+
+  .orb-beam[data-rest] {
     transition: opacity 130ms ease-out;
   }
 

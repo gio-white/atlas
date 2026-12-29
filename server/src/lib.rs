@@ -9,6 +9,7 @@ mod base;
 mod calendars;
 mod captures;
 mod challenges;
+mod claude;
 pub mod cli;
 mod days;
 mod db;
@@ -37,6 +38,7 @@ fn routes() -> Vec<app::Route> {
     [
         trackers::routes(),
         sleep::routes(),
+        health::routes(),
         screen::routes(),
         library::routes(),
         habits::routes(),
@@ -50,6 +52,7 @@ fn routes() -> Vec<app::Route> {
         phone::routes(),
         prism::routes(),
         port::routes(),
+        claude::routes(),
     ]
     .into_iter()
     .flatten()

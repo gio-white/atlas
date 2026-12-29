@@ -16,6 +16,7 @@ flowchart LR
   Server --> DB[(one SQLite file)]
   Server -.-> Models[local speech and language models]
   Server -.-> Google[Google Calendar]
+  Claude[Claude Code] -->|MCP| Server
 ```
 
 Atlas is one program, `atlas`, written in Rust ([decision 0036](../decisions/0036-the-server-in-rust.md)).
@@ -36,11 +37,12 @@ something works, open the file with its name.
 | `quests/` | `tree.rs` progress and shares; `item.rs` one item of any kind; `outline.rs` the screens; `sessions.rs` planned time; `pinned.rs` goals on Home; `supports.rs` habits linked to items; `mod.rs` the routes |
 | `challenges/` | Challenges, and the catalog they are joined from |
 | `sleep.rs`, `screen/` | Nights; apps, sessions, caps, and the dashboard |
-| `phone/`, `health.rs` | What your iPhone sends, and your past from a Health file; daily figures and workouts |
+| `phone/`, `health.rs`, `health/` | What your iPhone sends, and your past from a Health file; daily figures and workouts, and the Health page |
 | `prism/` | Areas of life, what counts toward them, seasons, scores, and energy |
 | `library/` | Titles and topics, and reading a pasted link |
 | `captures/`, `notes.rs` | From speech or text to items: rules, the local models, the Inbox; notes |
 | `calendars/` | Google Calendar: signing in, reading events, sending sessions |
+| `claude/` | What [Claude](../domain/claude.md) can do: its tools, which ask the other features' routes, and what it changed |
 | `days.rs`, `home.rs` | This week, the calendar's days, and Home: they put the features' figures together |
 | `port.rs`, `demo.rs`, `demo/` | Export and import; the demo data, and a year of it |
 | `db/` | The tables (`schema.sql`, `tables.rs`, `names.rs`) and [upgrades](migrations.md) |

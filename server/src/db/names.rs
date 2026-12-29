@@ -69,6 +69,12 @@ names! {
         RestingHeartRate = "resting_heart_rate",
         HeartRateVariability = "heart_rate_variability",
         Weight = "weight",
+        /// Minutes your body worked harder than a normal walk.
+        ActiveMinutes = "active_minutes",
+        BreathingRate = "breathing_rate",
+        BloodOxygen = "blood_oxygen",
+        /// As measured at the wrist, in °C. How far it is from your own normal is computed.
+        SkinTemperature = "skin_temperature",
     }
 
     SleepStage { Awake = "awake", Rem = "rem", Light = "light", Deep = "deep" }

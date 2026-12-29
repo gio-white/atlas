@@ -72,6 +72,9 @@ changes, change it here, in the UI, and in the API together.
 | One batch of data from the iPhone | Delivery | `PhoneDelivery`, `POST /phone/deliveries` | [phone](../domain/phone.md) |
 | The secret that lets the iPhone add data | Key | `PhoneKey`, `/phone/keys` | [phone](../domain/phone.md) |
 | The Health app's export of all your past | Health file | `POST /phone/history` | [phone](../domain/phone.md#the-health-file) |
+| Where most of your last 30 days fall | Your usual | `usual` in `/health/view` | [health](../domain/health.md) |
+| Minutes your body worked harder than a normal walk | Active minutes | `active_minutes` | [health](../domain/health.md) |
+| Something Claude added or changed | What Claude changed | `ClaudeChange`, `/claude/changes` | [Claude](../domain/claude.md) |
 | A phone or computer | Device | `ScreenDevice` | [screen time](../domain/screen-time.md) |
 | A part of your life | Area | `Area` (table `life_area`), `/areas` | [Prism](../domain/prism.md) |
 | That something counts toward an area | Link | `AreaLink`, `/area-links` | [Prism](../domain/prism.md) |

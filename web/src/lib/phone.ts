@@ -31,6 +31,10 @@ const KIND_LABEL: Record<HealthKind, string> = {
   resting_heart_rate: 'Resting heart rate',
   heart_rate_variability: 'Heart rate variability',
   weight: 'Weight',
+  active_minutes: 'Active minutes',
+  breathing_rate: 'Breathing',
+  blood_oxygen: 'Blood oxygen',
+  skin_temperature: 'Skin temperature',
 }
 
 /** Everything the phone has brought so far, one line for each kind of data. */

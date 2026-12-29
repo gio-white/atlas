@@ -18,8 +18,8 @@ slightly larger, with an easy way through many features and back.
   on a computer. It works in one movement or in several presses.
 - An area you choose moves into the orb, which takes its colour, and its own sections open round it.
 - Every section can be pressed anywhere. The menu has no rim and no lines: one glow that fades into the page.
-  A soft glow in its colour marks the section you point at, with no circle (Giorgio, 2026-12-28: the round
-  button this had at first stood out too much).
+  The section you point at is lit by a beam from the orb in its colour, which turns from one to the next
+  (Giorgio, 2026-12-28: first a round button, which stood out too much, then a glow round each icon).
 - It must feel immediate, so it is drawn once and only moved and faded: no live blur of the page.
 - Close and Back have a fixed place at the bottom, on every level where they can do something.
 - The dock keeps three pages on each side of the orb, two on a phone, with names there. The rest is in the menu.

@@ -17,6 +17,7 @@ import {
   revealing,
   type Shown,
   shownChildren,
+  spacingFor,
   tableRows,
   toggled,
   warmthOf,
@@ -173,10 +174,46 @@ function big(): MapNode {
   return buildMap(map).roots[0]
 }
 
+describe('spacingFor', () => {
+  const zooms = [0.5, 0.7, 0.8, 1, 1.4, 2]
+  const width = (zoom: number) => {
+    const spacing = spacingFor(1000, zoom)
+    return layoutMap(big(), at('next'), spacing).width * spacing.scale
+  }
+
+  it('fills the room at zoom 1, and grows with the zoom', () => {
+    expect(Math.abs(width(1) - 1000)).toBeLessThan(20)
+    const widths = zooms.map(width)
+    expect(widths).toEqual([...widths].sort((a, b) => a - b))
+  })
+
+  it('turns zoom into room more than into size, so words stay readable', () => {
+    const [far, , , normal, , near] = zooms.map((zoom) => spacingFor(1000, zoom))
+    expect(far.scale).toBeGreaterThanOrEqual(0.8)
+    expect(near.scale).toBeLessThan(1.4)
+    expect(near.column.task).toBeGreaterThan(normal.column.task * 1.4)
+    expect(near.after.goal).toBeGreaterThan(normal.after.goal * 1.4)
+    expect(far.compact).toBe(true)
+    expect(normal.compact).toBe(false)
+  })
+
+  it('never lets a branch touch the next one', () => {
+    for (const zoom of zooms) {
+      const layout = layoutMap(big(), at('next'), spacingFor(1000, zoom))
+      const goals = layout.nodes.filter((node) => node.kind === 'goal')
+      for (const [index, node] of goals.slice(1).entries()) {
+        const above = layout.branches.get(goals[index].key)
+        const own = layout.branches.get(node.key)
+        expect(own?.top).toBeGreaterThan(above?.bottom ?? Number.POSITIVE_INFINITY)
+      }
+    }
+  })
+})
+
 describe('layoutMap', () => {
   it('stacks branches without touching, at every level of detail', () => {
     for (const level of ['goals', 'milestones', 'next', 'all'] as const) {
-      const layout = layoutMap(big(), at(level), 900)
+      const layout = layoutMap(big(), at(level), spacingFor(900, 1))
       for (const kind of ['goal', 'milestone']) {
         const branches = layout.nodes
           .filter((node) => node.kind === kind)
@@ -194,15 +231,15 @@ describe('layoutMap', () => {
 
   it('keeps every column in its place whatever is open', () => {
     const root = big()
-    const some = layoutMap(root, at('next'), 900)
-    const all = layoutMap(root, at('all'), 900)
+    const some = layoutMap(root, at('next'), spacingFor(900, 1))
+    const all = layoutMap(root, at('all'), spacingFor(900, 1))
     for (const key of ['ambition-1', 'goal-3', 'milestone-21'])
       expect(all.places.get(key)?.x).toBe(some.places.get(key)?.x)
     expect(all.width).toBe(some.width)
   })
 
   it('says which goal you are in, from the first at the top to the last at the end', () => {
-    const layout = layoutMap(big(), at('all'), 900)
+    const layout = layoutMap(big(), at('all'), spacingFor(900, 1))
     expect(goalInView(layout, { top: 0, bottom: 700 }, 0)).toBe('goal-1')
     const end = { top: layout.height - 700, bottom: layout.height }
     expect(goalInView(layout, end, 1)).toBe('goal-10')

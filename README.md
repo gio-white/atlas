@@ -39,6 +39,14 @@ cargo atlas import atlas-backup.json --replace  # restore
 
 `seed` loads a demo dataset dated relative to today. It refuses if the database already has data; pass `--replace` to wipe user data and load it again. `--on YYYY-MM-DD` pins the "today" the demo is built around. `cargo atlas help` lists everything. Capture, setup, correction, and review all live in the web app.
 
+## Claude
+
+With Atlas running, let Claude Code on the same computer read and update it ([what it can do](docs/domain/claude.md)):
+
+```bash
+claude mcp add --transport http --scope user atlas http://127.0.0.1:8000/mcp
+```
+
 ## API
 
 The web app is the only frontend, and talks to the HTTP API. It binds to localhost only (`127.0.0.1`); there is no login ([who may call](docs/architecture/api-conventions.md#who-may-call)).
