@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { PageError } from '@/components/PageState'
-import { errorText } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
-import { type AreaScore, type AreaSuggestion, countIn } from '@/lib/api'
+import { type AreaScore, type AreaSuggestion, countIn, errorText } from '@/lib/api'
 import { thingName } from '@/lib/prism'
 
 const keyOf = (thing: AreaSuggestion) => thing.habit ?? thing.goal ?? thing.reading ?? ''

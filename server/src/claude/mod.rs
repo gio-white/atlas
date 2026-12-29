@@ -61,7 +61,7 @@ impl From<ClaudeChange> for Change {
 }
 
 /// Every message stands on its own: no sessions to keep. Who may call is checked before it, by
-/// `web::guard`, for every address of Atlas's.
+/// `web::guard`: as for every address of Atlas's, and then that it came from this computer.
 pub fn service(app: Arc<App>) -> StreamableHttpService<Claude, LocalSessionManager> {
     let door = Arc::new(Door::new(app));
     let config = StreamableHttpServerConfig::default()

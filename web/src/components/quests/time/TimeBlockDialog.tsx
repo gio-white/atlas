@@ -13,11 +13,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  ApiError,
   cancelTimeBlock,
   completeTimeBlock,
   createTimeBlock,
   deleteTimeBlock,
+  errorText,
   listQuestTasks,
   missTimeBlock,
   type QuestTask,
@@ -141,7 +141,7 @@ function TimeBlockForm({
       await onSaved()
       onOpenChange(false)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback)
+      setError(errorText(err, fallback))
     } finally {
       setSaving(false)
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { errorText } from '@/components/prism/useLoaded'
+import { errorText } from '@/lib/api'
 
 /** One change at a time: whether it is being saved, and what went wrong with the last one.
  * `run` answers whether it worked. `after` also runs when it failed, since a change of several

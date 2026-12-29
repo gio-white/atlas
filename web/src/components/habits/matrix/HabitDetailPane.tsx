@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
-  ApiError,
+  errorText,
   getHabitDetail,
   type HabitDetail,
   type HabitRule,
@@ -93,8 +93,7 @@ export function HabitDetailPane({
     getHabitDetail(habit.slug, asOf, HEATMAP_DAYS)
       .then((next) => !cancelled && setDetail(next))
       .catch((caught: unknown) => {
-        if (!cancelled)
-          setError(caught instanceof ApiError ? caught.message : 'Couldn’t load this habit.')
+        if (!cancelled) setError(errorText(caught, 'Couldn’t load this habit.'))
       })
     return () => {
       cancelled = true
@@ -329,7 +328,7 @@ function NoteField({
       setSaved((count) => count + 1)
       onSaved(value.trim())
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save the note.')
+      setError(errorText(caught, 'Couldn’t save the note.'))
     }
   }
 
@@ -419,7 +418,7 @@ function TargetBar({
       notifyHabitsChanged()
       await onChanged?.()
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t change the target.')
+      setError(errorText(caught, 'Couldn’t change the target.'))
     } finally {
       setSaving(false)
     }

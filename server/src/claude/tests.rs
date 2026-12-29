@@ -406,8 +406,11 @@ async fn speaks_mcp_to_this_computer_only() {
     let (_, answer) = send("localhost:8000", None, asks("drop_everything")).await;
     assert_eq!(answer["result"]["isError"], true);
 
-    let (status, _) = send("evil.example", None, list.clone()).await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    // Your other devices reach the web app under this name, but not Claude's door.
+    for host in ["evil.example", "laptop.tail1234.ts.net"] {
+        let (status, _) = send(host, None, list.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{host}");
+    }
     let elsewhere = Some("https://evil.example");
     let (status, _) = send("127.0.0.1:8000", elsewhere, list).await;
     assert_eq!(status, StatusCode::FORBIDDEN);

@@ -51,6 +51,13 @@ const HABIT_V14_COLUMNS: [&str; 13] = [
 
 pub fn upgrade(store: &Store<'_>) -> Result<()> {
     let found = stored_version(store)?;
+    // This version could write what the newer one no longer understands.
+    if let Some(found) = found.filter(|found| *found > SCHEMA_VERSION) {
+        return Err(Error::Conflict(format!(
+            "it was last opened by a newer Atlas (schema {found}; this one knows up to \
+             {SCHEMA_VERSION}). Update Atlas and try again"
+        )));
+    }
     // The switch does nothing inside a transaction, and rebuilding a table others point at
     // needs it off.
     store.db.execute_batch("PRAGMA foreign_keys = OFF; BEGIN")?;
@@ -167,7 +174,8 @@ fn first_areas(store: &Store<'_>) -> Result<()> {
     Ok(())
 }
 
-fn stored_version(store: &Store<'_>) -> Result<Option<i64>> {
+/// The schema version in the file; None when it is new.
+pub fn stored_version(store: &Store<'_>) -> Result<Option<i64>> {
     if !has(store, "schema_version")? {
         return Ok(None);
     }

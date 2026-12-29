@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { slugFromName, TaxonomyCard } from '@/components/settings/ScreenTimeSettings'
-import { ApiError, createScreenDevice, listScreenDevices, type ScreenDevice } from '@/lib/api'
+import { createScreenDevice, errorText, listScreenDevices, type ScreenDevice } from '@/lib/api'
 
 /**
  * Devices that screen time is recorded from. Self-contained so it can move into a Settings
@@ -14,9 +14,7 @@ export function DataSourcesSettings({ onChanged }: { onChanged?: () => Promise<v
   const load = useCallback(async () => setDevices(await listScreenDevices()), [])
 
   useEffect(() => {
-    load().catch((caught: unknown) =>
-      setError(caught instanceof ApiError ? caught.message : 'Could not load devices'),
-    )
+    load().catch((caught: unknown) => setError(errorText(caught, 'Couldn’t load devices.')))
   }, [load])
 
   if (devices === null) return <p className="text-sm text-muted">{error ?? 'Loading…'}</p>

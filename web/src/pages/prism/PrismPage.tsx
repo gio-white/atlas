@@ -13,13 +13,14 @@ import { Figure } from '@/components/prism/Figure'
 import { FocusSplit } from '@/components/prism/Focus'
 import { Lines } from '@/components/prism/Lines'
 import { PrismCard } from '@/components/prism/PrismCard'
-import { errorText, useLoaded } from '@/components/prism/useLoaded'
+import { useLoaded } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   type AreaScore,
   type AreaSuggestion,
   countIn,
   type EnergyView,
+  errorText,
   type LibraryDashboard,
   type PrismView,
   type Season,

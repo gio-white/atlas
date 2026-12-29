@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 
 import { PageError } from '@/components/PageState'
 import { useChange } from '@/components/prism/useChange'
-import { errorText } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,6 +15,7 @@ import {
   type AreaThing,
   type AreaView,
   countIn,
+  errorText,
   listAreaSuggestions,
 } from '@/lib/api'
 import { listNames, sameThing, thingKey, thingName } from '@/lib/prism'

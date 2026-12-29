@@ -25,7 +25,6 @@ import {
 import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import {
-  ApiError,
   type CalendarEvent,
   type CalendarSource,
   type Calendars,
@@ -34,6 +33,7 @@ import {
   createTimeBlock,
   deleteTimeBlock,
   disconnectGoogle,
+  errorText,
   getCalendarEvents,
   getCalendars,
   listTimeBlocks,
@@ -92,10 +92,6 @@ const NOTICE_MS = 8000
 const SENDING_POLL_MS = 3000
 /** The id of a session drawn before the API has answered. */
 const PENDING_ID = -1
-
-function errorText(err: unknown, fallback: string): string {
-  return err instanceof ApiError ? err.message : fallback
-}
 
 /**
  * Planning: the tasks waiting for a time beside the calendar they go into. The days follow the

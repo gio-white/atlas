@@ -30,6 +30,7 @@ Requests take turns with the database, one transaction each: an answer is worked
 
 - `Host` must be `localhost`, an IP address, a `*.ts.net` name, or a name in `ATLAS_ALLOWED_HOSTS`. Otherwise 403.
 - A request other than `GET`, `HEAD`, or `OPTIONS` that carries an `Origin` must come from the address it was sent to, or from the Vite dev server. The scheme is not compared, since `tailscale serve` takes https and passes http on. Without an `Origin`, a `Sec-Fetch-Site` of `cross-site` or `same-site` is refused too. Otherwise 403. Programs send neither header.
+- Claude's tools at `/mcp` answer only a request made on this computer: `Host` is `localhost` or a loopback address, and nothing passed the request on (no `Forwarded`, `X-Forwarded-For`, `X-Forwarded-Host`, or `Tailscale-User-Login`). Otherwise 403.
 - Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and same-origin resource and opener policies. The SPA's page adds a Content-Security-Policy ([frontend](frontend.md#what-the-page-may-load)).
 
 A `GET` must never change your data: it is not checked for where it comes from.

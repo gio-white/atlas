@@ -12,11 +12,11 @@ import { PageError, PageLoading } from '@/components/PageState'
 import { useHeaderAdd } from '@/components/shell/useHeaderAdd'
 import { Button } from '@/components/ui/button'
 import {
-  ApiError,
   abandonChallenge,
   type CatalogEntry,
   type Challenge,
   deleteChallenge,
+  errorText,
 } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { TIER_LABEL } from '@/lib/challenges'
@@ -67,7 +67,7 @@ export function ChallengesPage() {
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(caught instanceof ApiError ? caught.message : 'Couldn’t load your challenges.')
+          setError(errorText(caught, 'Couldn’t load your challenges.'))
         }
       })
     return () => {
@@ -86,7 +86,7 @@ export function ChallengesPage() {
       await work()
       await reload()
     } catch (caught: unknown) {
-      setActionError(caught instanceof ApiError ? caught.message : failure)
+      setActionError(errorText(caught, failure))
     }
   }
 

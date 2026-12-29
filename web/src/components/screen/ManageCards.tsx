@@ -66,7 +66,7 @@ export function BudgetsCard({
   const load = useCallback(async () => setBudgets(await listScreenBudgets()), [])
 
   useEffect(() => {
-    load().catch((caught: unknown) => setError(message(caught, 'Could not load caps')))
+    load().catch((caught: unknown) => setError(message(caught, 'Couldn’t load caps.')))
   }, [load])
 
   async function run(action: () => Promise<unknown>, fallback: string): Promise<boolean> {

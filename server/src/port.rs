@@ -608,9 +608,11 @@ impl Import<'_> {
         }
         for raw in self.section("screen_sessions")? {
             let mut session: ScreenSession = self.read(raw, from_import())?;
+            let metric = metric_of.get(&session.app_id);
+            let metric = metric.ok_or_else(|| Error::no_id(ScreenApp::NAME, session.app_id))?;
             let entry = self.store.add(Entry {
                 id: 0,
-                metric_id: metric_of[&session.app_id],
+                metric_id: *metric,
                 occurred_on: session.occurred_on,
                 occurred_at: session.started_at,
                 value_num: Some(session.minutes),

@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { ApiError } from '@/lib/api'
+import { errorText } from '@/lib/api'
 import { useReturn } from '@/lib/useReturn'
 import { useRememberedView } from '@/lib/viewCache'
-
-/** What went wrong, in words you can read. */
-export function errorText(caught: unknown): string {
-  return caught instanceof ApiError ? caught.message : 'Something went wrong. Try again.'
-}
 
 /**
  * A page's answer: the remembered one at once, a fresh one behind it, and again when you come back

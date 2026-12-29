@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ApiError, type QuestTask, updateQuestTask } from '@/lib/api'
+import { errorText, type QuestTask, updateQuestTask } from '@/lib/api'
 import { markOutcomeLearned, outcomeLearned } from '@/lib/timeBlocks'
 
 type OutcomeTask = Pick<QuestTask, 'id' | 'title'>
@@ -36,7 +36,7 @@ export function useOutcomeAchieved(onDone: () => void | Promise<void>): {
       await updateQuestTask(task.id, { status: 'completed' })
       await onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Couldn’t complete the task.')
+      setError(errorText(err, 'Couldn’t complete the task.'))
     } finally {
       setPendingId(null)
     }

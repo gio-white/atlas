@@ -31,7 +31,15 @@ pub use spa::{Spa, find_built_app};
 pub fn router(app: Arc<App>, routes: Vec<Route>, files: Option<PathBuf>) -> Router {
     let allowed = app.settings.allowed_hosts.clone();
     let spa = files.map(|folder| Arc::new(Spa::new(folder)));
-    let mut router = Router::new().route_service(claude::PATH, claude::service(app.clone()));
+    let mut router = Router::new()
+        .route_service(claude::PATH, claude::service(app.clone()))
+        // Only on the routes so far: Claude's door is open to this computer alone.
+        .route_layer(from_fn(|request: HttpRequest, next: Next| async move {
+            match guard::is_from_here(request.headers()) {
+                true => next.run(request).await,
+                false => failure(403, "Claude reaches Atlas only on Atlas's own computer."),
+            }
+        }));
     for route in routes {
         let path = route.path.clone();
         router = router.route(

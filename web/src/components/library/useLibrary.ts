@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
-  ApiError,
+  errorText,
   type LibraryTitle,
   type LibraryTopic,
   listLibraryTitles,
@@ -34,7 +34,7 @@ export function useLibrary() {
     setError(null)
     refresh().catch((caught: unknown) => {
       if (!cancelled) {
-        setError(caught instanceof ApiError ? caught.message : 'Couldn’t load the library.')
+        setError(errorText(caught, 'Couldn’t load the library.'))
       }
     })
     return () => {
@@ -59,7 +59,7 @@ export function useLibrary() {
         const saved = await updateLibraryTitle(slug, change)
         if (lastEdit.current.get(slug) === run) put(() => saved)
       } catch (caught) {
-        setEditError(caught instanceof ApiError ? caught.message : 'Couldn’t save that change.')
+        setEditError(errorText(caught, 'Couldn’t save that change.'))
         await refresh().catch(() => undefined)
       }
     },

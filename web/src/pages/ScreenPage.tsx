@@ -16,7 +16,7 @@ import { ShareBars } from '@/components/stats/Bars'
 import { PeriodBar, usePeriod } from '@/components/stats/PeriodBar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ApiError, getScreenDashboard, type Period, type ScreenDashboard } from '@/lib/api'
+import { errorText, getScreenDashboard, type Period, type ScreenDashboard } from '@/lib/api'
 import { useAsOf } from '@/lib/asOf'
 import { shortDay } from '@/lib/dates'
 import { formatDeltaFraction, formatMinutes } from '@/lib/format'
@@ -54,7 +54,7 @@ export function ScreenPage() {
       })
       .catch((caught: unknown) => {
         if (cancelled) return
-        setError(caught instanceof ApiError ? caught.message : "Couldn't load screen time.")
+        setError(errorText(caught, "Couldn't load screen time."))
         setDash(null)
       })
     return () => {

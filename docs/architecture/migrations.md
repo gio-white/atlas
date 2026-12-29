@@ -5,7 +5,11 @@ Code: `server/src/db/migrations.rs`, `server/src/db/schema.sql`, `server/src/por
 
 ## Schema management
 
-`schema.sql` holds every table and index as they are today, each made only when it is missing. A single-row `schema_version` table records the version (`SCHEMA_VERSION = 26`). Whenever Atlas opens the file at `ATLAS_DB` it creates it if needed and runs `upgrade`: the steps for older versions, then `schema.sql`, then the new number, all in one transaction with foreign keys off, so an upgrade that fails changes nothing. It is safe to run twice. A schema change ships as a line in `schema.sql`, a step in `migrations.rs`, and a paragraph here.
+`schema.sql` holds every table and index as they are today, each made only when it is missing. A single-row `schema_version` table records the version (`SCHEMA_VERSION = 26`). Whenever Atlas opens the file at `ATLAS_DB` it creates it if needed and runs `upgrade`: the steps for older versions, then `schema.sql`, then the new number, all in one transaction with foreign keys off, so an upgrade that fails changes nothing. It is safe to run twice.
+
+Before an older file is upgraded, Atlas leaves a copy of it beside the original, named after its version (`atlas.db.v25`), readable by you alone; without room for the copy it stops and changes nothing. To go back, stop Atlas and put the copy in place of `atlas.db`, with the Atlas it belongs to. Copies are never deleted for you. A file last opened by a newer Atlas is not opened at all: this one could write what the newer one no longer understands.
+
+A schema change ships as a line in `schema.sql`, a step in `migrations.rs`, and a paragraph here.
 
 `server/tests/upgrades/` holds a database of eight earlier versions, and what each must hold after the upgrade.
 
@@ -30,7 +34,7 @@ Schema 14 adds `habit_support`, the optional link from a habit to quest items at
 
 Schema 16 adds `habit.flag` ([habits](../domain/habits.md#habit)), your own Priority / Watch / Steady flag, with `ALTER TABLE habit ADD COLUMN flag`, empty for every habit. Like `complete_through` it is checked by column, not by version, so it also runs right after the schema 15 rebuild of an older file and does nothing once the column exists. Exports carry each habit's `flag`; an export without it imports the habits unflagged.
 
-Schema 15 rebuilds habits ([habits](../domain/habits.md#converting-a-schema-14-habit), `rebuild_habits`), dated by the local today in `ATLAS_TZ`. Back up first (`atlas export > atlas-backup.json`); the old habit columns cannot be restored from the new tables.
+Schema 15 rebuilds habits ([habits](../domain/habits.md#converting-a-schema-14-habit), `rebuild_habits`), dated by the local today in `ATLAS_TZ`. The old habit columns cannot be restored from the new tables.
 
 1. Read each habit with its metric's aggregation, its `habit_break` rows, and its entries, and hand them to `convert_legacy_habit` (`server/src/db/legacy_habits.rs`): the schedule becomes the first `habit_rule` version from the habit's first day, and every past day the old rule met becomes a Done `habit_mark`. A daily habit on a screen app's minutes becomes a data rule on that app; every other habit is ticked by you.
 2. Rebuild `habit` without `metric_id`, `kind`, `period`, `target_value`, `comparator`, `weekdays`, `active_from`, and `active_to` (the `habit__new` recipe), keeping ids, slugs, names, time of day, and `archived_at`; `active_from` becomes `first_day`. A habit whose `active_to` is before today is archived at 23:59 UTC on that day.

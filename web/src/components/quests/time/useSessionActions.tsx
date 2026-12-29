@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from 'react'
 
 import {
-  ApiError,
   cancelTimeBlock,
   completeTimeBlock,
+  errorText,
   missTimeBlock,
   type ScheduledBlock,
 } from '@/lib/api'
@@ -50,7 +50,7 @@ export function useSessionActions(refresh: () => void | Promise<void>): {
       setStatus(done)
       await refresh()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : failed)
+      setError(errorText(err, failed))
     } finally {
       setBusy(false)
     }

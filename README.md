@@ -19,7 +19,7 @@ cd web && pnpm install && pnpm build && cd ..
 cargo atlas serve
 ```
 
-Open <http://127.0.0.1:8000>. The first `cargo atlas` builds the server, which takes some minutes; after an update it takes seconds. The database is created on first use, and brought up to date after an update.
+Open <http://127.0.0.1:8000>. The first `cargo atlas` builds the server, which takes some minutes; after an update it takes seconds. The database is created on first use, and brought up to date after an update; a copy of it as it was stays beside it ([going back](docs/architecture/migrations.md#schema-management)).
 
 After an update, run the same two lines again.
 

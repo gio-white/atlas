@@ -17,6 +17,7 @@ import {
   ApiError,
   createLibraryTitle,
   deleteLibraryTitle,
+  errorText,
   type LibraryKind,
   type LibraryStatus,
   type LibraryTitle,
@@ -198,7 +199,7 @@ export function TitleDialog({
       onOpenChange(false)
       await onSaved()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save the title.')
+      setError(errorText(caught, 'Couldn’t save the title.'))
     } finally {
       setPending(false)
     }
@@ -216,7 +217,7 @@ export function TitleDialog({
       onOpenChange(false)
       await onSaved()
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t delete the title.')
+      setError(errorText(caught, 'Couldn’t delete the title.'))
       setPending(false)
     }
   }

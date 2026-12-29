@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
-  ApiError,
   clearHabitDay,
   createFreeze,
   deleteFreeze,
+  errorText,
   type HabitDayResult,
   type HabitFreeze,
   type HabitFrequency,
@@ -64,7 +64,7 @@ export function useDayActions(reload: () => Promise<void>) {
       await write()
       await reload()
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save that. Try again.')
+      setError(errorText(caught, 'Couldn’t save that. Try again.'))
       const others = <T>(days: Iterable<T>, keyOf: (item: T) => string) =>
         [...days].filter((item) => keyOf(item) !== key)
       if (ahead === undefined) setBusy((days) => new Set(others(days, (day) => day)))
@@ -117,7 +117,7 @@ export function useDayActions(reload: () => Promise<void>) {
       )
       await reload()
     } catch (caught: unknown) {
-      setError(caught instanceof ApiError ? caught.message : 'Couldn’t save that. Try again.')
+      setError(errorText(caught, 'Couldn’t save that. Try again.'))
       await reload().catch(() => undefined)
     } finally {
       settle()

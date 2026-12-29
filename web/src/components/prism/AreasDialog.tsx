@@ -3,7 +3,6 @@ import { type FormEvent, useCallback, useEffect, useId, useState } from 'react'
 
 import { PageError } from '@/components/PageState'
 import { useChange } from '@/components/prism/useChange'
-import { errorText } from '@/components/prism/useLoaded'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,6 +18,7 @@ import {
   addSubArea,
   changeArea,
   deleteSubArea,
+  errorText,
   listAreas,
   renameSubArea,
 } from '@/lib/api'

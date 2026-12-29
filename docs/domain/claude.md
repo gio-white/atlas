@@ -89,7 +89,8 @@ What Claude reads goes to Anthropic, like everything you show it. Atlas itself s
 
 The tools are at `/mcp`, in MCP over HTTP, each message on its own (no sessions). It has no key: the
 checks in [who may call](../architecture/api-conventions.md#who-may-call) come first, as for every
-address. The protocol comes from `rmcp`, the official Rust kit.
+address, and then one more: the request must be made on Atlas's own computer. Under the `ts.net` name
+your other devices use, or passed on by `tailscale serve`, it is refused with 403. The protocol comes from `rmcp`, the official Rust kit.
 
 Code: `server/src/claude/` (`tools.rs` the tools, `door.rs` from a tool to the routes and back,
 `mod.rs` the protocol and the list of changes).
